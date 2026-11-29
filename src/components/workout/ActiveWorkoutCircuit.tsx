@@ -51,6 +51,8 @@ type ActiveWorkoutCircuitProps = {
   onSelectExercise: (exerciseIndex: number) => void
   onReorderExercises: (fromIndex: number, toIndex: number) => void
   onRemoveExercise: (exerciseIndex: number) => void
+  onSwapEquipment?: (exerciseIndex: number, equipment: string) => void
+  onEditInstance?: (exerciseIndex: number) => void
   onReplaceExercise: (exerciseIndex: number, exercise: {
     id: string
     name: string
@@ -102,6 +104,8 @@ export function ActiveWorkoutCircuit({
   onReorderExercises,
   onRemoveExercise,
   onReplaceExercise,
+  onSwapEquipment,
+  onEditInstance,
   onApplySupersetMembership,
   onRemoveFromSuperset,
   onUpdateExerciseRest,
@@ -343,6 +347,8 @@ export function ActiveWorkoutCircuit({
         onReorder={onReorderExercises}
         onRemove={onRemoveExercise}
         onReplace={onReplaceExercise}
+        onSwapEquipment={onSwapEquipment}
+        onEditInstance={onEditInstance}
         onApplySupersetMembership={onApplySupersetMembership}
         onRemoveFromSuperset={onRemoveFromSuperset}
         onOpenReorder={() => setReorderOpen(true)}

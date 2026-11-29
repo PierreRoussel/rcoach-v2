@@ -10,8 +10,10 @@ import {
   type Exercise,
   type WorkoutTemplate,
 } from '@/lib/graphql/operations'
+import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import { graphqlRequest } from '@/lib/graphql/request'
 import { insertTemplateExercises } from '@/lib/workout/insert-template-exercises'
+import { defaultLineEquipment } from '@/lib/workout/exercise-instance-key'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import {
   DEFAULT_EMOM_INTERVAL_SECONDS,
@@ -77,7 +79,7 @@ export function useWorkoutTemplates(options?: { enabled?: boolean }) {
     enabled: queryEnabled,
     staleTime: 5 * 60_000,
     queryFn: async () => {
-      const data = await graphqlRequest<{
+      const data = await graphqlRequestWithLineEquipmentFallback<{
         workout_templates: WorkoutTemplate[]
       }>(nhost, LIST_MY_WORKOUT_TEMPLATES)
       return data.workout_templates
@@ -92,7 +94,7 @@ export function useWorkoutTemplate(templateId: string) {
     queryKey: ['workout-templates', templateId],
     enabled: isAuthenticated && Boolean(templateId),
     queryFn: async () => {
-      const data = await graphqlRequest<{
+      const data = await graphqlRequestWithLineEquipmentFallback<{
         workout_templates_by_pk: WorkoutTemplate | null
       }>(nhost, GET_WORKOUT_TEMPLATE, { id: templateId })
       return data.workout_templates_by_pk
@@ -119,7 +121,7 @@ export function templateToDraft(template: WorkoutTemplate): TemplateDraft {
         exerciseName: entry.exercise.name,
         exerciseNameFr: entry.exercise.name_fr ?? null,
         muscleGroup: entry.exercise.muscle_group,
-        equipment: entry.exercise.equipment,
+        equipment: entry.equipment ?? entry.exercise.equipment,
         supersetId: entry.superset_id ?? null,
         emomGroupId: entry.emom_group_id ?? null,
         targetReps: entry.target_reps ?? null,
@@ -286,13 +288,16 @@ export function useDeleteWorkoutTemplate() {
   })
 }
 
-export function exerciseToDraft(exercise: Exercise): TemplateExerciseDraft {
+export function exerciseToDraft(
+  exercise: Exercise,
+  lineEquipment?: string | null,
+): TemplateExerciseDraft {
   return {
     exerciseId: exercise.id,
     exerciseName: exercise.name,
     exerciseNameFr: exercise.name_fr ?? null,
     muscleGroup: exercise.muscle_group,
-    equipment: exercise.equipment,
+    equipment: lineEquipment ?? defaultLineEquipment(exercise),
     trackingMode: exercise.tracking_mode ?? null,
     supersetId: null,
     emomGroupId: null,
