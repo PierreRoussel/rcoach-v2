@@ -20,6 +20,7 @@ select_permissions:
         - target_reps
         - notes
         - equipment
+        - tracking_mode
       filter:
         program_day:
           program:
@@ -41,6 +42,7 @@ insert_permissions:
         - target_reps
         - notes
         - equipment
+        - tracking_mode
 update_permissions:
   - role: user
     permission:
@@ -50,6 +52,7 @@ update_permissions:
         - target_reps
         - notes
         - equipment
+        - tracking_mode
       filter:
         program_day:
           program:

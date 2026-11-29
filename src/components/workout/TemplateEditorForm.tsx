@@ -53,6 +53,7 @@ import type { ActiveExerciseEntry } from '@/lib/workout/active-store'
 import {
   replaceTemplateExercise,
   setTemplateExerciseEquipment,
+  setTemplateExerciseTrackingMode,
   type ReplaceExerciseSelection,
 } from '@/lib/workout/replace-exercise'
 import { templateExercisesToActive } from '@/lib/workout/template-mapper'
@@ -260,6 +261,16 @@ export function TemplateEditorForm({
       current.map((item, itemIndex) =>
         itemIndex === index
           ? setTemplateExerciseEquipment(item, equipment, catalog)
+          : item,
+      ),
+    )
+  }
+
+  function handleTrackingModeChange(index: number, trackingMode: string) {
+    setExercises((current) =>
+      current.map((item, itemIndex) =>
+        itemIndex === index
+          ? setTemplateExerciseTrackingMode(item, trackingMode)
           : item,
       ),
     )
@@ -680,6 +691,7 @@ export function TemplateEditorForm({
                 exerciseName: exercises[instanceEditIndex]!.exerciseName,
                 exerciseNameFr: exercises[instanceEditIndex]!.exerciseNameFr,
                 equipment: exercises[instanceEditIndex]!.equipment,
+                trackingMode: exercises[instanceEditIndex]!.trackingMode ?? null,
                 defaultRestSeconds: exercises[instanceEditIndex]!.defaultRestSeconds,
               }
             : null
@@ -704,6 +716,10 @@ export function TemplateEditorForm({
               }
             : undefined
           handleSwapEquipment(instanceEditIndex, equipment, catalog)
+        }}
+        onTrackingModeChange={(trackingMode) => {
+          if (instanceEditIndex == null) return
+          handleTrackingModeChange(instanceEditIndex, trackingMode)
         }}
         onRestChange={(restSeconds) => {
           if (instanceEditIndex == null) return

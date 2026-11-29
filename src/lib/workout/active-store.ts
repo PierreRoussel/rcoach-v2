@@ -23,7 +23,11 @@ import {
   type EmomTimerState,
 } from '@/lib/workout/emom-store'
 import { handleEmomTickEvents } from '@/lib/workout/emom-timer-feedback'
-import { replaceActiveExercise, setActiveExerciseEquipment } from '@/lib/workout/replace-exercise'
+import {
+  replaceActiveExercise,
+  setActiveExerciseEquipment,
+  setActiveExerciseTrackingMode,
+} from '@/lib/workout/replace-exercise'
 import {
   defaultLineEquipment,
   exerciseInstanceKey,
@@ -205,6 +209,10 @@ type ActiveWorkoutState = {
     exerciseIndex: number,
     equipment: string,
     catalog?: Parameters<typeof setActiveExerciseEquipment>[2],
+  ) => Promise<void>
+  setExerciseTrackingMode: (
+    exerciseIndex: number,
+    trackingMode: string,
   ) => Promise<void>
   replaceExercise: (
     exerciseIndex: number,
@@ -702,6 +710,29 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       exercises: nextExercises,
       activeStepIndex,
       lastCompletedStep,
+    })
+  },
+
+  setExerciseTrackingMode: async (exerciseIndex, trackingMode) => {
+    const current = get().exercises[exerciseIndex]
+    if (!current || (current.trackingMode ?? 'auto') === trackingMode) {
+      return
+    }
+
+    const nextExercises = get().exercises.map((entry, index) =>
+      index === exerciseIndex
+        ? setActiveExerciseTrackingMode(entry, trackingMode)
+        : entry,
+    )
+
+    set({ exercises: nextExercises })
+    await persistDraft(get, {
+      title: get().title,
+      startedAt: get().startedAt,
+      defaultRestSeconds: get().defaultRestSeconds,
+      exercises: nextExercises,
+      activeStepIndex: get().activeStepIndex,
+      lastCompletedStep: get().lastCompletedStep,
     })
   },
 

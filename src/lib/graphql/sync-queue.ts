@@ -49,6 +49,7 @@ export async function syncWorkoutDraft(
     exercises: Array<{
       exerciseId: string
       equipment?: string | null
+      trackingMode?: string | null
       sets: Array<{
         setIndex: number
         setType: string
@@ -72,6 +73,9 @@ export async function syncWorkoutDraft(
         sort_order: sortOrder,
         exercise_id: exercise.exerciseId,
         ...(exercise.equipment ? { equipment: exercise.equipment } : {}),
+        ...(exercise.trackingMode
+          ? { tracking_mode: exercise.trackingMode }
+          : {}),
         sets: {
           data: exercise.sets.map((set) => ({
             set_index: set.setIndex,

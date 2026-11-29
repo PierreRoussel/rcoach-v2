@@ -30,17 +30,21 @@ export function markLineEquipmentSchemaAvailable(available: boolean) {
 export function isLineEquipmentSchemaError(error: unknown): boolean {
   const message = getGraphqlErrorMessage(error)
 
-  return LINE_EQUIPMENT_TYPES.some((typeName) =>
-    message.includes(`field 'equipment' not found in type: '${typeName}'`),
+  return LINE_EQUIPMENT_TYPES.some(
+    (typeName) =>
+      message.includes(`field 'equipment' not found in type: '${typeName}'`) ||
+      message.includes(`field 'tracking_mode' not found in type: '${typeName}'`),
   )
 }
 
 /**
- * Drop line-level `equipment` selections that sit immediately above a nested
- * `exercise { ... }` block. Catalog `exercise.equipment` stays intact.
+ * Drop line-level `equipment` / `tracking_mode` selections that sit immediately
+ * above a nested `exercise { ... }` block. Catalog fields stay intact.
  */
 export function stripLineEquipmentSelection(query: string): string {
-  return query.replace(/^([ \t]*)equipment\r?\n(?=[ \t]*exercise \{)/gm, '')
+  return query
+    .replace(/^([ \t]*)equipment\r?\n(?=[ \t]*exercise \{)/gm, '')
+    .replace(/^([ \t]*)tracking_mode\r?\n(?=[ \t]*exercise \{)/gm, '')
 }
 
 function stripEquipmentKeysFromValue(value: unknown): unknown {
@@ -54,7 +58,7 @@ function stripEquipmentKeysFromValue(value: unknown): unknown {
 
   const next: Record<string, unknown> = {}
   for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
-    if (key === 'equipment') {
+    if (key === 'equipment' || key === 'tracking_mode') {
       continue
     }
     next[key] = stripEquipmentKeysFromValue(nested)

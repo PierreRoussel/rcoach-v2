@@ -79,6 +79,7 @@ export type WorkoutSummary = {
   workout_exercises: Array<{
     id: string
     equipment?: string | null
+    tracking_mode?: string | null
     exercise: {
       id: string
       name: string
@@ -116,6 +117,7 @@ export type WorkoutTemplateExercise = {
   id: string
   sort_order: number
   equipment?: string | null
+  tracking_mode?: string | null
   superset_id?: number | null
   default_rest_seconds?: number
   target_reps?: number | null
@@ -151,6 +153,7 @@ export type WorkoutDetail = Omit<WorkoutSummary, 'workout_exercises'> & {
     id: string
     sort_order: number
     equipment?: string | null
+    tracking_mode?: string | null
     exercise: {
       id: string
       name: string
@@ -382,6 +385,7 @@ export const LIST_MY_WORKOUTS = `
       workout_exercises {
         id
         equipment
+        tracking_mode
         exercise {
           id
           name
@@ -420,6 +424,7 @@ export const GET_MY_LAST_COMPLETED_WORKOUT = `
       workout_exercises {
         id
         equipment
+        tracking_mode
         exercise {
           id
           name
@@ -497,6 +502,7 @@ export const LIST_MY_WORKOUTS_PAGE = `
       workout_exercises {
         id
         equipment
+        tracking_mode
         exercise {
           id
           name
@@ -543,6 +549,7 @@ export const LIST_MY_WORKOUTS_STATS_PAGE = `
       workout_exercises {
         id
         equipment
+        tracking_mode
         exercise {
           id
           name
@@ -582,6 +589,7 @@ export const LIST_MY_WORKOUTS_STATS_ALL_PAGE = `
       workout_exercises {
         id
         equipment
+        tracking_mode
         exercise {
           id
           name
@@ -869,6 +877,7 @@ export const INSERT_WORKOUT = `
       workout_exercises {
         id
         equipment
+        tracking_mode
         exercise {
           name
         }
@@ -991,6 +1000,7 @@ export const LIST_MY_PROGRAMS = `
           target_reps
           notes
           equipment
+          tracking_mode
           exercise {
         id
         name
@@ -1023,6 +1033,7 @@ export const GET_PROGRAM = `
           target_reps
           notes
           equipment
+          tracking_mode
           exercise {
         id
         name
@@ -1136,6 +1147,7 @@ const GET_WORKOUT_BY_ID_FIELDS = `
         id
         sort_order
         equipment
+        tracking_mode
         exercise {
           id
           name
@@ -1188,6 +1200,7 @@ export const GET_SHARED_WORKOUT_BY_TOKEN = `
         id
         sort_order
         equipment
+        tracking_mode
         exercise {
           id
           name
@@ -1243,6 +1256,7 @@ export const GET_SHARED_TEMPLATE_BY_TOKEN = `
         target_weight_kg
         emom_group_id
         equipment
+        tracking_mode
         exercise {
           id
           name
@@ -1317,6 +1331,7 @@ export const LIST_MY_WORKOUT_TEMPLATES = `
         target_weight_kg
         emom_group_id
         equipment
+        tracking_mode
         exercise {
           id
           name
@@ -1360,6 +1375,7 @@ export const GET_WORKOUT_TEMPLATE = `
         target_weight_kg
         emom_group_id
         equipment
+        tracking_mode
         exercise {
           id
           name
@@ -3114,6 +3130,7 @@ export const GET_FRIEND_PROFILE_SUMMARY = `
         workout_exercises(order_by: { sort_order: asc }) {
           id
           equipment
+          tracking_mode
           exercise {
             id
             name
@@ -3168,6 +3185,7 @@ export const GET_FRIEND_PROFILE = `
         workout_exercises(order_by: { sort_order: asc }) {
           id
           equipment
+          tracking_mode
           exercise {
             id
             name

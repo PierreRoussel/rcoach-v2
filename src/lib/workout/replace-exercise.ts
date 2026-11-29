@@ -59,13 +59,34 @@ export function setActiveExerciseEquipment(
       exerciseNameFr: catalog.name_fr ?? null,
       muscleGroup: catalog.muscle_group ?? null,
       equipment: normalized,
-      trackingMode: catalog.tracking_mode ?? current.trackingMode ?? null,
+      // Keep instance override; catalogue only fills a missing mode.
+      trackingMode: current.trackingMode ?? catalog.tracking_mode ?? null,
     }
   }
 
   return {
     ...current,
     equipment: normalized,
+  }
+}
+
+export function setActiveExerciseTrackingMode(
+  current: ActiveExerciseEntry,
+  trackingMode: string,
+): ActiveExerciseEntry {
+  return {
+    ...current,
+    trackingMode,
+  }
+}
+
+export function setTemplateExerciseTrackingMode(
+  current: TemplateExerciseDraft,
+  trackingMode: string,
+): TemplateExerciseDraft {
+  return {
+    ...current,
+    trackingMode,
   }
 }
 
@@ -83,7 +104,7 @@ export function setTemplateExerciseEquipment(
       exerciseNameFr: catalog.name_fr ?? null,
       muscleGroup: catalog.muscle_group ?? null,
       equipment: normalized,
-      trackingMode: catalog.tracking_mode ?? current.trackingMode ?? null,
+      trackingMode: current.trackingMode ?? catalog.tracking_mode ?? null,
     }
   }
 

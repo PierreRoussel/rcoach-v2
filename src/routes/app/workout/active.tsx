@@ -174,6 +174,7 @@ function ActiveWorkoutPage() {
     removeExercise,
     replaceExercise,
     setExerciseEquipment,
+    setExerciseTrackingMode,
     reorderExercises,
     updateExerciseDefaultRest,
     applySupersetMembership,
@@ -202,6 +203,7 @@ function ActiveWorkoutPage() {
       removeExercise: state.removeExercise,
       replaceExercise: state.replaceExercise,
       setExerciseEquipment: state.setExerciseEquipment,
+      setExerciseTrackingMode: state.setExerciseTrackingMode,
       reorderExercises: state.reorderExercises,
       updateExerciseDefaultRest: state.updateExerciseDefaultRest,
       applySupersetMembership: state.applySupersetMembership,
@@ -440,6 +442,7 @@ function ActiveWorkoutPage() {
           exercises: validatedExercises.map((exercise) => ({
             exerciseId: exercise.exerciseId,
             equipment: exercise.equipment,
+            trackingMode: exercise.trackingMode,
             sets: exercise.sets.map((set) => ({
               setIndex: set.setIndex,
               setType: set.setType ?? 'normal',
@@ -961,7 +964,19 @@ function ActiveWorkoutPage() {
       <ExerciseInstanceEditSheet
         open={instanceEditIndex != null}
         onOpenChange={(open) => { if (!open) setInstanceEditIndex(null) }}
-        target={instanceEditIndex != null ? { exerciseId: activeExercises[instanceEditIndex].exerciseId, exerciseName: activeExercises[instanceEditIndex].exerciseName, exerciseNameFr: activeExercises[instanceEditIndex].exerciseNameFr, equipment: activeExercises[instanceEditIndex].equipment ?? null, defaultRestSeconds: activeExercises[instanceEditIndex].defaultRestSeconds ?? 90 } : null}
+        target={
+          instanceEditIndex != null
+            ? {
+                exerciseId: activeExercises[instanceEditIndex]!.exerciseId,
+                exerciseName: activeExercises[instanceEditIndex]!.exerciseName,
+                exerciseNameFr: activeExercises[instanceEditIndex]!.exerciseNameFr,
+                equipment: activeExercises[instanceEditIndex]!.equipment ?? null,
+                trackingMode: activeExercises[instanceEditIndex]!.trackingMode ?? null,
+                defaultRestSeconds:
+                  activeExercises[instanceEditIndex]!.defaultRestSeconds ?? 90,
+              }
+            : null
+        }
         onEquipmentChange={(equipment) => {
           if (instanceEditIndex == null) {
             return
@@ -987,7 +1002,16 @@ function ActiveWorkoutPage() {
             : undefined
           void setExerciseEquipment(instanceEditIndex, equipment, catalog)
         }}
-        onRestChange={(restSeconds) => { if (instanceEditIndex != null) void updateExerciseDefaultRest(instanceEditIndex, restSeconds) }}
+        onTrackingModeChange={(trackingMode) => {
+          if (instanceEditIndex != null) {
+            void setExerciseTrackingMode(instanceEditIndex, trackingMode)
+          }
+        }}
+        onRestChange={(restSeconds) => {
+          if (instanceEditIndex != null) {
+            void updateExerciseDefaultRest(instanceEditIndex, restSeconds)
+          }
+        }}
       />
       <ActiveWorkoutTimerDrivers />
       {!isEmomSession ? <ActiveWorkoutHoldTimerOverlay /> : null}

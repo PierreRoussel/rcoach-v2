@@ -16,12 +16,18 @@ import { useMemo } from 'react'
 
 import { useAllExercises } from '@/hooks/useExercises'
 import { catalogEquipmentOptionsForLine } from '@/lib/workout/exercise-instance-key'
+import {
+  EXERCISE_TRACKING_MODE_OPTIONS,
+  normalizeExerciseTrackingMode,
+  type ExerciseTrackingMode,
+} from '@/lib/workout/exercise-tracking'
 
 export type ExerciseInstanceEditTarget = {
   exerciseId: string
   exerciseName: string
   exerciseNameFr?: string | null
   equipment: string | null
+  trackingMode?: string | null
   defaultRestSeconds: number
 }
 
@@ -30,6 +36,7 @@ type ExerciseInstanceEditSheetProps = {
   onOpenChange: (open: boolean) => void
   target: ExerciseInstanceEditTarget | null
   onEquipmentChange: (equipment: string) => void
+  onTrackingModeChange?: (trackingMode: ExerciseTrackingMode) => void
   onRestChange: (restSeconds: number) => void
   onReplace?: () => void
 }
@@ -39,6 +46,7 @@ export function ExerciseInstanceEditSheet({
   onOpenChange,
   target,
   onEquipmentChange,
+  onTrackingModeChange,
   onRestChange,
   onReplace,
 }: ExerciseInstanceEditSheetProps) {
@@ -53,6 +61,8 @@ export function ExerciseInstanceEditSheet({
       target.equipment,
     )
   }, [catalog, target])
+
+  const trackingMode = normalizeExerciseTrackingMode(target?.trackingMode)
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -70,7 +80,7 @@ export function ExerciseInstanceEditSheet({
             )}
           </SheetTitle>
           <SheetDescription>
-            Équipement, repos par défaut et remplacement du mouvement.
+            Équipement, méthode de suivi, repos et remplacement du mouvement.
           </SheetDescription>
         </SheetHeader>
 
@@ -86,6 +96,28 @@ export function ExerciseInstanceEditSheet({
                 onSelect={onEquipmentChange}
               />
             </div>
+
+            {onTrackingModeChange ? (
+              <div className="space-y-2">
+                <Label htmlFor="instance-tracking-mode">Méthode de suivi</Label>
+                <select
+                  id="instance-tracking-mode"
+                  className="flex h-9 w-full rounded-xl border border-border bg-input-background px-3 text-sm"
+                  value={trackingMode}
+                  onChange={(event) =>
+                    onTrackingModeChange(
+                      event.target.value as ExerciseTrackingMode,
+                    )
+                  }
+                >
+                  {EXERCISE_TRACKING_MODE_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
 
             <div className="space-y-2">
               <Label htmlFor="instance-rest-seconds">Repos entre séries (s)</Label>

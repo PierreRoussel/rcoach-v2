@@ -15,7 +15,10 @@ import { useCreateExercise } from '@/hooks/useExercises'
 import type { Exercise } from '@/lib/graphql/operations'
 import { EQUIPMENT, MUSCLE_GROUPS, inferExerciseMeta } from '@/lib/workout/exercise-meta'
 import { EQUIPMENT_LABELS } from '@/lib/workout/exercise-labels'
-import type { ExerciseTrackingMode } from '@/lib/workout/exercise-tracking'
+import {
+  EXERCISE_TRACKING_MODE_OPTIONS,
+  type ExerciseTrackingMode,
+} from '@/lib/workout/exercise-tracking'
 
 type CreateExerciseDialogProps = {
   open: boolean
@@ -152,11 +155,11 @@ export function CreateExerciseDialog({
                 setTrackingMode(event.target.value as ExerciseTrackingMode)
               }
             >
-              <option value="auto">Automatique</option>
-              <option value="weighted">Charge + reps</option>
-              <option value="bodyweight">Reps au poids du corps</option>
-              <option value="timed">Durée (isométrique)</option>
-              <option value="loaded_timed">Charge + durée</option>
+              {EXERCISE_TRACKING_MODE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
             </select>
           </div>
           {error ? <FormMessage>{error}</FormMessage> : null}
