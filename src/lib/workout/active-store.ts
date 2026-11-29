@@ -201,7 +201,11 @@ type ActiveWorkoutState = {
     tracking_mode?: string | null
   }) => Promise<void>
   removeExercise: (exerciseIndex: number) => Promise<void>
-  setExerciseEquipment: (exerciseIndex: number, equipment: string) => Promise<void>
+  setExerciseEquipment: (
+    exerciseIndex: number,
+    equipment: string,
+    catalog?: Parameters<typeof setActiveExerciseEquipment>[2],
+  ) => Promise<void>
   replaceExercise: (
     exerciseIndex: number,
     exercise: {

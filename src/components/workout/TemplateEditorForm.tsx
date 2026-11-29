@@ -46,11 +46,14 @@ import {
   type TemplateExerciseDraft,
 } from '@/hooks/useWorkoutTemplates'
 import { useMyProfile } from '@/hooks/useProfile'
+import { useAllExercises } from '@/hooks/useExercises'
+import { resolveCatalogExerciseForEquipment } from '@/lib/workout/exercise-instance-key'
 import type { Exercise } from '@/lib/graphql/operations'
 import type { ActiveExerciseEntry } from '@/lib/workout/active-store'
 import {
   replaceTemplateExercise,
   setTemplateExerciseEquipment,
+  type ReplaceExerciseSelection,
 } from '@/lib/workout/replace-exercise'
 import { templateExercisesToActive } from '@/lib/workout/template-mapper'
 import {
@@ -108,6 +111,7 @@ export function TemplateEditorForm({
   onStart,
 }: TemplateEditorFormProps) {
   const navigate = useNavigate()
+  const { data: exerciseCatalog = [] } = useAllExercises()
   const { data: profile } = useMyProfile()
   const rpeEnabled = profile?.rpe_enabled ?? false
   const [name, setName] = useState(initialName)
@@ -247,10 +251,16 @@ export function TemplateEditorForm({
     setActiveIndex(Math.min(activeIndex, Math.max(next.length - 1, 0)))
   }
 
-  function handleSwapEquipment(index: number, equipment: string) {
+  function handleSwapEquipment(
+    index: number,
+    equipment: string,
+    catalog?: ReplaceExerciseSelection,
+  ) {
     setExercises((current) =>
       current.map((item, itemIndex) =>
-        itemIndex === index ? setTemplateExerciseEquipment(item, equipment) : item,
+        itemIndex === index
+          ? setTemplateExerciseEquipment(item, equipment, catalog)
+          : item,
       ),
     )
   }
@@ -676,7 +686,16 @@ export function TemplateEditorForm({
         }
         onEquipmentChange={(equipment) => {
           if (instanceEditIndex == null) return
-          handleSwapEquipment(instanceEditIndex, equipment)
+          (() => {
+          if (instanceEditIndex == null) return
+          const line = exercises[instanceEditIndex]
+          if (!line) return
+          const resolved = resolveCatalogExerciseForEquipment(line.exerciseId, equipment, exerciseCatalog)
+          const catalog = resolved
+            ? { id: resolved.id, name: resolved.name, name_fr: resolved.name_fr, muscle_group: resolved.muscle_group, equipment, tracking_mode: resolved.tracking_mode }
+            : undefined
+          handleSwapEquipment(instanceEditIndex, equipment, catalog)
+        })()
         }}
         onRestChange={(restSeconds) => {
           if (instanceEditIndex == null) return

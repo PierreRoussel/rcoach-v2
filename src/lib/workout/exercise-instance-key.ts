@@ -92,6 +92,34 @@ export function catalogEquipmentOptionsForLine(
   return fromOptions
 }
 
+/** Post-merge : même `id` ; pré-merge : sibling correspondant à l’équipement. */
+export function resolveCatalogExerciseForEquipment(
+  exerciseId: string,
+  equipment: string,
+  catalog: Exercise[],
+): Exercise | null {
+  const fromCatalog = catalog.find((item) => item.id === exerciseId)
+  if (!fromCatalog) {
+    return null
+  }
+
+  const normalized = normalizeInstanceEquipment(equipment)
+  const options = resolveEquipmentOptions(fromCatalog)
+  if (options.length > 1) {
+    return { ...fromCatalog, equipment: normalized }
+  }
+
+  const siblings = siblingsForExercise(fromCatalog, catalog)
+  const sibling = siblings.find(
+    (item) => normalizeInstanceEquipment(item.equipment) === normalized,
+  )
+  if (sibling) {
+    return { ...sibling, equipment: normalized }
+  }
+
+  return { ...fromCatalog, equipment: normalized }
+}
+
 export function exerciseOptionsIncludeEquipment(
   exercise: Pick<
     { equipment: string | null; equipment_options?: string[] | null },

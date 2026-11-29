@@ -40,6 +40,7 @@ import { cn } from '@/lib/utils'
 import {
   catalogEquipmentOptionsForLine,
   exerciseInstanceKey,
+  resolveCatalogExerciseForEquipment,
 } from '@/lib/workout/exercise-instance-key'
 import { formatEquipmentLabel } from '@/lib/workout/exercise-labels'
 import { buildExerciseUnits } from '@/lib/workout/exercise-units'
@@ -50,6 +51,7 @@ import {
   type ExercisePickerReturnTo,
 } from '@/lib/workout/exercise-picker-session'
 import type { ActiveExerciseEntry } from '@/lib/workout/active-store'
+import type { ReplaceExerciseSelection } from '@/lib/workout/replace-exercise'
 import { WORKOUT_EXERCISE_SELECTOR_ATTR } from '@/lib/workout/scroll-to-exercise'
 
 const SUPERSET_STYLES = [
@@ -106,7 +108,11 @@ type SortableExerciseListProps = {
   onOpenReorder?: () => void
   onAddSet?: (index: number) => void
   onReplace?: (index: number, exercise: Exercise) => void
-  onSwapEquipment?: (index: number, equipment: string) => void
+  onSwapEquipment?: (
+    index: number,
+    equipment: string,
+    catalog?: ReplaceExerciseSelection,
+  ) => void
   onEditInstance?: (index: number) => void
   onViewStats?: (index: number) => void
   onViewDetails?: (index: number) => void
@@ -714,7 +720,26 @@ export function SortableExerciseList({
         renderCollapsedSummary={renderCollapsedSummary}
         equipmentOptions={equipmentOptionsFor(entry)}
         onSwapEquipment={
-          onSwapEquipment ? (equipment) => onSwapEquipment(index, equipment) : undefined
+          onSwapEquipment
+            ? (equipment) => {
+                const resolved = resolveCatalogExerciseForEquipment(
+                  entry.exerciseId,
+                  equipment,
+                  catalogExercises,
+                )
+                const catalog: ReplaceExerciseSelection | undefined = resolved
+                  ? {
+                      id: resolved.id,
+                      name: resolved.name,
+                      name_fr: resolved.name_fr,
+                      muscle_group: resolved.muscle_group,
+                      equipment,
+                      tracking_mode: resolved.tracking_mode,
+                    }
+                  : undefined
+                onSwapEquipment(index, equipment, catalog)
+              }
+            : undefined
         }
         onEditInstance={onEditInstance ? () => onEditInstance(index) : undefined}
         supersetBadge={isSplitSuperset(exercises, index)}
