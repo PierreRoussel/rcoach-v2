@@ -39,8 +39,10 @@ import {
 import { cn } from '@/lib/utils'
 import {
   exerciseInstanceKey,
+  normalizeInstanceEquipment,
   resolveEquipmentOptions,
 } from '@/lib/workout/exercise-instance-key'
+import { siblingsForExercise } from '@/lib/workout/exercise-equipment-family'
 import { formatEquipmentLabel } from '@/lib/workout/exercise-labels'
 import { buildExerciseUnits } from '@/lib/workout/exercise-units'
 import { isExerciseComplete } from '@/lib/workout/format-exercise-collapsed-summary'
@@ -319,7 +321,7 @@ function SortableExerciseItem({
   const [open, setOpen] = useState(() => !exerciseComplete)
   const [equipmentOpen, setEquipmentOpen] = useState(false)
   const wasActiveRef = useRef(isActive)
-  const equipmentLabel = formatEquipmentLabel(exercise.equipment)
+  const equipmentLabel = formatEquipmentLabel(exercise.equipment) ?? 'Autre'
   const canOpenInstanceEdit = Boolean(onEditInstance)
   const canSwapEquipment =
     canOpenInstanceEdit ||
@@ -387,32 +389,32 @@ function SortableExerciseItem({
             <GripVertical className={dragHandle === 'subtle' ? 'size-3' : 'size-4'} />
           </button>
         ) : null}
-        <button type="button" className="min-w-0 flex-1 text-left" onClick={onSelect}>
-          {showCollapsedHeader ? (
-            <div className="flex min-w-0 items-center gap-2">
-              <p className="min-w-0 truncate font-display text-sm font-black text-foreground">
-                <DisplayExerciseName
-                  name={exercise.exerciseName}
-                  nameFr={exercise.exerciseNameFr}
-                  exerciseId={exercise.exerciseId}
-                />
-              </p>
-              <Pill tone="secondary" className="shrink-0 px-2 py-0.5 text-[10px]">
-                Terminé
-              </Pill>
-              {supersetBadge != null ? (
-                <span
-                  className={cn(
-                    'shrink-0 rounded-full px-2 py-0.5 font-data text-[10px] font-semibold uppercase tracking-wide',
-                    supersetBadgeClass(supersetBadge),
-                  )}
-                >
-                  S{supersetBadge}
-                </span>
-              ) : null}
-            </div>
-          ) : (
-            <>
+        <div className="min-w-0 flex-1">
+          <button type="button" className="w-full text-left" onClick={onSelect}>
+            {showCollapsedHeader ? (
+              <div className="flex min-w-0 items-center gap-2">
+                <p className="min-w-0 truncate font-display text-sm font-black text-foreground">
+                  <DisplayExerciseName
+                    name={exercise.exerciseName}
+                    nameFr={exercise.exerciseNameFr}
+                    exerciseId={exercise.exerciseId}
+                  />
+                </p>
+                <Pill tone="secondary" className="shrink-0 px-2 py-0.5 text-[10px]">
+                  Terminé
+                </Pill>
+                {supersetBadge != null ? (
+                  <span
+                    className={cn(
+                      'shrink-0 rounded-full px-2 py-0.5 font-data text-[10px] font-semibold uppercase tracking-wide',
+                      supersetBadgeClass(supersetBadge),
+                    )}
+                  >
+                    S{supersetBadge}
+                  </span>
+                ) : null}
+              </div>
+            ) : (
               <div className="flex items-center gap-2">
                 <p className="truncate font-display font-black">
                   <DisplayExerciseName
@@ -437,43 +439,43 @@ function SortableExerciseItem({
                   </span>
                 ) : null}
               </div>
-              {equipmentLabel ? (
-                <div
-                  className="mt-1"
-                  onClick={(event) => event.stopPropagation()}
-                  onKeyDown={(event) => event.stopPropagation()}
+            )}
+          </button>
+          {(!showCollapsedHeader || canOpenInstanceEdit) && (canSwapEquipment || equipmentLabel) ? (
+            <div className="mt-1">
+              {canSwapEquipment ? (
+                <button
+                  type="button"
+                  className="opacity-90"
+                  onClick={() =>
+                    onEditInstance
+                      ? onEditInstance()
+                      : setEquipmentOpen((value) => !value)
+                  }
                 >
-                  {canSwapEquipment ? (
-                    <button
-                      type="button"
-                      className="opacity-90"
-                      onClick={() => (onEditInstance ? onEditInstance() : setEquipmentOpen((value) => !value))}
-                    >
-                      <Pill tone="default">{equipmentLabel}</Pill>
-                    </button>
-                  ) : (
-                    <Pill tone="default">{equipmentLabel}</Pill>
-                  )}
-                  {canSwapEquipment && !onEditInstance && equipmentOpen && equipmentOptions ? (
-                    <ExerciseEquipmentChips
-                      className="mt-1.5"
-                      options={equipmentOptions}
-                      selectedEquipment={exercise.equipment}
-                      onSelect={(equipment) => {
-                        onSwapEquipment?.(equipment)
-                        setEquipmentOpen(false)
-                      }}
-                    />
-                  ) : null}
-                </div>
+                  <Pill tone="default">{equipmentLabel}</Pill>
+                </button>
+              ) : (
+                <Pill tone="default">{equipmentLabel}</Pill>
+              )}
+              {canSwapEquipment && !onEditInstance && equipmentOpen && equipmentOptions ? (
+                <ExerciseEquipmentChips
+                  className="mt-1.5"
+                  options={equipmentOptions}
+                  selectedEquipment={exercise.equipment}
+                  onSelect={(equipment) => {
+                    onSwapEquipment?.(equipment)
+                    setEquipmentOpen(false)
+                  }}
+                />
               ) : null}
-              {open ? renderBelowTitle?.(index) : null}
-              {showSetCount ? (
-                <p className="text-xs text-muted-foreground">{exercise.sets.length} sets</p>
-              ) : null}
-            </>
-          )}
-        </button>
+            </div>
+          ) : null}
+          {!showCollapsedHeader && open ? renderBelowTitle?.(index) : null}
+          {!showCollapsedHeader && showSetCount ? (
+            <p className="text-xs text-muted-foreground">{exercise.sets.length} sets</p>
+          ) : null}
+        </div>
         <div className="flex shrink-0 items-center gap-2">
           {showCollapsedHeader && collapsedSummary ? (
             <p className="font-display text-sm font-black tabular-nums text-foreground">
@@ -614,6 +616,7 @@ export function SortableExerciseList({
   onAddSet,
   onReplace,
   onSwapEquipment,
+  onEditInstance,
   onViewStats,
   onViewDetails,
   renderBelowTitle,
@@ -625,7 +628,7 @@ export function SortableExerciseList({
   const navigate = useNavigate()
   const sensors = useSortableSensors()
   const { data: catalogExercises = [] } = useAllExercises({
-    enabled: Boolean(onReplace),
+    enabled: Boolean(onReplace || onSwapEquipment || onEditInstance),
   })
   const [supersetAnchorIndex, setSupersetAnchorIndex] = useState<number | null>(null)
   const [emomGroupAnchorIndex, setEmomGroupAnchorIndex] = useState<number | null>(null)
@@ -670,9 +673,26 @@ export function SortableExerciseList({
   function equipmentOptionsFor(entry: ActiveExerciseEntry): string[] {
     const fromCatalog = catalogExercises.find((item) => item.id === entry.exerciseId)
     if (!fromCatalog) {
-      return entry.equipment ? [entry.equipment] : []
+      return entry.equipment
+        ? [normalizeInstanceEquipment(entry.equipment)]
+        : ['other']
     }
-    return resolveEquipmentOptions(fromCatalog)
+
+    const fromOptions = resolveEquipmentOptions(fromCatalog)
+    if (fromOptions.length > 1) {
+      return fromOptions
+    }
+
+    const siblings = siblingsForExercise(fromCatalog, catalogExercises)
+    if (siblings.length > 1) {
+      return [
+        ...new Set(
+          siblings.map((sibling) => normalizeInstanceEquipment(sibling.equipment)),
+        ),
+      ]
+    }
+
+    return fromOptions
   }
 
   function renderItem(index: number) {

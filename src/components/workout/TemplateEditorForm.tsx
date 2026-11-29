@@ -107,6 +107,7 @@ export function TemplateEditorForm({
   onSave,
   onStart,
 }: TemplateEditorFormProps) {
+  const navigate = useNavigate()
   const { data: profile } = useMyProfile()
   const rpeEnabled = profile?.rpe_enabled ?? false
   const [name, setName] = useState(initialName)
@@ -128,6 +129,7 @@ export function TemplateEditorForm({
   })
   const [activeIndex, setActiveIndex] = useState(0)
   const [reorderOpen, setReorderOpen] = useState(false)
+  const [instanceEditIndex, setInstanceEditIndex] = useState<number | null>(null)
   const [detailExercise, setDetailExercise] = useState<ActiveExerciseEntry | null>(null)
   const [statsExercise, setStatsExercise] = useState<ExerciseStatsDrawerTarget | null>(
     null,

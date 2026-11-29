@@ -124,7 +124,23 @@ function FamilySearchRow({
         ) : null}
       </div>
       {multi && expanded ? (
-        <p className="mt-2 text-xs text-muted-foreground">Plusieurs variantes — utilisez la recherche après fusion.</p>
+        <ExerciseEquipmentChips
+          className="mt-2"
+          options={[
+            ...new Set(
+              group.variants.map((variant) => normalizeInstanceEquipment(variant.equipment)),
+            ),
+          ]}
+          selectedEquipment={defaultLineEquipment(only)}
+          onSelect={(equipment) => {
+            const variant =
+              group.variants.find(
+                (item) => normalizeInstanceEquipment(item.equipment) === equipment,
+              ) ?? only
+            onSelect(variant, equipment)
+            _onClearPendingQuickAdd()
+          }}
+        />
       ) : null}
     </div>
   )

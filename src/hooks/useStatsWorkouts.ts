@@ -7,7 +7,7 @@ import {
   WORKOUTS_PAGE_SIZE,
   type WorkoutSummary,
 } from '@/lib/graphql/operations'
-import { graphqlRequest } from '@/lib/graphql/request'
+import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import {
   resolveStatsWorkoutRange,
   type StatsWorkoutFetchPeriod,
@@ -40,17 +40,15 @@ function useStatsWorkoutsInfinite(period: StatsWorkoutFetchPeriod) {
       )
 
       if (since) {
-        const data = await graphqlRequest<{ workouts: WorkoutSummary[] }>(
-          nhost,
-          LIST_MY_WORKOUTS_STATS_PAGE,
-          {
-            userId: userId!,
-            limit,
-            offset,
-            start: since.toISOString(),
-            end: until.toISOString(),
-          },
-        )
+        const data = await graphqlRequestWithLineEquipmentFallback<{
+          workouts: WorkoutSummary[]
+        }>(nhost, LIST_MY_WORKOUTS_STATS_PAGE, {
+          userId: userId!,
+          limit,
+          offset,
+          start: since.toISOString(),
+          end: until.toISOString(),
+        })
 
         const workouts = data.workouts
 
@@ -65,15 +63,13 @@ function useStatsWorkoutsInfinite(period: StatsWorkoutFetchPeriod) {
         }
       }
 
-      const data = await graphqlRequest<{ workouts: WorkoutSummary[] }>(
-        nhost,
-        LIST_MY_WORKOUTS_STATS_ALL_PAGE,
-        {
-          userId: userId!,
-          limit,
-          offset,
-        },
-      )
+      const data = await graphqlRequestWithLineEquipmentFallback<{
+        workouts: WorkoutSummary[]
+      }>(nhost, LIST_MY_WORKOUTS_STATS_ALL_PAGE, {
+        userId: userId!,
+        limit,
+        offset,
+      })
 
       const workouts = data.workouts
 

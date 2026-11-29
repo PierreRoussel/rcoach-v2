@@ -5,7 +5,7 @@ import {
   resetLineEquipmentSchemaCache,
   stripLineEquipmentSelection,
   stripLineEquipmentVariables,
-} from '@/lib/graphql/line-equipment-request'
+} from '@/lib/graphql/line-equipment-schema'
 
 describe('stripLineEquipmentSelection', () => {
   it('removes line equipment above nested exercise blocks', () => {

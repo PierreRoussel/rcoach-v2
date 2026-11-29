@@ -765,6 +765,7 @@ function ActiveWorkoutPage() {
               onSwapEquipment={(exerciseIndex, equipment) =>
                 void setExerciseEquipment(exerciseIndex, equipment)
               }
+              onEditInstance={(exerciseIndex) => setInstanceEditIndex(exerciseIndex)}
               onApplySupersetMembership={(anchor, partners) =>
                 void applySupersetMembership(anchor, partners)
               }
