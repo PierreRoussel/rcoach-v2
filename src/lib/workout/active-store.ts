@@ -27,6 +27,7 @@ import { replaceActiveExercise, setActiveExerciseEquipment } from '@/lib/workout
 import {
   defaultLineEquipment,
   exerciseInstanceKey,
+  normalizeInstanceEquipment,
 } from '@/lib/workout/exercise-instance-key'
 import {
   getExerciseTrackingKind,
@@ -660,11 +661,15 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
 
   setExerciseEquipment: async (exerciseIndex, equipment) => {
     const current = get().exercises[exerciseIndex]
-    if (!current || current.equipment === equipment) {
+    const normalized = normalizeInstanceEquipment(equipment)
+    if (
+      !current ||
+      normalizeInstanceEquipment(current.equipment) === normalized
+    ) {
       return
     }
 
-    const instanceKey = exerciseInstanceKey(current.exerciseId, equipment)
+    const instanceKey = exerciseInstanceKey(current.exerciseId, normalized)
     if (
       get().exercises.some(
         (entry, index) =>
@@ -676,7 +681,9 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
     }
 
     const nextExercises = get().exercises.map((entry, index) =>
-      index === exerciseIndex ? setActiveExerciseEquipment(entry, equipment) : entry,
+      index === exerciseIndex
+        ? setActiveExerciseEquipment(entry, normalized)
+        : entry,
     )
     const { activeStepIndex, lastCompletedStep } =
       syncAfterExerciseStructureChange(nextExercises)

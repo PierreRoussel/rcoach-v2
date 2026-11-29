@@ -21,13 +21,13 @@ export function ExerciseEquipmentChips({
       {options.map((option) => {
         const label = formatEquipmentLabel(option) ?? 'Autre'
         const selected =
-      normalizeInstanceEquipment(option) ===
-      normalizeInstanceEquipment(selectedEquipment)
+          normalizeInstanceEquipment(option) ===
+          normalizeInstanceEquipment(selectedEquipment)
         return (
           <button
             key={option}
             type="button"
-            onClick={() => onSelect(option)}
+            onClick={() => onSelect(normalizeInstanceEquipment(option))}
             className={selected ? 'opacity-100' : 'opacity-80'}
           >
             <Pill tone={selected ? 'primary' : 'default'}>{label}</Pill>

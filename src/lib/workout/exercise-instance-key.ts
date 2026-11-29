@@ -1,4 +1,6 @@
+import type { Exercise } from '@/lib/graphql/operations'
 import type { Equipment } from '@/lib/workout/exercise-meta'
+import { siblingsForExercise } from '@/lib/workout/exercise-equipment-family'
 import { formatEquipmentLabel } from '@/lib/workout/exercise-labels'
 
 const ALLOWED_EQUIPMENT = new Set<string>([
@@ -58,6 +60,36 @@ export function defaultLineEquipment(
     return catalogDefault
   }
   return options[0] ?? 'other'
+}
+
+/** Options pour une ligne : `equipment_options` post-merge, sinon siblings pré-merge. */
+export function catalogEquipmentOptionsForLine(
+  exerciseId: string,
+  catalog: Exercise[],
+  lineEquipment?: string | null,
+): Equipment[] {
+  const fromCatalog = catalog.find((item) => item.id === exerciseId)
+  if (!fromCatalog) {
+    return lineEquipment
+      ? [normalizeInstanceEquipment(lineEquipment)]
+      : ['other']
+  }
+
+  const fromOptions = resolveEquipmentOptions(fromCatalog)
+  if (fromOptions.length > 1) {
+    return fromOptions
+  }
+
+  const siblings = siblingsForExercise(fromCatalog, catalog)
+  if (siblings.length > 1) {
+    return [
+      ...new Set(
+        siblings.map((sibling) => normalizeInstanceEquipment(sibling.equipment)),
+      ),
+    ]
+  }
+
+  return fromOptions
 }
 
 export function exerciseOptionsIncludeEquipment(

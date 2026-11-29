@@ -12,8 +12,10 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
+import { useMemo } from 'react'
+
 import { useAllExercises } from '@/hooks/useExercises'
-import { resolveEquipmentOptions } from '@/lib/workout/exercise-instance-key'
+import { catalogEquipmentOptionsForLine } from '@/lib/workout/exercise-instance-key'
 
 export type ExerciseInstanceEditTarget = {
   exerciseId: string
@@ -41,14 +43,16 @@ export function ExerciseInstanceEditSheet({
   onReplace,
 }: ExerciseInstanceEditSheetProps) {
   const { data: catalog = [] } = useAllExercises({ enabled: open })
-  const catalogExercise = target
-    ? catalog.find((item) => item.id === target.exerciseId)
-    : null
-  const equipmentOptions = catalogExercise
-    ? resolveEquipmentOptions(catalogExercise)
-    : target?.equipment
-      ? [target.equipment]
-      : []
+  const equipmentOptions = useMemo(() => {
+    if (!target) {
+      return []
+    }
+    return catalogEquipmentOptionsForLine(
+      target.exerciseId,
+      catalog,
+      target.equipment,
+    )
+  }, [catalog, target])
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>

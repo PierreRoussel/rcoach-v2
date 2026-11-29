@@ -38,11 +38,9 @@ import {
 } from '@/lib/dnd/interaction'
 import { cn } from '@/lib/utils'
 import {
+  catalogEquipmentOptionsForLine,
   exerciseInstanceKey,
-  normalizeInstanceEquipment,
-  resolveEquipmentOptions,
 } from '@/lib/workout/exercise-instance-key'
-import { siblingsForExercise } from '@/lib/workout/exercise-equipment-family'
 import { formatEquipmentLabel } from '@/lib/workout/exercise-labels'
 import { buildExerciseUnits } from '@/lib/workout/exercise-units'
 import { isExerciseComplete } from '@/lib/workout/format-exercise-collapsed-summary'
@@ -671,28 +669,11 @@ export function SortableExerciseList({
   }
 
   function equipmentOptionsFor(entry: ActiveExerciseEntry): string[] {
-    const fromCatalog = catalogExercises.find((item) => item.id === entry.exerciseId)
-    if (!fromCatalog) {
-      return entry.equipment
-        ? [normalizeInstanceEquipment(entry.equipment)]
-        : ['other']
-    }
-
-    const fromOptions = resolveEquipmentOptions(fromCatalog)
-    if (fromOptions.length > 1) {
-      return fromOptions
-    }
-
-    const siblings = siblingsForExercise(fromCatalog, catalogExercises)
-    if (siblings.length > 1) {
-      return [
-        ...new Set(
-          siblings.map((sibling) => normalizeInstanceEquipment(sibling.equipment)),
-        ),
-      ]
-    }
-
-    return fromOptions
+    return catalogEquipmentOptionsForLine(
+      entry.exerciseId,
+      catalogExercises,
+      entry.equipment,
+    )
   }
 
   function renderItem(index: number) {
