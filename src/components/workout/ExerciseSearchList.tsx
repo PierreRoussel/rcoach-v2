@@ -11,7 +11,9 @@ import {
 } from '@/lib/workout/exercise-equipment-family'
 import { formatEquipmentOptionsSubtitle } from '@/lib/workout/exercise-labels'
 import {
+  allInstanceEquipmentOptions,
   defaultLineEquipment,
+  normalizeInstanceEquipment,
   resolveEquipmentOptions,
 } from '@/lib/workout/exercise-instance-key'
 import { MUSCLE_GROUP_LABELS, normalizeMuscleGroup } from '@/lib/stats/muscle-groups'
@@ -76,9 +78,11 @@ function FamilySearchRow({
   onPendingQuickAdd: () => void
   onClearPendingQuickAdd: () => void
 }) {
-  const multi = group.variants.length > 1
   const only = group.variants[0]!
   const isPersonal = group.variants.some((variant) => !variant.is_public)
+  const equipmentOptions = allInstanceEquipmentOptions(
+    group.variants.map((variant) => normalizeInstanceEquipment(variant.equipment)),
+  )
 
   return (
     <div className="py-3">
@@ -86,13 +90,7 @@ function FamilySearchRow({
         <button
           type="button"
           className="min-w-0 flex-1 text-left"
-          onClick={() => {
-            if (multi) {
-              onToggle()
-              return
-            }
-            onSelect(only, defaultLineEquipment(only))
-          }}
+          onClick={onToggle}
         >
           <div className="flex min-w-0 items-center gap-2 font-semibold text-foreground">
             <span className="truncate">{group.baseLabel}</span>
@@ -103,34 +101,22 @@ function FamilySearchRow({
           </div>
         </button>
         {onQuickAdd ? (
-          multi ? (
-            <QuickAddIconButton
-              itemName={group.baseLabel}
-              rowStatus={null}
-              onQuickAdd={() => {
-                if (!expanded) {
-                  onToggle()
-                }
-                onPendingQuickAdd()
-              }}
-            />
-          ) : (
-            <QuickAddButton
-              exercise={only}
-              quickAddState={quickAddState}
-              onQuickAdd={onQuickAdd}
-            />
-          )
+          <QuickAddIconButton
+            itemName={group.baseLabel}
+            rowStatus={null}
+            onQuickAdd={() => {
+              if (!expanded) {
+                onToggle()
+              }
+              onPendingQuickAdd()
+            }}
+          />
         ) : null}
       </div>
-      {multi && expanded ? (
+      {expanded ? (
         <ExerciseEquipmentChips
           className="mt-2"
-          options={[
-            ...new Set(
-              group.variants.map((variant) => normalizeInstanceEquipment(variant.equipment)),
-            ),
-          ]}
+          options={equipmentOptions}
           selectedEquipment={defaultLineEquipment(only)}
           onSelect={(equipment) => {
             const variant =
@@ -158,8 +144,7 @@ function FlatSearchRow({
   quickAddState: ExerciseQuickAddState
 }) {
   const [pickEquipment, setPickEquipment] = useState(false)
-  const options = resolveEquipmentOptions(exercise)
-  const multi = options.length > 1
+  const options = allInstanceEquipmentOptions(resolveEquipmentOptions(exercise))
   const muscle =
     exercise.muscle_group != null
       ? MUSCLE_GROUP_LABELS[normalizeMuscleGroup(exercise.muscle_group)]
@@ -177,11 +162,7 @@ function FlatSearchRow({
           type="button"
           className="min-w-0 flex-1 text-left"
           onClick={() => {
-            if (multi) {
-              setPickEquipment((value) => !value)
-              return
-            }
-            confirm(defaultLineEquipment(exercise))
+            setPickEquipment((value) => !value)
           }}
         >
           <div className="flex min-w-0 items-center gap-2 font-semibold text-foreground">
@@ -202,7 +183,7 @@ function FlatSearchRow({
           />
         ) : null}
       </div>
-      {multi && pickEquipment ? (
+      {pickEquipment ? (
         <ExerciseEquipmentChips
           className="mt-2"
           options={options}

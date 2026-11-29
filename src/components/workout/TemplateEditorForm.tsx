@@ -686,16 +686,24 @@ export function TemplateEditorForm({
         }
         onEquipmentChange={(equipment) => {
           if (instanceEditIndex == null) return
-          (() => {
-          if (instanceEditIndex == null) return
           const line = exercises[instanceEditIndex]
           if (!line) return
-          const resolved = resolveCatalogExerciseForEquipment(line.exerciseId, equipment, exerciseCatalog)
+          const resolved = resolveCatalogExerciseForEquipment(
+            line.exerciseId,
+            equipment,
+            exerciseCatalog,
+          )
           const catalog = resolved
-            ? { id: resolved.id, name: resolved.name, name_fr: resolved.name_fr, muscle_group: resolved.muscle_group, equipment, tracking_mode: resolved.tracking_mode }
+            ? {
+                id: resolved.id,
+                name: resolved.name,
+                name_fr: resolved.name_fr,
+                muscle_group: resolved.muscle_group,
+                equipment,
+                tracking_mode: resolved.tracking_mode,
+              }
             : undefined
           handleSwapEquipment(instanceEditIndex, equipment, catalog)
-        })()
         }}
         onRestChange={(restSeconds) => {
           if (instanceEditIndex == null) return

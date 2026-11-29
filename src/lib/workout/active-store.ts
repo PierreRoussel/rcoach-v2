@@ -663,17 +663,19 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
 
 
 
-  setExerciseEquipment: async (exerciseIndex, equipment) => {
+  setExerciseEquipment: async (exerciseIndex, equipment, catalog) => {
     const current = get().exercises[exerciseIndex]
     const normalized = normalizeInstanceEquipment(equipment)
     if (
       !current ||
-      normalizeInstanceEquipment(current.equipment) === normalized
+      (normalizeInstanceEquipment(current.equipment) === normalized &&
+        (!catalog || catalog.id === current.exerciseId))
     ) {
       return
     }
 
-    const instanceKey = exerciseInstanceKey(current.exerciseId, normalized)
+    const nextId = catalog?.id ?? current.exerciseId
+    const instanceKey = exerciseInstanceKey(nextId, normalized)
     if (
       get().exercises.some(
         (entry, index) =>
@@ -686,7 +688,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
 
     const nextExercises = get().exercises.map((entry, index) =>
       index === exerciseIndex
-        ? setActiveExerciseEquipment(entry, normalized)
+        ? setActiveExerciseEquipment(entry, normalized, catalog)
         : entry,
     )
     const { activeStepIndex, lastCompletedStep } =
