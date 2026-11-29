@@ -30,6 +30,7 @@ select_permissions:
         - target_weight_kg
         - emom_group_id
         - equipment
+        - tracking_mode
       filter:
         template:
           user_id:
@@ -47,6 +48,7 @@ select_permissions:
         - target_weight_kg
         - emom_group_id
         - equipment
+        - tracking_mode
       filter:
         template:
           share_token:
@@ -68,6 +70,7 @@ insert_permissions:
         - target_weight_kg
         - emom_group_id
         - equipment
+        - tracking_mode
 update_permissions:
   - role: user
     permission:
@@ -79,6 +82,7 @@ update_permissions:
         - target_weight_kg
         - emom_group_id
         - equipment
+        - tracking_mode
       filter:
         template:
           user_id:

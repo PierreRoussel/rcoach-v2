@@ -16,6 +16,7 @@ import {
   type CoachClient,
   type Program,
 } from '@/lib/graphql/operations'
+import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import { graphqlRequest } from '@/lib/graphql/request'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 
@@ -90,10 +91,9 @@ export function useCoachPrograms() {
     queryKey: ['coach', 'programs'],
     enabled: isAuthenticated,
     queryFn: async () => {
-      const data = await graphqlRequest<{ programs: Program[] }>(
-        nhost,
-        LIST_MY_PROGRAMS,
-      )
+      const data = await graphqlRequestWithLineEquipmentFallback<{
+        programs: Program[]
+      }>(nhost, LIST_MY_PROGRAMS)
       return data.programs
     },
   })
@@ -106,11 +106,9 @@ export function useProgram(programId: string) {
     queryKey: ['coach', 'programs', programId],
     enabled: isAuthenticated && Boolean(programId),
     queryFn: async () => {
-      const data = await graphqlRequest<{ programs_by_pk: Program | null }>(
-        nhost,
-        GET_PROGRAM,
-        { id: programId },
-      )
+      const data = await graphqlRequestWithLineEquipmentFallback<{
+        programs_by_pk: Program | null
+      }>(nhost, GET_PROGRAM, { id: programId })
       return data.programs_by_pk
     },
   })
@@ -225,7 +223,7 @@ export function useAddProgramExercise() {
       targetReps?: string
       equipment?: string
     }) => {
-      const data = await graphqlRequest<{
+      const data = await graphqlRequestWithLineEquipmentFallback<{
         insert_program_exercises_one: { id: string }
       }>(nhost, INSERT_PROGRAM_EXERCISE, {
         object: {

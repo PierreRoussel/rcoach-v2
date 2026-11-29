@@ -8,6 +8,7 @@ import {
 } from '@/lib/graphql/operations'
 import { fetchMyProfile, updateMyProfile } from '@/lib/graphql/profile-request'
 import { graphqlRequest } from '@/lib/graphql/request'
+import { isGraphqlMissingFieldError } from '@/lib/graphql/schema-errors'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 
 export function useMyProfile() {
@@ -47,12 +48,27 @@ export function usePublicExercises() {
     queryKey: ['exercises', 'public'],
     enabled: isAuthenticated,
     queryFn: async () => {
-      const data = await graphqlRequest<{ exercises: Exercise[] }>(
-        nhost,
-        LIST_PUBLIC_EXERCISES,
-      )
+      try {
+        const data = await graphqlRequest<{ exercises: Exercise[] }>(
+          nhost,
+          LIST_PUBLIC_EXERCISES,
+        )
+        return data.exercises
+      } catch (error) {
+        if (!isGraphqlMissingFieldError(error, 'equipment_options')) {
+          throw error
+        }
 
-      return data.exercises
+        const legacyQuery = LIST_PUBLIC_EXERCISES.replace(
+          /^\s*equipment_options\r?\n/gm,
+          '',
+        )
+        const data = await graphqlRequest<{ exercises: Exercise[] }>(
+          nhost,
+          legacyQuery,
+        )
+        return data.exercises
+      }
     },
   })
 }

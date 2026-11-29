@@ -7,7 +7,9 @@ import {
   LIST_EXERCISE_MERGE_MAP,
   type Exercise,
 } from '@/lib/graphql/operations'
+import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import { graphqlRequest } from '@/lib/graphql/request'
+import { isGraphqlMissingFieldError } from '@/lib/graphql/schema-errors'
 import {
   summarizePerformance,
   type PerformanceSummary,
@@ -30,11 +32,27 @@ export function useAllExercises(options?: { enabled?: boolean }) {
     enabled: isAuthenticated && enabled,
     staleTime: 30 * 60_000,
     queryFn: async () => {
-      const data = await graphqlRequest<{ exercises: Exercise[] }>(
-        nhost,
-        LIST_ALL_EXERCISES,
-      )
-      return data.exercises
+      try {
+        const data = await graphqlRequest<{ exercises: Exercise[] }>(
+          nhost,
+          LIST_ALL_EXERCISES,
+        )
+        return data.exercises
+      } catch (error) {
+        if (!isGraphqlMissingFieldError(error, 'equipment_options')) {
+          throw error
+        }
+
+        const legacyQuery = LIST_ALL_EXERCISES.replace(
+          /^\s*equipment_options\r?\n/gm,
+          '',
+        )
+        const data = await graphqlRequest<{ exercises: Exercise[] }>(
+          nhost,
+          legacyQuery,
+        )
+        return data.exercises
+      }
     },
   })
 }
@@ -48,10 +66,21 @@ export function useExerciseMergeMap() {
     enabled: isAuthenticated,
     staleTime: 24 * 60 * 60_000,
     queryFn: async () => {
-      const data = await graphqlRequest<{
-        exercise_merge_map: Array<{ old_id: string; new_id: string }>
-      }>(nhost, LIST_EXERCISE_MERGE_MAP)
-      return data.exercise_merge_map
+      try {
+        const data = await graphqlRequest<{
+          exercise_merge_map: Array<{ old_id: string; new_id: string }>
+        }>(nhost, LIST_EXERCISE_MERGE_MAP)
+        return data.exercise_merge_map
+      } catch (error) {
+        if (
+          !isGraphqlMissingFieldError(error, 'exercise_merge_map') &&
+          !(error instanceof Error && error.message.includes('exercise_merge_map'))
+        ) {
+          throw error
+        }
+
+        return []
+      }
     },
   })
 }
@@ -68,21 +97,47 @@ export function useCreateExercise() {
       is_public?: boolean
       tracking_mode?: string
     }) => {
-      const data = await graphqlRequest<{ insert_exercises_one: Exercise | null }>(
-        nhost,
-        INSERT_EXERCISE,
-        {
-          object: {
-            name: input.name,
-            muscle_group: input.muscle_group,
-            equipment: input.equipment,
-            is_public: input.is_public ?? false,
-            tracking_mode: input.tracking_mode ?? 'auto',
-            content_status: 'pending',
+      try {
+        const data = await graphqlRequest<{ insert_exercises_one: Exercise | null }>(
+          nhost,
+          INSERT_EXERCISE,
+          {
+            object: {
+              name: input.name,
+              muscle_group: input.muscle_group,
+              equipment: input.equipment,
+              is_public: input.is_public ?? false,
+              tracking_mode: input.tracking_mode ?? 'auto',
+              content_status: 'pending',
+            },
           },
-        },
-      )
-      return data.insert_exercises_one
+        )
+        return data.insert_exercises_one
+      } catch (error) {
+        if (!isGraphqlMissingFieldError(error, 'equipment_options')) {
+          throw error
+        }
+
+        const legacyMutation = INSERT_EXERCISE.replace(
+          /^\s*equipment_options\r?\n/gm,
+          '',
+        )
+        const data = await graphqlRequest<{ insert_exercises_one: Exercise | null }>(
+          nhost,
+          legacyMutation,
+          {
+            object: {
+              name: input.name,
+              muscle_group: input.muscle_group,
+              equipment: input.equipment,
+              is_public: input.is_public ?? false,
+              tracking_mode: input.tracking_mode ?? 'auto',
+              content_status: 'pending',
+            },
+          },
+        )
+        return data.insert_exercises_one
+      }
     },
     onSuccess: (exercise) => {
       if (exercise) {
@@ -117,7 +172,7 @@ export function useLastExercisePerformance(
     queryKey: ['exercise-performance', exerciseId, equipment ?? null],
     enabled: isAuthenticated && Boolean(exerciseId),
     queryFn: async (): Promise<PerformanceSummary | null> => {
-      const data = await graphqlRequest<{
+      const data = await graphqlRequestWithLineEquipmentFallback<{
         workout_exercises: Array<{
           workout: { title: string; started_at: string }
           equipment: string | null
@@ -136,7 +191,10 @@ export function useLastExercisePerformance(
             distance_km: number | null
           }>
         }>
-      }>(nhost, GET_LAST_EXERCISE_PERFORMANCE, { exerciseId, equipment: equipment ?? null })
+      }>(nhost, GET_LAST_EXERCISE_PERFORMANCE, {
+        exerciseId,
+        equipment: equipment ?? null,
+      })
 
       const matching = equipment
         ? data.workout_exercises.filter(

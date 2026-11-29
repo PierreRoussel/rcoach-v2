@@ -3,7 +3,16 @@ import { describe, expect, it } from 'vitest'
 import {
   getExerciseTrackingKind,
   isHoldCapableExercise,
+  normalizeExerciseTrackingMode,
 } from '@/lib/workout/exercise-tracking'
+
+describe('normalizeExerciseTrackingMode', () => {
+  it('accepte les modes connus et fallback auto', () => {
+    expect(normalizeExerciseTrackingMode('loaded_timed')).toBe('loaded_timed')
+    expect(normalizeExerciseTrackingMode('weird')).toBe('auto')
+    expect(normalizeExerciseTrackingMode(null)).toBe('auto')
+  })
+})
 
 describe('getExerciseTrackingKind', () => {
   it('uses explicit tracking_mode when not auto', () => {

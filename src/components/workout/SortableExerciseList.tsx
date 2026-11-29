@@ -38,8 +38,9 @@ import {
 } from '@/lib/dnd/interaction'
 import { cn } from '@/lib/utils'
 import {
+  catalogEquipmentOptionsForLine,
   exerciseInstanceKey,
-  resolveEquipmentOptions,
+  resolveCatalogExerciseForEquipment,
 } from '@/lib/workout/exercise-instance-key'
 import { formatEquipmentLabel } from '@/lib/workout/exercise-labels'
 import { buildExerciseUnits } from '@/lib/workout/exercise-units'
@@ -50,6 +51,7 @@ import {
   type ExercisePickerReturnTo,
 } from '@/lib/workout/exercise-picker-session'
 import type { ActiveExerciseEntry } from '@/lib/workout/active-store'
+import type { ReplaceExerciseSelection } from '@/lib/workout/replace-exercise'
 import { WORKOUT_EXERCISE_SELECTOR_ATTR } from '@/lib/workout/scroll-to-exercise'
 
 const SUPERSET_STYLES = [
@@ -106,7 +108,11 @@ type SortableExerciseListProps = {
   onOpenReorder?: () => void
   onAddSet?: (index: number) => void
   onReplace?: (index: number, exercise: Exercise) => void
-  onSwapEquipment?: (index: number, equipment: string) => void
+  onSwapEquipment?: (
+    index: number,
+    equipment: string,
+    catalog?: ReplaceExerciseSelection,
+  ) => void
   onEditInstance?: (index: number) => void
   onViewStats?: (index: number) => void
   onViewDetails?: (index: number) => void
@@ -319,7 +325,7 @@ function SortableExerciseItem({
   const [open, setOpen] = useState(() => !exerciseComplete)
   const [equipmentOpen, setEquipmentOpen] = useState(false)
   const wasActiveRef = useRef(isActive)
-  const equipmentLabel = formatEquipmentLabel(exercise.equipment)
+  const equipmentLabel = formatEquipmentLabel(exercise.equipment) ?? 'Autre'
   const canOpenInstanceEdit = Boolean(onEditInstance)
   const canSwapEquipment =
     canOpenInstanceEdit ||
@@ -387,32 +393,32 @@ function SortableExerciseItem({
             <GripVertical className={dragHandle === 'subtle' ? 'size-3' : 'size-4'} />
           </button>
         ) : null}
-        <button type="button" className="min-w-0 flex-1 text-left" onClick={onSelect}>
-          {showCollapsedHeader ? (
-            <div className="flex min-w-0 items-center gap-2">
-              <p className="min-w-0 truncate font-display text-sm font-black text-foreground">
-                <DisplayExerciseName
-                  name={exercise.exerciseName}
-                  nameFr={exercise.exerciseNameFr}
-                  exerciseId={exercise.exerciseId}
-                />
-              </p>
-              <Pill tone="secondary" className="shrink-0 px-2 py-0.5 text-[10px]">
-                Terminé
-              </Pill>
-              {supersetBadge != null ? (
-                <span
-                  className={cn(
-                    'shrink-0 rounded-full px-2 py-0.5 font-data text-[10px] font-semibold uppercase tracking-wide',
-                    supersetBadgeClass(supersetBadge),
-                  )}
-                >
-                  S{supersetBadge}
-                </span>
-              ) : null}
-            </div>
-          ) : (
-            <>
+        <div className="min-w-0 flex-1">
+          <button type="button" className="w-full text-left" onClick={onSelect}>
+            {showCollapsedHeader ? (
+              <div className="flex min-w-0 items-center gap-2">
+                <p className="min-w-0 truncate font-display text-sm font-black text-foreground">
+                  <DisplayExerciseName
+                    name={exercise.exerciseName}
+                    nameFr={exercise.exerciseNameFr}
+                    exerciseId={exercise.exerciseId}
+                  />
+                </p>
+                <Pill tone="secondary" className="shrink-0 px-2 py-0.5 text-[10px]">
+                  Terminé
+                </Pill>
+                {supersetBadge != null ? (
+                  <span
+                    className={cn(
+                      'shrink-0 rounded-full px-2 py-0.5 font-data text-[10px] font-semibold uppercase tracking-wide',
+                      supersetBadgeClass(supersetBadge),
+                    )}
+                  >
+                    S{supersetBadge}
+                  </span>
+                ) : null}
+              </div>
+            ) : (
               <div className="flex items-center gap-2">
                 <p className="truncate font-display font-black">
                   <DisplayExerciseName
@@ -437,43 +443,43 @@ function SortableExerciseItem({
                   </span>
                 ) : null}
               </div>
-              {equipmentLabel ? (
-                <div
-                  className="mt-1"
-                  onClick={(event) => event.stopPropagation()}
-                  onKeyDown={(event) => event.stopPropagation()}
+            )}
+          </button>
+          {(!showCollapsedHeader || canOpenInstanceEdit) && (canSwapEquipment || equipmentLabel) ? (
+            <div className="mt-1">
+              {canSwapEquipment ? (
+                <button
+                  type="button"
+                  className="opacity-90"
+                  onClick={() =>
+                    onEditInstance
+                      ? onEditInstance()
+                      : setEquipmentOpen((value) => !value)
+                  }
                 >
-                  {canSwapEquipment ? (
-                    <button
-                      type="button"
-                      className="opacity-90"
-                      onClick={() => (onEditInstance ? onEditInstance() : setEquipmentOpen((value) => !value))}
-                    >
-                      <Pill tone="default">{equipmentLabel}</Pill>
-                    </button>
-                  ) : (
-                    <Pill tone="default">{equipmentLabel}</Pill>
-                  )}
-                  {canSwapEquipment && !onEditInstance && equipmentOpen && equipmentOptions ? (
-                    <ExerciseEquipmentChips
-                      className="mt-1.5"
-                      options={equipmentOptions}
-                      selectedEquipment={exercise.equipment}
-                      onSelect={(equipment) => {
-                        onSwapEquipment?.(equipment)
-                        setEquipmentOpen(false)
-                      }}
-                    />
-                  ) : null}
-                </div>
+                  <Pill tone="default">{equipmentLabel}</Pill>
+                </button>
+              ) : (
+                <Pill tone="default">{equipmentLabel}</Pill>
+              )}
+              {canSwapEquipment && !onEditInstance && equipmentOpen && equipmentOptions ? (
+                <ExerciseEquipmentChips
+                  className="mt-1.5"
+                  options={equipmentOptions}
+                  selectedEquipment={exercise.equipment}
+                  onSelect={(equipment) => {
+                    onSwapEquipment?.(equipment)
+                    setEquipmentOpen(false)
+                  }}
+                />
               ) : null}
-              {open ? renderBelowTitle?.(index) : null}
-              {showSetCount ? (
-                <p className="text-xs text-muted-foreground">{exercise.sets.length} sets</p>
-              ) : null}
-            </>
-          )}
-        </button>
+            </div>
+          ) : null}
+          {!showCollapsedHeader && open ? renderBelowTitle?.(index) : null}
+          {!showCollapsedHeader && showSetCount ? (
+            <p className="text-xs text-muted-foreground">{exercise.sets.length} sets</p>
+          ) : null}
+        </div>
         <div className="flex shrink-0 items-center gap-2">
           {showCollapsedHeader && collapsedSummary ? (
             <p className="font-display text-sm font-black tabular-nums text-foreground">
@@ -614,6 +620,7 @@ export function SortableExerciseList({
   onAddSet,
   onReplace,
   onSwapEquipment,
+  onEditInstance,
   onViewStats,
   onViewDetails,
   renderBelowTitle,
@@ -625,7 +632,7 @@ export function SortableExerciseList({
   const navigate = useNavigate()
   const sensors = useSortableSensors()
   const { data: catalogExercises = [] } = useAllExercises({
-    enabled: Boolean(onReplace),
+    enabled: Boolean(onReplace || onSwapEquipment || onEditInstance),
   })
   const [supersetAnchorIndex, setSupersetAnchorIndex] = useState<number | null>(null)
   const [emomGroupAnchorIndex, setEmomGroupAnchorIndex] = useState<number | null>(null)
@@ -668,11 +675,11 @@ export function SortableExerciseList({
   }
 
   function equipmentOptionsFor(entry: ActiveExerciseEntry): string[] {
-    const fromCatalog = catalogExercises.find((item) => item.id === entry.exerciseId)
-    if (!fromCatalog) {
-      return entry.equipment ? [entry.equipment] : []
-    }
-    return resolveEquipmentOptions(fromCatalog)
+    return catalogEquipmentOptionsForLine(
+      entry.exerciseId,
+      catalogExercises,
+      entry.equipment,
+    )
   }
 
   function renderItem(index: number) {
@@ -713,7 +720,26 @@ export function SortableExerciseList({
         renderCollapsedSummary={renderCollapsedSummary}
         equipmentOptions={equipmentOptionsFor(entry)}
         onSwapEquipment={
-          onSwapEquipment ? (equipment) => onSwapEquipment(index, equipment) : undefined
+          onSwapEquipment
+            ? (equipment) => {
+                const resolved = resolveCatalogExerciseForEquipment(
+                  entry.exerciseId,
+                  equipment,
+                  catalogExercises,
+                )
+                const catalog: ReplaceExerciseSelection | undefined = resolved
+                  ? {
+                      id: resolved.id,
+                      name: resolved.name,
+                      name_fr: resolved.name_fr,
+                      muscle_group: resolved.muscle_group,
+                      equipment,
+                      tracking_mode: resolved.tracking_mode,
+                    }
+                  : undefined
+                onSwapEquipment(index, equipment, catalog)
+              }
+            : undefined
         }
         onEditInstance={onEditInstance ? () => onEditInstance(index) : undefined}
         supersetBadge={isSplitSuperset(exercises, index)}

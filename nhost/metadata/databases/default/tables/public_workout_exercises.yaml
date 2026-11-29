@@ -27,6 +27,7 @@ select_permissions:
         - superset_id
         - notes
         - equipment
+        - tracking_mode
       filter:
         _or:
           - workout:
@@ -63,6 +64,7 @@ select_permissions:
         - superset_id
         - notes
         - equipment
+        - tracking_mode
       filter:
         workout:
           share_token:
@@ -81,6 +83,7 @@ insert_permissions:
         - superset_id
         - notes
         - equipment
+        - tracking_mode
 update_permissions:
   - role: user
     permission:
@@ -89,6 +92,7 @@ update_permissions:
         - superset_id
         - notes
         - equipment
+        - tracking_mode
       filter:
         workout:
           user_id:

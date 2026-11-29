@@ -26,6 +26,7 @@ type TemplateInsertOptions = {
   includeSetType?: boolean
   includeDurationSeconds?: boolean
   includeEquipment?: boolean
+  includeTrackingMode?: boolean
 }
 
 const FULL_TEMPLATE_INSERT_OPTIONS: TemplateInsertOptions = {
@@ -37,6 +38,7 @@ const FULL_TEMPLATE_INSERT_OPTIONS: TemplateInsertOptions = {
   includeSetType: true,
   includeDurationSeconds: true,
   includeEquipment: true,
+  includeTrackingMode: true,
 }
 
 function buildExerciseRows(
@@ -233,6 +235,13 @@ function degradeTemplateInsertOptions(
 
   if (options.includeEquipment && isGraphqlMissingFieldError(error, 'equipment')) {
     return { ...options, includeEquipment: false }
+  }
+
+  if (
+    options.includeTrackingMode &&
+    isGraphqlMissingFieldError(error, 'tracking_mode')
+  ) {
+    return { ...options, includeTrackingMode: false }
   }
 
   return null

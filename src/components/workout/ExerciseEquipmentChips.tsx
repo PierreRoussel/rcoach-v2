@@ -1,5 +1,6 @@
 import { Pill } from '@/design-system'
 import { formatEquipmentLabel } from '@/lib/workout/exercise-labels'
+import { normalizeInstanceEquipment } from '@/lib/workout/exercise-instance-key'
 import { cn } from '@/lib/utils'
 
 type ExerciseEquipmentChipsProps = {
@@ -19,12 +20,14 @@ export function ExerciseEquipmentChips({
     <div className={cn('flex flex-wrap gap-1.5', className)}>
       {options.map((option) => {
         const label = formatEquipmentLabel(option) ?? 'Autre'
-        const selected = option === selectedEquipment
+        const selected =
+          normalizeInstanceEquipment(option) ===
+          normalizeInstanceEquipment(selectedEquipment)
         return (
           <button
             key={option}
             type="button"
-            onClick={() => onSelect(option)}
+            onClick={() => onSelect(normalizeInstanceEquipment(option))}
             className={selected ? 'opacity-100' : 'opacity-80'}
           >
             <Pill tone={selected ? 'primary' : 'default'}>{label}</Pill>

@@ -12,6 +12,33 @@ export type ExerciseTrackingMode =
   | 'cardio'
   | 'loaded_timed'
 
+export const EXERCISE_TRACKING_MODE_OPTIONS: Array<{
+  value: ExerciseTrackingMode
+  label: string
+}> = [
+  { value: 'auto', label: 'Automatique' },
+  { value: 'weighted', label: 'Charge + reps' },
+  { value: 'bodyweight', label: 'Reps au poids du corps' },
+  { value: 'timed', label: 'Durée (isométrique)' },
+  { value: 'loaded_timed', label: 'Charge + durée' },
+]
+
+export function normalizeExerciseTrackingMode(
+  value: string | null | undefined,
+): ExerciseTrackingMode {
+  switch (value) {
+    case 'weighted':
+    case 'bodyweight':
+    case 'timed':
+    case 'cardio':
+    case 'loaded_timed':
+    case 'auto':
+      return value
+    default:
+      return 'auto'
+  }
+}
+
 export type ExerciseTrackingSource = {
   name: string
   equipment?: string | null

@@ -46,11 +46,15 @@ import {
   type TemplateExerciseDraft,
 } from '@/hooks/useWorkoutTemplates'
 import { useMyProfile } from '@/hooks/useProfile'
+import { useAllExercises } from '@/hooks/useExercises'
+import { resolveCatalogExerciseForEquipment } from '@/lib/workout/exercise-instance-key'
 import type { Exercise } from '@/lib/graphql/operations'
 import type { ActiveExerciseEntry } from '@/lib/workout/active-store'
 import {
   replaceTemplateExercise,
   setTemplateExerciseEquipment,
+  setTemplateExerciseTrackingMode,
+  type ReplaceExerciseSelection,
 } from '@/lib/workout/replace-exercise'
 import { templateExercisesToActive } from '@/lib/workout/template-mapper'
 import {
@@ -107,6 +111,8 @@ export function TemplateEditorForm({
   onSave,
   onStart,
 }: TemplateEditorFormProps) {
+  const navigate = useNavigate()
+  const { data: exerciseCatalog = [] } = useAllExercises()
   const { data: profile } = useMyProfile()
   const rpeEnabled = profile?.rpe_enabled ?? false
   const [name, setName] = useState(initialName)
@@ -128,6 +134,7 @@ export function TemplateEditorForm({
   })
   const [activeIndex, setActiveIndex] = useState(0)
   const [reorderOpen, setReorderOpen] = useState(false)
+  const [instanceEditIndex, setInstanceEditIndex] = useState<number | null>(null)
   const [detailExercise, setDetailExercise] = useState<ActiveExerciseEntry | null>(null)
   const [statsExercise, setStatsExercise] = useState<ExerciseStatsDrawerTarget | null>(
     null,
@@ -245,10 +252,26 @@ export function TemplateEditorForm({
     setActiveIndex(Math.min(activeIndex, Math.max(next.length - 1, 0)))
   }
 
-  function handleSwapEquipment(index: number, equipment: string) {
+  function handleSwapEquipment(
+    index: number,
+    equipment: string,
+    catalog?: ReplaceExerciseSelection,
+  ) {
     setExercises((current) =>
       current.map((item, itemIndex) =>
-        itemIndex === index ? setTemplateExerciseEquipment(item, equipment) : item,
+        itemIndex === index
+          ? setTemplateExerciseEquipment(item, equipment, catalog)
+          : item,
+      ),
+    )
+  }
+
+  function handleTrackingModeChange(index: number, trackingMode: string) {
+    setExercises((current) =>
+      current.map((item, itemIndex) =>
+        itemIndex === index
+          ? setTemplateExerciseTrackingMode(item, trackingMode)
+          : item,
       ),
     )
   }
@@ -668,13 +691,35 @@ export function TemplateEditorForm({
                 exerciseName: exercises[instanceEditIndex]!.exerciseName,
                 exerciseNameFr: exercises[instanceEditIndex]!.exerciseNameFr,
                 equipment: exercises[instanceEditIndex]!.equipment,
+                trackingMode: exercises[instanceEditIndex]!.trackingMode ?? null,
                 defaultRestSeconds: exercises[instanceEditIndex]!.defaultRestSeconds,
               }
             : null
         }
         onEquipmentChange={(equipment) => {
           if (instanceEditIndex == null) return
-          handleSwapEquipment(instanceEditIndex, equipment)
+          const line = exercises[instanceEditIndex]
+          if (!line) return
+          const resolved = resolveCatalogExerciseForEquipment(
+            line.exerciseId,
+            equipment,
+            exerciseCatalog,
+          )
+          const catalog = resolved
+            ? {
+                id: resolved.id,
+                name: resolved.name,
+                name_fr: resolved.name_fr,
+                muscle_group: resolved.muscle_group,
+                equipment,
+                tracking_mode: resolved.tracking_mode,
+              }
+            : undefined
+          handleSwapEquipment(instanceEditIndex, equipment, catalog)
+        }}
+        onTrackingModeChange={(trackingMode) => {
+          if (instanceEditIndex == null) return
+          handleTrackingModeChange(instanceEditIndex, trackingMode)
         }}
         onRestChange={(restSeconds) => {
           if (instanceEditIndex == null) return

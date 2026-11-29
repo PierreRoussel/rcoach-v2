@@ -122,6 +122,8 @@ export function templateToDraft(template: WorkoutTemplate): TemplateDraft {
         exerciseNameFr: entry.exercise.name_fr ?? null,
         muscleGroup: entry.exercise.muscle_group,
         equipment: entry.equipment ?? entry.exercise.equipment,
+        trackingMode:
+          entry.tracking_mode ?? entry.exercise.tracking_mode ?? null,
         supersetId: entry.superset_id ?? null,
         emomGroupId: entry.emom_group_id ?? null,
         targetReps: entry.target_reps ?? null,

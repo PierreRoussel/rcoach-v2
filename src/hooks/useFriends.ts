@@ -29,6 +29,7 @@ import {
   type FriendProfileDetail,
   type FriendBadgesProfile,
 } from '@/lib/graphql/operations'
+import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import { graphqlRequest } from '@/lib/graphql/request'
 import { summarizeFriendActivity } from '@/lib/social/friend-activity'
 import { buildFriendRecapList, getFriendProfile } from '@/lib/social/friend-utils'
@@ -131,16 +132,14 @@ export function useFriendProfile(friendId: string) {
     queryKey: [...FRIENDS_QUERY_KEY, 'profile', friendId, mealSince, workoutSince],
     enabled: isAuthenticated && Boolean(friendId),
     queryFn: async () => {
-      const data = await graphqlRequest<{ profiles_by_pk: FriendProfileDetail | null }>(
-        nhost,
-        GET_FRIEND_PROFILE,
-        {
-          friendId,
-          workoutLimit: 5,
-          mealSince,
-          workoutSince,
-        },
-      )
+      const data = await graphqlRequestWithLineEquipmentFallback<{
+        profiles_by_pk: FriendProfileDetail | null
+      }>(nhost, GET_FRIEND_PROFILE, {
+        friendId,
+        workoutLimit: 5,
+        mealSince,
+        workoutSince,
+      })
 
       return data.profiles_by_pk
     },
@@ -156,15 +155,13 @@ export function useFriendProfileSummary(friendId: string | undefined, enabled = 
     queryKey: [...FRIENDS_QUERY_KEY, 'profile-summary', friendId, workoutSince],
     enabled: enabled && isAuthenticated && Boolean(friendId),
     queryFn: async () => {
-      const data = await graphqlRequest<{ profiles_by_pk: FriendBadgesProfile | null }>(
-        nhost,
-        GET_FRIEND_PROFILE_SUMMARY,
-        {
-          friendId: friendId!,
-          workoutLimit: 1,
-          workoutSince,
-        },
-      )
+      const data = await graphqlRequestWithLineEquipmentFallback<{
+        profiles_by_pk: FriendBadgesProfile | null
+      }>(nhost, GET_FRIEND_PROFILE_SUMMARY, {
+        friendId: friendId!,
+        workoutLimit: 1,
+        workoutSince,
+      })
 
       return data.profiles_by_pk
     },

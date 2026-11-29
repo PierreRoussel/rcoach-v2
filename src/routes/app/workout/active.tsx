@@ -16,6 +16,9 @@ import { ExercisePicker } from '@/components/workout/ExercisePicker'
 import { StartWorkoutForm } from '@/components/workout/StartWorkoutForm'
 import { useApplyExercisePickerNavigationState } from '@/hooks/useApplyExercisePickerNavigationState'
 import { useExercisePickerConsumer } from '@/hooks/useExercisePickerConsumer'
+import { useAllExercises } from '@/hooks/useExercises'
+import { resolveCatalogExerciseForEquipment } from '@/lib/workout/exercise-instance-key'
+import type { ReplaceExerciseSelection } from '@/lib/workout/replace-exercise'
 import { UpdateTemplateFromWorkoutDialog } from '@/components/workout/UpdateTemplateFromWorkoutDialog'
 import {
   WorkoutRecapDialog,
@@ -171,6 +174,7 @@ function ActiveWorkoutPage() {
     removeExercise,
     replaceExercise,
     setExerciseEquipment,
+    setExerciseTrackingMode,
     reorderExercises,
     updateExerciseDefaultRest,
     applySupersetMembership,
@@ -199,6 +203,7 @@ function ActiveWorkoutPage() {
       removeExercise: state.removeExercise,
       replaceExercise: state.replaceExercise,
       setExerciseEquipment: state.setExerciseEquipment,
+      setExerciseTrackingMode: state.setExerciseTrackingMode,
       reorderExercises: state.reorderExercises,
       updateExerciseDefaultRest: state.updateExerciseDefaultRest,
       applySupersetMembership: state.applySupersetMembership,
@@ -244,6 +249,7 @@ function ActiveWorkoutPage() {
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [instanceEditIndex, setInstanceEditIndex] = useState<number | null>(null)
+  const { data: exerciseCatalog = [] } = useAllExercises()
   const [recapOpen, setRecapOpen] = useState(false)
   const [recapData, setRecapData] = useState<WorkoutRecapData | null>(null)
   const [celebrationQueue, setCelebrationQueue] = useState<WorkoutCelebrationItem[]>([])
@@ -436,6 +442,7 @@ function ActiveWorkoutPage() {
           exercises: validatedExercises.map((exercise) => ({
             exerciseId: exercise.exerciseId,
             equipment: exercise.equipment,
+            trackingMode: exercise.trackingMode,
             sets: exercise.sets.map((set) => ({
               setIndex: set.setIndex,
               setType: set.setType ?? 'normal',
@@ -765,6 +772,7 @@ function ActiveWorkoutPage() {
               onSwapEquipment={(exerciseIndex, equipment) =>
                 void setExerciseEquipment(exerciseIndex, equipment)
               }
+              onEditInstance={(exerciseIndex) => setInstanceEditIndex(exerciseIndex)}
               onApplySupersetMembership={(anchor, partners) =>
                 void applySupersetMembership(anchor, partners)
               }
@@ -956,9 +964,54 @@ function ActiveWorkoutPage() {
       <ExerciseInstanceEditSheet
         open={instanceEditIndex != null}
         onOpenChange={(open) => { if (!open) setInstanceEditIndex(null) }}
-        target={instanceEditIndex != null ? { exerciseId: activeExercises[instanceEditIndex].exerciseId, exerciseName: activeExercises[instanceEditIndex].exerciseName, exerciseNameFr: activeExercises[instanceEditIndex].exerciseNameFr, equipment: activeExercises[instanceEditIndex].equipment ?? null, defaultRestSeconds: activeExercises[instanceEditIndex].defaultRestSeconds ?? 90 } : null}
-        onEquipmentChange={(equipment) => { if (instanceEditIndex != null) void setExerciseEquipment(instanceEditIndex, equipment) }}
-        onRestChange={(restSeconds) => { if (instanceEditIndex != null) void updateExerciseDefaultRest(instanceEditIndex, restSeconds) }}
+        target={
+          instanceEditIndex != null
+            ? {
+                exerciseId: activeExercises[instanceEditIndex]!.exerciseId,
+                exerciseName: activeExercises[instanceEditIndex]!.exerciseName,
+                exerciseNameFr: activeExercises[instanceEditIndex]!.exerciseNameFr,
+                equipment: activeExercises[instanceEditIndex]!.equipment ?? null,
+                trackingMode: activeExercises[instanceEditIndex]!.trackingMode ?? null,
+                defaultRestSeconds:
+                  activeExercises[instanceEditIndex]!.defaultRestSeconds ?? 90,
+              }
+            : null
+        }
+        onEquipmentChange={(equipment) => {
+          if (instanceEditIndex == null) {
+            return
+          }
+          const line = activeExercises[instanceEditIndex]
+          if (!line) {
+            return
+          }
+          const resolved = resolveCatalogExerciseForEquipment(
+            line.exerciseId,
+            equipment,
+            exerciseCatalog,
+          )
+          const catalog: ReplaceExerciseSelection | undefined = resolved
+            ? {
+                id: resolved.id,
+                name: resolved.name,
+                name_fr: resolved.name_fr,
+                muscle_group: resolved.muscle_group,
+                equipment,
+                tracking_mode: resolved.tracking_mode,
+              }
+            : undefined
+          void setExerciseEquipment(instanceEditIndex, equipment, catalog)
+        }}
+        onTrackingModeChange={(trackingMode) => {
+          if (instanceEditIndex != null) {
+            void setExerciseTrackingMode(instanceEditIndex, trackingMode)
+          }
+        }}
+        onRestChange={(restSeconds) => {
+          if (instanceEditIndex != null) {
+            void updateExerciseDefaultRest(instanceEditIndex, restSeconds)
+          }
+        }}
       />
       <ActiveWorkoutTimerDrivers />
       {!isEmomSession ? <ActiveWorkoutHoldTimerOverlay /> : null}
