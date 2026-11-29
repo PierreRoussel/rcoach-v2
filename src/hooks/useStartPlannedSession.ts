@@ -6,7 +6,7 @@ import {
   templateToDraft,
 } from '@/hooks/useWorkoutTemplates'
 import { GET_WORKOUT_TEMPLATE } from '@/lib/graphql/operations'
-import { graphqlRequest } from '@/lib/graphql/request'
+import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import type { ScheduleOccurrence } from '@/lib/schedule/expand-occurrences'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
@@ -34,7 +34,7 @@ export function useStartPlannedSession() {
         return
       }
 
-      const data = await graphqlRequest<{
+      const data = await graphqlRequestWithLineEquipmentFallback<{
         workout_templates_by_pk: Parameters<typeof templateToDraft>[0] | null
       }>(nhost, GET_WORKOUT_TEMPLATE, { id: occurrence.workoutTemplateId })
 

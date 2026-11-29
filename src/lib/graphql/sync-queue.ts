@@ -1,6 +1,6 @@
 import { INSERT_WORKOUT } from '@/lib/graphql/operations'
 import { flushNutritionSyncQueue } from '@/lib/graphql/nutrition-sync-queue'
-import { graphqlRequest } from '@/lib/graphql/request'
+import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import { db } from '@/lib/db/dexie'
 import type { NhostClient } from '@nhost/nhost-js'
 
@@ -23,7 +23,9 @@ export async function flushSyncQueue(nhost: NhostClient) {
 
     try {
       const object = JSON.parse(item.payload) as object
-      await graphqlRequest(nhost, INSERT_WORKOUT, { object })
+      await graphqlRequestWithLineEquipmentFallback(nhost, INSERT_WORKOUT, {
+        object,
+      })
       if (item.id != null) {
         await db.syncQueue.delete(item.id)
       }
@@ -85,11 +87,9 @@ export async function syncWorkoutDraft(
   }
 
   try {
-    const data = await graphqlRequest<{ insert_workouts_one: { id: string } }>(
-      nhost,
-      INSERT_WORKOUT,
-      { object },
-    )
+    const data = await graphqlRequestWithLineEquipmentFallback<{
+      insert_workouts_one: { id: string }
+    }>(nhost, INSERT_WORKOUT, { object })
     return data.insert_workouts_one.id
   } catch {
     await enqueueWorkoutInsert(object)

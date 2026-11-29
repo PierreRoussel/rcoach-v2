@@ -10,6 +10,7 @@ import {
   type Exercise,
   type WorkoutTemplate,
 } from '@/lib/graphql/operations'
+import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import { graphqlRequest } from '@/lib/graphql/request'
 import { insertTemplateExercises } from '@/lib/workout/insert-template-exercises'
 import { defaultLineEquipment } from '@/lib/workout/exercise-instance-key'
@@ -78,7 +79,7 @@ export function useWorkoutTemplates(options?: { enabled?: boolean }) {
     enabled: queryEnabled,
     staleTime: 5 * 60_000,
     queryFn: async () => {
-      const data = await graphqlRequest<{
+      const data = await graphqlRequestWithLineEquipmentFallback<{
         workout_templates: WorkoutTemplate[]
       }>(nhost, LIST_MY_WORKOUT_TEMPLATES)
       return data.workout_templates
@@ -93,7 +94,7 @@ export function useWorkoutTemplate(templateId: string) {
     queryKey: ['workout-templates', templateId],
     enabled: isAuthenticated && Boolean(templateId),
     queryFn: async () => {
-      const data = await graphqlRequest<{
+      const data = await graphqlRequestWithLineEquipmentFallback<{
         workout_templates_by_pk: WorkoutTemplate | null
       }>(nhost, GET_WORKOUT_TEMPLATE, { id: templateId })
       return data.workout_templates_by_pk

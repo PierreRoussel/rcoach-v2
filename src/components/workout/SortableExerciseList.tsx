@@ -281,6 +281,7 @@ function SortableExerciseItem({
   renderCollapsedSummary,
   equipmentOptions,
   onSwapEquipment,
+  onEditInstance,
   supersetBadge,
 }: {
   exercise: ActiveExerciseEntry
@@ -308,6 +309,7 @@ function SortableExerciseItem({
   renderCollapsedSummary?: (index: number) => string | null
   equipmentOptions?: string[]
   onSwapEquipment?: (equipment: string) => void
+  onEditInstance?: () => void
   supersetBadge?: number
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
@@ -318,8 +320,10 @@ function SortableExerciseItem({
   const [equipmentOpen, setEquipmentOpen] = useState(false)
   const wasActiveRef = useRef(isActive)
   const equipmentLabel = formatEquipmentLabel(exercise.equipment)
+  const canOpenInstanceEdit = Boolean(onEditInstance)
   const canSwapEquipment =
-    Boolean(onSwapEquipment) && (equipmentOptions?.length ?? 0) > 1
+    canOpenInstanceEdit ||
+    (Boolean(onSwapEquipment) && (equipmentOptions?.length ?? 0) > 1)
 
   useEffect(() => {
     if (exerciseComplete) {

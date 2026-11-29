@@ -11,7 +11,7 @@ import {
   type SharedWorkoutTemplate,
   type WorkoutTemplate,
 } from '@/lib/graphql/operations'
-import { publicGraphqlRequest } from '@/lib/graphql/public-request'
+import { publicGraphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import { graphqlRequest } from '@/lib/graphql/request'
 import { isGraphqlMissingFieldError, toTemplateDeployError } from '@/lib/graphql/schema-errors'
 import { insertWorkoutTemplateWithFallbacks } from '@/lib/workout/insert-workout-template'
@@ -24,7 +24,7 @@ export function useSharedTemplateByToken(shareToken: string) {
     queryKey: ['workout-templates', 'shared', shareToken],
     enabled: Boolean(shareToken),
     queryFn: async () => {
-      const data = await publicGraphqlRequest<{
+      const data = await publicGraphqlRequestWithLineEquipmentFallback<{
         workout_templates: SharedWorkoutTemplate[]
       }>(GET_SHARED_TEMPLATE_BY_TOKEN, { token: shareToken })
 

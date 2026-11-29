@@ -20,6 +20,7 @@ import {
   type WorkoutHeaderSummary,
   type WorkoutSummary,
 } from '@/lib/graphql/operations'
+import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import { graphqlRequest } from '@/lib/graphql/request'
 import { isGraphqlMissingFieldError } from '@/lib/graphql/schema-errors'
 import { calendarDayTimestamp } from '@/lib/schedule/calendar-markers'
@@ -36,11 +37,9 @@ export function useMyWorkouts(options?: { enabled?: boolean }) {
     queryKey: ['workouts', 'mine', userId],
     enabled: queryEnabled,
     queryFn: async () => {
-      const data = await graphqlRequest<{ workouts: WorkoutSummary[] }>(
-        nhost,
-        LIST_MY_WORKOUTS,
-        { userId: userId! },
-      )
+      const data = await graphqlRequestWithLineEquipmentFallback<{
+        workouts: WorkoutSummary[]
+      }>(nhost, LIST_MY_WORKOUTS, { userId: userId! })
 
       return data.workouts
     },
@@ -56,11 +55,9 @@ export function useMyLastCompletedWorkout() {
     enabled: isAuthenticated && Boolean(userId),
     staleTime: 60_000,
     queryFn: async (): Promise<WorkoutSummary | null> => {
-      const data = await graphqlRequest<{ workouts: WorkoutSummary[] }>(
-        nhost,
-        GET_MY_LAST_COMPLETED_WORKOUT,
-        { userId: userId! },
-      )
+      const data = await graphqlRequestWithLineEquipmentFallback<{
+        workouts: WorkoutSummary[]
+      }>(nhost, GET_MY_LAST_COMPLETED_WORKOUT, { userId: userId! })
 
       return data.workouts[0] ?? null
     },
@@ -195,15 +192,13 @@ export function useMyWorkoutsInfinite(
     queryFn: async ({ pageParam }) => {
       const offset = pageParam
       const limit = resolveWorkoutsPageLimit(offset, initialPageSize, pageSize)
-      const data = await graphqlRequest<{ workouts: WorkoutSummary[] }>(
-        nhost,
-        LIST_MY_WORKOUTS_PAGE,
-        {
-          userId: userId!,
-          limit,
-          offset,
-        },
-      )
+      const data = await graphqlRequestWithLineEquipmentFallback<{
+        workouts: WorkoutSummary[]
+      }>(nhost, LIST_MY_WORKOUTS_PAGE, {
+        userId: userId!,
+        limit,
+        offset,
+      })
 
       const workouts = data.workouts
 
@@ -234,7 +229,7 @@ export function useWorkoutById(workoutId: string) {
     enabled: isAuthenticated && Boolean(workoutId),
     queryFn: async () => {
       try {
-        const data = await graphqlRequest<{
+        const data = await graphqlRequestWithLineEquipmentFallback<{
           workouts_by_pk: WorkoutDetail | null
         }>(nhost, GET_WORKOUT_BY_ID, { id: workoutId })
         return data.workouts_by_pk
@@ -243,7 +238,7 @@ export function useWorkoutById(workoutId: string) {
           throw error
         }
 
-        const data = await graphqlRequest<{
+        const data = await graphqlRequestWithLineEquipmentFallback<{
           workouts_by_pk: WorkoutDetail | null
         }>(nhost, GET_WORKOUT_BY_ID_WITHOUT_SHARE, { id: workoutId })
         return data.workouts_by_pk
