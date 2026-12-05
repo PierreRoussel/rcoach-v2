@@ -28,6 +28,7 @@ import {
   useMyAgentAccessTokens,
   useRevokeAgentPat,
 } from '@/hooks/useAgentAccessTokens'
+import { resolveMcpUrl } from '@/lib/agent/mcp-url'
 import {
   AGENT_SCOPES,
   DEFAULT_PAT_SCOPES,
@@ -253,20 +254,32 @@ function AgentConnectorsPage() {
 
       <Card className="rounded-2xl border-border">
         <CardHeader>
-          <CardTitle className="font-display font-black">Connecter un agent</CardTitle>
+          <CardTitle className="font-display font-black">URL MCP (recommandé)</CardTitle>
           <CardDescription>
-            Collez le PAT dans Claude / ChatGPT / Gemini (MCP ou OpenAPI). Endpoint
-            gateway : <code className="text-xs">/v1/agent-gateway</code>.
+            Dans Claude, ChatGPT ou Cursor : ajoutez un serveur MCP distant et collez
+            cette URL. Connexion via login RCoach (OAuth) — pas besoin de jeton manuel.
           </CardDescription>
         </CardHeader>
-        <CardContent className="text-sm text-muted-foreground">
-          <ul className="list-disc space-y-1 pl-5">
-            <li>GET <code>?view=tools</code> — liste des tools</li>
-            <li>GET <code>?view=openapi</code> — schéma OpenAPI</li>
-            <li>
-              POST <code>action=call_tool</code> avec Bearer <code>rca_…</code>
-            </li>
-          </ul>
+        <CardContent className="space-y-3">
+          <code className="block break-all rounded-lg border border-border bg-muted/40 p-3 text-xs">
+            {resolveMcpUrl()}
+          </code>
+          <Button
+            type="button"
+            variant="pill"
+            onClick={() => {
+              void navigator.clipboard.writeText(resolveMcpUrl()).then(() => {
+                setCopyOk(true)
+              })
+            }}
+          >
+            <Copy className="mr-2 size-4" />
+            Copier l&apos;URL MCP
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            Les jetons PAT ci-dessous restent disponibles pour le debug technique
+            uniquement.
+          </p>
         </CardContent>
       </Card>
 

@@ -1,0 +1,3 @@
+table:
+  name: agent_oauth_auth_codes
+  schema: public

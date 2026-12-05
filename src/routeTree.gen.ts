@@ -55,6 +55,7 @@ import { Route as AppDietIndexRouteImport } from './routes/app/diet/index'
 import { Route as MarketingBlogIndexRouteImport } from './routes/_marketing/blog/index'
 import { Route as ShareWorkoutShareTokenRouteImport } from './routes/share/workout/$shareToken'
 import { Route as ShareTemplateShareTokenRouteImport } from './routes/share/template/$shareToken'
+import { Route as OauthAgentAuthorizeRouteImport } from './routes/oauth/agent/authorize'
 import { Route as CoachProgramsProgramIdRouteImport } from './routes/coach/programs/$programId'
 import { Route as AppWorkoutsWorkoutIdRouteImport } from './routes/app/workouts/$workoutId'
 import { Route as AppWorkoutAddExerciseRouteImport } from './routes/app/workout/add-exercise'
@@ -305,6 +306,11 @@ const ShareTemplateShareTokenRoute = ShareTemplateShareTokenRouteImport.update({
   path: '/share/template/$shareToken',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OauthAgentAuthorizeRoute = OauthAgentAuthorizeRouteImport.update({
+  id: '/oauth/agent/authorize',
+  path: '/oauth/agent/authorize',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CoachProgramsProgramIdRoute = CoachProgramsProgramIdRouteImport.update({
   id: '/programs/$programId',
   path: '/programs/$programId',
@@ -429,6 +435,7 @@ export interface FileRoutesByFullPath {
   '/app/workout/add-exercise': typeof AppWorkoutAddExerciseRoute
   '/app/workouts/$workoutId': typeof AppWorkoutsWorkoutIdRoute
   '/coach/programs/$programId': typeof CoachProgramsProgramIdRoute
+  '/oauth/agent/authorize': typeof OauthAgentAuthorizeRoute
   '/share/template/$shareToken': typeof ShareTemplateShareTokenRoute
   '/share/workout/$shareToken': typeof ShareWorkoutShareTokenRoute
   '/blog/': typeof MarketingBlogIndexRoute
@@ -488,6 +495,7 @@ export interface FileRoutesByTo {
   '/app/workout/add-exercise': typeof AppWorkoutAddExerciseRoute
   '/app/workouts/$workoutId': typeof AppWorkoutsWorkoutIdRoute
   '/coach/programs/$programId': typeof CoachProgramsProgramIdRoute
+  '/oauth/agent/authorize': typeof OauthAgentAuthorizeRoute
   '/share/template/$shareToken': typeof ShareTemplateShareTokenRoute
   '/share/workout/$shareToken': typeof ShareWorkoutShareTokenRoute
   '/blog': typeof MarketingBlogIndexRoute
@@ -553,6 +561,7 @@ export interface FileRoutesById {
   '/app/workout/add-exercise': typeof AppWorkoutAddExerciseRoute
   '/app/workouts/$workoutId': typeof AppWorkoutsWorkoutIdRoute
   '/coach/programs/$programId': typeof CoachProgramsProgramIdRoute
+  '/oauth/agent/authorize': typeof OauthAgentAuthorizeRoute
   '/share/template/$shareToken': typeof ShareTemplateShareTokenRoute
   '/share/workout/$shareToken': typeof ShareWorkoutShareTokenRoute
   '/_marketing/blog/': typeof MarketingBlogIndexRoute
@@ -618,6 +627,7 @@ export interface FileRouteTypes {
     | '/app/workout/add-exercise'
     | '/app/workouts/$workoutId'
     | '/coach/programs/$programId'
+    | '/oauth/agent/authorize'
     | '/share/template/$shareToken'
     | '/share/workout/$shareToken'
     | '/blog/'
@@ -677,6 +687,7 @@ export interface FileRouteTypes {
     | '/app/workout/add-exercise'
     | '/app/workouts/$workoutId'
     | '/coach/programs/$programId'
+    | '/oauth/agent/authorize'
     | '/share/template/$shareToken'
     | '/share/workout/$shareToken'
     | '/blog'
@@ -741,6 +752,7 @@ export interface FileRouteTypes {
     | '/app/workout/add-exercise'
     | '/app/workouts/$workoutId'
     | '/coach/programs/$programId'
+    | '/oauth/agent/authorize'
     | '/share/template/$shareToken'
     | '/share/workout/$shareToken'
     | '/_marketing/blog/'
@@ -780,6 +792,7 @@ export interface RootRouteChildren {
   LegalMentionsLegalesRoute: typeof LegalMentionsLegalesRoute
   LegalPrivacyRoute: typeof LegalPrivacyRoute
   LegalTermsRoute: typeof LegalTermsRoute
+  OauthAgentAuthorizeRoute: typeof OauthAgentAuthorizeRoute
   ShareTemplateShareTokenRoute: typeof ShareTemplateShareTokenRoute
   ShareWorkoutShareTokenRoute: typeof ShareWorkoutShareTokenRoute
 }
@@ -1108,6 +1121,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShareTemplateShareTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/oauth/agent/authorize': {
+      id: '/oauth/agent/authorize'
+      path: '/oauth/agent/authorize'
+      fullPath: '/oauth/agent/authorize'
+      preLoaderRoute: typeof OauthAgentAuthorizeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/coach/programs/$programId': {
       id: '/coach/programs/$programId'
       path: '/programs/$programId'
@@ -1388,6 +1408,7 @@ const rootRouteChildren: RootRouteChildren = {
   LegalMentionsLegalesRoute: LegalMentionsLegalesRoute,
   LegalPrivacyRoute: LegalPrivacyRoute,
   LegalTermsRoute: LegalTermsRoute,
+  OauthAgentAuthorizeRoute: OauthAgentAuthorizeRoute,
   ShareTemplateShareTokenRoute: ShareTemplateShareTokenRoute,
   ShareWorkoutShareTokenRoute: ShareWorkoutShareTokenRoute,
 }

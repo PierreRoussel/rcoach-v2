@@ -45,6 +45,7 @@
 - "!include public_agent_refresh_tokens.yaml"
 - "!include public_agent_audit_logs.yaml"
 - "!include public_agent_idempotency_keys.yaml"
+- "!include public_agent_oauth_auth_codes.yaml"
 - "!include public_graphql_jsonb_result.yaml"
 - "!include public_graphql_timestamptz_result.yaml"
 - "!include public_graphql_uuid_result.yaml"
