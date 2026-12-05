@@ -30,7 +30,7 @@ function MockupFrame({
   return (
     <div
       className={cn(
-        'w-full rounded-2xl border border-[#e8e0f0] bg-white p-4 shadow-[0_12px_40px_rgba(44,37,69,0.1)]',
+        'w-full rounded-[20px] bg-surface p-4',
         className,
       )}
     >

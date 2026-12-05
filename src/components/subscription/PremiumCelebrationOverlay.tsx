@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
   BarChart3,
+  Check,
   Crown,
   Lightbulb,
+  Palette,
   Sparkles,
   Target,
   TrendingUp,
@@ -27,78 +29,149 @@ import { Pill } from '@/design-system'
 import { markPremiumHomeCelebrationPending } from '@/lib/subscription/premium-home-celebration'
 import { cn } from '@/lib/utils'
 
+export type PremiumCelebrationVariant = 'trial' | 'paid'
+
 type PremiumCelebrationOverlayProps = {
   open: boolean
   onClose: () => void
+  variant?: PremiumCelebrationVariant
 }
 
 type FeatureSlide = {
   id: string
+  eyebrow: string
   title: string
   description: string
+  ctaLabel: string
+  cta: { to: string; search?: Record<string, string> }
   icon: typeof TrendingUp
-  mockup: React.ReactNode
+  mockup: ReactNode
 }
 
 const FEATURE_SLIDES: FeatureSlide[] = [
   {
     id: 'overload',
-    title: 'Charges & répétitions',
+    eyebrow: 'En séance',
+    title: 'Ne stagnez plus sur les charges',
     description:
-      'Recevez des suggestions d’ajustement pendant la séance et appliquez-les en un tap.',
+      'À chaque série, Premium propose la prochaine charge ou les reps à viser. Un tap pour appliquer — plus de doute entre deux sets.',
+    ctaLabel: 'Voir mes séances',
+    cta: { to: '/app/sessions' },
     icon: TrendingUp,
     mockup: <OverloadAdviceMockup />,
   },
   {
     id: 'stats',
-    title: 'Statistiques détaillées',
+    eyebrow: 'Progression',
+    title: 'Voyez enfin où vous avancez',
     description:
-      'Graphiques, heatmap musculaire et historique complet pour analyser votre progression.',
+      'Historique illimité, stats avancées et lecture musculaire : ce que le plan Gratuit masquait devient lisible.',
+    ctaLabel: 'Ouvrir les stats',
+    cta: { to: '/app/sessions', search: { tab: 'stats' } },
     icon: BarChart3,
     mockup: <DetailedStatsMockup />,
   },
   {
     id: 'goal_projection',
-    title: 'Prévision d’objectif',
+    eyebrow: 'Objectif',
+    title: 'Une date d’arrivée, pas un espoir',
     description:
-      'Estimez votre date d’arrivée au poids cible selon votre déficit calorique actuel.',
+      'Projetez votre poids cible selon votre rythme actuel. Motivez-vous avec une échéance concrète.',
+    ctaLabel: 'Voir mon objectif',
+    cta: { to: '/app/goals' },
     icon: Target,
     mockup: <GoalProjectionMockup />,
   },
   {
     id: 'goal_coaching',
-    title: 'Coach dynamique anti-stagnation',
+    eyebrow: 'Coach',
+    title: 'Anti-stagnation automatique',
     description:
-      'En cas de stagnation, un parcours guidé analyse votre diète et propose un ajustement calorique adapté.',
+      'Si le poids stagne, Premium ouvre un parcours guidé : analyse diète + ajustement calorique proposé.',
+    ctaLabel: 'Aller aux objectifs',
+    cta: { to: '/app/goals' },
     icon: Sparkles,
     mockup: <GoalCoachingMockup />,
   },
   {
     id: 'nutrition_hint',
-    title: 'Conseils nutrition',
+    eyebrow: 'Nutrition',
+    title: 'Des conseils qui collent à votre journal',
     description:
-      'Des recommandations personnalisées sur vos apports, directement dans le journal.',
+      'Recommandations personnalisées dans la diète — pas un article générique, un feedback sur vos apports.',
+    ctaLabel: 'Ouvrir la diète',
+    cta: { to: '/app/diet' },
     icon: Lightbulb,
     mockup: <NutritionHintMockup />,
+  },
+  {
+    id: 'themes',
+    eyebrow: 'Identité',
+    title: 'Badge Pro & couleurs Premium',
+    description:
+      'Votre avatar affiche le badge, et les accents Premium sont débloqués dans les réglages.',
+    ctaLabel: 'Personnaliser',
+    cta: { to: '/app/profile/settings' },
+    icon: Palette,
+    mockup: (
+      <div className="rounded-[20px] bg-surface p-5 text-left">
+        <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-brand-accent">
+          Profil
+        </p>
+        <div className="mt-3 flex items-center gap-3">
+          <span className="flex size-12 items-center justify-center rounded-full bg-surface2 text-brand-accent">
+            <Crown className="size-5" aria-hidden />
+          </span>
+          <div>
+            <p className="text-base font-bold text-text">Vous · Premium</p>
+            <p className="text-sm text-text2">Badge Pro visible par vos amis</p>
+          </div>
+        </div>
+      </div>
+    ),
   },
 ]
 
 const STEP_COUNT = 2 + FEATURE_SLIDES.length
 
-const BLOBS = [
-  { size: 280, top: '-8%', left: '-12%', delay: 0, duration: 14 },
-  { size: 220, top: '14%', left: '68%', delay: 1.1, duration: 16 },
-  { size: 180, top: '58%', left: '-6%', delay: 0.6, duration: 13 },
-]
-
-export function PremiumCelebrationOverlay({ open, onClose }: PremiumCelebrationOverlayProps) {
+export function PremiumCelebrationOverlay({
+  open,
+  onClose,
+  variant = 'paid',
+}: PremiumCelebrationOverlayProps) {
   const navigate = useNavigate()
   const [api, setApi] = useState<CarouselApi>()
   const [selectedIndex, setSelectedIndex] = useState(0)
 
-  const dismiss = useCallback(() => {
-    onClose()
-  }, [onClose])
+  const heroCopy = useMemo(() => {
+    if (variant === 'trial') {
+      return {
+        pill: 'Essai Premium',
+        title: 'C’est parti — vous êtes Premium',
+        body: 'Profitez de tout ce qui était verrouillé. Glissez pour découvrir chaque déblocage, puis lancez-vous.',
+      }
+    }
+
+    return {
+      pill: 'Premium activé',
+      title: 'Bienvenue dans le club',
+      body: 'Vous venez d’investir dans votre progression. Voici exactement ce que vous débloquez — un écran à la fois.',
+    }
+  }, [variant])
+
+  const closingCopy = useMemo(() => {
+    if (variant === 'trial') {
+      return {
+        title: 'Votre essai est prêt',
+        body: 'Annulable à tout moment depuis l’abonnement. Le meilleur moment pour tester : votre prochaine séance.',
+      }
+    }
+
+    return {
+      title: 'Tout est à vous',
+      body: 'Commencez par ce qui vous freinait le plus : charges en séance, stats, ou projection d’objectif.',
+    }
+  }, [variant])
 
   const finishAndGoHome = useCallback(() => {
     markPremiumHomeCelebrationPending()
@@ -125,13 +198,6 @@ export function PremiumCelebrationOverlay({ open, onClose }: PremiumCelebrationO
 
   useEffect(() => {
     if (!open) {
-      setSelectedIndex(0)
-      api?.scrollTo(0)
-    }
-  }, [api, open])
-
-  useEffect(() => {
-    if (!open) {
       return
     }
 
@@ -150,37 +216,21 @@ export function PremiumCelebrationOverlay({ open, onClose }: PremiumCelebrationO
   }
 
   const isLastStep = selectedIndex === STEP_COUNT - 1
+  const currentFeature = FEATURE_SLIDES[selectedIndex - 1]
 
   return (
     <div
       className={cn(
-        'fixed inset-0 z-[70] flex flex-col bg-[#FFFBEB]',
+        'fixed inset-0 z-[70] flex flex-col bg-bg',
         'animate-workout-celebration-enter',
       )}
       role="dialog"
       aria-modal="true"
       aria-label="Bienvenue en Premium"
     >
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        {BLOBS.map((blob, index) => (
-          <span
-            key={index}
-            className="absolute rounded-full bg-amber-400/20 blur-3xl animate-workout-celebration-blob"
-            style={{
-              width: blob.size,
-              height: blob.size,
-              top: blob.top,
-              left: blob.left,
-              animationDelay: `${blob.delay}s`,
-              animationDuration: `${blob.duration}s`,
-            }}
-            aria-hidden
-          />
-        ))}
-      </div>
-
-      <div className="relative flex min-h-0 flex-1 flex-col px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))]">
+      <div className="relative flex min-h-0 flex-1 flex-col px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))]">
         <Carousel
+          key="premium-celebration"
           setApi={setApi}
           opts={{ align: 'start', loop: false }}
           className="flex min-h-0 w-full flex-1 flex-col justify-center"
@@ -188,23 +238,27 @@ export function PremiumCelebrationOverlay({ open, onClose }: PremiumCelebrationO
           <CarouselContent className="ml-0 h-full items-stretch">
             <CarouselItem className="flex basis-full flex-col justify-center pl-0">
               <div className="mx-auto flex w-full max-w-sm flex-col items-center text-center">
-                <div className="relative mb-8 flex size-36 items-center justify-center">
-                  <div className="relative flex size-24 items-center justify-center rounded-[20px] bg-surface2">
-                    <Crown className="size-10 text-brand-accent" aria-hidden />
-                  </div>
+                <div className="cele-pop relative mb-8 flex size-[120px] items-center justify-center rounded-full bg-surface2">
+                  <span
+                    className="cele-pulse pointer-events-none absolute inset-2 rounded-full border-[1.5px] border-dashed border-brand-accent"
+                    aria-hidden
+                  />
+                  <Crown className="size-11 text-brand-accent" aria-hidden />
+                  <span className="absolute -bottom-1 -right-1 flex size-8 items-center justify-center rounded-full bg-sage text-bg">
+                    <Check className="size-4" strokeWidth={2.5} aria-hidden />
+                  </span>
                 </div>
 
-                <Pill tone="solid-gold" className="gap-1">
+                <Pill tone="solid-primary" className="gap-1">
                   <Sparkles className="size-3.5" aria-hidden />
-                  Premium activé
+                  {heroCopy.pill}
                 </Pill>
 
-                <h2 className="mt-4 font-display text-2xl font-black text-foreground">
-                  Bienvenue en Premium
+                <h2 className="cele-rise mt-4 text-[28px] font-bold leading-tight text-text">
+                  {heroCopy.title}
                 </h2>
-                <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted-foreground">
-                  Découvrez ce que vous venez de débloquer — balayez pour parcourir les
-                  fonctionnalités.
+                <p className="cele-rise mt-3 max-w-xs text-sm leading-relaxed text-text2">
+                  {heroCopy.body}
                 </p>
               </div>
             </CarouselItem>
@@ -219,13 +273,14 @@ export function PremiumCelebrationOverlay({ open, onClose }: PremiumCelebrationO
                 >
                   <div className="mx-auto w-full max-w-sm space-y-5">
                     <div className="text-center">
-                      <span className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl bg-[#f3e4eb] text-[#c45f84]">
+                      <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-brand-accent">
+                        {slide.eyebrow}
+                      </p>
+                      <span className="mx-auto mt-3 mb-3 flex size-12 items-center justify-center rounded-[12px] bg-surface2 text-brand-accent">
                         <Icon className="size-6" aria-hidden />
                       </span>
-                      <h3 className="font-display text-xl font-black text-foreground">
-                        {slide.title}
-                      </h3>
-                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                      <h3 className="text-xl font-bold text-text">{slide.title}</h3>
+                      <p className="mt-2 text-sm leading-relaxed text-text2">
                         {slide.description}
                       </p>
                     </div>
@@ -237,21 +292,33 @@ export function PremiumCelebrationOverlay({ open, onClose }: PremiumCelebrationO
 
             <CarouselItem className="flex basis-full flex-col justify-center pl-0">
               <div className="mx-auto w-full max-w-sm space-y-5 text-center">
-                <Crown className="mx-auto size-10 text-amber-500" aria-hidden />
-                <div className="space-y-2">
-                  <h3 className="font-display text-xl font-black text-foreground">
-                    Tout est prêt
-                  </h3>
-                  <p className="text-sm leading-relaxed text-muted-foreground">
-                    Profitez de votre essai gratuit. Vous pouvez gérer votre abonnement à tout
-                    moment depuis votre profil.
-                  </p>
+                <div className="cele-pop mx-auto flex size-[88px] items-center justify-center rounded-full bg-surface2">
+                  <Crown className="size-9 text-brand-accent" aria-hidden />
                 </div>
+                <div className="space-y-2">
+                  <h3 className="text-xl font-bold text-text">{closingCopy.title}</h3>
+                  <p className="text-sm leading-relaxed text-text2">{closingCopy.body}</p>
+                </div>
+                <ul className="space-y-2 rounded-[20px] bg-surface p-4 text-left">
+                  {[
+                    'Suggestions de charge illimitées',
+                    'Stats & historique complets',
+                    'Projection + coach anti-stagnation',
+                    'Badge Pro & accents Premium',
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2 text-sm text-text">
+                      <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-sage/15 text-sage">
+                        <Check className="size-3" strokeWidth={2.5} aria-hidden />
+                      </span>
+                      {item}
+                    </li>
+                  ))}
+                </ul>
                 <Button variant="pill" className="w-full" onClick={finishAndGoHome}>
-                  C&apos;est parti
+                  Commencer maintenant
                 </Button>
-                <Button variant="ghost" className="w-full text-muted-foreground hover:text-foreground" asChild>
-                  <Link to="/app/profile/subscription" onClick={dismiss}>
+                <Button variant="tonal" className="w-full" asChild>
+                  <Link to="/app/profile/subscription" onClick={onClose}>
                     Gérer mon abonnement
                   </Link>
                 </Button>
@@ -261,32 +328,50 @@ export function PremiumCelebrationOverlay({ open, onClose }: PremiumCelebrationO
         </Carousel>
 
         <div className="relative z-10 mt-6 flex flex-col items-center gap-4">
-          <div className="flex items-center justify-center gap-2">
+          <div className="flex items-center justify-center gap-2" role="tablist" aria-label="Étapes">
             {Array.from({ length: STEP_COUNT }).map((_, index) => (
               <button
                 key={index}
                 type="button"
                 className={cn(
-                  'h-2 rounded-full transition-all duration-300',
-                  index === selectedIndex
-                    ? 'w-6 bg-amber-500'
-                    : 'w-2 bg-amber-500/25',
+                  'h-2 rounded-full transition-all duration-200',
+                  index === selectedIndex ? 'w-6 bg-brand-accent' : 'w-2 bg-surface2',
                 )}
                 aria-label={`Étape ${index + 1}`}
+                aria-current={index === selectedIndex ? 'step' : undefined}
                 onClick={() => api?.scrollTo(index)}
               />
             ))}
           </div>
 
           {!isLastStep ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-full border-amber-300/60 bg-white px-10 text-foreground shadow-sm"
-              onClick={() => api?.scrollNext()}
-            >
-              Suivant
-            </Button>
+            <div className="flex w-full max-w-sm flex-col gap-3">
+              {currentFeature ? (
+                <Button
+                  type="button"
+                  variant="tonal"
+                  className="w-full"
+                  onClick={() => {
+                    markPremiumHomeCelebrationPending()
+                    onClose()
+                    void navigate({
+                      to: currentFeature.cta.to,
+                      search: currentFeature.cta.search,
+                    })
+                  }}
+                >
+                  {currentFeature.ctaLabel}
+                </Button>
+              ) : null}
+              <Button
+                type="button"
+                variant="pill"
+                className="w-full"
+                onClick={() => api?.scrollNext()}
+              >
+                {selectedIndex === 0 ? 'Découvrir mes déblocages' : 'Suivant'}
+              </Button>
+            </div>
           ) : null}
         </div>
       </div>

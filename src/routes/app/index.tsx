@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 
 import { HomePageHeader } from '@/components/app/HomePageHeader'
 import { HomeSessionHero } from '@/components/app/HomeSessionHero'
+import { PremiumHomeWelcomeAnimation } from '@/components/subscription/PremiumHomeWelcomeAnimation'
 import { Button } from '@/components/ui/button'
 import { useMyProfile } from '@/hooks/useProfile'
 import { useNutritionDay } from '@/hooks/useNutritionDay'
@@ -64,6 +65,7 @@ function AppHomePage() {
 
   return (
     <div className="flex flex-col gap-4">
+      <PremiumHomeWelcomeAnimation />
       <HomePageHeader
         displayName={displayName}
         avatarUrl={profile?.avatar_url}

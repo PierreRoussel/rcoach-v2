@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { ArrowLeft } from 'lucide-react'
@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { z } from 'zod'
 
 import { CancelSubscriptionFlow } from '@/components/subscription/CancelSubscriptionFlow'
+import { PremiumCelebrationOverlay } from '@/components/subscription/PremiumCelebrationOverlay'
 import { TrialUpgradeCard } from '@/components/subscription/TrialUpgradeCard'
 import { LegalLinksRow } from '@/components/legal/LegalLinksRow'
 import { Button } from '@/components/ui/button'
@@ -42,6 +43,7 @@ export const Route = createFileRoute('/app/profile/subscription')({
 })
 
 function SubscriptionManagementPage() {
+  const navigate = useNavigate({ from: Route.fullPath })
   const { intent, billingPeriod: searchBillingPeriod, checkout } = Route.useSearch()
   const {
     subscription,
@@ -60,9 +62,11 @@ function SubscriptionManagementPage() {
   const openManagement = useOpenSubscriptionManagement()
   const [cancelOpen, setCancelOpen] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
+  const [celebrationDismissed, setCelebrationDismissed] = useState(false)
   const [upgradeBillingPeriod, setUpgradeBillingPeriod] = useState<BillingPeriod>(
     searchBillingPeriod ?? billingPeriod ?? 'annual',
   )
+  const showCelebration = checkout === 'success' && !celebrationDismissed
 
   const display = subscription
     ? subscriptionDisplayStatus(subscription)
@@ -82,17 +86,40 @@ function SubscriptionManagementPage() {
   const billingReady = isBillingAvailable()
 
   useEffect(() => {
-    if (searchBillingPeriod) {
-      setUpgradeBillingPeriod(searchBillingPeriod)
+    if (checkout !== 'success') {
+      return
     }
-  }, [searchBillingPeriod])
+
+    void subscriptionQuery.refetch()
+  }, [checkout, subscriptionQuery])
 
   useEffect(() => {
-    if (checkout === 'success') {
-      setMessage('Paiement confirmé. Votre abonnement Premium sera actif dans quelques instants.')
-      void subscriptionQuery.refetch()
+    if (checkout !== 'success' || isPremium) {
+      return
     }
-  }, [checkout, subscriptionQuery])
+
+    // Webhook may lag a second — keep polling briefly until Premium is on.
+    const startedAt = Date.now()
+    const timer = window.setInterval(() => {
+      void subscriptionQuery.refetch()
+      if (Date.now() - startedAt > 12_000) {
+        window.clearInterval(timer)
+      }
+    }, 1500)
+
+    return () => window.clearInterval(timer)
+  }, [checkout, isPremium, subscriptionQuery])
+
+  function dismissCelebration() {
+    setCelebrationDismissed(true)
+    void navigate({
+      search: (prev) => ({
+        ...prev,
+        checkout: undefined,
+      }),
+      replace: true,
+    })
+  }
 
   async function handleConvertTrialToPaid() {
     setMessage(null)
@@ -285,6 +312,12 @@ function SubscriptionManagementPage() {
       <LegalLinksRow includeCgv className="justify-start px-1" />
 
       <CancelSubscriptionFlow open={cancelOpen} onOpenChange={setCancelOpen} />
+
+      <PremiumCelebrationOverlay
+        open={showCelebration}
+        variant={isTrialing ? 'trial' : 'paid'}
+        onClose={dismissCelebration}
+      />
     </div>
   )
 }

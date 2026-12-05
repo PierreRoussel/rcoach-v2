@@ -8,18 +8,20 @@ import {
 } from '@/lib/subscription/premium-home-celebration'
 import { cn } from '@/lib/utils'
 
-const VISIBLE_MS = 3200
-const EXIT_MS = 600
+const VISIBLE_MS = 3400
+const EXIT_MS = 500
 
 export function PremiumHomeWelcomeAnimation() {
-  const [phase, setPhase] = useState<'hidden' | 'visible' | 'exit'>('hidden')
+  const [phase, setPhase] = useState<'hidden' | 'visible' | 'exit'>(() =>
+    typeof window !== 'undefined' && hasPremiumHomeCelebrationPending()
+      ? 'visible'
+      : 'hidden',
+  )
 
   useEffect(() => {
-    if (!hasPremiumHomeCelebrationPending()) {
+    if (phase !== 'visible') {
       return
     }
-
-    setPhase('visible')
 
     const exitTimer = window.setTimeout(() => setPhase('exit'), VISIBLE_MS)
     const hideTimer = window.setTimeout(() => {
@@ -31,7 +33,7 @@ export function PremiumHomeWelcomeAnimation() {
       window.clearTimeout(exitTimer)
       window.clearTimeout(hideTimer)
     }
-  }, [])
+  }, [phase])
 
   if (phase === 'hidden') {
     return null
@@ -42,35 +44,23 @@ export function PremiumHomeWelcomeAnimation() {
   return (
     <div
       className={cn(
-        'pointer-events-none fixed inset-x-0 z-[60] flex justify-center px-4',
+        'pointer-events-none fixed inset-x-0 z-[60] flex justify-center px-5',
         'top-[max(4.75rem,calc(env(safe-area-inset-top)+3.5rem))]',
-        'transition-[opacity,transform] duration-500 ease-in',
-        phase === 'visible' && 'animate-workout-celebration-enter opacity-100',
-        isExiting && 'translate-y-[-10px] opacity-0',
+        'transition-[opacity,transform] duration-500 ease-out',
+        phase === 'visible' && 'cele-rise opacity-100',
+        isExiting && 'translate-y-[-8px] opacity-0',
       )}
       aria-live="polite"
       aria-label="Bienvenue en Premium"
     >
-      <div className={cn('relative', phase === 'visible' && 'animate-workout-celebration-pop')}>
-        {phase === 'visible' ? (
-          <span
-            className="absolute -inset-3 rounded-full bg-amber-400/25 blur-xl animate-workout-celebration-glow"
-            aria-hidden
-          />
-        ) : null}
-        <Pill
-          tone="solid-gold"
-          className="relative gap-2 px-4 py-2 text-sm shadow-[0_12px_32px_rgba(245,158,11,0.28)]"
-        >
-          <Crown className="size-4" aria-hidden />
-          <span className="font-display font-black">Bienvenue en Premium</span>
-          {phase === 'visible' ? (
-            <Sparkles className="size-4 animate-workout-celebration-spark" aria-hidden />
-          ) : (
-            <Sparkles className="size-4" aria-hidden />
-          )}
-        </Pill>
-      </div>
+      <Pill
+        tone="solid-primary"
+        className={cn('gap-2 px-4 py-2 text-sm', phase === 'visible' && 'cele-pop')}
+      >
+        <Crown className="size-4" aria-hidden />
+        <span className="font-bold">Bienvenue en Premium</span>
+        <Sparkles className="size-4" aria-hidden />
+      </Pill>
     </div>
   )
 }

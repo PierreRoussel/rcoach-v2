@@ -2,7 +2,10 @@ import { Link } from '@tanstack/react-router'
 import { ArrowLeft, Crown, Sparkles } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
-import { PremiumCelebrationOverlay } from '@/components/subscription/PremiumCelebrationOverlay'
+import {
+  PremiumCelebrationOverlay,
+  type PremiumCelebrationVariant,
+} from '@/components/subscription/PremiumCelebrationOverlay'
 import { LegalLinksRow } from '@/components/legal/LegalLinksRow'
 import { SubscriptionCompareTable } from '@/components/subscription/SubscriptionCompareTable'
 import { Button } from '@/components/ui/button'
@@ -36,6 +39,8 @@ import {
 export function PremiumOfferPage() {
   const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>('annual')
   const [showCelebration, setShowCelebration] = useState(false)
+  const [celebrationVariant, setCelebrationVariant] =
+    useState<PremiumCelebrationVariant>('paid')
   const [actionError, setActionError] = useState<string | null>(null)
   const { isPremium, canStartTrial, hasConsumedTrial, isLoading } = useSubscriptionSummary()
   const startTrial = useStartPremiumTrial()
@@ -59,6 +64,7 @@ export function PremiumOfferPage() {
     try {
       await startTrial.mutateAsync({ billingPeriod })
       trackEvent('paywall_conversion', { billingPeriod, status: 'trialing' })
+      setCelebrationVariant('trial')
       setShowCelebration(true)
     } catch (error) {
       setActionError(
@@ -76,6 +82,7 @@ export function PremiumOfferPage() {
       await purchasePremium.mutateAsync({ billingPeriod })
       trackEvent('paywall_conversion', { billingPeriod, status: 'purchase_started' })
       if (billingChannel === 'play') {
+        setCelebrationVariant('paid')
         setShowCelebration(true)
       }
     } catch (error) {
@@ -248,6 +255,7 @@ export function PremiumOfferPage() {
 
       <PremiumCelebrationOverlay
         open={showCelebration}
+        variant={celebrationVariant}
         onClose={() => setShowCelebration(false)}
       />
     </>
