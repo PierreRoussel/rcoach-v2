@@ -1,6 +1,6 @@
 import { differenceInCalendarDays, parseISO } from 'date-fns'
 
-import type { Subscription, SubscriptionUpdateInput } from '@/lib/graphql/operations'
+import type { Subscription } from '@/lib/graphql/operations'
 import type { BillingPeriod } from '@/lib/subscription/plans'
 
 export type TrialMilestone = 'j5' | 'j2' | 'expired' | null
@@ -59,17 +59,6 @@ export function shouldExpireTrial(
   }
 
   return end.getTime() <= now.getTime()
-}
-
-export function buildTrialDowngradePatch(): SubscriptionUpdateInput {
-  return {
-    tier: 'free',
-    status: 'canceled',
-    billing_period: null,
-    current_period_end: null,
-    provider: 'none',
-    provider_ref: null,
-  }
 }
 
 export function resolveTrialMilestone(

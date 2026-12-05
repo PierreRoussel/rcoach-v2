@@ -1,3 +1,7 @@
+import {
+  PREMIUM_ANNUAL_PRICE_CENTS,
+  PREMIUM_MONTHLY_PRICE_CENTS,
+} from '@/lib/admin/subscription-mrr-cents'
 import type { PremiumFeature } from '@/lib/subscription/entitlements'
 
 export type BillingPeriod = 'monthly' | 'annual'
@@ -20,8 +24,9 @@ export const PREMIUM_PLAN: PlanDefinition = {
   id: 'premium',
   name: 'Premium',
   description: 'Progressez plus vite avec un accompagnement complet.',
-  monthlyPriceCents: 999,
-  annualPriceCents: 4999,
+  /** Mirror admin KPI SQL + Stripe/Play — see `subscription-mrr-cents.ts`. */
+  monthlyPriceCents: PREMIUM_MONTHLY_PRICE_CENTS,
+  annualPriceCents: PREMIUM_ANNUAL_PRICE_CENTS,
   trialDays: 7,
   /** Jours offerts sur le CTA « M'abonner tout de suite » (essai avant facturation). */
   subscribeOfferTrialDays: 14,

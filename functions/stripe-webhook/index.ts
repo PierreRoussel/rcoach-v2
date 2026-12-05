@@ -1,5 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto'
-
+import { verifyStripeSignature } from '../_billing/stripe-webhook-signature.ts'
 import { readStripeWebhookSecret } from '../_billing/subscription.ts'
 import { syncStripeSubscription } from '../stripe-checkout/index.ts'
 
@@ -19,29 +18,6 @@ function readStripeSignature(headers: FunctionRequest['headers']): string | null
   const raw = headers['stripe-signature'] ?? headers['Stripe-Signature']
   const value = Array.isArray(raw) ? raw[0] : raw
   return value ?? null
-}
-
-function verifyStripeSignature(payload: string, signatureHeader: string, secret: string): boolean {
-  const parts = signatureHeader.split(',').map((part) => part.trim())
-  const timestamp = parts.find((part) => part.startsWith('t='))?.slice(2)
-  const signatures = parts
-    .filter((part) => part.startsWith('v1='))
-    .map((part) => part.slice(3))
-
-  if (!timestamp || signatures.length === 0) {
-    return false
-  }
-
-  const signedPayload = `${timestamp}.${payload}`
-  const expected = createHmac('sha256', secret).update(signedPayload, 'utf8').digest('hex')
-
-  return signatures.some((signature) => {
-    try {
-      return timingSafeEqual(Buffer.from(signature), Buffer.from(expected))
-    } catch {
-      return false
-    }
-  })
 }
 
 function readRawBody(req: FunctionRequest): string {

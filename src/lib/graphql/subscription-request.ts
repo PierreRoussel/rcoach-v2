@@ -4,13 +4,10 @@ import {
   CANCEL_MY_SUBSCRIPTION,
   GET_MY_SUBSCRIPTION,
   INSERT_CANCELLATION_FEEDBACK,
-  INSERT_MY_SUBSCRIPTION,
   RECONCILE_MY_SUBSCRIPTION,
   START_MY_PREMIUM_TRIAL,
-  UPDATE_MY_SUBSCRIPTION,
   type CancellationFeedbackInput,
   type Subscription,
-  type SubscriptionUpdateInput,
 } from '@/lib/graphql/operations'
 import { graphqlRequest } from '@/lib/graphql/request'
 import {
@@ -21,6 +18,7 @@ import {
   START_TRIAL_NOT_DEPLOYED_MESSAGE,
   toSubscriptionDeployError,
 } from '@/lib/graphql/schema-errors'
+import type { BillingPeriod } from '@/lib/subscription/plans'
 
 export const DEFAULT_FREE_SUBSCRIPTION: Subscription = {
   id: '',
@@ -35,8 +33,6 @@ export const DEFAULT_FREE_SUBSCRIPTION: Subscription = {
   created_at: new Date(0).toISOString(),
   updated_at: new Date(0).toISOString(),
 }
-
-import type { BillingPeriod } from '@/lib/subscription/plans'
 
 export async function fetchMySubscription(
   nhost: NhostClient,
@@ -119,68 +115,6 @@ export async function cancelMySubscription(nhost: NhostClient): Promise<Subscrip
       data.cancel_my_subscription,
       'Impossible d’annuler l’abonnement.',
     )
-  } catch (error) {
-    throw toSubscriptionDeployError(error)
-  }
-}
-
-export async function updateMySubscription(
-  nhost: NhostClient,
-  userId: string,
-  changes: SubscriptionUpdateInput,
-): Promise<Subscription> {
-  try {
-    const existing = await fetchMySubscription(nhost, userId)
-
-    if (!existing.id) {
-      const inserted = await graphqlRequest<{ insert_subscriptions_one: Subscription | null }>(
-        nhost,
-        INSERT_MY_SUBSCRIPTION,
-        {
-          object: changes,
-        },
-      )
-
-      if (!inserted.insert_subscriptions_one) {
-        throw new Error('Impossible de créer l’abonnement.')
-      }
-
-      return inserted.insert_subscriptions_one
-    }
-
-    const updated = await graphqlRequest<{
-      update_subscriptions_by_pk: Subscription | null
-    }>(
-      nhost,
-      UPDATE_MY_SUBSCRIPTION,
-      {
-        id: existing.id,
-        changes,
-      },
-    )
-
-    if (!updated.update_subscriptions_by_pk) {
-      const refetched = await fetchMySubscription(nhost, userId)
-      if (!refetched.id) {
-        const inserted = await graphqlRequest<{ insert_subscriptions_one: Subscription | null }>(
-          nhost,
-          INSERT_MY_SUBSCRIPTION,
-          {
-            object: changes,
-          },
-        )
-
-        if (!inserted.insert_subscriptions_one) {
-          throw new Error('Impossible de mettre à jour l’abonnement.')
-        }
-
-        return inserted.insert_subscriptions_one
-      }
-
-      throw new Error('Impossible de mettre à jour l’abonnement.')
-    }
-
-    return updated.update_subscriptions_by_pk
   } catch (error) {
     throw toSubscriptionDeployError(error)
   }

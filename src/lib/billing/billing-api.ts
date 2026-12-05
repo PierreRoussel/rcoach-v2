@@ -46,7 +46,6 @@ export async function verifyPlayPurchase(
   input: {
     productId: string
     purchaseToken: string
-    billingPeriod: BillingPeriod
   },
 ): Promise<void> {
   await postNhostFunction<{ ok: true }>(accessToken, 'play-verify-purchase', input)

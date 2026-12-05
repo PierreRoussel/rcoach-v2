@@ -150,7 +150,6 @@ async function getInitializedStore(): Promise<CdvStore> {
             await verifyPlayPurchase(pendingAccessToken, {
               productId,
               purchaseToken,
-              billingPeriod,
             })
           }
 

@@ -7,10 +7,8 @@ import {
   acknowledgePlaySubscription,
   verifyPlaySubscription,
 } from '../_billing/google-play.ts'
-import {
-  applyBillingSubscription,
-  type BillingPeriod,
-} from '../_billing/subscription.ts'
+import { billingPeriodFromPlayProductId } from '../_billing/play-product.ts'
+import { applyBillingSubscription } from '../_billing/subscription.ts'
 
 type FunctionRequest = {
   method: string
@@ -47,11 +45,16 @@ export default async function playVerifyPurchase(
   const body = readJsonBody<{
     productId?: string
     purchaseToken?: string
-    billingPeriod?: BillingPeriod
   }>(req.body)
 
-  if (!body?.productId || !body.purchaseToken || !body.billingPeriod) {
+  if (!body?.productId || !body.purchaseToken) {
     res.status(400).json({ error: 'Invalid purchase payload.' })
+    return
+  }
+
+  const billingPeriod = billingPeriodFromPlayProductId(body.productId)
+  if (!billingPeriod) {
+    res.status(400).json({ error: 'Produit Google Play inconnu.' })
     return
   }
 
@@ -88,7 +91,7 @@ export default async function playVerifyPurchase(
       userId,
       tier: 'premium',
       status,
-      billingPeriod: body.billingPeriod,
+      billingPeriod,
       currentPeriodEnd: new Date(expiryMs).toISOString(),
       provider: 'play',
       providerRef: body.purchaseToken,

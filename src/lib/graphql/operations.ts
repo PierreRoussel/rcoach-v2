@@ -37,15 +37,6 @@ export type Subscription = {
   updated_at: string
 }
 
-export type SubscriptionUpdateInput = {
-  tier?: SubscriptionTier
-  status?: SubscriptionStatus
-  billing_period?: BillingPeriod | null
-  current_period_end?: string | null
-  provider?: SubscriptionProvider
-  provider_ref?: string | null
-}
-
 export type CancellationFeedbackInput = {
   reason?: string | null
   comment?: string | null
@@ -3004,42 +2995,6 @@ export const RECONCILE_MY_SUBSCRIPTION = `
 export const GET_MY_SUBSCRIPTION = `
   query GetMySubscription($userId: uuid!) {
     subscriptions(where: { user_id: { _eq: $userId } }, limit: 1) {
-      id
-      user_id
-      tier
-      status
-      billing_period
-      current_period_end
-      provider
-      provider_ref
-      trial_consumed_at
-      created_at
-      updated_at
-    }
-  }
-`
-
-export const UPDATE_MY_SUBSCRIPTION = `
-  mutation UpdateMySubscription($id: uuid!, $changes: subscriptions_set_input!) {
-    update_subscriptions_by_pk(pk_columns: { id: $id }, _set: $changes) {
-      id
-      user_id
-      tier
-      status
-      billing_period
-      current_period_end
-      provider
-      provider_ref
-      trial_consumed_at
-      created_at
-      updated_at
-    }
-  }
-`
-
-export const INSERT_MY_SUBSCRIPTION = `
-  mutation InsertMySubscription($object: subscriptions_insert_input!) {
-    insert_subscriptions_one(object: $object) {
       id
       user_id
       tier
