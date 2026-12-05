@@ -58,11 +58,17 @@ function AppHomePage() {
   const consumed = Math.round(daySummary?.totals.calories ?? 0)
   const target = daySummary?.targets.calories ?? settings?.daily_calorie_target ?? 0
   const remaining = Math.round(daySummary?.remainingCalories ?? target)
+  const overTarget = isOnboarded && remaining < 0
+  const headlineCalories = overTarget ? Math.abs(remaining) : Math.max(remaining, 0)
   const progress = target > 0 ? Math.min((consumed / target) * 100, 100) : 0
 
   return (
     <div className="flex flex-col gap-4">
-      <HomePageHeader displayName={displayName} />
+      <HomePageHeader
+        displayName={displayName}
+        avatarUrl={profile?.avatar_url}
+        isPremium={profile?.is_premium ?? false}
+      />
 
       <HomeSessionHero todaySession={todaySession} nextSession={nextSession} />
 
@@ -116,10 +122,10 @@ function AppHomePage() {
           <>
             <div className="flex items-baseline gap-2">
               <span className="text-[28px] font-bold">
-                {formatCalories(Math.max(remaining, 0))}
+                {formatCalories(headlineCalories)}
               </span>
               <span className="text-sm text-text2">
-                {remaining < 0 ? 'kcal dépassées' : 'kcal restantes'}
+                {overTarget ? 'kcal dépassées' : 'kcal restantes'}
               </span>
             </div>
             <div className="flex flex-col gap-2">
