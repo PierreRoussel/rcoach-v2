@@ -3341,3 +3341,33 @@ export const INSERT_USER_BADGE = `
     }
   }
 `
+
+export type AgentAccessTokenRow = {
+  id: string
+  label: string
+  scopes: string[]
+  token_prefix: string
+  expires_at: string | null
+  revoked_at: string | null
+  last_used_at: string | null
+  created_at: string
+}
+
+export const LIST_MY_AGENT_ACCESS_TOKENS = `
+  query ListMyAgentAccessTokens($userId: uuid!) {
+    agent_access_tokens(
+      where: { user_id: { _eq: $userId }, revoked_at: { _is_null: true } }
+      order_by: { created_at: desc }
+    ) {
+      id
+      label
+      scopes
+      token_prefix
+      expires_at
+      revoked_at
+      last_used_at
+      created_at
+    }
+  }
+`
+

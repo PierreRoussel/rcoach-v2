@@ -63,6 +63,7 @@ import { Route as AppSessionsNewRouteImport } from './routes/app/sessions/new'
 import { Route as AppSessionsTemplateIdRouteImport } from './routes/app/sessions/$templateId'
 import { Route as AppProfileSubscriptionRouteImport } from './routes/app/profile/subscription'
 import { Route as AppProfileSettingsRouteImport } from './routes/app/profile/settings'
+import { Route as AppProfileAgentsRouteImport } from './routes/app/profile/agents'
 import { Route as AppFriendsFriendIdRouteImport } from './routes/app/friends/$friendId'
 import { Route as AppDietSettingsRouteImport } from './routes/app/diet/settings'
 import { Route as AppDietAddRouteImport } from './routes/app/diet/add'
@@ -344,6 +345,11 @@ const AppProfileSettingsRoute = AppProfileSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppProfileRouteRoute,
 } as any)
+const AppProfileAgentsRoute = AppProfileAgentsRouteImport.update({
+  id: '/agents',
+  path: '/agents',
+  getParentRoute: () => AppProfileRouteRoute,
+} as any)
 const AppFriendsFriendIdRoute = AppFriendsFriendIdRouteImport.update({
   id: '/friends/$friendId',
   path: '/friends/$friendId',
@@ -414,6 +420,7 @@ export interface FileRoutesByFullPath {
   '/app/diet/add': typeof AppDietAddRoute
   '/app/diet/settings': typeof AppDietSettingsRoute
   '/app/friends/$friendId': typeof AppFriendsFriendIdRoute
+  '/app/profile/agents': typeof AppProfileAgentsRoute
   '/app/profile/settings': typeof AppProfileSettingsRoute
   '/app/profile/subscription': typeof AppProfileSubscriptionRoute
   '/app/sessions/$templateId': typeof AppSessionsTemplateIdRoute
@@ -472,6 +479,7 @@ export interface FileRoutesByTo {
   '/app/diet/add': typeof AppDietAddRoute
   '/app/diet/settings': typeof AppDietSettingsRoute
   '/app/friends/$friendId': typeof AppFriendsFriendIdRoute
+  '/app/profile/agents': typeof AppProfileAgentsRoute
   '/app/profile/settings': typeof AppProfileSettingsRoute
   '/app/profile/subscription': typeof AppProfileSubscriptionRoute
   '/app/sessions/$templateId': typeof AppSessionsTemplateIdRoute
@@ -536,6 +544,7 @@ export interface FileRoutesById {
   '/app/diet/add': typeof AppDietAddRoute
   '/app/diet/settings': typeof AppDietSettingsRoute
   '/app/friends/$friendId': typeof AppFriendsFriendIdRoute
+  '/app/profile/agents': typeof AppProfileAgentsRoute
   '/app/profile/settings': typeof AppProfileSettingsRoute
   '/app/profile/subscription': typeof AppProfileSubscriptionRoute
   '/app/sessions/$templateId': typeof AppSessionsTemplateIdRoute
@@ -600,6 +609,7 @@ export interface FileRouteTypes {
     | '/app/diet/add'
     | '/app/diet/settings'
     | '/app/friends/$friendId'
+    | '/app/profile/agents'
     | '/app/profile/settings'
     | '/app/profile/subscription'
     | '/app/sessions/$templateId'
@@ -658,6 +668,7 @@ export interface FileRouteTypes {
     | '/app/diet/add'
     | '/app/diet/settings'
     | '/app/friends/$friendId'
+    | '/app/profile/agents'
     | '/app/profile/settings'
     | '/app/profile/subscription'
     | '/app/sessions/$templateId'
@@ -721,6 +732,7 @@ export interface FileRouteTypes {
     | '/app/diet/add'
     | '/app/diet/settings'
     | '/app/friends/$friendId'
+    | '/app/profile/agents'
     | '/app/profile/settings'
     | '/app/profile/subscription'
     | '/app/sessions/$templateId'
@@ -1152,6 +1164,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProfileSettingsRouteImport
       parentRoute: typeof AppProfileRouteRoute
     }
+    '/app/profile/agents': {
+      id: '/app/profile/agents'
+      path: '/agents'
+      fullPath: '/app/profile/agents'
+      preLoaderRoute: typeof AppProfileAgentsRouteImport
+      parentRoute: typeof AppProfileRouteRoute
+    }
     '/app/friends/$friendId': {
       id: '/app/friends/$friendId'
       path: '/friends/$friendId'
@@ -1251,12 +1270,14 @@ const AppDietRouteRouteWithChildren = AppDietRouteRoute._addFileChildren(
 )
 
 interface AppProfileRouteRouteChildren {
+  AppProfileAgentsRoute: typeof AppProfileAgentsRoute
   AppProfileSettingsRoute: typeof AppProfileSettingsRoute
   AppProfileSubscriptionRoute: typeof AppProfileSubscriptionRoute
   AppProfileIndexRoute: typeof AppProfileIndexRoute
 }
 
 const AppProfileRouteRouteChildren: AppProfileRouteRouteChildren = {
+  AppProfileAgentsRoute: AppProfileAgentsRoute,
   AppProfileSettingsRoute: AppProfileSettingsRoute,
   AppProfileSubscriptionRoute: AppProfileSubscriptionRoute,
   AppProfileIndexRoute: AppProfileIndexRoute,

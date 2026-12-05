@@ -1,0 +1,17 @@
+table:
+  name: agent_oauth_clients
+  schema: public
+select_permissions:
+  - role: user
+    permission:
+      columns:
+        - id
+        - slug
+        - name
+        - redirect_uris
+        - is_active
+        - created_at
+        - updated_at
+      filter:
+        is_active:
+          _eq: true

@@ -2,14 +2,13 @@
 name: orchestrate-feature
 description: >-
   Orchestrateur bout-en-bout : sujet → mind (rcoach-mind) → spec si besoin
-  (spec-from-prompt) → us-to-mr jusqu’à PR mergeée après review humaine.
-  Auto-répond depuis le mind ; questions humaines seulement pour infos vraiment
-  nouvelles à capturer, plus Accept+ship et review finale (merge).
-  Use for « orchestrate », « ship », « livre cette feature », « de bout en bout
-  depuis le mind », « prends ce sujet et va jusqu’à la PR ».
+  (spec-from-prompt) → us-to-mr jusqu’à merge direct sur la branche de base
+  (pas de PR). Auto-répond depuis le mind ; questions humaines seulement pour
+  infos vraiment nouvelles + Accept+ship. Use for « orchestrate », « ship »,
+  « livre cette feature », « de bout en bout depuis le mind ».
 ---
 
-# Orchestrate feature — mind → PR mergeée
+# Orchestrate feature — mind → merge direct
 
 Chef d’orchestre. Les skills enfants font le travail ; celui-ci **décide**, **résout**, **économise**, et **n’interrompt l’humain que pour du nouveau**.
 
@@ -17,12 +16,12 @@ Chef d’orchestre. Les skills enfants font le travail ; celui-ci **décide**, *
 |-------|--------|
 | `rcoach-mind` | Lire / capturer faits courts |
 | `spec-from-prompt` | Créer ou densifier une SPEC (max 1 appel / run) |
-| `us-to-mr` | SPEC `accepted` → code → PR → `done` → merge si review humaine OK |
+| `us-to-mr` | SPEC `accepted` → code → **merge+push `<base>`** → `done` (pas de PR) |
 
 **Mind** : `../rcoach-mind` (`C:/Users/leobr/Documents/dev/rcoach-mind`).  
 **État** : `<scratchpad>/orchestrate/<slug>.md` — seule source de reprise.
 
-**Hygiène git** : pas de `tmp-*` à la racine. Redirects → `$env:TEMP\rcoach\` ou `.scratchpad/_out/` (gitignored). Même règle que `us-to-mr`.
+**Hygiène git** : pas de `tmp-*` à la racine. Redirects → `$TEMP/rcoach/` ou `.scratchpad/_out/`. Même règle que `us-to-mr`.
 
 ## Budgets (durs)
 
@@ -36,22 +35,24 @@ Chef d’orchestre. Les skills enfants font le travail ; celui-ci **décide**, *
 
 ## Contrat interactif
 
-Trois cas seulement :
+**Deux** cas seulement :
 
 1. **`NEED_HUMAN`** dans la matrice → 1 tour ≤ 4 questions fermées.
 2. **Accept+ship** → **obligatoire** si `spec_created_this_run: true` **ou** promotion `draft→accepted` dans ce run. Une question unique : « Accept + ship `<id>` ? » (scope en 3 bullets).  
+   Sur **oui** : `accepted` + INDEX + enchaîner §C ; le oui **autorise le merge final** (pas de 2ᵉ validation).  
    Si SPEC déjà `accepted` au bootstrap → **pas** de go cosmétique ; enchaîner §C.
-3. **Review humaine finale** (`us-to-mr` §7) → question unique « Review humaine OK ? ». Sur **oui** : **merger** la PR (`gh pr merge --squash --delete-branch`). Sur non : PR ouverte, pas de merge.
+
+**Supprimé** : « Review humaine OK ? » / gate PR. `us-to-mr` §7 merge dès que les gates sont vertes.
 
 Confirmations rule `05` (`nhost` / `design_system`) :
 - Déjà `true` sur SPEC **déjà** `accepted` + Plan justifie → `auto_confirm`.
-- Spec neuve / draft dans ce run → inclus dans le go « Accept + ship » (pas de 2ᵉ confirmation).
+- Spec neuve / draft dans ce run → inclus dans le go « Accept + ship ».
 
 ## Économie
 
 - INDEX.md **une fois** ; chemins matchés seulement.
-- Subagents : synthèses ≤ 5–10 lignes ; Explore ∥ match mind si besoin.
-- Modèle fort : matrice, split, contradictions, accept. Léger : Explore, gates, review §5, PR.
+- Subagents : synthèses ≤ 5–10 lignes.
+- Modèle fort : matrice, split, contradictions, accept. Léger : Explore, gates, review §5.
 - Capture humaine → mind **avant** suite.
 
 ## A. Bootstrap
@@ -78,23 +79,11 @@ Explore `quick` en parallèle si écriture/implémentation prévue.
 3. **§Split** si Plan > 7 steps **ou** (`nhost` ∧ `design_system` ∧ `offline`) :
    - Découper en 2+ specs `depends_on`, MAJ INDEX, garder la 1ʳᵉ shippable dans ce run.
    - Trop large sans découpe claire → Arrêt « shrink ».
-4. Matrice (scratchpad + **persistance SPEC**) :
-
-| id | question | source | verdict |
-|----|----------|--------|---------|
-| Qn | … | `mind:…` / `code:…` / `NEED_HUMAN` / `STALE_MIND` | réponse |
-
-Verdicts :
-- mind ou code clair → **auto** (+ cite).
-- brief ↔ mind → `NEED_HUMAN`.
-- mind `accepted|done` ↔ code Explore contredit → **`STALE_MIND`** : ne pas coder sur le mensonge ; soit MAJ SPEC (1 densification), soit `NEED_HUMAN` arbitrage.
-- absent → `NEED_HUMAN`.
-- `depends_on` KO → Arrêt.
-
-5. `NEED_HUMAN` → 1 tour ≤ 4 Q → capturer mind/SPEC → lever clarifications.
-6. **Persister** la matrice dans la SPEC section `## Resolution` (voir `_schema.md`) **avant** tout §C. Scratchpad = miroir.
-7. **Go Accept+ship** si `spec_created_this_run` ou passage vers `accepted` ce run. Sur oui : `status: accepted` + INDEX, `promoted_this_run: true`. Sur non → Arrêt.
-8. SPEC déjà `accepted` en entrée : pas de step 7 ; matrice + `## Resolution` suffisent.
+4. Matrice (scratchpad + **persistance SPEC `## Resolution`**).
+5. `NEED_HUMAN` → 1 tour ≤ 4 Q → capturer mind/SPEC.
+6. Persister `## Resolution` **avant** §C.
+7. **Go Accept+ship** si requis. Sur oui : `status: accepted` + INDEX, `promoted_this_run: true`. Sur non → Arrêt.
+8. SPEC déjà `accepted` : pas de step 7.
 
 ## C. Implémenter (`us-to-mr` orchestré)
 
@@ -103,37 +92,29 @@ Préconditions : `accepted` ; matrice sans `NEED_HUMAN`/`STALE_MIND` ouverts ; `
 Exécuter `us-to-mr` mode orchestré (`orchestrated: true`) :
 - Pas de re-questions §0 ; lire `## Resolution` comme décisions actées.
 - Réutiliser Explore sauf `[À REFETCH]`.
-- §5 léger ; §7 → `done` + checklist humaine ; sur « Review humaine OK ? » **oui** → merge PR (délégation `us-to-mr` §7, pas de merge anticipé).
-- Resolution peut rester pour historique.
+- §5 léger ; §7 → **merge squash + push `<base>`** + SPEC `done` + checklist humaine (info).
+- **Ne pas** créer de PR ; **ne pas** re-demander validation avant merge.
 
 Même chat. Pas de roman.
 
 ## D. Multi-specs
 
-Ordre topo `depends_on`. §B lot (≤ 4 Q fusionnées + un Accept+ship par spec **nouvelle**). §C séquentiel 1 PR / id.
+Ordre topo `depends_on`. §B lot (≤ 4 Q fusionnées + un Accept+ship par spec **nouvelle**). §C séquentiel 1 merge / id.
 
 ## E. Sortie
-
-Toujours terminer par le bloc compact **puis** la checklist humaine (même si arrêt partiel / PR KO / browser partiel) :
 
 ```
 orchestrate: <slug>
 spec: <id> (→ done|accepted|…)
-pr: <url>|pending|merged
+merged: origin/<base>@<sha>|pending|failed
 matrix: auto=N human=M stale=K
 split: [ids…] | none
 accept_go: skipped|yes
-human_review: pending|yes→merged|no
 mind: captures […]
 browser: ok|partial|skip (<raison>)
 ```
 
-### `## À tester (humain)` — obligatoire
-
-Checklist **pour le user** (pas pour l’agent) : 3–8 steps concrets (route, action, résultat attendu), issus de la SPEC `## Acceptance` / `## Tests` et de ce que `us-to-mr` §6 a couvert ou laissé.  
-Si multi-specs : une sous-liste par `id`.  
-Si run arrêté avant code : steps de validation manuelle du cadrage / go Accept uniquement.  
-Après « Review humaine OK ? » **oui** → merge via `us-to-mr` §7 ; mettre à jour `pr:` / `human_review:` dans le bloc compact.
+### `## À tester (humain)` — obligatoire (post-merge, pas un gate)
 
 ```markdown
 ## À tester (humain)
@@ -146,6 +127,6 @@ Après « Review humaine OK ? » **oui** → merge via `us-to-mr` §7 ; mettre �
 - `STALE_MIND` non tranché.
 - Tie INDEX ; `done` sans évolution ; `depends_on` KO.
 - Refus Accept+ship ; `NEED_HUMAN` sans réponse.
-- Arrêts techniques `us-to-mr`.
+- Arrêts techniques `us-to-mr` (dont push `<base>` KO).
 
 Reprise : scratchpad orchestrate uniquement (+ SPEC `## Resolution` si besoin).

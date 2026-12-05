@@ -85,6 +85,20 @@ function AccountSettingsPage() {
 
       <Card className="rounded-2xl border-border">
         <CardHeader>
+          <CardTitle className="font-display font-black">Connecteurs agents</CardTitle>
+          <CardDescription>
+            Autorisez Claude, ChatGPT ou Gemini à accéder à vos données RCoach.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button variant="soft" asChild>
+            <Link to="/app/profile/agents">Gérer les connecteurs</Link>
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card className="rounded-2xl border-border">
+        <CardHeader>
           <CardTitle className="font-display font-black">Import</CardTitle>
           <CardDescription>
             Importer un export CSV depuis Hevy.

@@ -1,0 +1,244 @@
+import type { AgentScope } from '../scopes.ts'
+import { TOOL_REQUIRED_SCOPES } from '../scopes.ts'
+import { runListRecentWorkouts } from './read-workouts.ts'
+import { runGetWeightSeries } from './read-weight.ts'
+import { runGetDailyNutrition } from './read-nutrition.ts'
+import { runSetCalorieTarget } from './write-calorie.ts'
+import { runSetWeightGoalDeadline } from './write-goal.ts'
+import { runFindOrCreateExercise } from './write-exercise.ts'
+import { runCreateOrUpdateTemplate } from './write-template.ts'
+import { runCreateScheduledSession } from './write-schedule.ts'
+
+export type ToolContext = {
+  userId: string
+  accessToken: string
+  scopes: readonly AgentScope[]
+}
+
+export type ToolDefinition = {
+  name: string
+  description: string
+  requiredScopes: AgentScope[]
+  inputSchema: Record<string, unknown>
+  handler: (ctx: ToolContext, args: Record<string, unknown>) => Promise<unknown>
+}
+
+export const AGENT_TOOLS: ToolDefinition[] = [
+  {
+    name: 'list_recent_workouts',
+    description: 'Liste les dernières séances d’entraînement terminées.',
+    requiredScopes: TOOL_REQUIRED_SCOPES.list_recent_workouts,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        limit: { type: 'integer', minimum: 1, maximum: 50, default: 10 },
+      },
+    },
+    handler: runListRecentWorkouts,
+  },
+  {
+    name: 'get_weight_series',
+    description: 'Retourne la courbe de poids (weight_entries).',
+    requiredScopes: TOOL_REQUIRED_SCOPES.get_weight_series,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        limit: { type: 'integer', minimum: 1, maximum: 365, default: 90 },
+      },
+    },
+    handler: runGetWeightSeries,
+  },
+  {
+    name: 'get_daily_nutrition',
+    description: 'Totaux kcal du jour + objectif quotidien.',
+    requiredScopes: TOOL_REQUIRED_SCOPES.get_daily_nutrition,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        date: { type: 'string', description: 'YYYY-MM-DD (défaut: aujourd’hui UTC)' },
+      },
+    },
+    handler: runGetDailyNutrition,
+  },
+  {
+    name: 'set_calorie_target',
+    description: 'Définit l’objectif kcal quotidien (800–6000).',
+    requiredScopes: TOOL_REQUIRED_SCOPES.set_calorie_target,
+    inputSchema: {
+      type: 'object',
+      required: ['daily_calorie_target'],
+      properties: {
+        daily_calorie_target: { type: 'number' },
+      },
+    },
+    handler: runSetCalorieTarget,
+  },
+  {
+    name: 'set_weight_goal_deadline',
+    description: 'Met à jour projected_completion_at de l’objectif poids existant.',
+    requiredScopes: TOOL_REQUIRED_SCOPES.set_weight_goal_deadline,
+    inputSchema: {
+      type: 'object',
+      required: ['projected_completion_at'],
+      properties: {
+        projected_completion_at: { type: 'string', format: 'date-time' },
+      },
+    },
+    handler: runSetWeightGoalDeadline,
+  },
+  {
+    name: 'find_or_create_exercise',
+    description:
+      'Trouve un exercice similaire ou crée un exercice utilisateur (manual) si aucun match.',
+    requiredScopes: TOOL_REQUIRED_SCOPES.find_or_create_exercise,
+    inputSchema: {
+      type: 'object',
+      required: ['name'],
+      properties: {
+        name: { type: 'string' },
+        name_fr: { type: 'string' },
+        muscle_group: { type: 'string' },
+        equipment: { type: 'string' },
+        tracking_mode: { type: 'string' },
+        client_request_id: { type: 'string' },
+      },
+    },
+    handler: runFindOrCreateExercise,
+  },
+  {
+    name: 'create_or_update_template',
+    description:
+      'Crée un template d’entraînement. dry_run=true (défaut) renvoie une preview sans persist.',
+    requiredScopes: TOOL_REQUIRED_SCOPES.create_or_update_template,
+    inputSchema: {
+      type: 'object',
+      required: ['name', 'exercises'],
+      properties: {
+        name: { type: 'string' },
+        dry_run: { type: 'boolean', default: true },
+        client_request_id: { type: 'string' },
+        exercises: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['exercise_id'],
+            properties: {
+              exercise_id: { type: 'string' },
+              position: { type: 'integer' },
+              sets: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    reps: { type: 'integer' },
+                    weight_kg: { type: 'number' },
+                    rest_seconds: { type: 'integer' },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    handler: runCreateOrUpdateTemplate,
+  },
+  {
+    name: 'create_scheduled_session',
+    description:
+      'Planifie une séance. dry_run=true (défaut) renvoie une preview sans persist.',
+    requiredScopes: TOOL_REQUIRED_SCOPES.create_scheduled_session,
+    inputSchema: {
+      type: 'object',
+      required: ['title', 'scheduled_date'],
+      properties: {
+        title: { type: 'string' },
+        scheduled_date: { type: 'string' },
+        time_local: { type: 'string' },
+        workout_template_id: { type: 'string' },
+        dry_run: { type: 'boolean', default: true },
+        client_request_id: { type: 'string' },
+      },
+    },
+    handler: runCreateScheduledSession,
+  },
+]
+
+export function listToolDescriptors() {
+  return AGENT_TOOLS.map((tool) => ({
+    name: tool.name,
+    description: tool.description,
+    inputSchema: tool.inputSchema,
+    requiredScopes: tool.requiredScopes,
+  }))
+}
+
+export function getTool(name: string): ToolDefinition | undefined {
+  return AGENT_TOOLS.find((tool) => tool.name === name)
+}
+
+export function buildOpenApiDocument(baseUrl: string) {
+  const paths: Record<string, unknown> = {
+    '/v1/tools/call': {
+      post: {
+        operationId: 'callAgentTool',
+        summary: 'Appelle un tool RCoach agent',
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['tool', 'arguments'],
+                properties: {
+                  tool: { type: 'string', enum: AGENT_TOOLS.map((t) => t.name) },
+                  arguments: { type: 'object' },
+                  client_request_id: { type: 'string' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          '200': { description: 'OK' },
+          '401': { description: 'Unauthorized' },
+          '403': { description: 'Forbidden scope' },
+          '429': { description: 'Rate limited' },
+        },
+      },
+    },
+  }
+
+  for (const tool of AGENT_TOOLS) {
+    paths[`/v1/tools/${tool.name}`] = {
+      post: {
+        operationId: tool.name,
+        summary: tool.description,
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          content: {
+            'application/json': { schema: tool.inputSchema },
+          },
+        },
+        responses: { '200': { description: 'OK' } },
+      },
+    }
+  }
+
+  return {
+    openapi: '3.1.0',
+    info: {
+      title: 'RCoach Agent API',
+      version: '1.0.0',
+      description: 'Gateway tools pour agents IA (Claude / ChatGPT / Gemini).',
+    },
+    servers: [{ url: baseUrl }],
+    components: {
+      securitySchemes: {
+        bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'PAT rca_*' },
+      },
+    },
+    paths,
+  }
+}
