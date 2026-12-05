@@ -86,12 +86,14 @@ Premium, calme, lisible. L’UI s’efface devant le contenu. Une seule couleur 
 |---|---|
 | Série jour 1 | `Serie1Sombre` / `Serie1Lumiere` |
 | Série 7 jours | `Serie7Sombre` / `Serie7Lumiere` |
+| Médaille | `MedailleSombre` / `MedailleLumiere` |
 
-- Fond uni `bg` ; chiffre 96/700 `accent` ; titre 20/700 ; message 14 `text2` ; CTA pill « Continuer ».
-- Médaillon : `surface` dans `surface2`, icône `accent-ui`, anneau pointillé 1,5 px — **aucun** glow/blur/ombre.
-- Mouvement via classes `cele-*` (`celebration.css`) : pop, rise, burst, pulse, flame, twinkle ; `prefers-reduced-motion` = état final sans confettis.
-- Rangée L→D : validé = `accent-fill` + coche ; à venir = `surface2` ; `aria-label` par pastille.
-- Réserver aux vrais paliers (toast pour le reste).
+- Fond uni `bg` ; CTA pill « Continuer » ancrée en bas.
+- Médaillon : `surface2` 120 → `surface` 100, zone icône 84 r16 + tirets 1,5 `line-strong`, icône `accent-ui` — **aucun** glow/blur/ombre/dégradé.
+- Mouvement via classes `cele-*` (`celebration.css`) : pop, rise, burst, pulse, twinkle ; `prefers-reduced-motion` = état final sans confettis.
+- **Série** : chiffre 96/700 `accent` ; titre 20/700 ; message 14 `text2` ; rangée L→D validé = `accent-fill` + coche / à venir = `surface2`.
+- **Médaille** : label 12/600 tracking 0,12 em `brand-accent` « NOUVELLE MÉDAILLE » ; `h1` 36/700 (nom) ; description 14 `text2` ; pastille `surface2` « Débloquée par X %… ».
+- Réserver aux vrais paliers / déblocages (toast pour le reste).
 
 ## Séances — catalogue (maquettes `SeancesCatalogue*`)
 

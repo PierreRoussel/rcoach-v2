@@ -1,11 +1,9 @@
-import { useEffect } from 'react'
-import { Crown, Sparkles, Star, Trophy } from 'lucide-react'
+import { useEffect, type CSSProperties } from 'react'
 
 import { BadgeArt } from '@/components/gamification/BadgeArt'
 import { BadgeUnlockStat } from '@/components/gamification/BadgeUnlockStat'
 import { Button } from '@/components/ui/button'
-import type { BadgeDefinition, BadgeTier } from '@/lib/gamification/badges'
-import { hasBadgeAsset } from '@/lib/gamification/badge-assets'
+import type { BadgeDefinition } from '@/lib/gamification/badges'
 import { cn } from '@/lib/utils'
 
 type BadgeUnlockOverlayProps = {
@@ -14,119 +12,68 @@ type BadgeUnlockOverlayProps = {
   onClose: () => void
 }
 
-type CelebrationTheme = {
-  bg: string
-  blob: string
-  glow: string
-  ring: string
-  orbit: string
-  spark: string
-  ray: string
-  title: string
-  subtitle: string
-  body: string
-  buttonBorder: string
-  buttonText: string
+type ConfettiPiece = {
+  width: number
+  height: number
+  radius: number
+  tone: 'accent-fill' | 'sage' | 'accent-ui' | 'text3'
+  dx: string
+  dy: string
+  r: string
+  delay: string
 }
 
-const TIER_THEME: Record<BadgeTier, CelebrationTheme> = {
-  bronze: {
-    bg: '#FFF7ED',
-    blob: '#FCD34D',
-    glow: '#F59E0B',
-    ring: '#D97706',
-    orbit: '#FBBF24',
-    spark: '#EA580C',
-    ray: '#FDBA74',
-    title: '#92400E',
-    subtitle: '#78350F',
-    body: '#57534E',
-    buttonBorder: '#FCD34D',
-    buttonText: '#92400E',
-  },
-  silver: {
-    bg: '#F8FAFC',
-    blob: '#CBD5E1',
-    glow: '#94A3B8',
-    ring: '#64748B',
-    orbit: '#94A3B8',
-    spark: '#475569',
-    ray: '#CBD5E1',
-    title: '#1E293B',
-    subtitle: '#334155',
-    body: '#64748B',
-    buttonBorder: '#CBD5E1',
-    buttonText: '#1E293B',
-  },
-  gold: {
-    bg: '#FFFBEB',
-    blob: '#FDE68A',
-    glow: '#FBBF24',
-    ring: '#F59E0B',
-    orbit: '#FCD34D',
-    spark: '#D97706',
-    ray: '#FDE047',
-    title: '#854D0E',
-    subtitle: '#A16207',
-    body: '#78716C',
-    buttonBorder: '#FDE68A',
-    buttonText: '#854D0E',
-  },
-}
-
-const BLOBS = [
-  { size: 280, top: '-10%', left: '-12%', delay: 0, duration: 14 },
-  { size: 220, top: '14%', left: '66%', delay: 0.8, duration: 16 },
-  { size: 190, top: '56%', left: '4%', delay: 0.4, duration: 13 },
-  { size: 150, top: '70%', left: '56%', delay: 1.2, duration: 12 },
+const CONFETTI: ConfettiPiece[] = [
+  { width: 8, height: 14, radius: 3, tone: 'accent-fill', dx: '-54px', dy: '78px', r: '-203deg', delay: '0.21s' },
+  { width: 9, height: 9, radius: 5, tone: 'sage', dx: '130px', dy: '58px', r: '-221deg', delay: '0.02s' },
+  { width: 10, height: 6, radius: 3, tone: 'accent-ui', dx: '-112px', dy: '37px', r: '-210deg', delay: '0.21s' },
+  { width: 8, height: 14, radius: 3, tone: 'text3', dx: '91px', dy: '60px', r: '55deg', delay: '0.15s' },
+  { width: 9, height: 9, radius: 5, tone: 'accent-fill', dx: '121px', dy: '15px', r: '-92deg', delay: '0.10s' },
+  { width: 9, height: 9, radius: 5, tone: 'sage', dx: '-150px', dy: '-55px', r: '-188deg', delay: '0.15s' },
+  { width: 8, height: 14, radius: 3, tone: 'accent-ui', dx: '-89px', dy: '-116px', r: '48deg', delay: '0.01s' },
+  { width: 10, height: 6, radius: 3, tone: 'text3', dx: '44px', dy: '122px', r: '157deg', delay: '0.08s' },
+  { width: 6, height: 12, radius: 3, tone: 'accent-fill', dx: '-125px', dy: '-87px', r: '-113deg', delay: '0.20s' },
+  { width: 6, height: 12, radius: 3, tone: 'sage', dx: '-40px', dy: '-130px', r: '28deg', delay: '0.12s' },
+  { width: 8, height: 14, radius: 3, tone: 'accent-ui', dx: '-80px', dy: '89px', r: '-180deg', delay: '0.13s' },
+  { width: 10, height: 6, radius: 3, tone: 'text3', dx: '69px', dy: '86px', r: '-25deg', delay: '0.01s' },
+  { width: 6, height: 12, radius: 3, tone: 'accent-fill', dx: '-84px', dy: '-154px', r: '-66deg', delay: '0.17s' },
+  { width: 10, height: 6, radius: 3, tone: 'sage', dx: '-129px', dy: '-98px', r: '-205deg', delay: '0.21s' },
+  { width: 8, height: 14, radius: 3, tone: 'accent-ui', dx: '139px', dy: '-65px', r: '-209deg', delay: '0.18s' },
+  { width: 10, height: 6, radius: 3, tone: 'text3', dx: '-57px', dy: '110px', r: '-95deg', delay: '0.18s' },
 ]
 
-const RAY_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315]
-
-const PARTICLE_ANGLES = [20, 60, 100, 140, 200, 240, 300, 340]
-
-function VictoryRays({ color }: { color: string }) {
-  return (
-    <>
-      {RAY_ANGLES.map((angle) => (
-        <span
-          key={angle}
-          className="absolute left-1/2 top-1/2 h-28 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full animate-badge-unlock-ray"
-          style={{
-            background: `linear-gradient(to top, transparent, ${color})`,
-            transform: `translate(-50%, -50%) rotate(${angle}deg) translateY(-72px)`,
-            animationDelay: `${(angle / 360) * 0.8}s`,
-          }}
-          aria-hidden
-        />
-      ))}
-    </>
-  )
+const TONE_CLASS: Record<ConfettiPiece['tone'], string> = {
+  'accent-fill': 'bg-accent-fill',
+  sage: 'bg-sage',
+  'accent-ui': 'bg-accent-ui',
+  text3: 'bg-text3',
 }
 
-function VictoryParticles({ color }: { color: string }) {
+const TWINKLES = [
+  { left: '68%', top: '22%', size: 22, delay: '0s' },
+  { left: '26%', top: '38%', size: 16, delay: '0.6s' },
+  { left: '74%', top: '48%', size: 12, delay: '1.1s' },
+] as const
+
+function Twinkle({
+  size,
+  style,
+}: {
+  size: number
+  style?: CSSProperties
+}) {
   return (
-    <>
-      {PARTICLE_ANGLES.map((angle, index) => (
-        <span
-          key={angle}
-          className="absolute left-1/2 top-1/2 animate-badge-unlock-particle"
-          style={{
-            transform: `translate(-50%, -50%) rotate(${angle}deg) translateY(-104px)`,
-            animationDelay: `${index * 0.12}s`,
-          }}
-          aria-hidden
-        >
-          {index % 3 === 0 ? (
-            <Star className="size-4 fill-current" style={{ color }} />
-          ) : index % 3 === 1 ? (
-            <Sparkles className="size-4" style={{ color }} />
-          ) : (
-            <Trophy className="size-4" style={{ color }} />
-          )}
-        </span>
-      ))}
-    </>
+    <svg
+      className="cele-twinkle pointer-events-none absolute text-accent-ui"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden
+      style={style}
+    >
+      <path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" />
+    </svg>
   )
 }
 
@@ -151,148 +98,145 @@ export function BadgeUnlockOverlay({ badges, open, onClose }: BadgeUnlockOverlay
   }
 
   const primary = badges[0]
-  const theme = TIER_THEME[primary.tier]
-  const usesCustomArt = hasBadgeAsset(primary.key)
+  const title =
+    badges.length > 1
+      ? `${badges.length} médailles débloquées`
+      : primary.label
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center px-6 animate-badge-unlock-enter"
-      style={{ backgroundColor: theme.bg }}
+      className="fixed inset-0 z-[80] bg-bg text-foreground"
       role="dialog"
       aria-modal="true"
-      aria-label="Nouvelle médaille débloquée"
-      onClick={onClose}
+      aria-labelledby="badge-unlock-title"
+      aria-describedby="badge-unlock-description"
     >
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        {BLOBS.map((blob, index) => (
-          <span
-            key={index}
-            className="absolute rounded-full blur-3xl animate-badge-unlock-blob"
-            style={{
-              width: blob.size,
-              height: blob.size,
-              top: blob.top,
-              left: blob.left,
-              backgroundColor: `${theme.blob}88`,
-              animationDelay: `${blob.delay}s`,
-              animationDuration: `${blob.duration}s`,
-            }}
-            aria-hidden
-          />
-        ))}
-      </div>
-
-      <div
-        className="pointer-events-auto relative flex w-full max-w-md flex-col items-center text-center"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="relative mb-8 flex size-52 items-center justify-center animate-badge-unlock-pop">
-          <VictoryRays color={theme.ray} />
-          <VictoryParticles color={theme.spark} />
-
-          <span
-            className="absolute inset-0 animate-badge-unlock-glow rounded-full blur-2xl"
-            style={{ backgroundColor: `${theme.glow}55` }}
-            aria-hidden
-          />
-          <span
-            className="absolute inset-4 animate-badge-unlock-ring rounded-full border bg-white/45"
-            style={{ borderColor: `${theme.ring}44` }}
-            aria-hidden
-          />
-          <span
-            className="absolute inset-0 animate-badge-unlock-orbit rounded-full border border-dashed"
-            style={{ borderColor: `${theme.orbit}66` }}
-            aria-hidden
-          />
-
-          <div
-            className={cn(
-              'relative flex items-center justify-center animate-badge-unlock-float',
-              usesCustomArt
-                ? 'size-40'
-                : 'size-36 rounded-full border-2 bg-white/80 shadow-[0_16px_48px_rgba(0,0,0,0.12)] backdrop-blur-sm',
-            )}
-            style={usesCustomArt ? undefined : { borderColor: `${theme.ring}55` }}
-          >
-            <BadgeArt
-              badgeKey={primary.key}
-              icon={primary.icon}
-              imageClassName="size-40"
-              iconClassName="size-16"
-            />
+      <div className="relative mx-auto flex h-full w-full max-w-lg flex-col px-5 pb-8 pt-10">
+        <div className="relative mx-auto mt-[10%] flex size-[152px] items-center justify-center">
+          <div className="pointer-events-none absolute left-1/2 top-1/2 size-0">
+            {CONFETTI.map((piece, index) => (
+              <span
+                key={index}
+                className={cn('cele-burst absolute', TONE_CLASS[piece.tone])}
+                style={{
+                  width: piece.width,
+                  height: piece.height,
+                  borderRadius: piece.radius,
+                  left: -piece.width / 2,
+                  top: -piece.height / 2,
+                  ['--dx' as string]: piece.dx,
+                  ['--dy' as string]: piece.dy,
+                  ['--r' as string]: piece.r,
+                  animationDelay: piece.delay,
+                }}
+                aria-hidden
+              />
+            ))}
           </div>
 
-          <Sparkles
-            className="absolute -right-1 top-3 size-6 animate-badge-unlock-spark"
-            style={{ color: theme.spark }}
+          <span
+            className="cele-pulse pointer-events-none absolute inset-2 rounded-full border-2 border-accent-ui"
             aria-hidden
           />
-          <Crown
-            className="absolute -left-2 bottom-4 size-6 animate-badge-unlock-spark"
-            style={{ color: theme.spark, animationDelay: '0.6s' }}
-            aria-hidden
-          />
+
+          <div className="cele-pop relative flex size-[120px] items-center justify-center rounded-full bg-surface2">
+            <div className="flex size-[100px] items-center justify-center rounded-full bg-surface">
+              <div
+                role="img"
+                aria-label={`Illustration de la médaille : ${primary.label}`}
+                className="flex size-[84px] items-center justify-center overflow-hidden rounded-2xl border-[1.5px] border-dashed border-line-strong text-accent-ui"
+              >
+                <BadgeArt
+                  badgeKey={primary.key}
+                  icon={primary.icon}
+                  imageClassName="size-[72px]"
+                  iconClassName="size-11"
+                />
+              </div>
+            </div>
+          </div>
+
+          {TWINKLES.map((twinkle, index) => (
+            <Twinkle
+              key={index}
+              size={twinkle.size}
+              style={{
+                left: twinkle.left,
+                top: twinkle.top,
+                animationDelay: twinkle.delay,
+              }}
+            />
+          ))}
         </div>
 
-        <div className="animate-badge-unlock-pop-delay space-y-2">
-          <p className="font-display text-3xl font-black" style={{ color: theme.title }}>
-            Nouvelle médaille !
+        <div
+          className="cele-rise mt-10 text-center"
+          style={{ animationDelay: '0.15s' }}
+        >
+          <p className="m-0 text-xs font-semibold tracking-[0.12em] text-brand-accent uppercase">
+            Nouvelle médaille
           </p>
-          <p className="font-display text-lg font-bold" style={{ color: theme.subtitle }}>
-            {badges.length > 1
-              ? `${badges.length} médailles débloquées`
-              : primary.label}
-          </p>
+          <h1
+            id="badge-unlock-title"
+            className="m-0 mt-2 text-[36px] font-bold leading-[1.1] tracking-[-0.02em]"
+          >
+            {title}
+          </h1>
         </div>
 
         <p
-          className="mt-4 max-w-sm animate-badge-unlock-pop-delay text-sm leading-relaxed"
-          style={{ color: theme.body }}
+          id="badge-unlock-description"
+          className="cele-rise mx-auto mt-4 max-w-[280px] text-center text-sm leading-[1.45] text-text2"
+          style={{ animationDelay: '0.3s' }}
         >
           {primary.description}
         </p>
 
-        <BadgeUnlockStat
-          percent={primary.unlock_percent ?? 0}
-          centered
-          className="mt-3 animate-badge-unlock-pop-delay"
-        />
+        <div
+          className="cele-rise mt-5 flex justify-center"
+          style={{ animationDelay: '0.4s' }}
+        >
+          <BadgeUnlockStat
+            percent={primary.unlock_percent ?? 0}
+            centered
+            className="rounded-xl bg-surface2 px-2.5 py-1 text-xs font-semibold text-text2"
+          />
+        </div>
 
         {badges.length > 1 ? (
           <ul
-            className="mt-4 w-full max-w-xs animate-badge-unlock-pop-delay space-y-1.5 text-left text-sm"
-            style={{ color: theme.body }}
+            className="cele-rise mx-auto mt-5 w-full max-w-xs space-y-2"
+            style={{ animationDelay: '0.45s' }}
           >
             {badges.slice(1, 5).map((badge) => (
-              <li key={badge.key} className="flex items-center gap-2">
-                <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/70">
+              <li
+                key={badge.key}
+                className="flex items-center gap-3 rounded-[12px] bg-surface2 px-3 py-2 text-sm font-semibold"
+              >
+                <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface text-accent-ui">
                   <BadgeArt
                     badgeKey={badge.key}
                     icon={badge.icon}
-                    imageClassName="size-7"
-                    iconClassName="size-3.5"
+                    imageClassName="size-9"
+                    iconClassName="size-4"
                   />
                 </span>
-                {badge.label}
+                <span className="min-w-0 truncate">{badge.label}</span>
               </li>
             ))}
-            {badges.length > 5 ? <li>+{badges.length - 5} autre(s)</li> : null}
+            {badges.length > 5 ? (
+              <li className="text-center text-xs text-text2">
+                +{badges.length - 5} autre{badges.length - 5 > 1 ? 's' : ''}
+              </li>
+            ) : null}
           </ul>
         ) : null}
 
-        <Button
-          type="button"
-          variant="outline"
-          className="mt-8 rounded-full border bg-white/80 px-10 shadow-sm backdrop-blur-sm animate-badge-unlock-pop-delay hover:bg-white"
-          style={{
-            borderColor: theme.buttonBorder,
-            color: theme.buttonText,
-          }}
-          onClick={onClose}
-        >
-          Continuer
-        </Button>
+        <div className="mt-auto pt-8">
+          <Button type="button" variant="pill" onClick={onClose}>
+            Continuer
+          </Button>
+        </div>
       </div>
     </div>
   )
