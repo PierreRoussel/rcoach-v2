@@ -100,16 +100,16 @@ function WorkoutDetailPage() {
       />
 
       {workout.notes ? (
-        <Card className="rounded-2xl border-border">
+        <Card>
           <CardContent className="pt-6 text-sm text-muted-foreground">
             {workout.notes}
           </CardContent>
         </Card>
       ) : null}
 
-      <Card className="rounded-2xl border-border">
+      <Card>
         <CardHeader>
-          <CardTitle className="font-display font-black">Exercices</CardTitle>
+          <CardTitle className="font-display font-bold">Exercices</CardTitle>
           <CardDescription>
             {workout.workout_exercises.length} exercice(s) enregistrés.
           </CardDescription>
@@ -119,7 +119,7 @@ function WorkoutDetailPage() {
             <button
               key={entry.id}
               type="button"
-              className="w-full rounded-2xl border border-border bg-card p-4 text-left transition-colors hover:bg-muted/20"
+              className="w-full rounded-xl bg-surface2 p-4 text-left transition-colors hover:bg-surface2/80"
               aria-label={`Voir les statistiques de ${entry.exercise.name_fr ?? entry.exercise.name}`}
               onClick={() =>
                 setStatsExercise({
@@ -133,8 +133,8 @@ function WorkoutDetailPage() {
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
-                  <p className="font-display font-black">
-                    <DisplayExercise exercise={entry.exercise} className="font-display font-black" />
+                  <p className="font-display font-bold">
+                    <DisplayExercise exercise={entry.exercise} className="font-display font-bold" />
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {entry.exercise.muscle_group ?? '—'}
@@ -158,7 +158,7 @@ function WorkoutDetailPage() {
                   {entry.sets.map((set) => (
                     <li
                       key={set.set_index}
-                      className="flex items-center justify-between rounded-xl bg-muted/40 px-3 py-2"
+                      className="flex items-center justify-between rounded-xl bg-surface px-3 py-2"
                     >
                       <span className="font-data text-xs text-muted-foreground">
                         Set {set.set_index + 1}

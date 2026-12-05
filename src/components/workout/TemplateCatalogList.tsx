@@ -36,11 +36,11 @@ type TemplateCatalogListProps = {
 
 function GroupIcon({ kind }: { kind: TemplateCatalogGroup['kind'] }) {
   if (kind === 'schedule') {
-    return <CalendarDays className="size-4 shrink-0 text-primary" />
+    return <CalendarDays className="size-4 shrink-0 text-brand-accent" />
   }
 
   if (kind === 'folder') {
-    return <Folder className="size-4 shrink-0 text-muted-foreground" />
+    return <Folder className="size-4 shrink-0 text-text2" />
   }
 
   return null
@@ -73,25 +73,23 @@ function TemplateCatalogRow({
   }
 
   return (
-    <div className="relative w-full bg-card px-4 py-3 transition-colors hover:bg-muted/20">
-      {isFrozen ? (
-        <div className="pointer-events-none absolute inset-0 z-[1] bg-background/35 backdrop-blur-[1px]" />
-      ) : null}
-      <div className="relative z-[2] flex w-full min-w-0 items-start justify-between gap-2">
+    <div className={cn('flex w-full flex-col gap-3 px-5 py-4', isFrozen && 'opacity-60')}>
+      <div className="flex w-full min-w-0 items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <p className="font-display font-black">{template.name}</p>
+            <h4 className="m-0 text-base font-bold">{template.name}</h4>
             {getTemplateSessionLabel(template.session_mode) ? (
-              <Pill tone="secondary" className="shrink-0 text-[10px]">
+              <Pill tone="default" className="shrink-0 text-[10px]">
                 {getTemplateSessionLabel(template.session_mode)}
               </Pill>
             ) : null}
             {isFrozen ? <FrozenBadge /> : null}
           </div>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1">
-              <Dumbbell className="size-3 shrink-0" />
-              {template.workout_template_exercises.length} exercices
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-text2">
+            <span className="inline-flex items-center gap-1.5">
+              <Dumbbell className="size-3.5 shrink-0" strokeWidth={1.75} />
+              {template.workout_template_exercises.length}{' '}
+              exercice{template.workout_template_exercises.length > 1 ? 's' : ''}
             </span>
             {formatEmomTemplateMeta(
               template.session_mode,
@@ -106,26 +104,25 @@ function TemplateCatalogRow({
                 )}
               </span>
             ) : null}
-          </p>
+          </div>
         </div>
         {nextOccurrenceDate ? (
-          <Pill tone="secondary" className="shrink-0">
-            <CalendarDays className="size-3" />
+          <Pill tone="default" className="shrink-0 text-xs font-semibold text-text2">
+            <CalendarDays className="size-3.5" strokeWidth={1.75} />
             {formatRelativeScheduleDate(nextOccurrenceDate)}
           </Pill>
         ) : null}
       </div>
-      <div className="relative z-[2] mt-3 flex w-full min-w-0 gap-2">
+      <div className="flex w-full min-w-0 gap-2">
         <Button
-          variant={isFrozen ? 'soft' : 'pill'}
-          size="sm"
-          className="min-w-0 flex-1"
+          variant="soft"
+          className={cn('min-h-12 min-w-0 flex-1 text-sm font-bold', !isFrozen && 'text-brand-accent')}
           onClick={handleStart}
         >
           {isFrozen ? (
             <>
-              <Snowflake className="size-4 text-sky-400" aria-hidden />
-              <span className="text-muted-foreground">gelé</span>
+              <Snowflake className="size-4 text-text2" aria-hidden />
+              <span className="text-text2">gelé</span>
             </>
           ) : (
             <>
@@ -136,8 +133,7 @@ function TemplateCatalogRow({
         </Button>
         <Button
           variant="soft"
-          size="sm"
-          className="min-w-0 flex-1"
+          className="min-h-12 min-w-0 flex-1 text-sm font-bold"
           disabled={isFrozen}
           asChild={!isFrozen}
         >
@@ -154,9 +150,9 @@ function TemplateCatalogRow({
           )}
         </Button>
         <Button
-          variant="ghost"
+          variant="soft"
           size="icon"
-          className="shrink-0"
+          className="size-12 shrink-0 rounded-full bg-surface2"
           aria-label={`Supprimer le modèle ${template.name}`}
           onClick={() => (isFrozen ? onFrozenTap?.(template) : onDelete(template.id))}
           disabled={isDeleting}
@@ -178,7 +174,7 @@ function TemplateGroupList({
   isDeleting,
 }: Omit<TemplateCatalogListProps, 'scheduledSessions'>) {
   return (
-    <ul className="divide-y divide-border">
+    <ul className="divide-y divide-line">
       {templates.map((template) => (
         <li key={template.id}>
           <TemplateCatalogRow
@@ -218,7 +214,7 @@ export function TemplateCatalogList({
 
   if (!useAccordions) {
     return (
-      <div className="border-t border-border">
+      <div className="border-t border-line">
         <TemplateGroupList
           templates={templates}
           nextOccurrenceByTemplateId={nextOccurrenceByTemplateId}
@@ -236,20 +232,20 @@ export function TemplateCatalogList({
     <Accordion
       type="multiple"
       defaultValue={defaultOpenGroups}
-      className="border-t border-border"
+      className="border-t border-line"
     >
       {groups.map((group) => (
-        <AccordionItem key={group.id} value={group.id} className="border-border px-0">
+        <AccordionItem key={group.id} value={group.id} className="border-line px-0">
           <AccordionTrigger
             className={cn(
-              'px-4 py-3 hover:no-underline',
-              'font-display text-sm font-black text-foreground',
+              'min-h-14 px-5 py-3 hover:no-underline',
+              'text-sm font-bold text-foreground',
             )}
           >
             <span className="flex min-w-0 items-center gap-2">
               <GroupIcon kind={group.kind} />
               <span className="truncate">{group.title}</span>
-              <span className="font-data text-xs font-normal text-muted-foreground">
+              <span className="text-xs font-normal text-text2">
                 ({group.templates.length})
               </span>
             </span>

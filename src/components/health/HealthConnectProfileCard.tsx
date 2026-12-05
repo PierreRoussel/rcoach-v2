@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button'
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
@@ -90,7 +89,7 @@ function statusPill(state: ConnectionState) {
   switch (state) {
     case 'connected':
       return (
-        <Pill tone="secondary">
+        <Pill tone="default">
           <Link2 className="size-3" />
           Compte lié
         </Pill>
@@ -258,15 +257,15 @@ export function HealthConnectProfileCard() {
   }
 
   return (
-    <Card className="overflow-hidden rounded-2xl border-border bg-gradient-to-br from-soft-secondary/40 via-card to-soft-purple/20">
+    <Card>
       <CardHeader>
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-soft-secondary text-soft-secondary-fg">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface2 text-sage">
               <Activity className="size-5" />
             </div>
             <div>
-              <CardTitle className="font-display font-black">Santé Connect</CardTitle>
+              <CardTitle className="text-base">Santé Connect</CardTitle>
             </div>
           </div>
           {!isLoading ? statusPill(connectionState) : null}
@@ -275,19 +274,17 @@ export function HealthConnectProfileCard() {
 
       <CardContent className="space-y-4 pt-4">
         {isLoading ? (
-          <p className="text-sm text-muted-foreground">Vérification de la connexion...</p>
+          <p className="text-sm text-text2">Vérification de la connexion...</p>
         ) : (
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            Synchronisez vos séances avec Health Connect (Google). <br />
-
+          <p className="text-sm leading-relaxed text-text2">
             {statusDescription(connectionState)}
           </p>
         )}
 
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-text2">
           <StandaloneDocumentLink
             path={LEGAL_PATHS.privacy}
-            className="text-primary underline-offset-2 hover:underline"
+            className="text-brand-accent underline-offset-2 hover:underline"
           >
             Politique de confidentialité
           </StandaloneDocumentLink>{' '}
@@ -299,12 +296,12 @@ export function HealthConnectProfileCard() {
         ) : null}
 
         {connectionState === 'connected' ? (
-          <div className="flex items-center justify-between gap-4 rounded-xl border border-border/60 bg-muted/20 px-3 py-2.5">
+          <div className="flex items-center justify-between gap-4 rounded-[12px] bg-surface2 px-3 py-2.5">
             <div className="space-y-0.5">
               <Label htmlFor="healthConnectSync" className="text-sm font-semibold">
                 Synchroniser les séances
               </Label>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-text2">
                 Envoi automatique à la fin de chaque séance.
               </p>
             </div>
@@ -320,7 +317,7 @@ export function HealthConnectProfileCard() {
           {connectionState !== 'connected' ? (
             <Button
               type="button"
-              variant="pill"
+              variant="soft"
               className="flex-1"
               disabled={isLoading || isConnecting || connectionState === 'unsupported'}
               onClick={() => void handleConnect()}
@@ -331,8 +328,8 @@ export function HealthConnectProfileCard() {
           ) : (
             <Button
               type="button"
-              variant="outline"
-              className="flex-1 rounded-full"
+              variant="soft"
+              className="flex-1"
               onClick={() => void handleDisconnect()}
             >
               <Unlink className="size-4" />
@@ -344,7 +341,7 @@ export function HealthConnectProfileCard() {
             <Button
               type="button"
               variant="soft"
-              className="flex-1 rounded-full"
+              className="flex-1"
               onClick={() => void openHealthConnectSettings()}
             >
               <ExternalLink className="size-4" />
@@ -357,7 +354,7 @@ export function HealthConnectProfileCard() {
           <Button
             type="button"
             variant="soft"
-            className="w-full rounded-full"
+            className="w-full"
             onClick={() => window.open(HEALTH_CONNECT_PLAY_STORE_URL, '_blank')}
           >
             Installer Health Connect

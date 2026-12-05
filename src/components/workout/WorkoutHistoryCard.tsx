@@ -79,17 +79,17 @@ export function WorkoutHistoryCard({
             return (
               <li
                 key={entry.id}
-                className="flex items-center gap-2 text-sm text-muted-foreground"
+                className="flex items-center gap-2 text-sm text-text2"
               >
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-soft-secondary">
-                  <Dumbbell className="size-3.5 text-secondary" />
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-surface2">
+                  <Dumbbell className="size-3.5 text-sage" />
                 </span>
                 <span className="truncate">
                   {summary.setCount} série{summary.setCount > 1 ? 's' : ''} de{' '}
                   {summary.exercise ? (
                     <DisplayExercise exercise={summary.exercise} />
                   ) : (
-                    <span className="text-foreground/80">Exercice supprimé</span>
+                    <span>Exercice supprimé</span>
                   )}
                   {summary.suffix}
                 </span>
@@ -97,13 +97,13 @@ export function WorkoutHistoryCard({
             )
           })}
           {hiddenCount > 0 ? (
-            <li className="pl-9 text-xs text-muted-foreground">
+            <li className="pl-9 text-xs text-text2">
               Afficher {hiddenCount} exercice{hiddenCount > 1 ? 's' : ''} de plus
             </li>
           ) : null}
         </ul>
       ) : (
-        <p className="mt-3 flex items-center gap-1 text-xs text-muted-foreground">
+        <p className="mt-3 flex items-center gap-1 text-xs text-text2">
           <Dumbbell className="size-3" />
           {countWorkoutSets(workout)} sets
         </p>
@@ -116,15 +116,15 @@ export function WorkoutHistoryCard({
       className={cn(
         'relative block w-full transition-colors',
         variant === 'standalone'
-          ? 'rounded-2xl border border-border bg-card px-4 py-3 shadow-sm hover:shadow-md'
-          : 'w-full rounded-2xl border border-border px-4 py-3',
-        readOnly && onPress ? 'cursor-pointer hover:bg-muted/20' : '',
-        !readOnly && variant === 'embedded' ? 'pr-12 hover:bg-muted/20' : '',
+          ? 'rounded-[20px] bg-surface p-5'
+          : 'w-full px-5 py-4',
+        readOnly && onPress ? 'cursor-pointer' : '',
+        !readOnly && variant === 'embedded' ? 'pr-14' : '',
         className,
       )}
     >
       {!readOnly ? (
-        <div className="absolute right-3 top-3 z-10">
+        <div className="absolute right-4 top-4 z-10">
           <WorkoutDetailMenu workout={workout} compact />
         </div>
       ) : null}

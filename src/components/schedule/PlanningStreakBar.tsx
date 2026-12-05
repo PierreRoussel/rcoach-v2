@@ -1,7 +1,5 @@
 import { Dumbbell, Flame, ListChecks } from 'lucide-react'
 
-import { WorkoutStreakIcon } from '@/components/schedule/WorkoutStreakIcon'
-import { Pill, StatCard } from '@/design-system'
 import { useNutritionSettings } from '@/hooks/useNutritionSettings'
 import { useNutritionStreak } from '@/hooks/useNutritionStreak'
 import { useWorkoutWeeklyStreak } from '@/hooks/useWorkouts'
@@ -30,35 +28,38 @@ export function PlanningStreakBar({
   return (
     <div className={cn('space-y-3', className)}>
       <div className="grid grid-cols-2 gap-3">
-        <StatCard
-          icon={<WorkoutStreakIcon className="size-4" />}
-          value={String(weeklyStreak)}
-          label="Sport"
-          sub="Semaines avec séance"
-          tone="purple"
-        />
+        <div className="flex flex-col gap-0.5 rounded-[20px] bg-surface p-4">
+          <div className="mb-2 flex size-10 items-center justify-center rounded-full bg-surface2 text-brand-accent">
+            <Dumbbell className="size-5" strokeWidth={1.75} aria-hidden />
+          </div>
+          <div className="text-[28px] leading-[1.1] font-bold tabular-nums text-foreground">
+            {weeklyStreak}
+          </div>
+          <div className="text-sm font-semibold text-foreground">Sport</div>
+          <div className="text-[13px] text-text2">Semaines avec séance</div>
+        </div>
 
         {nutritionStreakLoading ? (
-          <div className="h-[8.5rem] animate-pulse rounded-2xl bg-muted" />
+          <div className="h-[8.5rem] animate-pulse rounded-[20px] bg-surface2" />
         ) : (
-          <StatCard
-            icon={
+          <div className="flex flex-col gap-0.5 rounded-[20px] bg-surface p-4">
+            <div className="mb-2 flex size-10 items-center justify-center rounded-full bg-surface2 text-sage">
               <Flame
-                className={cn(
-                  'size-4 fill-current',
-                  isFrozen ? 'text-sky-500' : 'text-nutrition-streak-foreground',
-                )}
+                className={cn('size-5 fill-current', isFrozen && 'text-text2')}
+                strokeWidth={1.75}
+                aria-hidden
               />
-            }
-            value={String(nutritionStreak)}
-            label="Diète"
-            sub={
-              isFrozen
+            </div>
+            <div className="text-[28px] leading-[1.1] font-bold tabular-nums text-foreground">
+              {nutritionStreak}
+            </div>
+            <div className="text-sm font-semibold text-foreground">Diète</div>
+            <div className="text-[13px] text-text2">
+              {isFrozen
                 ? 'Série gelée — jours objectif validés'
-                : 'Jours objectif validés'
-            }
-            className="border border-[color-mix(in_srgb,var(--nutrition-streak-foreground)_22%,var(--border))] bg-nutrition-streak"
-          />
+                : 'Jours objectif validés'}
+            </div>
+          </div>
         )}
       </div>
 
@@ -66,24 +67,22 @@ export function PlanningStreakBar({
         <button
           type="button"
           onClick={onPlanningClick}
-          className="flex w-full items-center justify-between rounded-2xl border border-secondary/20 bg-soft-secondary px-4 py-3 text-left transition-colors hover:bg-soft-secondary/80 active:scale-[0.99]"
+          className="flex min-h-16 w-full items-center gap-3 rounded-[20px] bg-surface px-4 py-3 text-left transition-transform duration-120 active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
         >
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-white/60">
-              <ListChecks className="size-4 text-secondary-foreground" />
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface2 text-text2">
+            <ListChecks className="size-5" strokeWidth={1.75} aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-bold text-foreground">
+              Planifications actives
             </span>
-            <div className="min-w-0">
-              <p className="font-display text-sm font-black text-foreground">
-                Planifications actives
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Voir les règles et séances programmées
-              </p>
-            </div>
-          </div>
-          <Pill tone="secondary" className="shrink-0 tabular-nums">
+            <span className="block text-[13px] text-text2">
+              Voir les règles et séances programmées
+            </span>
+          </span>
+          <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full bg-surface2 px-2 text-[13px] font-bold tabular-nums text-foreground">
             {activePlanningCount}
-          </Pill>
+          </span>
         </button>
       ) : null}
     </div>

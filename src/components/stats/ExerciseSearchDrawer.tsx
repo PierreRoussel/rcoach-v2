@@ -5,6 +5,7 @@ import { Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Pill } from '@/design-system'
+import { cn } from '@/lib/utils'
 import { filterExercises, useAllExercises } from '@/hooks/useExercises'
 import type { ExerciseCatalogEntry } from '@/lib/stats/exercise-progression'
 import { MUSCLE_GROUP_LABELS, normalizeMuscleGroup } from '@/lib/stats/muscle-groups'
@@ -128,8 +129,11 @@ export function ExerciseSearchDrawer({
             <Button
               type="button"
               size="sm"
-              variant={muscleGroup === 'all' ? 'pill' : 'outline'}
-              className="rounded-full"
+              variant="tonal"
+              className={cn(
+                muscleGroup === 'all' &&
+                  'outline outline-2 outline-accent-ui text-brand-accent',
+              )}
               onClick={() => setMuscleGroup('all')}
             >
               Tous
@@ -139,8 +143,11 @@ export function ExerciseSearchDrawer({
                 key={group}
                 type="button"
                 size="sm"
-                variant={muscleGroup === group ? 'pill' : 'outline'}
-                className="rounded-full"
+                variant="tonal"
+                className={cn(
+                  muscleGroup === group &&
+                    'outline outline-2 outline-accent-ui text-brand-accent',
+                )}
                 onClick={() => setMuscleGroup(group)}
               >
                 {MUSCLE_GROUP_LABELS[group]}
@@ -155,12 +162,12 @@ export function ExerciseSearchDrawer({
           ) : rows.length === 0 ? (
             <p className="px-2 text-sm text-muted-foreground">Aucun exercice trouvé.</p>
           ) : (
-            <ul className="divide-y divide-border/60">
+            <ul className="divide-y divide-line">
               {rows.map((row) => (
                 <li key={row.exerciseId}>
                   <button
                     type="button"
-                    className="flex w-full items-center justify-between gap-3 rounded-xl px-2 py-3 text-left hover:bg-muted/30"
+                    className="flex w-full items-center justify-between gap-3 rounded-xl px-2 py-3 text-left hover:bg-surface2"
                     onClick={() => handleSelect(row.exerciseId)}
                   >
                     <div className="min-w-0">

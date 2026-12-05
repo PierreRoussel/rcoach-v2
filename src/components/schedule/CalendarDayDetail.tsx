@@ -96,14 +96,13 @@ function SimplePastActivityForm({ date }: { date: Date }) {
           onChange={(event) => setName(event.target.value)}
           placeholder="Nom de l'activité"
           disabled={createSimple.isPending}
-          className="rounded-full"
           aria-label="Nom de l'activité"
         />
         <Button
           type="submit"
-          variant="pill"
+          variant="soft"
           size="sm"
-          className="shrink-0 rounded-full"
+          className="shrink-0"
           disabled={createSimple.isPending}
         >
           <Plus className="size-3.5" />
@@ -118,15 +117,15 @@ function SimplePastActivityForm({ date }: { date: Date }) {
 export function PlanningDayConnector({ date }: { date: Date }) {
   return (
     <div
-      className="relative border-t border-primary/20 bg-gradient-to-b from-soft-primary/25 to-soft-primary/5 px-4 py-2.5"
+      className="relative border-t border-line bg-surface2 px-4 py-2.5"
       aria-hidden
     >
       <div className="pointer-events-none absolute left-1/2 top-0 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center">
-        <span className="size-2.5 rotate-45 border border-primary/25 bg-card shadow-sm" />
+        <span className="size-2.5 rotate-45 bg-surface2" />
       </div>
       <div className="flex items-center justify-center gap-2">
-        <CalendarDays className="size-3.5 shrink-0 text-soft-primary-fg" />
-        <p className="font-display text-sm font-bold capitalize text-foreground">
+        <CalendarDays className="size-3.5 shrink-0 text-brand-accent" />
+        <p className="text-sm font-bold capitalize text-foreground">
           {format(date, 'EEEE d MMMM', { locale: fr })}
         </p>
       </div>
@@ -185,17 +184,17 @@ export function CalendarDayDetail({
       className={cn(
         'animate-in fade-in slide-in-from-top-2 space-y-4 duration-300',
         embedded
-          ? 'bg-muted/10 px-4 pb-4 pt-3'
-          : 'rounded-xl border border-border/60 bg-muted/10 p-4',
+          ? 'px-5 pb-5 pt-4'
+          : 'rounded-[20px] bg-surface p-5',
       )}
     >
       {!embedded ? (
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
-            <p className="font-display text-lg font-black capitalize leading-tight text-foreground">
+            <p className="text-base font-bold capitalize leading-tight text-foreground">
               {formatDayMarkerTitle(marker, date)}
             </p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-text2">
               {hasContent
                 ? 'Détail de la journée sélectionnée'
                 : isPastDay
@@ -203,13 +202,13 @@ export function CalendarDayDetail({
                   : 'Rien de prévu pour ce jour'}
             </p>
           </div>
-          <Pill tone="purple" className="shrink-0 py-1">
+          <Pill tone="default" className="shrink-0 py-1">
             <CalendarDays className="size-3" />
             Jour
           </Pill>
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-text2">
           {hasContent
             ? 'Détail de la journée sélectionnée'
             : isPastDay
@@ -220,7 +219,7 @@ export function CalendarDayDetail({
 
       {marker?.workouts.length ? (
         <section className="space-y-2">
-          <p className="text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-text2">
             Réalisé
           </p>
           <ul className="space-y-2">
@@ -229,15 +228,15 @@ export function CalendarDayDetail({
                 <Link
                   to="/app/workouts/$workoutId"
                   params={{ workoutId: workout.id }}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-primary/15 bg-soft-primary/25 px-3 py-2.5 transition-colors active:bg-soft-primary/40"
+                  className="flex items-center justify-between gap-3 rounded-[12px] bg-surface2 px-3 py-2.5"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-display font-bold">{workout.title}</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="truncate font-bold">{workout.title}</p>
+                    <p className="text-xs text-text2">
                       {format(parseISO(workout.started_at), 'HH:mm', { locale: fr })}
                     </p>
                   </div>
-                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                  <ChevronRight className="size-4 shrink-0 text-text2" />
                 </Link>
               </li>
             ))}
@@ -247,7 +246,7 @@ export function CalendarDayDetail({
 
       {marker?.planned.length ? (
         <section className="space-y-2">
-          <p className="text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-text2">
             {isPastDay ? 'Manqué' : 'Planifié'}
           </p>
           <ul className="space-y-2">
@@ -271,9 +270,9 @@ export function CalendarDayDetail({
               const occurrenceContent = (
                 <>
                   <div className="min-w-0">
-                    <p className="truncate font-display font-bold">{occurrence.title}</p>
+                    <p className="truncate font-bold">{occurrence.title}</p>
                     {occurrence.workoutTemplateName ? (
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-xs text-text2">
                         {occurrence.workoutTemplateName}
                       </p>
                     ) : null}
@@ -281,9 +280,9 @@ export function CalendarDayDetail({
                   {canStartThis && onStartPlanned ? (
                     <Button
                       type="button"
-                      variant="pill"
+                      variant="soft"
                       size="sm"
-                      className="shrink-0 rounded-full"
+                      className="shrink-0 bg-surface text-brand-accent"
                       disabled={isStarting}
                       onClick={() => onStartPlanned(occurrence)}
                     >
@@ -291,12 +290,12 @@ export function CalendarDayDetail({
                       Go
                     </Button>
                   ) : fulfillingWorkout ? (
-                    <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                    <ChevronRight className="size-4 shrink-0 text-text2" />
                   ) : (
                     <CalendarClock
                       className={cn(
                         'size-4 shrink-0',
-                        isMissed ? 'text-muted-foreground/50' : 'text-secondary',
+                        isMissed ? 'text-text2 opacity-50' : 'text-brand-accent',
                       )}
                     />
                   )}
@@ -304,13 +303,8 @@ export function CalendarDayDetail({
               )
 
               const rowClassName = cn(
-                'flex items-center justify-between gap-3 rounded-xl px-3 py-2.5',
-                isMissed
-                  ? 'border border-dashed border-muted-foreground/25 bg-muted/20'
-                  : isFulfilled
-                    ? 'border border-primary/15 bg-soft-primary/25'
-                    : 'border border-dashed border-secondary/35 bg-soft-secondary/35',
-                fulfillingWorkout && 'transition-colors active:bg-muted/30',
+                'flex items-center justify-between gap-3 rounded-[12px] bg-surface2 px-3 py-2.5',
+                isMissed && !isFulfilled && 'opacity-70',
               )
 
               return (
@@ -335,15 +329,15 @@ export function CalendarDayDetail({
 
       {showNutrition ? (
         <section className="space-y-2">
-          <p className="text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-text2">
             Nutrition
           </p>
           {hasNutritionContent && dailyTarget ? (
-            <div className="space-y-2 rounded-xl border border-border/60 bg-muted/10 px-3 py-2.5">
-              <p className="font-display font-bold text-foreground">
+            <div className="space-y-2 rounded-[12px] bg-surface2 px-3 py-2.5">
+              <p className="font-bold text-foreground">
                 {Math.round(nutritionDay!.calories)} / {dailyTarget} kcal
               </p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-text2">
                 {nutritionDay!.status === 'on_target'
                   ? 'Objectif calorique respecté'
                   : 'Objectif calorique dépassé'}
@@ -371,7 +365,7 @@ export function CalendarDayDetail({
                 asChild
                 variant="soft"
                 size="sm"
-                className="w-full rounded-full"
+                className="w-full"
               >
                 <Link to="/app/diet" search={{ date: dateKey }}>
                   <UtensilsCrossed className="size-4" />
@@ -380,12 +374,12 @@ export function CalendarDayDetail({
               </Button>
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border/60 bg-muted/20 px-4 py-4 text-center">
-              <UtensilsCrossed className="size-7 text-muted-foreground/40" />
-              <p className="text-sm text-muted-foreground">
+            <div className="flex flex-col items-center gap-2 rounded-[12px] bg-surface2 px-4 py-4 text-center">
+              <UtensilsCrossed className="size-7 text-text2 opacity-60" />
+              <p className="text-sm text-text2">
                 Aucun aliment enregistré ce jour-là.
               </p>
-              <Button asChild variant="soft" size="sm" className="rounded-full">
+              <Button asChild variant="soft" size="sm" >
                 <Link to="/app/diet" search={{ date: dateKey }}>
                   Ouvrir la diète
                 </Link>
@@ -396,17 +390,17 @@ export function CalendarDayDetail({
       ) : null}
 
       {!hasContent ? (
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border/60 bg-muted/20 px-4 py-6 text-center">
-          <Dumbbell className="size-8 text-muted-foreground/40" />
-          <p className="text-sm text-muted-foreground">
+        <div className="flex flex-col items-center gap-2 rounded-[12px] bg-surface2 px-4 py-6 text-center">
+          <Dumbbell className="size-8 text-text2 opacity-60" />
+          <p className="text-sm text-text2">
             {isPastDay ? 'Aucune séance enregistrée.' : 'Rien de prévu pour ce jour.'}
           </p>
         </div>
       ) : null}
 
       {isPastDay ? (
-        <div className="space-y-2 rounded-xl border border-border/60 bg-muted/10 p-3">
-          <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+        <div className="space-y-2 rounded-[12px] bg-surface2 p-3">
+          <p className="flex items-center gap-1.5 text-xs font-medium text-text2">
             <History className="size-3.5" />
             Ajouter une activité passée
           </p>
@@ -417,7 +411,7 @@ export function CalendarDayDetail({
           type="button"
           variant="soft"
           size="sm"
-          className="w-full rounded-full"
+          className="w-full"
           onClick={() => onPlanDate(date)}
         >
           <CalendarClock className="size-4" />
@@ -461,7 +455,7 @@ export function WorkoutCalendarPanel({
   })
 
   if (isLoading) {
-    return <p className="text-sm text-muted-foreground">Chargement du calendrier...</p>
+    return <p className="text-sm text-text2">Chargement du calendrier...</p>
   }
 
   if (error) {

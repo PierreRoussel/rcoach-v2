@@ -2,13 +2,15 @@ import useEmblaCarousel, { type UseEmblaCarouselType } from 'embla-carousel-reac
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
-import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { AnimateIn } from '@/design-system'
-import { addDays, buildDateWindow, formatFrenchDateLabel } from '@/lib/nutrition/dates'
+import { addDays, buildDateWindow, formatFrenchDayHeader } from '@/lib/nutrition/dates'
 import { cn } from '@/lib/utils'
 
 type CarouselApi = NonNullable<UseEmblaCarouselType[1]>
+
+const DAY_NAV_BUTTON_CLASS =
+  'flex size-11 shrink-0 items-center justify-center rounded-full bg-surface p-0 text-foreground transition-transform outline-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus active:scale-[0.97] motion-reduce:active:scale-100'
 
 function expandMountedIndices(indices: Set<number>, centerIndex: number, slideCount: number) {
   const next = new Set(indices)
@@ -165,34 +167,32 @@ export function DietDayCarousel({
     onDateChange(nextDate)
   }
 
+  const dayHeader = formatFrenchDayHeader(displayDate)
+
   const dateHeader = (
     <div className="flex items-center justify-between gap-2">
-      <Button
+      <button
         type="button"
-        variant="outline"
-        size="icon"
-        className="size-9 rounded-full"
+        aria-label="Jour précédent"
+        className={DAY_NAV_BUTTON_CLASS}
         onClick={() => handleChevronChange(addDays(displayDate, -1))}
       >
-        <ChevronLeft className="size-4" />
-      </Button>
+        <ChevronLeft className="size-5" strokeWidth={1.75} aria-hidden />
+      </button>
 
       <div className="text-center">
-        <div className="font-display text-xl font-black text-foreground">
-          {formatFrenchDateLabel(displayDate)}
-        </div>
-        <div className="text-xs text-muted-foreground">{displayDate}</div>
+        <div className="text-base font-bold text-foreground">{dayHeader.title}</div>
+        <div className="text-[13px] text-text2">{dayHeader.subtitle}</div>
       </div>
 
-      <Button
+      <button
         type="button"
-        variant="outline"
-        size="icon"
-        className="size-9 rounded-full"
+        aria-label="Jour suivant"
+        className={DAY_NAV_BUTTON_CLASS}
         onClick={() => handleChevronChange(addDays(displayDate, 1))}
       >
-        <ChevronRight className="size-4" />
-      </Button>
+        <ChevronRight className="size-5" strokeWidth={1.75} aria-hidden />
+      </button>
     </div>
   )
 
@@ -209,7 +209,7 @@ export function DietDayCarousel({
   )
 
   return (
-    <div className={cn('diet-day-carousel space-y-1', className)}>
+    <div className={cn('diet-day-carousel space-y-4', className)}>
       {animateEntrance ? <AnimateIn delay={80}>{dateHeader}</AnimateIn> : dateHeader}
       {animateEntrance ? <AnimateIn delay={160}>{daySlides}</AnimateIn> : daySlides}
     </div>

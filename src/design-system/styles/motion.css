@@ -83,15 +83,7 @@ html:active-view-transition-type(fade)::view-transition-new(root) {
 }
 
 .bg-gradient-hero-animated {
-  background: linear-gradient(
-    135deg,
-    var(--soft-primary) 0%,
-    var(--muted) 35%,
-    var(--soft-secondary) 65%,
-    var(--soft-primary) 100%
-  );
-  background-size: 200% 200%;
-  animation: hero-gradient-shift 10s ease-in-out infinite;
+  background: var(--surface);
 }
 
 @keyframes auth-mockup-float {

@@ -39,14 +39,14 @@ export function GoalCoachingPromptOverlay({
     <FullscreenCarouselOverlay
       open={open}
       ariaLabel="Coaching objectif poids"
-      backgroundClassName="bg-gradient-to-b from-[#F5F3FF] to-[#EDE9FE]"
+      backgroundClassName="bg-bg"
       slides={[
         <div
           key="prompt"
           className="mx-auto flex w-full max-w-sm flex-col items-center text-center"
         >
-          <Target className="mb-4 size-10 text-violet-500" aria-hidden />
-          <Pill tone="solid-purple" className="gap-1">
+          <Target className="mb-4 size-10 text-brand-accent" aria-hidden />
+          <Pill tone="solid-accent" className="gap-1">
             Coaching objectif
           </Pill>
           <h2 className="mt-4 font-display text-2xl font-black text-foreground">
@@ -71,8 +71,8 @@ export function GoalCoachingPromptOverlay({
           </Button>
           <Button
             type="button"
-            variant="outline"
-            className="w-full rounded-full border-violet-300/60 bg-white text-foreground"
+            variant="tonal"
+            className="w-full"
             onClick={handleDismiss}
           >
             Plus tard

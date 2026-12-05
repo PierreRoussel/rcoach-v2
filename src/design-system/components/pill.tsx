@@ -13,13 +13,12 @@ const toneClasses: Record<NonNullable<PillProps['tone']>, string> = {
   secondary: 'bg-soft-secondary text-soft-secondary-fg',
   accent: 'bg-soft-accent text-soft-accent-fg',
   purple: 'bg-soft-purple text-soft-purple-fg',
-  streak: 'bg-nutrition-streak text-nutrition-streak-foreground shadow-sm',
-  'solid-primary': 'bg-primary text-primary-foreground shadow-soft-primary',
-  'solid-secondary': 'bg-secondary text-secondary-foreground shadow-sm',
-  'solid-accent': 'bg-accent text-accent-foreground shadow-soft-accent',
-  'solid-purple': 'bg-workout-streak text-workout-streak-foreground shadow-sm',
-  'solid-gold':
-    'border border-amber-300/60 bg-gradient-to-r from-amber-400 to-yellow-500 text-amber-950 shadow-sm shadow-amber-500/25',
+  streak: 'bg-nutrition-streak text-nutrition-streak-foreground',
+  'solid-primary': 'bg-cta text-cta-fg',
+  'solid-secondary': 'bg-secondary text-secondary-foreground',
+  'solid-accent': 'bg-accent-fill text-cta-fg',
+  'solid-purple': 'bg-workout-streak text-workout-streak-foreground',
+  'solid-gold': 'bg-accent-fill text-cta-fg',
 }
 
 export function Pill({

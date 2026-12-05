@@ -1,78 +1,159 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { CalendarDays, Target, UtensilsCrossed } from 'lucide-react'
+import { CalendarDays, Plus, Target } from 'lucide-react'
+import { useMemo } from 'react'
 
-import { GoalsHomeSummaryTile } from '@/components/goals/GoalsHomeSummaryTile'
-import { PremiumHomeWelcomeAnimation } from '@/components/subscription/PremiumHomeWelcomeAnimation'
-import { HomeSessionsSummaryTiles } from '@/components/workout/HomeSessionsSummaryTiles'
-import { MotivationHomeNotificationTile } from '@/components/social/MotivationHomeNotificationTile'
-import { NutritionHomeSummaryTile } from '@/components/nutrition/NutritionHomeSummaryTile'
-import { MissedPlannedSessionHomeTile } from '@/components/workout/MissedPlannedSessionHomeTile'
+import { HomePageHeader } from '@/components/app/HomePageHeader'
+import { HomeSessionHero } from '@/components/app/HomeSessionHero'
 import { Button } from '@/components/ui/button'
-import { AnimateIn, PageHeader, StaggerGroup } from '@/design-system'
-import { useActiveWorkoutStore } from '@/lib/workout/active-store'
+import { useMyProfile } from '@/hooks/useProfile'
+import { useNutritionDay } from '@/hooks/useNutritionDay'
+import { useNutritionSettings } from '@/hooks/useNutritionSettings'
+import { useResolvedWeightGoal } from '@/hooks/useWeightGoal'
+import { useScheduledSessions } from '@/hooks/useScheduledSessions'
+import { useMyLastCompletedWorkout } from '@/hooks/useWorkouts'
+import { useAuth } from '@/lib/nhost/AuthProvider'
+import { toDateKey } from '@/lib/nutrition/dates'
+import { resolveDisplayName } from '@/lib/profile/resolve-display-name'
+import {
+  getNextScheduledOccurrence,
+  getTodayOccurrences,
+} from '@/lib/schedule/expand-occurrences'
 
 export const Route = createFileRoute('/app/')({
   component: AppHomePage,
 })
 
+function formatCalories(value: number) {
+  return Math.round(value).toLocaleString('fr-FR')
+}
+
 function AppHomePage() {
-  const startedAt = useActiveWorkoutStore((state) => state.startedAt)
+  const { user } = useAuth()
+  const { data: profile } = useMyProfile()
+  const displayName = resolveDisplayName(profile?.display_name, user ?? null) || null
+
+  const { data: sessionsResult } = useScheduledSessions()
+  const { data: lastWorkout } = useMyLastCompletedWorkout()
+  const sessions = sessionsResult?.sessions ?? []
+
+  const todaySession = useMemo(() => {
+    const today = getTodayOccurrences(sessions)
+    return today[0] ?? null
+  }, [sessions])
+
+  const nextSession = useMemo(
+    () =>
+      getNextScheduledOccurrence(sessions, {
+        completedWorkouts: lastWorkout ? [lastWorkout] : [],
+      }),
+    [sessions, lastWorkout],
+  )
+
+  const { data: weightGoal } = useResolvedWeightGoal()
+  const today = toDateKey(new Date())
+  const { data: settings } = useNutritionSettings()
+  const { data: daySummary } = useNutritionDay(today, settings)
+
+  const isOnboarded = Boolean(settings?.onboarded_at)
+  const consumed = Math.round(daySummary?.totals.calories ?? 0)
+  const target = daySummary?.targets.calories ?? settings?.daily_calorie_target ?? 0
+  const remaining = Math.round(daySummary?.remainingCalories ?? target)
+  const progress = target > 0 ? Math.min((consumed / target) * 100, 100) : 0
 
   return (
-    <div className="space-y-4">
-      <PremiumHomeWelcomeAnimation />
-      <AnimateIn as="section" className="rounded-3xl border border-border bg-gradient-hero-animated p-5">
-        <StaggerGroup baseDelay={80}>
-          <PageHeader
-            eyebrow="Athlète"
-            title="Courir plus, manger plus"
-            description="Démarrez une séance et suivez votre nutrition au quotidien."
-          />
-        </StaggerGroup>
-        <StaggerGroup baseDelay={160} className="mt-4 flex flex-wrap gap-2">
-          <Button variant="pill" asChild>
-            <Link to="/app/workout/active">
-              {startedAt ? 'Reprendre la séance' : 'Démarrer une séance'}
+    <div className="flex flex-col gap-4">
+      <HomePageHeader displayName={displayName} />
+
+      <HomeSessionHero todaySession={todaySession} nextSession={nextSession} />
+
+      <div className="flex gap-3">
+        <Button variant="tonal" className="min-h-12 flex-1" asChild>
+          <Link to="/app/goals" search={{}}>
+            <Target className="size-[18px]" strokeWidth={1.75} aria-hidden />
+            Objectif
+          </Link>
+        </Button>
+        <Button variant="tonal" className="min-h-12 flex-1" asChild>
+          <Link to="/app/planning">
+            <CalendarDays className="size-[18px]" strokeWidth={1.75} aria-hidden />
+            Calendrier
+          </Link>
+        </Button>
+      </div>
+
+      <section className="flex items-center gap-4 rounded-[20px] bg-surface px-5 py-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <h2 className="m-0 text-base font-bold">Objectif poids</h2>
+          <p className="m-0 text-sm leading-[1.45] text-text2">
+            {weightGoal
+              ? `${weightGoal.current_weight_kg.toFixed(1).replace('.', ',')} → ${weightGoal.target_weight_kg.toFixed(1).replace('.', ',')} kg`
+              : 'Fixez un cap pour suivre votre progression.'}
+          </p>
+        </div>
+        <Button variant="define" asChild>
+          <Link to="/app/goals" search={{}}>
+            {weightGoal ? 'Voir' : 'Définir'}
+          </Link>
+        </Button>
+      </section>
+
+      <section className="flex flex-col gap-4 rounded-[20px] bg-surface p-5">
+        <div className="flex items-center justify-between">
+          <h2 className="m-0 text-base font-bold">Diète aujourd&apos;hui</h2>
+          <Button
+            variant="define"
+            className="gap-1.5 px-3.5 text-sage"
+            asChild
+          >
+            <Link to="/app/diet/add" search={{ date: today }}>
+              <Plus className="size-4" strokeWidth={2} aria-hidden />
+              Ajouter
             </Link>
           </Button>
-          <Button variant="secondary" className="rounded-full hover:scale-[1.02]" asChild>
-            <Link to="/app/diet">
-              <UtensilsCrossed className="size-4" />
-              Diète
-            </Link>
-          </Button>
-          <Button variant="soft-purple" asChild>
-            <Link to="/app/goals">
-              <Target className="size-4" />
-              Objectif
-            </Link>
-          </Button>
-          <Button variant="soft" className="rounded-full hover:scale-[1.02]" asChild>
-            <Link to="/app/planning">
-              <CalendarDays className="size-4" />
-              Mon calendrier
-            </Link>
-          </Button>
-        </StaggerGroup>
-      </AnimateIn>
+        </div>
 
-      <AnimateIn delay={320}>
-        <GoalsHomeSummaryTile />
-      </AnimateIn>
-
-      <AnimateIn delay={380}>
-        <NutritionHomeSummaryTile />
-      </AnimateIn>
-
-      <MotivationHomeNotificationTile />
-
-      <AnimateIn delay={410}>
-        <MissedPlannedSessionHomeTile />
-      </AnimateIn>
-
-      <AnimateIn delay={440}>
-        <HomeSessionsSummaryTiles />
-      </AnimateIn>
+        {isOnboarded ? (
+          <>
+            <div className="flex items-baseline gap-2">
+              <span className="text-[28px] font-bold">
+                {formatCalories(Math.max(remaining, 0))}
+              </span>
+              <span className="text-sm text-text2">
+                {remaining < 0 ? 'kcal dépassées' : 'kcal restantes'}
+              </span>
+            </div>
+            <div className="flex flex-col gap-2">
+              <div
+                role="progressbar"
+                aria-label="Progression"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(progress)}
+                className="h-2 overflow-hidden rounded bg-surface2"
+              >
+                {progress > 0 ? (
+                  <div
+                    className="h-2 rounded bg-sage"
+                    style={{ width: `${progress}%` }}
+                  />
+                ) : null}
+              </div>
+              <div className="flex justify-between text-[13px] text-text2">
+                <span>
+                  {consumed > 0
+                    ? `${formatCalories(consumed)} consommées`
+                    : 'Aucun repas ajouté'}
+                </span>
+                <span>Objectif {formatCalories(target)}</span>
+              </div>
+            </div>
+          </>
+        ) : (
+          <p className="m-0 text-sm text-text2">
+            Configurez vos objectifs pour suivre vos calories.
+          </p>
+        )}
+      </section>
     </div>
   )
 }

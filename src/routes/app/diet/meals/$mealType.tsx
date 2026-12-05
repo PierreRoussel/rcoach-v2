@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowLeft, Plus, Undo2, UtensilsCrossed } from 'lucide-react'
+import { ArrowLeft, Coffee, Plus, Undo2, UtensilsCrossed } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -7,11 +7,9 @@ import { z } from 'zod'
 import { MacroProgressBars } from '@/components/nutrition/MacroProgressBars'
 import { MealEntryDetailDrawer } from '@/components/nutrition/MealEntryDetailDrawer'
 import { MealEntryRow } from '@/components/nutrition/MealEntryRow'
-import { MealIconCalorieRing } from '@/components/nutrition/MealIconCalorieRing'
 import { PortionPickerSheet } from '@/components/nutrition/PortionPickerSheet'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Progress } from '@/components/ui/progress'
 import { SwipeToDeleteRow } from '@/components/ui/SwipeToDeleteRow'
 import { Toaster } from '@/components/ui/sonner'
 import { useMealLogMutations } from '@/hooks/useMealLogMutations'
@@ -19,10 +17,14 @@ import { useDietMealBackNavigation } from '@/hooks/useDietMealBackNavigation'
 import { useNutritionDay } from '@/hooks/useNutritionDay'
 import { useNutritionSettings } from '@/hooks/useNutritionSettings'
 import { formatFrenchDateLabel, toDateKey } from '@/lib/nutrition/dates'
-import { getMealEntryName, isQuickMealEntry, mealEntryToPortionInput } from '@/lib/nutrition/meal-entry-display'
-import { MEAL_RING_STROKE } from '@/lib/nutrition/meal-visuals'
+import {
+  getMealEntryName,
+  isQuickMealEntry,
+  mealEntryToPortionInput,
+} from '@/lib/nutrition/meal-entry-display'
+import { formatCalories } from '@/lib/nutrition/nutrient-math'
 import { MEAL_LABELS, type MealLogEntry, type MealType } from '@/lib/nutrition/types'
-import { cn } from '@/lib/utils'
+import { APP_BOTTOM_NAV_OFFSET } from '@/lib/workout/fab-layout'
 
 const mealSearchSchema = z.object({
   date: z.string().optional(),
@@ -32,8 +34,8 @@ const mealParamsSchema = z.object({
   mealType: z.enum(['breakfast', 'lunch', 'snack', 'dinner']),
 })
 
-// Bottom nav (4.25rem) + "Ajouter plus" bar (3.5rem) + gap (0.75rem) — see .meal-detail-toaster in diet-page.css
-const MEAL_TOAST_BOTTOM_OFFSET = 'calc(4.25rem + 3.5rem + 0.75rem + env(safe-area-inset-bottom))'
+const MEAL_TOAST_BOTTOM_OFFSET =
+  'calc(84px + 5rem + 0.75rem + env(safe-area-inset-bottom))'
 
 export const Route = createFileRoute('/app/diet/meals/$mealType')({
   validateSearch: mealSearchSchema,
@@ -90,13 +92,9 @@ function MealDetailPage() {
             </span>
           ),
           onClick: () => {
-            void restoreEntry
-              .mutateAsync({ entry })
-              .catch((error: Error) => {
-                setDeleteError(
-                  error.message || "Impossible de restaurer cet aliment.",
-                )
-              })
+            void restoreEntry.mutateAsync({ entry }).catch((error: Error) => {
+              setDeleteError(error.message || 'Impossible de restaurer cet aliment.')
+            })
           },
         },
       })
@@ -108,114 +106,105 @@ function MealDetailPage() {
   }
 
   return (
-    <div
-      className="meal-detail-page space-y-3 pb-28"
-      data-meal-type={mealType}
-    >
-      <Card className="meal-detail-summary-card overflow-hidden border-border/70 shadow-md">
-        <CardContent className="relative space-y-4 p-4">
-          <div
-            className="meal-detail-summary-glow pointer-events-none absolute -right-10 -top-10 size-36 rounded-full blur-3xl"
-            aria-hidden
-          />
+    <div className="relative flex flex-col gap-4 pb-36">
+      <div className="flex items-center gap-3">
+        <Button variant="ghost" size="icon" asChild>
+          <Link to="/app/diet" search={{ date }} replace aria-label="Retour à la diète">
+            <ArrowLeft className="size-5" strokeWidth={1.75} />
+          </Link>
+        </Button>
 
-          <div className="relative flex items-center gap-3">
-            <Button
-              variant="outline"
-              size="icon"
-              className="meal-detail-back size-9 shrink-0 rounded-full border-border/70 bg-card/80 shadow-sm backdrop-blur-sm"
-              asChild
-            >
-              <Link to="/app/diet" search={{ date }} replace aria-label="Retour au journal">
-                <ArrowLeft className="size-5" />
-              </Link>
-            </Button>
+        <div
+          className="flex size-12 shrink-0 items-center justify-center rounded-full bg-surface2 text-brand-accent"
+          aria-hidden
+        >
+          {mealType === 'breakfast' ? (
+            <Coffee className="size-6" strokeWidth={1.75} />
+          ) : (
+            <UtensilsCrossed className="size-6" strokeWidth={1.75} />
+          )}
+        </div>
 
-            <MealIconCalorieRing
-              mealType={mealType as MealType}
-              consumedCalories={consumedCalories}
-              targetCalories={targetCalories}
-              className="shrink-0 drop-shadow-sm"
+        <div className="min-w-0 flex-1">
+          <div className="text-xs font-semibold tracking-[0.12em] text-brand-accent">
+            REPAS DU JOUR
+          </div>
+          <h1 className="mt-0.5 mb-0 text-[28px] font-bold leading-[1.15] tracking-[-0.01em]">
+            {MEAL_LABELS[mealType as MealType]}
+          </h1>
+          <div className="text-sm text-text2">{dateLabel}</div>
+        </div>
+      </div>
+
+      <Card className="gap-4 p-5">
+        <div className="flex items-baseline justify-between gap-2">
+          <div className="text-sm text-text2">
+            <span className="text-xl font-bold text-foreground tabular-nums">
+              {formatCalories(roundedConsumed)}
+            </span>
+            {' sur '}
+            <span className="font-bold text-foreground tabular-nums">
+              {formatCalories(targetCalories)}
+            </span>{' '}
+            kcal
+          </div>
+          <div className="text-[13px] text-text2 tabular-nums">
+            {Math.round(calorieProgress)} %
+          </div>
+        </div>
+
+        <div
+          role="progressbar"
+          aria-label="Calories du repas"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(calorieProgress)}
+          className="h-2 overflow-hidden rounded bg-surface2"
+        >
+          {calorieProgress > 0 ? (
+            <div
+              className="h-2 rounded bg-sage"
+              style={{ width: `${calorieProgress}%` }}
             />
+          ) : null}
+        </div>
 
-            <div className="min-w-0 flex-1">
-              <p className="meal-detail-eyebrow text-[11px] font-semibold uppercase tracking-wide">
-                Repas du jour
-              </p>
-              <h1 className="font-display text-2xl font-black leading-tight text-foreground">
-                {MEAL_LABELS[mealType as MealType]}
-              </h1>
-              <p className="mt-0.5 text-sm capitalize text-muted-foreground">{dateLabel}</p>
-            </div>
-          </div>
-
-          <div className="meal-detail-divider" aria-hidden />
-
-          <div className="relative space-y-2">
-            <div className="flex items-baseline justify-between gap-2">
-              <p className="text-sm text-muted-foreground">
-                <span className="font-semibold text-foreground">{roundedConsumed}</span> sur{' '}
-                <span className="font-semibold text-foreground">{targetCalories}</span> Cal
-              </p>
-              <span
-                className={cn(
-                  'text-xs font-bold tabular-nums',
-                  MEAL_RING_STROKE[mealType as MealType],
-                )}
-              >
-                {Math.round(calorieProgress)}%
-              </span>
-            </div>
-            <Progress value={calorieProgress} className="meal-detail-calorie-progress h-2.5" />
-          </div>
-
-          <MacroProgressBars
-            carbs={{
-              current: meal?.totals.carbsG ?? 0,
-              target: mealMacroTargets.carbs,
-            }}
-            protein={{
-              current: meal?.totals.proteinG ?? 0,
-              target: mealMacroTargets.protein,
-            }}
-            fat={{
-              current: meal?.totals.fatG ?? 0,
-              target: mealMacroTargets.fat,
-            }}
-          />
-        </CardContent>
+        <MacroProgressBars
+          carbs={{
+            current: meal?.totals.carbsG ?? 0,
+            target: mealMacroTargets.carbs,
+          }}
+          protein={{
+            current: meal?.totals.proteinG ?? 0,
+            target: mealMacroTargets.protein,
+          }}
+          fat={{
+            current: meal?.totals.fatG ?? 0,
+            target: mealMacroTargets.fat,
+          }}
+        />
       </Card>
 
-      <Card className="meal-detail-entries overflow-hidden border-border/70 shadow-sm">
-        <CardContent className="p-0">
-          {deleteError ? (
-            <p className="m-3 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
-              {deleteError}
-            </p>
-          ) : null}
+      <Card className={entries.length === 0 ? 'gap-2 px-5 py-8' : 'gap-0 p-0'}>
+        {deleteError ? (
+          <p className="mx-5 mt-4 rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            {deleteError}
+          </p>
+        ) : null}
 
-          {entries.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-              <div className="flex size-14 items-center justify-center rounded-full border border-border/70 bg-muted">
-                <UtensilsCrossed className="size-6 text-muted-foreground" />
-              </div>
-              <div className="space-y-1">
-                <p className="font-display text-base font-bold text-foreground">
-                  Aucun aliment
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  Ajoutez votre premier aliment à ce repas.
-                </p>
-              </div>
-              <Button variant="outline" size="sm" className="rounded-full" asChild>
-                <Link to="/app/diet/add" search={{ date, mealType }}>
-                  <Plus className="size-4" />
-                  Ajouter un aliment
-                </Link>
-              </Button>
+        {entries.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 text-center">
+            <div className="flex size-14 items-center justify-center rounded-full bg-surface2 text-text2">
+              <UtensilsCrossed className="size-6" strokeWidth={1.75} aria-hidden />
             </div>
-          ) : (
-            <div className="divide-y divide-border/70">
+            <h2 className="mt-2 text-base font-bold">Aucun aliment</h2>
+            <p className="text-sm leading-[1.45] text-text2">
+              Ajoutez votre premier aliment à ce repas.
+            </p>
+          </div>
+        ) : (
+          <CardContent className="space-y-0 p-0">
+            <div className="divide-y divide-line px-5">
               {entries.map((entry) => (
                 <SwipeToDeleteRow
                   key={entry.id}
@@ -224,7 +213,9 @@ function MealDetailPage() {
                 >
                   <MealEntryRow
                     name={getMealEntryName(entry)}
-                    brand={isQuickMealEntry(entry) ? 'Ajout rapide' : entry.food?.brand ?? null}
+                    brand={
+                      isQuickMealEntry(entry) ? 'Ajout rapide' : entry.food?.brand ?? null
+                    }
                     calories={Number(entry.calories)}
                     quantityG={entry.quantity_g}
                     servings={entry.servings}
@@ -240,15 +231,18 @@ function MealDetailPage() {
                 </SwipeToDeleteRow>
               ))}
             </div>
-          )}
-        </CardContent>
+          </CardContent>
+        )}
       </Card>
 
-      <div className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 mx-auto max-w-lg bg-background px-4 py-2">
-        <Button className="w-full rounded-full shadow-sm" size="lg" asChild>
+      <div
+        className="fixed inset-x-0 z-20 mx-auto max-w-lg px-5"
+        style={{ bottom: `calc(${APP_BOTTOM_NAV_OFFSET} + 16px)` }}
+      >
+        <Button variant="pill" asChild>
           <Link to="/app/diet/add" search={{ date, mealType }}>
-            <Plus className="size-5" />
-            Ajouter plus
+            <Plus className="size-5" strokeWidth={2.25} aria-hidden />
+            Ajouter un aliment
           </Link>
         </Button>
       </div>
@@ -308,7 +302,8 @@ function MealDetailPage() {
         toastOptions={{
           closeButton: false,
           classNames: {
-            toast: 'ml-3.5 mr-2 w-[calc(100%-1.375rem)]',
+            toast:
+              'ml-3.5 mr-2 w-[calc(100%-1.375rem)] !rounded-3xl border border-line-strong bg-surface2 !shadow-none',
           },
         }}
       />

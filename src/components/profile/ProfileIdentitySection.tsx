@@ -48,15 +48,15 @@ export function ProfileIdentitySection() {
 
   if (!profile) {
     return (
-      <section className="rounded-2xl bg-muted px-5 py-6">
-        <p className="text-sm text-muted-foreground">Chargement du profil...</p>
+      <section className="rounded-[20px] bg-surface p-5">
+        <p className="text-sm text-text2">Chargement du profil...</p>
       </section>
     )
   }
 
   return (
     <>
-      <section className="rounded-2xl bg-muted px-5 py-5">
+      <section className="rounded-[20px] bg-surface p-5">
         <header className="flex items-start gap-3.5">
           <UserAvatar
             displayName={profile.display_name}
@@ -66,11 +66,11 @@ export function ProfileIdentitySection() {
           />
 
           <div className="min-w-0 flex-1 pt-0.5">
-            <h2 className="truncate font-display text-xl font-black leading-tight">
+            <h2 className="truncate text-xl font-bold leading-tight">
               {profile.display_name}
             </h2>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              <Pill tone="secondary" className="gap-1 py-0.5 text-[10px]">
+              <Pill tone="default" className="gap-1 py-0.5 text-[10px]">
                 <WorkoutStreakIcon className="size-3" />
                 {workoutStreak} sem.
               </Pill>
@@ -94,7 +94,7 @@ export function ProfileIdentitySection() {
         <Button
           type="button"
           variant="soft"
-          className="mt-4 w-full rounded-xl"
+          className="mt-4 w-full"
           onClick={() => setCatalogOpen(true)}
         >
           Voir les badges

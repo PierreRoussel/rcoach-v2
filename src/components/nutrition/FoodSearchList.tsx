@@ -1,9 +1,11 @@
-import { Barcode, Clock, History, Leaf, Plus, Search, Star } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import { Barcode, Clock, History, Leaf, Plus, Star, Utensils } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { QuickAddIconButton } from '@/components/ui/quick-add-icon-button'
 import type { FoodSearchResult } from '@/hooks/useFoodSearch'
 import { formatFoodPortionPreview } from '@/lib/nutrition/frequent-portion'
+import type { MealType } from '@/lib/nutrition/types'
 import { cn } from '@/lib/utils'
 
 export type FoodQuickAddState = {
@@ -19,6 +21,8 @@ type FoodSearchListProps = {
   quickAddState?: FoodQuickAddState
   onToggleFavorite?: (result: FoodSearchResult) => void
   emptyLabel?: string
+  /** Titre de l'état vide (icône + titre + aide) — sinon simple message. */
+  emptyTitle?: string
   className?: string
 }
 
@@ -61,14 +65,29 @@ export function FoodSearchList({
   quickAddState = null,
   onToggleFavorite,
   emptyLabel = 'Aucun aliment trouvé.',
+  emptyTitle,
   className,
 }: FoodSearchListProps) {
+  if (results.length === 0 && emptyTitle) {
+    return (
+      <div
+        className={cn('flex flex-col items-center gap-2 px-3 pt-6 text-center', className)}
+      >
+        <div className="flex size-14 items-center justify-center rounded-full bg-surface text-text2">
+          <Utensils className="size-6" aria-hidden />
+        </div>
+        <h2 className="mt-2 text-base font-bold text-foreground">{emptyTitle}</h2>
+        <p className="text-sm leading-[1.45] text-text2">{emptyLabel}</p>
+      </div>
+    )
+  }
+
   if (results.length === 0) {
     return <p className={cn('px-1 py-6 text-center text-sm text-muted-foreground', className)}>{emptyLabel}</p>
   }
 
   return (
-    <div className={cn('divide-y divide-border/70', className)}>
+    <div className={cn('divide-y divide-line', className)}>
       {results.map((result) => {
         const favoriteId = result.food?.id ?? null
         const isFavorite = favoriteId ? favoriteFoodIds?.has(favoriteId) : false
@@ -131,27 +150,27 @@ export function FoodSearchList({
 }
 
 export function FoodQuickActions({
-  onSearchFocus,
+  date,
+  mealType,
   onScan,
-  onCreate,
 }: {
-  onSearchFocus?: () => void
+  date: string
+  mealType: MealType
   onScan?: () => void
-  onCreate?: () => void
 }) {
+  const tonalClass = 'min-h-12 flex-1 rounded-3xl px-4 text-sm font-semibold'
+
   return (
-    <div className="grid grid-cols-3 gap-2">
-      <Button type="button" variant="outline" className="h-auto flex-col gap-1 py-3" onClick={onSearchFocus}>
-        <Search className="size-4" />
-        <span className="text-xs font-semibold">Rechercher</span>
+    <div className="flex gap-3">
+      <Button type="button" variant="tonal" className={tonalClass} onClick={onScan}>
+        <Barcode className="size-[18px]" strokeWidth={1.75} />
+        Scanner
       </Button>
-      <Button type="button" variant="outline" className="h-auto flex-col gap-1 py-3" onClick={onScan}>
-        <Barcode className="size-4" />
-        <span className="text-xs font-semibold">Scanner</span>
-      </Button>
-      <Button type="button" variant="outline" className="h-auto flex-col gap-1 py-3" onClick={onCreate}>
-        <Plus className="size-4" />
-        <span className="text-xs font-semibold">Créer</span>
+      <Button variant="tonal" className={tonalClass} asChild>
+        <Link to="/app/diet/foods/new" search={{ date, mealType }}>
+          <Plus className="size-[18px]" strokeWidth={1.75} />
+          Créer un aliment
+        </Link>
       </Button>
     </div>
   )

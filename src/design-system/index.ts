@@ -1,5 +1,13 @@
 export { ThemeProvider, useTheme } from '@/design-system/theme-provider'
 export {
+  accents,
+  accentIds,
+  defaultAccentId,
+  isPremiumAccent,
+  type AccentDefinition,
+  type AccentId,
+} from '@/design-system/accents'
+export {
   defaultThemeId,
   themeIds,
   themes,

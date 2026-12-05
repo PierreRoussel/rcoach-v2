@@ -12,7 +12,7 @@ import {
 import { cn } from '@/lib/utils'
 
 const dayButtonBase =
-  'relative flex aspect-square h-10 w-10 shrink-0 items-center justify-center rounded-full p-0 font-display text-sm font-bold tabular-nums transition-all duration-200 hover:scale-[1.03] hover:bg-muted/60 active:scale-[0.98]'
+  'relative flex aspect-square h-10 w-10 shrink-0 items-center justify-center rounded-full p-0 font-display text-sm font-bold tabular-nums transition-all duration-200 hover:bg-surface2 active:scale-[0.97] motion-reduce:active:scale-100'
 
 function dayButtonAppearance(
   modifiers: DayButtonProps['modifiers'],
@@ -21,10 +21,10 @@ function dayButtonAppearance(
   return cn(
     dayButtonBase,
     modifiers.selected &&
-      'scale-105 bg-primary font-black text-primary-foreground shadow-lg shadow-primary/35 hover:bg-primary hover:text-primary-foreground',
+      'bg-accent-fill font-bold text-cta-fg hover:bg-accent-fill hover:text-cta-fg',
     !modifiers.selected &&
       modifiers.today &&
-      'text-primary ring-2 ring-primary/40 ring-offset-2 ring-offset-card',
+      'text-brand-accent ring-2 ring-accent-ui ring-offset-2 ring-offset-surface',
     !modifiers.selected &&
       modifiers.missed &&
       'text-muted-foreground/40 line-through decoration-muted-foreground/35',
@@ -42,7 +42,7 @@ function DayMarker({ modifiers }: { modifiers: DayButtonProps['modifiers'] }) {
     return (
       <span
         aria-hidden
-        className="pointer-events-none absolute bottom-0 left-1/2 z-[2] h-1.5 w-5 -translate-x-1/2 rounded-full bg-secondary shadow-sm shadow-secondary/35"
+        className="pointer-events-none absolute bottom-0 left-1/2 z-[2] h-1.5 w-5 -translate-x-1/2 rounded-full bg-sage"
       />
     )
   }
@@ -51,7 +51,7 @@ function DayMarker({ modifiers }: { modifiers: DayButtonProps['modifiers'] }) {
     return (
       <span
         aria-hidden
-        className="pointer-events-none absolute bottom-0 left-1/2 z-[2] h-1.5 w-5 -translate-x-1/2 rounded-full bg-primary/30 ring-1 ring-inset ring-primary/35"
+        className="pointer-events-none absolute bottom-0 left-1/2 z-[2] h-1.5 w-5 -translate-x-1/2 rounded-full bg-surface2 ring-1 ring-inset ring-accent-ui"
       />
     )
   }
@@ -69,7 +69,7 @@ function DayMarker({ modifiers }: { modifiers: DayButtonProps['modifiers'] }) {
     return (
       <span
         aria-hidden
-        className="pointer-events-none absolute bottom-0 left-1/2 z-[2] flex size-3.5 -translate-x-1/2 items-center justify-center rounded-full bg-emerald-500 text-white shadow-sm"
+        className="pointer-events-none absolute bottom-0 left-1/2 z-[2] flex size-3.5 -translate-x-1/2 items-center justify-center rounded-full bg-sage text-bg"
       >
         <Check className="size-2.5 stroke-[3]" />
       </span>
@@ -80,7 +80,7 @@ function DayMarker({ modifiers }: { modifiers: DayButtonProps['modifiers'] }) {
     return (
       <span
         aria-hidden
-        className="pointer-events-none absolute bottom-0 left-1/2 z-[2] flex size-3.5 -translate-x-1/2 items-center justify-center rounded-full bg-destructive text-white shadow-sm"
+        className="pointer-events-none absolute bottom-0 left-1/2 z-[2] flex size-3.5 -translate-x-1/2 items-center justify-center rounded-full bg-destructive text-white"
       >
         <X className="size-2.5 stroke-[3]" />
       </span>

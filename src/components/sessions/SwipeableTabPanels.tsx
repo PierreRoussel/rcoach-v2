@@ -157,14 +157,14 @@ export function SwipeableTabPanels<T extends string>({
   }
 
   return (
-    <div className={cn('space-y-3', className)}>
+    <div className={cn('space-y-4', className)}>
       <Tabs value={activeTabId} onValueChange={handleTabChange}>
-        <TabsList className="grid h-auto w-full grid-cols-3 p-1">
+        <TabsList className="grid h-auto w-full grid-cols-3 rounded-2xl bg-surface p-1">
           {tabs.map((tab) => (
             <TabsTrigger
               key={tab.id}
               value={tab.id}
-              className="py-2 text-xs sm:text-sm"
+              className="min-h-11 rounded-2xl py-2 text-sm font-semibold text-foreground data-[state=active]:bg-surface2 data-[state=active]:font-bold data-[state=active]:text-foreground dark:data-[state=active]:bg-surface2 dark:data-[state=active]:text-foreground"
             >
               {tab.label}
             </TabsTrigger>

@@ -35,24 +35,24 @@ export function FriendRecapRow({
   onOpenProfile,
 }: FriendRecapRowProps) {
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-border bg-card">
+    <div className="relative overflow-hidden rounded-[20px] bg-surface">
       {motivationNotification ? (
         <button
           type="button"
           onClick={onOpenMotivation}
-          className="absolute inset-x-0 top-0 z-10 flex items-center justify-center gap-2 bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground"
+          className="absolute inset-x-0 top-0 z-10 flex items-center justify-center gap-2 bg-cta px-3 py-1.5 text-xs font-bold text-cta-fg"
         >
           <span className="text-base leading-none">{motivationNotification.bannerEmoji}</span>
           <span>{motivationNotification.bannerLabel}</span>
         </button>
       ) : null}
 
-      <div className={`flex items-center gap-3 p-3 ${motivationNotification ? 'pt-10' : ''}`}>
+      <div className={`flex items-center gap-3 p-4 ${motivationNotification ? 'pt-10' : ''}`}>
         {onOpenProfile ? (
           <button
             type="button"
             onClick={onOpenProfile}
-            className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left transition-colors hover:bg-muted/30"
+            className="flex min-w-0 flex-1 items-center gap-3 rounded-[12px] text-left"
           >
             <UserAvatar
               displayName={displayName}
@@ -62,7 +62,7 @@ export function FriendRecapRow({
             />
 
             <div className="min-w-0 flex-1">
-              <p className="truncate font-display font-black text-foreground">{displayName}</p>
+              <p className="truncate font-bold text-foreground">{displayName}</p>
               <div className="mt-1 flex flex-wrap gap-1.5">
                 <Pill tone="solid-purple" className="gap-1 py-0.5 text-[10px]">
                   <WorkoutStreakIcon variant="on-accent" className="size-3" />
@@ -80,7 +80,7 @@ export function FriendRecapRow({
           <Link
             to="/app/friends/$friendId"
             params={{ friendId }}
-            className="flex min-w-0 flex-1 items-center gap-3 rounded-xl transition-colors hover:bg-muted/30"
+            className="flex min-w-0 flex-1 items-center gap-3 rounded-[12px]"
           >
             <UserAvatar
               displayName={displayName}
@@ -90,7 +90,7 @@ export function FriendRecapRow({
             />
 
             <div className="min-w-0 flex-1 text-left">
-              <p className="truncate font-display font-black text-foreground">{displayName}</p>
+              <p className="truncate font-bold text-foreground">{displayName}</p>
               <div className="mt-1 flex flex-wrap gap-1.5">
                 <Pill tone="solid-purple" className="gap-1 py-0.5 text-[10px]">
                   <WorkoutStreakIcon variant="on-accent" className="size-3" />

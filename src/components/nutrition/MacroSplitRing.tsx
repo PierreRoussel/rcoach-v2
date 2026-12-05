@@ -49,7 +49,7 @@ export function MacroSplitRing({
         fill="none"
         stroke="currentColor"
         strokeWidth={strokeWidth}
-        className="text-muted/35"
+        className="text-surface2"
       />
       {isOverTarget ? (
         <circle

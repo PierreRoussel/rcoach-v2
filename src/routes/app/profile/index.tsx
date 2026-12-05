@@ -59,7 +59,7 @@ function RpePreferenceToggle({
         profileId: profile.id,
         changes: { rpe_enabled: checked },
       })
-      setSuccessMessage(checked ? 'Suivi RPE active.' : 'Suivi RPE desactive.')
+      setSuccessMessage(checked ? 'Suivi RPE activé.' : 'Suivi RPE désactivé.')
     } catch (saveError) {
       setError(
         saveError instanceof Error
@@ -73,9 +73,8 @@ function RpePreferenceToggle({
     <div className="flex items-start justify-between gap-4">
       <div className="space-y-1">
         <Label htmlFor="rpeEnabled">Suivi du RPE</Label>
-        <p className="text-xs text-muted-foreground">
-          Evaluez l&apos;effort percu de 1 a 10 (par pas de 0.5) a chaque set
-          pendant vos séances.
+        <p className="text-sm text-text2">
+          Évaluez l&apos;effort perçu de 1 à 10 à chaque série.
         </p>
         {successMessage ? (
           <FeedbackMessage variant="success">{successMessage}</FeedbackMessage>
@@ -104,15 +103,15 @@ function LogoutSection() {
   }
 
   return (
-    <Card className="rounded-2xl border-border">
+    <Card>
       <CardHeader>
-        <CardTitle className="font-display font-black">Session</CardTitle>
-        <CardDescription>Déconnectez-vous de votre compte sur cet appareil.</CardDescription>
+        <CardTitle className="text-base">Session</CardTitle>
+        <CardDescription className="text-sm">Quitter ce compte sur cet appareil.</CardDescription>
       </CardHeader>
       <CardContent>
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button type="button" variant="outline" className="w-full rounded-xl">
+            <Button type="button" variant="soft" className="w-full text-destructive">
               Se déconnecter
             </Button>
           </AlertDialogTrigger>
@@ -143,23 +142,27 @@ function ProfilePage() {
 
   return (
     <div className="space-y-4">
+      <h1 className="m-0 text-[28px] font-bold leading-[1.15] tracking-[-0.01em]">
+        Profil
+      </h1>
+
       <ProfileIdentitySection />
 
       <FriendsSection />
 
       <UserMeasurementsSection />
 
-      <Card className="rounded-2xl border-border">
+      <Card>
         <CardHeader>
           <div className="flex items-start justify-between gap-3">
             <div>
-              <CardTitle className="font-display font-black">Calendrier</CardTitle>
-              <CardDescription>
-                Votre régularité et les prochaines séances prévues.
+              <CardTitle className="text-base">Calendrier</CardTitle>
+              <CardDescription className="text-sm">
+                Régularité et séances prévues.
               </CardDescription>
             </div>
-            <Button variant="soft" size="sm" className="rounded-full" asChild>
-              <Link to="/app/planning">Voir le planning</Link>
+            <Button variant="soft" size="sm" className="shrink-0" asChild>
+              <Link to="/app/planning">Planning</Link>
             </Button>
           </div>
         </CardHeader>
@@ -172,11 +175,11 @@ function ProfilePage() {
 
       <ProfileSubscriptionHighlightCard />
 
-      <Card className="rounded-2xl border-border">
+      <Card>
         <CardHeader>
-          <CardTitle className="font-display font-black">Nutrition</CardTitle>
-          <CardDescription>
-            Objectifs caloriques, macros et répartition des repas.
+          <CardTitle className="text-base">Nutrition</CardTitle>
+          <CardDescription className="text-sm">
+            Objectifs et macros.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -186,11 +189,11 @@ function ProfilePage() {
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl border-border">
+      <Card>
         <CardHeader>
-          <CardTitle className="font-display font-black">Configurer le compte</CardTitle>
-          <CardDescription>
-            Identité, préférences de profil et sécurité du compte.
+          <CardTitle className="text-base">Configurer le compte</CardTitle>
+          <CardDescription className="text-sm">
+            Identité et sécurité.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -200,11 +203,11 @@ function ProfilePage() {
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl border-border">
+      <Card>
         <CardHeader>
-          <CardTitle className="font-display font-black">Entrainement</CardTitle>
-          <CardDescription>
-            Préférences liées au suivi de vos séances.
+          <CardTitle className="text-base">Entraînement</CardTitle>
+          <CardDescription className="text-sm">
+            Suivi de vos séances.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -212,16 +215,16 @@ function ProfilePage() {
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl border-border">
+      <Card>
         <CardHeader>
-          <CardTitle className="font-display font-black">Apparence</CardTitle>
-          <CardDescription>
-            Choisissez le theme d&apos;affichage de l&apos;application.
+          <CardTitle className="text-base">Apparence</CardTitle>
+          <CardDescription className="text-sm">
+            Mode clair / sombre et couleur primaire.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label>Palette</Label>
+            <Label>Couleur primaire</Label>
             <ThemePicker />
           </div>
 
@@ -231,17 +234,17 @@ function ProfilePage() {
               <ThemeSetting />
             </div>
           ) : null}
-
-          <WearWatchSetupCard />
         </CardContent>
       </Card>
 
+      <WearWatchSetupCard />
+
       <LogoutSection />
 
-      <Card className="rounded-2xl border-border">
+      <Card>
         <CardHeader>
-          <CardTitle className="font-display font-black">Aide & support</CardTitle>
-          <CardDescription>Questions, documents légaux et contact.</CardDescription>
+          <CardTitle className="text-base">Aide & support</CardTitle>
+          <CardDescription className="text-sm">Questions, légal et contact.</CardDescription>
         </CardHeader>
         <CardContent>
           <Button variant="soft" asChild>

@@ -1,4 +1,3 @@
-import { Progress } from '@/components/ui/progress'
 import {
   MACRO_NUTRIENT_LABELS,
   macroIndicatorStyle,
@@ -29,19 +28,26 @@ function MacroBar({
 
   return (
     <div className="macro-bar flex min-w-0 flex-col gap-1.5" data-macro={macro}>
-      <span
-        className="text-xs font-semibold"
-        style={macroStatTextStyle(macro)}
-      >
+      <span className="text-[13px] font-semibold" style={macroStatTextStyle(macro)}>
         {MACRO_NUTRIENT_LABELS[macro]}
       </span>
-      <Progress
-        value={progress}
-        className="macro-bar__progress h-2 border-0 bg-transparent"
-        trackStyle={macroTrackStyle(macro)}
-        indicatorStyle={macroIndicatorStyle(macro)}
-      />
-      <span className="text-[10px] leading-tight text-muted-foreground">
+      <div
+        className="macro-bar__progress h-2 w-full overflow-hidden rounded"
+        style={macroTrackStyle()}
+        role="progressbar"
+        aria-label={MACRO_NUTRIENT_LABELS[macro]}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(progress)}
+      >
+        {progress > 0 ? (
+          <div
+            className="h-full rounded transition-[width] duration-500"
+            style={{ ...macroIndicatorStyle(macro), width: `${progress}%` }}
+          />
+        ) : null}
+      </div>
+      <span className="text-xs text-text2">
         {formatNutrient(current)} / {formatNutrient(target)} g
       </span>
     </div>
@@ -55,7 +61,7 @@ export function MacroProgressBars({
   className,
 }: MacroProgressBarsProps) {
   return (
-    <div className={cn('macro-progress-grid grid grid-cols-3 gap-2', className)}>
+    <div className={cn('macro-progress-grid grid grid-cols-3 gap-3', className)}>
       <MacroBar macro="carbs" current={carbs.current} target={carbs.target} />
       <MacroBar macro="protein" current={protein.current} target={protein.target} />
       <MacroBar macro="fat" current={fat.current} target={fat.target} />

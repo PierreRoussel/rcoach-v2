@@ -134,7 +134,7 @@ export function ChangePasswordForm({ email }: ChangePasswordFormProps) {
         autoComplete="new-password"
       />
 
-      <ul className="space-y-1 rounded-xl border border-border/70 bg-muted/30 px-3 py-2 text-xs">
+      <ul className="space-y-1 rounded-[12px] bg-surface2 px-3 py-2 text-xs">
         {PASSWORD_REQUIREMENTS.map((requirement) => {
           const met = !validation.issues.includes(requirement)
 
@@ -143,7 +143,7 @@ export function ChangePasswordForm({ email }: ChangePasswordFormProps) {
               key={requirement}
               className={cn(
                 'flex items-center gap-2',
-                met ? 'text-secondary-foreground' : 'text-muted-foreground',
+                met ? 'text-sage' : 'text-text2',
               )}
             >
               <Check className={cn('size-3.5 shrink-0', met ? 'opacity-100' : 'opacity-30')} />
@@ -155,8 +155,8 @@ export function ChangePasswordForm({ email }: ChangePasswordFormProps) {
           className={cn(
             'flex items-center gap-2',
             !validation.issues.includes('same-as-current') && newPassword
-              ? 'text-secondary-foreground'
-              : 'text-muted-foreground',
+              ? 'text-sage'
+              : 'text-text2',
           )}
         >
           <Check
@@ -191,8 +191,7 @@ export function ChangePasswordForm({ email }: ChangePasswordFormProps) {
         </Button>
         <Button
           type="button"
-          variant="outline"
-          className="rounded-full"
+          variant="soft"
           disabled={isSendingReset || resetEmailSent}
           onClick={() => void handleSendResetEmail()}
         >
@@ -204,9 +203,8 @@ export function ChangePasswordForm({ email }: ChangePasswordFormProps) {
         </Button>
       </div>
 
-      <p className="text-xs text-muted-foreground">
-        Pour des raisons de sécurité, vous serez déconnecté de tous vos appareils après
-        la mise à jour.
+      <p className="text-xs text-text2">
+        Vous serez déconnecté de tous vos appareils après la mise à jour.
       </p>
     </form>
   )

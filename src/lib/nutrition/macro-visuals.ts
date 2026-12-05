@@ -9,9 +9,9 @@ export const MACRO_NUTRIENT_LABELS: Record<MacroNutrient, string> = {
 }
 
 export const MACRO_CHART_COLORS: Record<MacroNutrient, string> = {
-  carbs: 'var(--chart-3)',
-  protein: 'var(--chart-2)',
-  fat: 'var(--chart-5)',
+  carbs: 'var(--carb)',
+  protein: 'var(--prot)',
+  fat: 'var(--fat)',
 }
 
 export type MacroGrams = {
@@ -76,9 +76,9 @@ export function buildMacroArcSegments(
   }))
 }
 
-export function macroTrackStyle(macro: MacroNutrient): CSSProperties {
+export function macroTrackStyle(): CSSProperties {
   return {
-    background: `color-mix(in srgb, ${MACRO_CHART_COLORS[macro]} 22%, var(--muted))`,
+    background: 'var(--surface2)',
   }
 }
 
@@ -90,8 +90,8 @@ export function macroIndicatorStyle(macro: MacroNutrient): CSSProperties {
 
 export function macroStatSurfaceStyle(macro: MacroNutrient): CSSProperties {
   return {
-    borderColor: `color-mix(in srgb, ${MACRO_CHART_COLORS[macro]} 35%, var(--border))`,
-    background: `linear-gradient(165deg, color-mix(in srgb, ${MACRO_CHART_COLORS[macro]} 16%, var(--card)) 0%, var(--card) 100%)`,
+    borderColor: MACRO_CHART_COLORS[macro],
+    background: 'var(--surface)',
   }
 }
 

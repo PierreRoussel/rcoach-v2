@@ -27,8 +27,12 @@ export function ExercisePeriodSelector({
           key={option.value}
           type="button"
           size="sm"
-          variant={value === option.value ? 'pill' : 'outline'}
-          className="rounded-full px-3"
+          variant="tonal"
+          className={cn(
+            'px-3',
+            value === option.value &&
+              'outline outline-2 outline-accent-ui text-brand-accent',
+          )}
           onClick={() => onChange(option.value)}
         >
           {option.label}

@@ -13,17 +13,18 @@ const Toaster = ({ className, style, ...props }: ToasterProps) => {
       className={cn("toaster group", className)}
       style={
         {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-          "--success-bg": "color-mix(in srgb, var(--color-success) 12%, var(--popover))",
-          "--success-border": "color-mix(in srgb, var(--success) 35%, var(--border))",
-          "--success-text": "var(--success)",
+          "--normal-bg": "var(--surface2)",
+          "--normal-text": "var(--text)",
+          "--normal-border": "var(--line-strong)",
+          "--success-bg": "var(--surface2)",
+          "--success-border": "var(--line-strong)",
+          "--success-text": "var(--text)",
           ...style,
         } as React.CSSProperties
       }
       toastOptions={{
         classNames: {
+          toast: '!rounded-3xl !shadow-none',
           success: '!border-[var(--success-border)] !bg-[var(--success-bg)] !text-[var(--success-text)]',
         },
       }}

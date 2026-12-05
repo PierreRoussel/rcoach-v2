@@ -136,5 +136,16 @@ export function sumNutrients(entries: NutrientTotals[]): NutrientTotals {
 
 export function formatNutrient(value: number) {
   const safeValue = Number.isFinite(value) ? value : 0
-  return Number.isInteger(safeValue) ? String(safeValue) : safeValue.toFixed(1)
+  return Number.isInteger(safeValue)
+    ? String(safeValue)
+    : safeValue.toLocaleString('fr-FR', {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      })
+}
+
+/** Calories rounded and grouped for display (fr-FR), e.g. "2 633". */
+export function formatCalories(value: number) {
+  const safeValue = Number.isFinite(value) ? Math.round(value) : 0
+  return safeValue.toLocaleString('fr-FR')
 }

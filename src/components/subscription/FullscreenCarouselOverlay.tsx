@@ -9,12 +9,6 @@ import {
 } from '@/components/ui/carousel'
 import { cn } from '@/lib/utils'
 
-const DEFAULT_BLOBS = [
-  { size: 280, top: '-8%', left: '-12%', delay: 0, duration: 14 },
-  { size: 220, top: '14%', left: '68%', delay: 1.1, duration: 16 },
-  { size: 180, top: '58%', left: '-6%', delay: 0.6, duration: 13 },
-]
-
 type FullscreenCarouselOverlayProps = {
   open: boolean
   ariaLabel: string
@@ -27,7 +21,7 @@ type FullscreenCarouselOverlayProps = {
 export function FullscreenCarouselOverlay({
   open,
   ariaLabel,
-  backgroundClassName = 'bg-[#FFFBEB]',
+  backgroundClassName = 'bg-bg',
   slides,
   footer,
   onDismissLastStep,
@@ -91,24 +85,6 @@ export function FullscreenCarouselOverlay({
       aria-modal="true"
       aria-label={ariaLabel}
     >
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        {DEFAULT_BLOBS.map((blob, index) => (
-          <span
-            key={index}
-            className="absolute rounded-full bg-amber-400/20 blur-3xl animate-workout-celebration-blob"
-            style={{
-              width: blob.size,
-              height: blob.size,
-              top: blob.top,
-              left: blob.left,
-              animationDelay: `${blob.delay}s`,
-              animationDuration: `${blob.duration}s`,
-            }}
-            aria-hidden
-          />
-        ))}
-      </div>
-
       <div className="relative flex min-h-0 flex-1 flex-col px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))]">
         <Carousel
           setApi={setApi}
@@ -136,8 +112,8 @@ export function FullscreenCarouselOverlay({
                 className={cn(
                   'h-2 rounded-full transition-all duration-300',
                   index === selectedIndex
-                    ? 'w-6 bg-amber-500'
-                    : 'w-2 bg-amber-500/25',
+                    ? 'w-6 bg-accent-ui'
+                    : 'w-2 bg-surface2',
                 )}
                 aria-label={`Étape ${index + 1}`}
                 onClick={() => api?.scrollTo(index)}
@@ -148,8 +124,8 @@ export function FullscreenCarouselOverlay({
           {!isLastStep ? (
             <Button
               type="button"
-              variant="outline"
-              className="rounded-full border-amber-300/60 bg-white px-10 text-foreground shadow-sm"
+              variant="tonal"
+              className="px-10"
               onClick={() => api?.scrollNext()}
             >
               Suivant

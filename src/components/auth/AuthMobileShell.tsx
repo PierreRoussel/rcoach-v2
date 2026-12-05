@@ -11,7 +11,7 @@ type AuthMobileShellProps = {
   variant?: AuthMarketingVariant
   title?: string
   description?: string
-  children: ReactNode
+  children?: ReactNode
   footer?: ReactNode
   className?: string
 }
@@ -27,77 +27,27 @@ export function AuthMobileShell({
   const marketing = AUTH_MARKETING_CONTENT[variant]
   const sheetTitle = title ?? marketing.sheetTitle
   const sheetDescription = description
-  const isRegister = variant === 'register'
-  const isMarketingCompact = variant === 'login' || isRegister
 
   return (
-    <div
-      className={cn(
-        'relative grid bg-gradient-hero',
-        isMarketingCompact
-          ? cn(
-              'h-svh max-h-svh overflow-hidden',
-              isRegister
-                ? 'grid-rows-[minmax(0,1fr)_auto]'
-                : 'grid-rows-[auto_minmax(0,1fr)_auto]',
-            )
-          : 'min-h-svh grid-rows-[1fr_auto] overflow-x-hidden overflow-y-auto',
-      )}
-    >
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.55),transparent_70%)]" />
+    <div className="flex min-h-svh flex-col bg-bg text-foreground">
+      <AuthMarketingHero variant={variant} />
 
-      <div
+      <main
         className={cn(
-          'relative z-0 row-start-1 px-4 pb-0 pt-[max(0.75rem,env(safe-area-inset-top))]',
-          isMarketingCompact ? (isRegister ? 'flex min-h-0 flex-col justify-end pb-1' : 'pb-1') : 'flex flex-col pb-2',
-          !isMarketingCompact && 'flex min-h-0 items-center justify-center',
-        )}
-      >
-        <AuthMarketingHero
-          variant={variant}
-          compact={isMarketingCompact}
-          className={cn(
-            isMarketingCompact ? (isRegister ? 'py-0' : 'py-1') : 'py-2',
-          )}
-        />
-      </div>
-
-      {isMarketingCompact && !isRegister ? (
-        <div aria-hidden className="row-start-2 min-h-0" />
-      ) : null}
-
-      <div
-        className={cn(
-          'relative z-20 rounded-t-[1.75rem] border border-border/60 bg-background/95 px-5 shadow-[0_-12px_40px_rgba(0,0,0,0.08)] backdrop-blur-md',
-          isMarketingCompact
-            ? cn(
-                'min-h-0 overflow-hidden',
-                isRegister
-                  ? 'row-start-2 -mt-4 shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2'
-                  : 'row-start-3 -mt-6 overflow-y-auto pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4',
-              )
-            : 'row-start-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4',
+          'mt-auto flex flex-1 flex-col gap-4 rounded-t-[28px] bg-surface px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-7',
           className,
         )}
       >
-        <div className={cn('mx-auto rounded-full bg-border', isRegister ? 'mb-2 h-1 w-8' : 'mb-3 h-1 w-10')} />
-        <div className={cn('space-y-1', isRegister ? 'mb-2.5' : 'mb-4')}>
-          <h2
-            className={cn(
-              'font-display font-black text-foreground',
-              isRegister ? 'text-lg' : 'text-xl',
-            )}
-          >
-            {sheetTitle}
-          </h2>
+        <div className="space-y-1">
+          <h2 className="m-0 text-xl font-bold text-foreground">{sheetTitle}</h2>
           {sheetDescription ? (
-            <p className="text-sm text-muted-foreground">{sheetDescription}</p>
+            <p className="text-sm text-text2">{sheetDescription}</p>
           ) : null}
         </div>
 
         {children}
-        {footer ? <div className={isRegister ? 'mt-2.5' : 'mt-4'}>{footer}</div> : null}
-      </div>
+        {footer ? <div className="mt-1">{footer}</div> : null}
+      </main>
     </div>
   )
 }

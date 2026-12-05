@@ -100,7 +100,7 @@ export function GoalProjectionPremiumBlur({
               isInline && 'px-1',
             )}
           >
-            <Pill tone="solid-primary" className="gap-1 text-[10px] shadow-sm">
+            <Pill tone="solid-primary" className="gap-1 text-[10px]">
               <Lock className="size-3" aria-hidden />
               {!isInline ? 'Premium' : null}
             </Pill>

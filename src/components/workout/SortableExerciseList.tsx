@@ -121,6 +121,9 @@ type SortableExerciseListProps = {
   pickerContext?: ExercisePickerContext
   pickerReturnTo?: ExercisePickerReturnTo
   pickerTemplateId?: string
+  /** `workout` : habillage maquette séance active (cartes surface, supersets avec filet). */
+  appearance?: 'default' | 'workout'
+  onAddWarmupSet?: (index: number) => void
 }
 
 function ExerciseActionsMenu({
@@ -135,7 +138,9 @@ function ExerciseActionsMenu({
   onReplaceRequest,
   onViewStats,
   onViewDetails,
+  workout = false,
 }: {
+  workout?: boolean
   index: number
   exercises: ActiveExerciseEntry[]
   onRemove?: () => void
@@ -173,10 +178,13 @@ function ExerciseActionsMenu({
           type="button"
           variant="ghost"
           size="icon"
-          className="size-8 shrink-0"
+          className={cn(
+            'size-8 shrink-0',
+            workout && 'size-11 -mr-2 -mt-2 bg-transparent text-text2',
+          )}
           aria-label="Actions exercice"
         >
-          <MoreVertical className="size-4" />
+          <MoreVertical className={workout ? 'size-5' : 'size-4'} />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
@@ -289,7 +297,13 @@ function SortableExerciseItem({
   onSwapEquipment,
   onEditInstance,
   supersetBadge,
+  appearance = 'default',
+  supersetLabel,
+  onAddWarmupSet,
 }: {
+  appearance?: 'default' | 'workout'
+  supersetLabel?: string
+  onAddWarmupSet?: (index: number) => void
   exercise: ActiveExerciseEntry
   index: number
   exercises: ActiveExerciseEntry[]
@@ -352,6 +366,103 @@ function SortableExerciseItem({
   const hasSetsSection = renderSetsContent != null
   const collapsedSummary = renderCollapsedSummary?.(index) ?? null
   const showCollapsedHeader = hasSetsSection && !open && exerciseComplete
+  const workout = appearance === 'workout'
+
+  const equipmentChip = (
+    <span className="inline-flex items-center rounded-xl bg-surface2 px-2.5 py-1 text-xs font-semibold text-text2">
+      {equipmentLabel}
+    </span>
+  )
+
+  const workoutHeader = workout ? (
+    <div className="flex items-start gap-2">
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <button type="button" className="w-full text-left" onClick={onSelect}>
+          <h2 className="text-base font-bold leading-tight text-foreground">
+            {supersetLabel ? (
+              <span className="text-brand-accent">{supersetLabel} </span>
+            ) : null}
+            <DisplayExerciseName
+              name={exercise.exerciseName}
+              nameFr={exercise.exerciseNameFr}
+              exerciseId={exercise.exerciseId}
+            />
+          </h2>
+        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {canSwapEquipment ? (
+            <button
+              type="button"
+              onClick={() =>
+                onEditInstance
+                  ? onEditInstance()
+                  : setEquipmentOpen((value) => !value)
+              }
+            >
+              {equipmentChip}
+            </button>
+          ) : (
+            equipmentChip
+          )}
+          {exerciseComplete ? (
+            <span className="inline-flex items-center rounded-xl bg-sage/15 px-2.5 py-1 text-xs font-semibold text-sage">
+              Terminé
+            </span>
+          ) : null}
+          {supersetBadge != null ? (
+            <span className="inline-flex items-center rounded-xl bg-surface2 px-2.5 py-1 text-xs font-semibold text-text2">
+              S{supersetBadge}
+            </span>
+          ) : null}
+          {!showCollapsedHeader && open ? renderBelowTitle?.(index) : null}
+        </div>
+        {canSwapEquipment && !onEditInstance && equipmentOpen && equipmentOptions ? (
+          <ExerciseEquipmentChips
+            options={equipmentOptions}
+            selectedEquipment={exercise.equipment}
+            onSelect={(equipment) => {
+              onSwapEquipment?.(equipment)
+              setEquipmentOpen(false)
+            }}
+          />
+        ) : null}
+      </div>
+      <div className="flex shrink-0 items-start">
+        {showCollapsedHeader && collapsedSummary ? (
+          <p className="pt-2 text-sm font-bold tabular-nums text-foreground">
+            {collapsedSummary}
+          </p>
+        ) : null}
+        {hasSetsSection ? (
+          <CollapsibleTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="-mt-2 size-11 shrink-0 bg-transparent text-text2 [&[data-state=open]>svg]:rotate-180"
+              aria-label="Replier ou déplier les séries"
+            >
+              <ChevronDown className="size-5 transition-transform duration-200" />
+            </Button>
+          </CollapsibleTrigger>
+        ) : null}
+        <ExerciseActionsMenu
+          workout
+          index={index}
+          exercises={exercises}
+          onRemove={showDeleteButton ? undefined : onRemove}
+          onOpenSupersetDrawer={onOpenSupersetDrawer}
+          onRemoveFromSuperset={onRemoveFromSuperset}
+          onOpenEmomGroupDrawer={onOpenEmomGroupDrawer}
+          onRemoveFromEmomGroup={onRemoveFromEmomGroup}
+          onOpenReorder={onOpenReorder}
+          onReplaceRequest={onReplaceRequest}
+          onViewStats={onViewStats}
+          onViewDetails={onViewDetails}
+        />
+      </div>
+    </div>
+  ) : null
 
   const card = (
     <div
@@ -362,15 +473,26 @@ function SortableExerciseItem({
         transition,
       }}
       className={cn(
-        'group w-full rounded-2xl border',
-        embedded ? 'rounded-none border-x-0 border-t-0 first:border-t' : null,
-        inSuperset && accent,
-        isActive && inSuperset && 'border-primary ring-2 ring-inset ring-primary/35',
-        isActive && !inSuperset && 'border-primary bg-soft-primary/60',
-        !isActive && !inSuperset && 'border-border bg-card',
-        isDragging && 'opacity-70 shadow-md',
+        'group w-full',
+        workout
+          ? cn(
+              'flex flex-col gap-3 rounded-[20px] border-[1.5px] bg-surface p-[14.5px]',
+              isActive ? 'border-brand-accent' : 'border-transparent',
+            )
+          : cn(
+              'rounded-2xl border',
+              embedded ? 'rounded-none border-x-0 border-t-0 first:border-t' : null,
+              inSuperset && accent,
+              isActive && inSuperset && 'border-primary ring-2 ring-inset ring-primary/35',
+              isActive && !inSuperset && 'border-primary bg-soft-primary/60',
+              !isActive && !inSuperset && 'border-border bg-card',
+            ),
+        isDragging && 'opacity-70',
       )}
     >
+      {workout ? (
+        workoutHeader
+      ) : (
       <div
         className={cn(
           'flex w-full items-center gap-2 py-2',
@@ -521,14 +643,41 @@ function SortableExerciseItem({
           ) : null}
         </div>
       </div>
+      )}
       {hasSetsSection ? (
         <CollapsibleContent
           className={cn(
-            embedded ? 'px-0 pb-0 pt-0' : 'border-t border-border/60 px-3 py-3',
+            workout
+              ? 'flex flex-col gap-3'
+              : embedded
+                ? 'px-0 pb-0 pt-0'
+                : 'border-t border-border/60 px-3 py-3',
           )}
         >
           {renderSetsContent(index)}
-          {onAddSet ? (
+          {onAddSet && workout ? (
+            <div className="flex gap-2 border-t border-line pt-2">
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-auto min-h-11 flex-1 rounded-xl bg-transparent text-sm font-semibold text-text2"
+                onClick={() => onAddSet(index)}
+              >
+                + Série
+              </Button>
+              {onAddWarmupSet ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-auto min-h-11 flex-1 rounded-xl bg-transparent text-sm font-semibold text-flame"
+                  onClick={() => onAddWarmupSet(index)}
+                >
+                  + Échauffement
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+          {onAddSet && !workout ? (
             <div className={embedded ? undefined : 'pt-2'}>
               <Button
                 type="button"
@@ -628,6 +777,8 @@ export function SortableExerciseList({
   pickerContext = 'active',
   pickerReturnTo,
   pickerTemplateId,
+  appearance = 'default',
+  onAddWarmupSet,
 }: SortableExerciseListProps) {
   const navigate = useNavigate()
   const sensors = useSortableSensors()
@@ -682,7 +833,7 @@ export function SortableExerciseList({
     )
   }
 
-  function renderItem(index: number) {
+  function renderItem(index: number, supersetLabel?: string) {
     const entry = exercises[index]!
     return (
       <SortableExerciseItem
@@ -743,6 +894,9 @@ export function SortableExerciseList({
         }
         onEditInstance={onEditInstance ? () => onEditInstance(index) : undefined}
         supersetBadge={isSplitSuperset(exercises, index)}
+        appearance={appearance}
+        supersetLabel={supersetLabel}
+        onAddWarmupSet={onAddWarmupSet}
       />
     )
   }
@@ -769,10 +923,42 @@ export function SortableExerciseList({
         items={exercises.map((exercise) => exerciseInstanceKey(exercise.exerciseId, exercise.equipment))}
         strategy={verticalListSortingStrategy}
       >
-        <div className={cn('space-y-2', embedded && 'space-y-0')}>
+        <div
+          className={cn(
+            'space-y-2',
+            embedded && 'space-y-0',
+            appearance === 'workout' && 'flex flex-col gap-3 space-y-0',
+          )}
+        >
           {units.map((unit) => {
             if (unit.type === 'single') {
               return renderItem(unit.index)
+            }
+
+            if (appearance === 'workout') {
+              const letter = String.fromCharCode(65 + ((unit.supersetId - 1) % 26))
+              const labels = unit.indices.map(
+                (_, position) => `${letter}${position + 1}`,
+              )
+
+              return (
+                <div
+                  key={`superset-${unit.supersetId}-${unit.indices[0]}`}
+                  className="flex flex-col gap-3"
+                >
+                  <div className="mt-1 flex items-center gap-2">
+                    <span className="rounded-xl bg-accent-fill px-2.5 py-1 text-xs font-bold tracking-[0.06em] text-cta-fg">
+                      SUPERSET {letter}
+                    </span>
+                    <span className="text-[13px] text-text2">{labels.join(' → ')}</span>
+                  </div>
+                  <div className="flex flex-col gap-2.5 border-l-[3px] border-brand-accent pl-2.5">
+                    {unit.indices.map((index, position) =>
+                      renderItem(index, labels[position]),
+                    )}
+                  </div>
+                </div>
+              )
             }
 
             return (

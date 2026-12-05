@@ -1,0 +1,132 @@
+---
+description: Règles UI/UX maquettes validées (Obsidienne/Crème) — écrans et composants
+globs: src/routes/**,src/components/**,src/design-system/**
+alwaysApply: false
+---
+
+# Règles UI/UX (maquettes validées)
+
+Source : `design-handoff/REGLES-UI-UX.md` (+ jetons exacts dans `HANDOFF.md`). En conflit, les fichiers `design-handoff/maquettes/*.dc.html` priment. **Ne jamais committer** `design-handoff/`.
+
+## Principe
+
+Premium, calme, lisible. L’UI s’efface devant le contenu. Une seule couleur de marque, aucun effet décoratif.
+
+## Surfaces
+
+- Trois tons seulement : `bg`, `surface`, `surface2`. Pas de 4ᵉ niveau.
+- Cartes **sans contour** — séparation par le ton. `line` = séparateurs / nav ; `line-strong` = champs.
+- **Aucun** dégradé, ombre portée, halo/glow (aucun thème).
+- Rayons : 20 cartes ; 12 puces/lignes ; 22–28 boutons ; cercle pour ronds/avatars.
+
+## Actions
+
+- **Une** action principale / écran : `Button variant="pill"` (plein champagne, h56, pleine largeur, impératif).
+- Secondaires : tonal (`soft` / `tonal` / `define`) — `surface2`, h48 ou 44, sans contour.
+- Pas de 3ᵉ style ; pas de bouton à contour hors champs de saisie.
+- Appui `scale(.97)` 120 ms ; focus 3 px / offset 3 px ; respecter `prefers-reduced-motion`.
+
+## Couleur & typo
+
+- Jetons uniquement — jamais de hex dans un composant (`accent-fill` / `brand-accent` / `accent-ui`, `sage`, `carb`/`prot`/`fat`, `flame`).
+- Texte : `text` / `text2` / `text3`. Info jamais portée par la couleur seule.
+- Police : Hanken Grotesk seule ; `tabular-nums` partout.
+- Échelle : 12, 13, 14, 16, 20, 28, 36, 40 — graisses 600/700.
+- Label section : 12/600, majuscules, `tracking-[0.12em]`, `text-brand-accent`, une par carte max.
+
+## Gabarit
+
+- Marges écran 20 ; gap cartes 16 ; padding carte 20 (16 si compacte).
+- Cibles ≥ 44 (principal 56, tonal 48, icône 44).
+- Une colonne mobile ; groupes 2 boutons ou 3 macros OK.
+- Nav bas : 84 px, pastille active `surface2` + `brand-accent` + libellé 700.
+
+## États
+
+- Vide : message court + CTA ; pas de fausse donnée ; pas de pastille à 0 %.
+- Actif : contour 2 px `accent-ui` (ligne) ou 1,5 px `brand-accent` (carte).
+- Validé : coche sur disque `sage` + fond sage 10 %.
+- Toast : `surface2` + `line-strong`, `role="status"`, sans ombre.
+- Flux continu (repos) : dock bas, jamais dans l’en-tête qui défile.
+
+## Écran non maquetté
+
+1. Composer avec composants existants + gabarits Home/Diète/Séance.
+2. Reproduire la structure du maquetté le plus proche.
+3. Besoin non couvert → signaler, ne pas improviser.
+4. Checklist : 1 CTA pill ; pas de gradient/ombre/contour carte ; 2 styles boutons ; jetons ; typo/espacements ; états vide/actif/validé ; contrastes ; `h1`/`h2`/aria ; français + unités.
+
+## Parcours Diète — ajout d’aliment (maquettes §11 HANDOFF)
+
+| Écran | Fichiers |
+|---|---|
+| Repas | `RepasSombre` / `RepasLumiere` |
+| Ajouter un aliment | `AjouterAlimentSombre` / `AjouterAlimentLumiere` |
+| Nouvel aliment | `NouvelAlimentSombre` / `NouvelAlimentLumiere` |
+
+- Une action principale pill ancrée au-dessus de la nav (Repas / Nouvel aliment).
+- Champs 52 px, `line-strong`, unité à droite (`UnitInput`).
+- Tabs Fréquents / Récents / Favoris en `tablist` surface / active `surface2`.
+- État vide sans pastille de progression ; pas de FAB « + » ni bouton « Rechercher » en doublon.
+
+## Auth Connexion / Inscription (maquettes §13 HANDOFF)
+
+| Écran | Fichiers |
+|---|---|
+| Connexion | `ConnexionSombre` / `ConnexionLumiere` |
+| Inscription | `InscriptionSombre` / `InscriptionLumiere` |
+
+- En-tête centré : médaillon 56 (`surface2` + logo), label 12/600 tracking 0,12 em `accent`, `h1` 28/700, sous-titre 14 `text2`.
+- Feuille `surface`, coins hauts 28 px ; `h2` 20/700 ; Google tonal h52 r26 + logo couleurs ; séparateur « ou ».
+- Champs 52 px `line-strong` ; une CTA pill ; liens de bascule / oubli en `brand-accent` ; **pas** d’illustration app ni ombre/blur sur la feuille.
+
+## Célébrations plein écran (maquettes §12 / REGLES §14)
+
+| Écran | Fichiers |
+|---|---|
+| Série jour 1 | `Serie1Sombre` / `Serie1Lumiere` |
+| Série 7 jours | `Serie7Sombre` / `Serie7Lumiere` |
+
+- Fond uni `bg` ; chiffre 96/700 `accent` ; titre 20/700 ; message 14 `text2` ; CTA pill « Continuer ».
+- Médaillon : `surface` dans `surface2`, icône `accent-ui`, anneau pointillé 1,5 px — **aucun** glow/blur/ombre.
+- Mouvement via classes `cele-*` (`celebration.css`) : pop, rise, burst, pulse, flame, twinkle ; `prefers-reduced-motion` = état final sans confettis.
+- Rangée L→D : validé = `accent-fill` + coche ; à venir = `surface2` ; `aria-label` par pastille.
+- Réserver aux vrais paliers (toast pour le reste).
+
+## Séances — catalogue (maquettes `SeancesCatalogue*`)
+
+| Écran | Fichiers |
+|---|---|
+| Catalogue | `SeancesCatalogueSombre` / `SeancesCatalogueLumiere` |
+
+- En-tête : avatar initial `surface2` + accent, « Salut {prénom} », sous-titre 13 `text2` (« Tes stats te remercient déjà. »), puis `h1` 28 « Séances ».
+- Tabs Catalogue / Historique / Stats : `tablist` `surface`, onglet actif `surface2`, coins 16, libellé 14/700 actif.
+- Une CTA pill « Démarrer une séance » ; carte Planning (tonal « Ouvrir ») ; carte Mes modèles (tonal « Nouveau » + liste / accordéons groupes).
+- Ligne modèle : titre 16/700, méta 13 `text2` + icône haltère, pastille échéance `surface2` 12/600, rangée Démarrer (accent) / Modifier / Supprimer (icône 48).
+
+## Logo marque (explorations — **pas encore choisi**)
+
+| Board | Fichiers |
+|---|---|
+| 8 propositions | `LogosSombre` |
+| 3 pistes retenues | `LogosV2Sombre` (Arcs, Ligature, Ligature bicolore) |
+
+Ne pas changer `BrandLogo` tant qu’une piste n’est pas validée produit.
+
+## Calendrier / Planning (maquettes §14 HANDOFF / REGLES §15)
+
+| Écran | Fichiers |
+|---|---|
+| Calendrier | `CalendrierSombre` / `CalendrierLumiere` |
+
+Deux signaux par jour, **forme + place** (jamais la couleur seule) :
+
+- Diète : disque 32 px derrière le numéro — plein `sage` + chiffre `bg` si respectée ; anneau 1,5 px `line-strong` si non ; numéro nu sans donnée.
+- Séance : point 8 px sous le numéro — plein `sage` si faite ; anneau 1,5 px `accent-ui` si prévue. Pas de marqueur « manquée ».
+- Aujourd’hui / sélection : cellule `surface2`, numéro `brand-accent` gras, `aria-current="date"`. **Pas de halo**.
+- Hors mois : `text3`. Chaque jour = `button` ≥ 44 px avec `aria-label` complet. Légende 2×2 inline dans la carte (pas de drawer obligatoire).
+- Reste : stats Sport/Diète `surface` ; ligne « Planifications actives » + compteur ; une CTA pill « Planifier une séance » ; liste (puces ABA/RÉCURRENT, switch Actif/Pause, edit/delete 44 px icônes neutres).
+
+## Refusés (ne pas réintroduire)
+
+Volt fluo, doré clinquant, noir pur, serif, contours de cartes, multi-styles boutons, repos dans l’en-tête, accent orange/braise, vert sapin, Brume & Lagon, halo de jour « aujourd’hui ».

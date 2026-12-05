@@ -33,7 +33,11 @@ export function PasswordField({
 
   return (
     <div className={cn('space-y-2', className)}>
-      {label ? <Label htmlFor={id}>{label}</Label> : null}
+      {label ? (
+        <Label htmlFor={id} className="text-[13px] font-semibold">
+          {label}
+        </Label>
+      ) : null}
       <div className="relative">
         <Input
           id={id}
@@ -43,17 +47,17 @@ export function PasswordField({
           onChange={(event) => onChange(event.target.value)}
           required={required}
           minLength={minLength}
-          className={cn('h-12 pr-12', inputClassName)}
+          className={cn('pr-12 font-normal', inputClassName)}
         />
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          className="absolute right-1 top-1/2 size-10 -translate-y-1/2 rounded-full"
+          className="absolute right-1.5 top-1/2 size-11 -translate-y-1/2 rounded-full bg-transparent text-text2 hover:bg-transparent hover:text-foreground"
           onClick={() => setVisible((current) => !current)}
           aria-label={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
         >
-          {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+          {visible ? <EyeOff className="size-4" strokeWidth={1.75} /> : <Eye className="size-4" strokeWidth={1.75} />}
         </Button>
       </div>
     </div>

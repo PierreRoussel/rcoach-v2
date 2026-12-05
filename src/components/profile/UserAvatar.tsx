@@ -58,7 +58,7 @@ export function UserAvatar({
       <Avatar
         className={cn(
           sizeClasses[size],
-          'border border-border bg-primary/15',
+          'bg-surface2',
         )}
       >
         {resolvedAvatarUrl ? (
@@ -67,9 +67,9 @@ export function UserAvatar({
         <AvatarFallback
           delayMs={0}
           className={cn(
-            'bg-primary/15 font-bold text-primary',
+            'bg-surface2 font-bold text-brand-accent',
             size === 'xl' || size === '2xl'
-              ? 'font-display text-lg font-black'
+              ? 'text-lg font-bold'
               : 'text-xs',
           )}
         >
@@ -83,7 +83,7 @@ export function UserAvatar({
       {isPremium ? (
         <span
           className={cn(
-            'absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-card',
+            'absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-cta text-cta-fg ring-2 ring-surface',
             badgeSizeClasses[size],
           )}
           aria-label="Compte Premium"

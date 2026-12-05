@@ -124,8 +124,8 @@ export function GoalProjectionMockup({ className }: { className?: string }) {
           </span>
         </p>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-[#ede9f7]">
-        <div className="h-full w-[62%] rounded-full bg-gradient-to-r from-emerald-600 to-[#d4789a]" />
+      <div className="h-2 overflow-hidden rounded bg-surface2">
+        <div className="h-full w-[62%] rounded bg-accent-ui" />
       </div>
       <p className={cn('text-center text-[10px]', MOCKUP_BODY)}>78,2 kg → 74,0 kg</p>
     </MockupFrame>

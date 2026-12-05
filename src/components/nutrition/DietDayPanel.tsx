@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Target, UtensilsCrossed, type LucideIcon } from 'lucide-react'
+import { Plus } from 'lucide-react'
 
 import { CalorieRingGauge } from '@/components/nutrition/CalorieRingGauge'
 import { MacroProgressBars } from '@/components/nutrition/MacroProgressBars'
@@ -8,48 +8,29 @@ import { MealSummaryCard } from '@/components/nutrition/MealSummaryCard'
 import { NutritionCalendarDrawer } from '@/components/nutrition/NutritionCalendarDrawer'
 import { NutritionStreakBadge } from '@/components/nutrition/NutritionStreakBadge'
 import { useNutritionStreakGamificationActions } from '@/components/nutrition/NutritionStreakGamificationProvider'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { AnimateIn, Pill, StaggerGroup } from '@/design-system'
 import { useNutritionDay } from '@/hooks/useNutritionDay'
-import { DIET_ACCENT_SOFT } from '@/lib/nutrition/diet-theme'
 import { getMealEntryName } from '@/lib/nutrition/meal-entry-display'
 import { toDateKey } from '@/lib/nutrition/dates'
+import { formatCalories } from '@/lib/nutrition/nutrient-math'
 import type { NutritionSettings } from '@/lib/nutrition/types'
-import { cn } from '@/lib/utils'
 
-type CalorieSideStatProps = {
-  icon: LucideIcon
-  iconClassName: string
-  value: number
+type CalorieStatProps = {
   label: string
-  className?: string
-  iconFilled?: boolean
+  value: number
   to?: string
   linkAriaLabel?: string
 }
 
-function CalorieSideStat({
-  icon: Icon,
-  iconClassName,
-  value,
-  label,
-  className,
-  iconFilled = false,
-  to,
-  linkAriaLabel,
-}: CalorieSideStatProps) {
+function CalorieStat({ label, value, to, linkAriaLabel }: CalorieStatProps) {
   const content = (
     <>
-      <div
-        className={cn(
-          'flex size-7 items-center justify-center rounded-full',
-          iconClassName,
-        )}
-      >
-        <Icon className={cn('size-3.5', iconFilled && 'fill-current')} aria-hidden />
+      <div className="text-xs text-text2">{label}</div>
+      <div className="text-xl font-bold text-foreground tabular-nums">
+        {formatCalories(value)} kcal
       </div>
-      <div className="font-display text-lg font-black leading-none tabular-nums">{value}</div>
-      <div className="text-[10px] leading-tight text-muted-foreground">{label}</div>
     </>
   )
 
@@ -57,10 +38,7 @@ function CalorieSideStat({
     return (
       <Link
         to={to}
-        className={cn(
-          'flex w-14 flex-col items-center gap-1 text-center transition-opacity hover:opacity-80 active:opacity-70',
-          className,
-        )}
+        className="block transition-opacity hover:opacity-80 active:opacity-70"
         aria-label={linkAriaLabel ?? label}
       >
         {content}
@@ -68,11 +46,7 @@ function CalorieSideStat({
     )
   }
 
-  return (
-    <div className={cn('flex w-14 flex-col items-center gap-1 text-center', className)}>
-      {content}
-    </div>
-  )
+  return <div>{content}</div>
 }
 
 type DietDayPanelProps = {
@@ -128,9 +102,11 @@ export function DietDayPanel({
       </Pill>
     ) : null
 
+  const hasEntries = daySummary.meals.some((meal) => meal.entries.length > 0)
+
   const summaryCard = (
-    <Card className="border-border/70 shadow-sm">
-      <CardContent className="relative p-4">
+    <Card>
+      <CardContent className="flex flex-col gap-5 py-5">
         <NutritionStreakBadge
           streak={streak}
           onStreakClick={() => {
@@ -146,27 +122,20 @@ export function DietDayPanel({
           validatedToday={validatedToday}
         />
 
-        <div className="diet-calorie-hero relative flex min-h-56 items-center justify-center px-12">
+        <div className="diet-calorie-hero flex items-center gap-5">
           <CalorieRingGauge
             consumed={daySummary.totals.calories}
             target={daySummary.targets.calories}
           />
-          <CalorieSideStat
-            className="absolute bottom-0 left-0"
-            icon={UtensilsCrossed}
-            iconClassName={DIET_ACCENT_SOFT}
-            value={Math.round(daySummary.totals.calories)}
-            label="Cons."
-          />
-          <CalorieSideStat
-            className="absolute bottom-0 right-0"
-            icon={Target}
-            iconClassName="bg-soft-accent text-soft-accent-fg"
-            value={Math.round(daySummary.targets.calories)}
-            label="Objectif"
-            to="/app/goals"
-            linkAriaLabel="Voir mon objectif"
-          />
+          <div className="flex min-w-0 flex-1 flex-col gap-3.5">
+            <CalorieStat label="Consommées" value={daySummary.totals.calories} />
+            <CalorieStat
+              label="Objectif"
+              value={daySummary.targets.calories}
+              to="/app/goals/"
+              linkAriaLabel="Voir mon objectif"
+            />
+          </div>
         </div>
 
         <MacroProgressBars
@@ -187,6 +156,22 @@ export function DietDayPanel({
     </Card>
   )
 
+  const addMealCta = (
+    <div className="flex flex-col gap-2">
+      <Button variant="pill" asChild>
+        <Link to="/app/diet/add" search={{ date }}>
+          <Plus className="size-5" strokeWidth={2.25} aria-hidden />
+          Ajouter un repas
+        </Link>
+      </Button>
+      {hasEntries ? null : (
+        <p className="text-center text-[13px] text-text2">
+          Rien d'ajouté pour l'instant. Votre premier repas lance le suivi.
+        </p>
+      )}
+    </div>
+  )
+
   const mealCards = daySummary.meals.map((meal) => (
     <MealSummaryCard
       key={meal.mealType}
@@ -198,17 +183,25 @@ export function DietDayPanel({
     />
   ))
 
+  const mealList = (
+    <div className="flex flex-col gap-3 pt-1" data-slot="diet-meal-list">
+      {mealCards}
+    </div>
+  )
+
   const panelContent = animateEntrance ? (
-    <StaggerGroup baseDelay={200} staggerMs={70} className="space-y-4">
+    <StaggerGroup baseDelay={200} staggerMs={70} className="flex flex-col gap-3">
       {futureDayPill}
       {summaryCard}
-      {mealCards}
+      {addMealCta}
+      {mealList}
     </StaggerGroup>
   ) : (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-3">
       {futureDayPill}
       {summaryCard}
-      <div className="space-y-3">{mealCards}</div>
+      {addMealCta}
+      {mealList}
     </div>
   )
 

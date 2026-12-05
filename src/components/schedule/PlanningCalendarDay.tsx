@@ -1,78 +1,95 @@
 import { format } from 'date-fns'
+import { fr } from 'date-fns/locale'
 import * as React from 'react'
-import type { DayButtonProps, DayProps } from 'react-day-picker'
+import type { DayButtonProps, DayProps, WeekdayProps } from 'react-day-picker'
 
 import type { NutritionDayAggregate } from '@/lib/nutrition/streak'
 import {
-  getMarkerKind,
   type CalendarMarkers,
+  type DayMarkerKind,
 } from '@/lib/schedule/calendar-markers'
 import { cn } from '@/lib/utils'
 
 const NUMBER_SLOT =
-  'flex size-7 shrink-0 items-center justify-center rounded-full leading-none ring-1 ring-transparent'
-const SPORT_SLOT = 'flex h-1.5 w-5 shrink-0 items-center justify-center'
+  'flex size-8 shrink-0 items-center justify-center rounded-full text-[15px] font-semibold leading-none tabular-nums'
+const SPORT_SLOT = 'flex size-2 shrink-0 items-center justify-center'
 
-const sportMarkerClass = {
-  done: 'h-1.5 w-5 rounded-full bg-secondary shadow-sm shadow-secondary/35',
+export const sportMarkerClass = {
+  done: 'size-2 rounded-full bg-sage',
   planned:
-    'h-1.5 w-5 rounded-full bg-primary/30 ring-1 ring-inset ring-primary/35',
-  missed: 'h-1.5 w-5 rounded-full bg-muted-foreground/45',
+    'size-2 rounded-full border-[1.5px] border-accent-ui bg-transparent box-border',
+  missed: 'size-2 rounded-full bg-transparent',
 } as const
 
-export { sportMarkerClass }
-
-function dayButtonAppearance(
-  modifiers: DayButtonProps['modifiers'],
-  className?: string,
-) {
-  return cn(
-    'relative grid h-11 w-10 shrink-0 grid-rows-[1.75rem_0.375rem] items-center justify-items-center gap-0.5 bg-transparent p-0 font-display text-sm font-bold tabular-nums transition-colors duration-200 hover:bg-muted/40 active:scale-[0.98]',
-    modifiers.outside && 'text-muted-foreground/25 hover:bg-transparent',
-    !modifiers.selected && modifiers.missed && 'text-muted-foreground/50',
-    className,
-  )
+function capitalizeFr(value: string) {
+  if (!value) return value
+  return value.charAt(0).toUpperCase() + value.slice(1)
 }
 
-function nutritionNumberStyle(
+function nutritionDiskClass(
   nutrition: NutritionDayAggregate | undefined,
   showNutrition: boolean,
-  modifiers: DayButtonProps['modifiers'],
+  highlight: boolean,
+  outside: boolean,
 ) {
-  if (
-    !showNutrition ||
-    modifiers.selected ||
-    modifiers.outside ||
-    !nutrition?.hasLogs
-  ) {
+  if (outside || highlight || !showNutrition || !nutrition?.hasLogs) {
     return null
   }
 
   if (nutrition.status === 'on_target') {
-    return 'bg-soft-secondary text-secondary-foreground ring-secondary/25'
+    return 'bg-sage font-bold text-bg'
   }
 
-  if (nutrition.status === 'over_target') {
-    return 'bg-[color-mix(in_srgb,var(--destructive)_16%,var(--card))] text-destructive ring-destructive/20'
+  return 'border-[1.5px] border-line-strong'
+}
+
+function SportDayMarker({ kind }: { kind: DayMarkerKind | null }) {
+  if (kind === 'done') {
+    return <span className={sportMarkerClass.done} />
+  }
+
+  if (kind === 'planned') {
+    return <span className={sportMarkerClass.planned} />
   }
 
   return null
 }
 
-function SportDayMarker({ modifiers }: { modifiers: DayButtonProps['modifiers'] }) {
-  if (modifiers.done) {
-    return <span className={sportMarkerClass.done} />
+export function buildPlanningDayAriaLabel(options: {
+  date: Date
+  outside?: boolean
+  today?: boolean
+  nutrition?: NutritionDayAggregate
+  showNutrition?: boolean
+  sportKind: DayMarkerKind | null
+}) {
+  const { date, outside, today, nutrition, showNutrition, sportKind } = options
+
+  if (outside) {
+    return String(date.getDate())
   }
 
-  if (modifiers.planned) {
-    return <span className={sportMarkerClass.planned} />
+  const parts = [capitalizeFr(format(date, 'EEEE d MMMM', { locale: fr }))]
+
+  if (showNutrition && nutrition?.hasLogs) {
+    parts.push(
+      nutrition.status === 'on_target'
+        ? 'diète respectée'
+        : 'diète non respectée',
+    )
   }
 
-  if (modifiers.missed) {
-    return <span className={sportMarkerClass.missed} />
+  if (sportKind === 'done') {
+    parts.push('séance faite')
+  } else if (sportKind === 'planned') {
+    parts.push('séance prévue')
   }
 
-  return null
+  if (today) {
+    parts.push("aujourd'hui")
+  }
+
+  return parts.join(', ')
 }
 
 export function PlanningCalendarDay({
@@ -85,7 +102,10 @@ export function PlanningCalendarDay({
   return (
     <div
       {...props}
-      className={cn('flex h-11 min-w-0 items-end justify-center pb-0.5 p-0', className)}
+      className={cn(
+        'flex min-h-[52px] min-w-0 items-center justify-center p-0',
+        className,
+      )}
     >
       {children}
     </div>
@@ -97,7 +117,7 @@ export function PlanningCalendarDayButton({
   children,
   day,
   modifiers,
-  markers,
+  markers: _markers,
   nutritionDays,
   showNutrition = false,
   compact: _compact = false,
@@ -110,13 +130,22 @@ export function PlanningCalendarDayButton({
 }) {
   const ref = React.useRef<HTMLButtonElement>(null)
   const dateKey = format(day.date, 'yyyy-MM-dd')
-  const marker = markers.get(dateKey)
-  const sportKind = getMarkerKind(marker)
+  const sportKind: DayMarkerKind | null = modifiers.done
+    ? 'done'
+    : modifiers.planned
+      ? 'planned'
+      : null
   const nutrition = nutritionDays?.get(dateKey)
-  const nutritionStyle = nutritionNumberStyle(nutrition, showNutrition, modifiers)
-  const showSportMarker =
-    !modifiers.selected &&
-    Boolean(modifiers.done || modifiers.planned || modifiers.missed)
+  const isToday = Boolean(modifiers.today)
+  const isSelected = Boolean(modifiers.selected) && !isToday
+  const highlight = isToday || isSelected
+  const nutritionStyle = nutritionDiskClass(
+    nutrition,
+    showNutrition,
+    highlight,
+    Boolean(modifiers.outside),
+  )
+  const showSportMarker = !modifiers.outside && sportKind != null
 
   React.useEffect(() => {
     if (!modifiers.focused || !ref.current) {
@@ -130,54 +159,66 @@ export function PlanningCalendarDayButton({
     ref.current.focus({ preventScroll: true })
   }, [modifiers.focused])
 
-  const sportLabel =
-    sportKind === 'done'
-      ? 'Séance réalisée'
-      : sportKind === 'planned'
-        ? 'Séance planifiée'
-        : sportKind === 'missed'
-          ? 'Séance manquée'
-          : undefined
+  const ariaLabel = buildPlanningDayAriaLabel({
+    date: day.date,
+    outside: modifiers.outside,
+    today: modifiers.today,
+    nutrition,
+    showNutrition,
+    sportKind,
+  })
 
-  const nutritionLabel =
-    nutrition?.hasLogs && showNutrition
-      ? nutrition.status === 'on_target'
-        ? 'Objectif calorique respecté'
-        : 'Objectif calorique dépassé'
-      : undefined
-
-  const ariaLabel = [sportLabel, nutritionLabel].filter(Boolean).join(' — ')
+  const showTonalPlate = isToday || isSelected
 
   return (
     <button
       ref={ref}
       type="button"
-      className={dayButtonAppearance(modifiers, className)}
-      aria-label={ariaLabel || undefined}
-      aria-current={modifiers.selected ? 'date' : undefined}
       {...props}
+      className={cn(
+        // Maquette Calendrier : cellule 52 px, rayon 12, fond surface2 si aujourd'hui.
+        // Ne pas utiliser rounded-xl (token DS = 20 px) → ovale sur cellule ~45 px.
+        'flex min-h-[52px] w-full flex-col items-center justify-center gap-1 bg-transparent px-0 py-0.5 text-foreground transition-[transform,background-color] duration-120 active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus',
+        showTonalPlate && 'bg-surface2',
+        modifiers.outside && 'hover:bg-transparent',
+        className,
+        'rounded-[12px]',
+      )}
+      aria-label={ariaLabel}
+      aria-current={isToday ? 'date' : undefined}
     >
       <span
         className={cn(
           NUMBER_SLOT,
-          modifiers.selected &&
-            'bg-primary font-black text-primary-foreground shadow-md shadow-primary/30 ring-primary/40',
-          !modifiers.selected && nutritionStyle,
-          !modifiers.selected &&
-            modifiers.today &&
-            'ring-2 ring-primary/45',
-          modifiers.missed &&
-            !modifiers.selected &&
-            !nutritionStyle &&
-            'line-through decoration-muted-foreground/40',
+          modifiers.outside && 'font-semibold text-text3',
+          showTonalPlate && 'font-bold text-brand-accent',
+          !showTonalPlate && nutritionStyle,
         )}
       >
         {children}
       </span>
       <span className={SPORT_SLOT} aria-hidden>
-        {showSportMarker ? <SportDayMarker modifiers={modifiers} /> : null}
+        {showSportMarker ? (
+          <SportDayMarker kind={sportKind} />
+        ) : (
+          <span className="block h-2" />
+        )}
       </span>
     </button>
+  )
+}
+
+function PlanningWeekday({ className, children, ...props }: WeekdayProps) {
+  return (
+    <div
+      {...props}
+      className={cn(
+        'px-0 py-1 text-center text-xs font-semibold uppercase text-text2',
+        className,
+      )}
+    >
+      {children}
+    </div>
   )
 }
 
@@ -189,6 +230,7 @@ export function createPlanningCalendarComponents(options: {
 }) {
   return {
     Day: PlanningCalendarDay,
+    Weekday: PlanningWeekday,
     DayButton: (props: DayButtonProps) => (
       <PlanningCalendarDayButton {...props} {...options} />
     ),

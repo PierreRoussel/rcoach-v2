@@ -89,12 +89,12 @@ function EditSessionTemplatePage() {
   }
 
   if (isLoading) {
-    return <p className="text-sm text-muted-foreground">Chargement...</p>
+    return <p className="text-sm text-text2">Chargement...</p>
   }
 
   if (error || !template || !initial) {
     return (
-      <p className="text-sm text-destructive">
+      <p className="text-sm text-destructive" role="alert">
         {error instanceof Error ? error.message : 'Modèle introuvable.'}
       </p>
     )
@@ -102,12 +102,17 @@ function EditSessionTemplatePage() {
 
   return (
     <div className="space-y-4">
-      <Button variant="ghost" size="sm" asChild>
-        <Link to="/app/sessions">
-          <ArrowLeft className="size-4" />
-          Catalogue
-        </Link>
-      </Button>
+      <div className="space-y-4">
+        <Button variant="soft" size="sm" asChild>
+          <Link to="/app/sessions">
+            <ArrowLeft className="size-4" />
+            Séances
+          </Link>
+        </Button>
+        <h1 className="m-0 text-[28px] font-bold leading-[1.15] tracking-[-0.01em]">
+          Modifier la séance
+        </h1>
+      </div>
       <TemplateEditorForm
         key={`${template.id}-${template.updated_at}`}
         templateId={templateId}

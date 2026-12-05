@@ -138,7 +138,7 @@ export function ExerciseStatsPanel({
       ) : null}
 
       {catalogEntry == null ? (
-        <div className="rounded-2xl border border-dashed border-border bg-muted/15 px-4 py-6 text-center">
+        <div className="rounded-[20px] bg-surface px-5 py-6 text-center">
           <p className="text-sm text-muted-foreground">
             Cet exercice n&apos;a pas encore été réalisé dans une séance enregistrée.
           </p>
@@ -149,7 +149,7 @@ export function ExerciseStatsPanel({
             <>
               <ExerciseLoadComparisonCard comparison={loadComparison} />
 
-              <Card className="rounded-2xl border-border">
+              <Card>
                 <CardHeader>
                   <CardTitle className="font-display font-black">
                     Performance actuelle
@@ -182,7 +182,7 @@ export function ExerciseStatsPanel({
             </>
           ) : null}
 
-          <Card className="rounded-2xl border-border">
+          <Card>
             <CardHeader>
               <CardTitle className="font-display font-black">Progression</CardTitle>
               <CardDescription>
@@ -194,7 +194,7 @@ export function ExerciseStatsPanel({
             </CardContent>
           </Card>
 
-          <Card className="rounded-2xl border-border">
+          <Card>
             <CardHeader>
               <CardTitle className="font-display font-black">
                 Séances récentes
@@ -209,7 +209,7 @@ export function ExerciseStatsPanel({
                   Aucune séance sur cette période.
                 </p>
               ) : (
-                <ul className="divide-y divide-border/70 rounded-xl border border-border">
+                <ul className="divide-y divide-line overflow-hidden rounded-xl bg-surface2">
                   {sessions.map((session) => (
                     <li
                       key={`${session.workoutId}-${session.date}`}

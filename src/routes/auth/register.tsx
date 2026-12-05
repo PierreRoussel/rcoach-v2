@@ -5,7 +5,6 @@ import { AuthMobileShell } from '@/components/auth/AuthMobileShell'
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton'
 import { RegisterLegalConsentField } from '@/components/auth/RegisterLegalConsentField'
 import { PasswordField } from '@/components/auth/PasswordField'
-import { PasswordRequirementsList } from '@/components/auth/PasswordRequirementsList'
 import { Button } from '@/components/ui/button'
 import { FormField, FormMessage } from '@/components/ui/form'
 import { FeedbackMessage } from '@/components/ui/feedback-message'
@@ -110,32 +109,31 @@ function RegisterPage() {
     <AuthMobileShell
       variant="register"
       footer={
-        <p className="text-center text-sm text-muted-foreground">
+        <p className="text-center text-sm text-text2">
           Déjà un compte ?{' '}
-          <Link
-            className="font-semibold text-primary underline-offset-4 hover:underline"
-            to="/auth/login"
-          >
+          <Link className="font-semibold text-brand-accent no-underline" to="/auth/login">
             Se connecter
           </Link>
         </p>
       }
     >
-      <RegisterLegalConsentField checked={legalConsent} onCheckedChange={setLegalConsent} />
-      <GoogleSignInButton className="space-y-3" compact disabled={!legalConsent} />
-      <form className="space-y-3" onSubmit={handleSubmit}>
+      <GoogleSignInButton />
+      <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
         <FormField>
-          <Label htmlFor="displayName">Nom affiché</Label>
+          <Label htmlFor="displayName" className="text-[13px] font-semibold">
+            Prénom
+          </Label>
           <Input
             id="displayName"
+            autoComplete="given-name"
             value={displayName}
             onChange={(event) => setDisplayName(event.target.value)}
-            placeholder="Leo"
-            className="h-11"
           />
         </FormField>
         <FormField>
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email" className="text-[13px] font-semibold">
+            Email
+          </Label>
           <Input
             id="email"
             type="email"
@@ -143,31 +141,27 @@ function RegisterPage() {
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             required
-            className="h-11"
           />
         </FormField>
-        <PasswordField
-          id="password"
-          label="Mot de passe"
-          value={password}
-          onChange={setPassword}
-          autoComplete="new-password"
-          required
-          minLength={8}
-          inputClassName="h-11"
-        />
-        {password ? (
-          <PasswordRequirementsList validation={validation} password={password} compact />
-        ) : null}
+        <div className="space-y-1.5">
+          <PasswordField
+            id="password"
+            label="Mot de passe"
+            value={password}
+            onChange={setPassword}
+            autoComplete="new-password"
+            required
+            minLength={8}
+          />
+          <p className="text-xs text-text2">8 caractères minimum.</p>
+        </div>
+
+        <RegisterLegalConsentField checked={legalConsent} onCheckedChange={setLegalConsent} />
+
         {error ? <FormMessage>{error}</FormMessage> : null}
         {success ? <FeedbackMessage variant="success">{success}</FeedbackMessage> : null}
-        <Button
-          className="h-11 w-full rounded-full"
-          variant="pill"
-          type="submit"
-          disabled={!canSubmit}
-        >
-          {isSubmitting ? 'Création...' : "S'inscrire"}
+        <Button variant="pill" type="submit" disabled={!canSubmit}>
+          {isSubmitting ? 'Création...' : 'Créer mon compte'}
         </Button>
       </form>
     </AuthMobileShell>

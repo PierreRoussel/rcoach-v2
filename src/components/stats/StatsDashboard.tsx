@@ -93,16 +93,16 @@ export function StatsDashboard({ className }: StatsDashboardProps) {
           <div className="space-y-4">
           <StatsPeriodSelector value={period} onChange={setPeriod} />
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-4">
             <StatsSummaryCard
-              icon={<Activity className="size-4 stroke-[2.25] text-primary" />}
+              icon={<Activity className="size-4 stroke-[2.25]" />}
               value={String(totalSessions)}
               label="Séances"
               sub="total enregistrées"
               tone="primary"
             />
             <StatsSummaryCard
-              icon={<TrendingUp className="size-4 stroke-[2.25] text-secondary-foreground" />}
+              icon={<TrendingUp className="size-4 stroke-[2.25]" />}
               value={Math.round(totalVolume).toLocaleString('fr-FR')}
               label="Volume"
               sub="kg x reps"
@@ -111,7 +111,7 @@ export function StatsDashboard({ className }: StatsDashboardProps) {
           </div>
 
           <StatsSummaryCard
-            icon={<Dumbbell className="size-4 stroke-[2.25] text-accent" />}
+            icon={<Dumbbell className="size-4 stroke-[2.25]" />}
             value={String(activeZones)}
             label="Zones actives"
             sub="groupes musculaires travaillés"
@@ -125,7 +125,7 @@ export function StatsDashboard({ className }: StatsDashboardProps) {
             onOpenChange={setSearchOpen}
           />
 
-          <Card className="rounded-2xl border-border">
+          <Card>
             <CardHeader>
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -134,7 +134,7 @@ export function StatsDashboard({ className }: StatsDashboardProps) {
                     Jours avec séance réalisée ou planifiée.
                   </CardDescription>
                 </div>
-                <Button variant="soft" size="sm" className="rounded-full" asChild>
+                <Button variant="soft" size="sm" asChild>
                   <Link to="/app/planning">Planning</Link>
                 </Button>
               </div>
@@ -144,7 +144,7 @@ export function StatsDashboard({ className }: StatsDashboardProps) {
             </CardContent>
           </Card>
 
-          <Card className="rounded-2xl border-border">
+          <Card>
             <CardHeader>
               <CardTitle className="font-display font-black">
                 Volume hebdomadaire
@@ -158,16 +158,16 @@ export function StatsDashboard({ className }: StatsDashboardProps) {
                 <div className="h-64 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={weeklyStats}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(107,95,166,0.12)" />
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
                       <XAxis
                         dataKey="week"
-                        tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+                        tick={{ fontSize: 11, fill: 'var(--text2)' }}
                       />
-                      <YAxis tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} />
+                      <YAxis tick={{ fontSize: 11, fill: 'var(--text2)' }} />
                       <Tooltip
                         contentStyle={{
-                          background: 'var(--card)',
-                          border: '1px solid var(--border)',
+                          background: 'var(--surface2)',
+                          border: '1px solid var(--line-strong)',
                           borderRadius: 12,
                           fontSize: 12,
                         }}
@@ -186,7 +186,7 @@ export function StatsDashboard({ className }: StatsDashboardProps) {
 
           {hasData ? (
             <>
-              <Card className="rounded-2xl border-border">
+              <Card>
                 <CardHeader>
                   <CardTitle className="font-display font-black">
                     Carte musculaire
@@ -201,7 +201,7 @@ export function StatsDashboard({ className }: StatsDashboardProps) {
                 </CardContent>
               </Card>
 
-              <Card className="rounded-2xl border-border">
+              <Card>
                 <CardHeader>
                   <CardTitle className="font-display font-black">
                     Profil en etoile
@@ -218,7 +218,7 @@ export function StatsDashboard({ className }: StatsDashboardProps) {
               <Card
                 ref={featuredSectionRef}
                 id="stats-featured-exercises"
-                className="scroll-mt-20 rounded-2xl border-border"
+                className="scroll-mt-20"
               >
                 <CardHeader>
                   <div className="flex items-start justify-between gap-3">
@@ -235,7 +235,7 @@ export function StatsDashboard({ className }: StatsDashboardProps) {
                       type="button"
                       variant="soft"
                       size="sm"
-                      className="shrink-0 rounded-full"
+                      className="shrink-0"
                       onClick={() => setSearchOpen(true)}
                     >
                       <Search className="size-4" />

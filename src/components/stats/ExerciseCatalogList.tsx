@@ -29,7 +29,7 @@ export function ExerciseCatalogList({
   }
 
   return (
-    <ul className={cn('divide-y divide-border/70 rounded-2xl border border-border', className)}>
+    <ul className={cn('divide-y divide-line overflow-hidden rounded-[20px] bg-surface', className)}>
       {visible.map((entry) => {
         const muscleLabel =
           MUSCLE_GROUP_LABELS[normalizeMuscleGroup(entry.muscleGroup)]
@@ -38,7 +38,7 @@ export function ExerciseCatalogList({
           <li key={entry.exerciseId}>
             <button
               type="button"
-              className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/30"
+              className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface2"
               onClick={() =>
                 void navigate({
                   to: '/app/stats/exercises/$exerciseId',

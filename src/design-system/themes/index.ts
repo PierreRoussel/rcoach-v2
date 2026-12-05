@@ -1,6 +1,6 @@
-import type { ColorModePreference } from '@/design-system/theme-provider'
+export type ThemeId = 'sports-candy'
 
-export type ThemeId = 'sports-candy' | 'pro'
+export type ThemeColorModePreference = 'light' | 'dark' | 'system'
 
 export type ThemeDefinition = {
   id: ThemeId
@@ -12,34 +12,21 @@ export type ThemeDefinition = {
     secondary: string
     accent: string
   }
-  defaultColorModePreference?: ColorModePreference
+  defaultColorModePreference?: ThemeColorModePreference
   supportsColorModePreference?: boolean
 }
 
 export const themes: Record<ThemeId, ThemeDefinition> = {
   'sports-candy': {
     id: 'sports-candy',
-    label: 'Sports Candy',
-    description: 'Pastels vibrants pour une expérience sportive mobile-first.',
+    label: 'RCoach',
+    description: 'Obsidienne / Crème — thème athlète validé.',
     preview: {
-      background: '#f7f5fb',
-      primary: '#d4789a',
-      secondary: '#85c9ae',
-      accent: '#b8a8d8',
+      background: '#F2ECDF',
+      primary: '#D8B26E',
+      secondary: '#397059',
+      accent: '#6F5423',
     },
-  },
-  pro: {
-    id: 'pro',
-    label: 'Pro',
-    description: 'Contraste élevé, accents néon — pensé pour la performance.',
-    preview: {
-      background: '#0D1B2E',
-      primary: '#FF4D00',
-      secondary: '#00DFA2',
-      accent: '#C8FF00',
-    },
-    defaultColorModePreference: 'dark',
-    supportsColorModePreference: false,
   },
 }
 
@@ -49,4 +36,20 @@ export const themeIds = Object.keys(themes) as ThemeId[]
 
 export function themeSupportsColorModePreference(themeId: ThemeId) {
   return themes[themeId].supportsColorModePreference !== false
+}
+
+/** Ancien thème `pro` → Sports-Candy + accent corail (migration localStorage). */
+export function migrateLegacyThemeId(raw: unknown): {
+  themeId: ThemeId
+  accentHint?: 'coral'
+} {
+  if (raw === 'pro') {
+    return { themeId: defaultThemeId, accentHint: 'coral' }
+  }
+
+  if (raw === 'sports-candy') {
+    return { themeId: 'sports-candy' }
+  }
+
+  return { themeId: defaultThemeId }
 }

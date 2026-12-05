@@ -90,11 +90,11 @@ function ImportPage() {
         description="Importez un export CSV Hevy en rapprochant les exercices par nom exact."
       />
 
-      <Card className="rounded-2xl border-border">
+      <Card>
         <CardHeader>
           <div className="flex items-center justify-between gap-2">
             <div>
-              <CardTitle className="font-display font-black">Fichier CSV</CardTitle>
+              <CardTitle className="font-display font-bold">Fichier CSV</CardTitle>
               <CardDescription>
                 Sélectionnez votre export Hevy au format CSV.
               </CardDescription>
@@ -106,8 +106,8 @@ function ImportPage() {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-soft-purple/40 px-4 py-8 text-center transition-colors hover:bg-soft-purple/60">
-            <Upload className="mb-2 size-6 text-primary" />
+          <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl bg-surface2 px-4 py-8 text-center transition-colors hover:bg-surface2/80">
+            <Upload className="mb-2 size-6 text-brand-accent" />
             <span className="text-sm font-semibold text-foreground">
               Choisir un fichier CSV
             </span>
@@ -133,8 +133,7 @@ function ImportPage() {
           {error ? <FormMessage>{error}</FormMessage> : null}
           <Button
             type="button"
-            variant="outline"
-            className="rounded-full"
+            variant="soft"
             disabled={isImporting}
             onClick={() => {
               setFileName(null)

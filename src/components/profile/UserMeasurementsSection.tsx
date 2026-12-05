@@ -125,7 +125,7 @@ export function UserMeasurementsSection() {
   }
 
   if (isLoading) {
-    return <p className="text-sm text-muted-foreground">Chargement des mensurations...</p>
+    return <p className="text-sm text-text2">Chargement des mensurations...</p>
   }
 
   const hasData =
@@ -136,16 +136,16 @@ export function UserMeasurementsSection() {
 
   return (
     <>
-      <Card className="rounded-2xl border-border">
+      <Card>
         <CardHeader>
           <div className="flex items-start justify-between gap-3">
             <div>
-              <CardTitle className="font-display font-black">Mensurations</CardTitle>
-              <CardDescription>
-                Âge, taille, sexe et tour de taille pour personnaliser vos estimations.
+              <CardTitle className="text-base">Mensurations</CardTitle>
+              <CardDescription className="text-sm">
+                Pour personnaliser vos estimations.
               </CardDescription>
             </div>
-            <Ruler className="size-5 text-primary" aria-hidden />
+            <Ruler className="size-5 text-brand-accent" aria-hidden />
           </div>
         </CardHeader>
 
@@ -153,34 +153,33 @@ export function UserMeasurementsSection() {
           {hasData ? (
             <dl className="grid grid-cols-2 gap-3 text-sm">
               <div>
-                <dt className="text-muted-foreground">Sexe</dt>
+                <dt className="text-text2">Sexe</dt>
                 <dd className="font-medium">
                   {resolved?.sex ? SEX_LABELS[resolved.sex] : '—'}
                 </dd>
               </div>
               <div>
-                <dt className="text-muted-foreground">Âge</dt>
+                <dt className="text-text2">Âge</dt>
                 <dd className="font-medium">
                   {resolved?.age != null ? `${resolved.age} ans` : '—'}
                 </dd>
               </div>
               <div>
-                <dt className="text-muted-foreground">Taille</dt>
+                <dt className="text-text2">Taille</dt>
                 <dd className="font-medium">
                   {formatMeasurement(resolved?.height_cm, 'cm')}
                 </dd>
               </div>
               <div>
-                <dt className="text-muted-foreground">Tour de taille</dt>
+                <dt className="text-text2">Tour de taille</dt>
                 <dd className="font-medium">
                   {formatMeasurement(resolved?.waist_cm, 'cm')}
                 </dd>
               </div>
             </dl>
           ) : (
-            <p className="text-sm text-muted-foreground">
-              Renseignez vos mensurations pour affiner le calcul de vos besoins
-              énergétiques.
+            <p className="text-sm text-text2">
+              Renseignez vos mensurations pour affiner vos besoins énergétiques.
             </p>
           )}
 
@@ -190,7 +189,6 @@ export function UserMeasurementsSection() {
             type="button"
             variant="soft"
             size="sm"
-            className="rounded-full"
             onClick={() => {
               setError(null)
               setDialogOpen(true)
@@ -204,7 +202,7 @@ export function UserMeasurementsSection() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="font-display font-black">Mensurations</DialogTitle>
+            <DialogTitle className="font-bold">Mensurations</DialogTitle>
             <DialogDescription>
               Ces informations sont utilisées pour estimer vos besoins nutritionnels.
             </DialogDescription>

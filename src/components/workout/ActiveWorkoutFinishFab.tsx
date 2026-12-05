@@ -26,32 +26,18 @@ export function ActiveWorkoutFinishFab({
           aria-label="Terminer la séance"
           onClick={onFinish}
           className={cn(
-            'group relative flex min-w-[min(100%,17.5rem)] max-w-full items-center gap-3 overflow-hidden rounded-full',
-            'border border-secondary-foreground/20 bg-secondary px-4 py-2.5 text-secondary-foreground',
-            'shadow-[0_12px_30px_rgba(133,201,174,0.22)] transition-transform',
-            'hover:scale-[1.02] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60',
+            'flex min-h-14 min-w-[min(100%,17.5rem)] max-w-full items-center gap-3 rounded-[28px] bg-cta px-5 py-2.5 text-cta-fg',
+            'transition-transform active:scale-[0.97] disabled:pointer-events-none disabled:opacity-60 motion-reduce:active:scale-100',
+            'outline-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus',
           )}
         >
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/25 via-transparent to-black/10"
-          />
-          <span
-            aria-hidden
-            className="pointer-events-none absolute -inset-2 -z-10 animate-motivation-pulse rounded-full bg-secondary/35 blur-xl"
-          />
+          <CircleCheckBig className="size-5 shrink-0" aria-hidden />
 
-          <span className="relative flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary-foreground/10 ring-2 ring-secondary-foreground/20">
-            <CircleCheckBig className="size-4" />
-          </span>
-
-          <span className="relative min-w-0 flex-1 text-left">
-            <span className="block font-display text-sm font-black leading-tight">
+          <span className="min-w-0 flex-1 text-left">
+            <span className="block text-base font-bold leading-tight">
               Terminer la séance
             </span>
-            <span className="mt-0.5 block text-[11px] font-medium text-secondary-foreground/85">
-              {subtitle}
-            </span>
+            <span className="mt-0.5 block text-[11px] font-medium">{subtitle}</span>
           </span>
         </button>
       </div>

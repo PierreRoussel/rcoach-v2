@@ -21,7 +21,7 @@ export function ExerciseLoadComparisonCard({
 }: ExerciseLoadComparisonCardProps) {
   if (!comparison.hasEnoughData) {
     return (
-      <div className="rounded-2xl border border-dashed border-border bg-muted/15 px-4 py-6 text-center">
+      <div className="rounded-[20px] bg-surface px-5 py-6 text-center">
         <p className="text-sm text-muted-foreground">
           Pas encore assez de données pour comparer le debut et la fin de cette période.
         </p>
@@ -41,19 +41,10 @@ export function ExerciseLoadComparisonCard({
   const unit = comparison.metric === 'reps' ? 'reps' : 'kg'
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-soft-secondary/50 via-card to-soft-primary/35 p-5 shadow-sm">
-      <div
-        className="pointer-events-none absolute -right-8 -top-8 size-32 rounded-full bg-primary/10 blur-2xl"
-        aria-hidden
-      />
-      <div
-        className="pointer-events-none absolute -bottom-10 -left-6 size-28 rounded-full bg-secondary/15 blur-2xl"
-        aria-hidden
-      />
-
-      <div className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+    <div className="rounded-[20px] bg-surface p-5">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
         <div className="space-y-1 text-center">
-          <p className="font-data text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          <p className="font-data text-[10px] font-semibold uppercase tracking-[0.12em] text-text2">
             {comparison.baselinePeriodLabel}
           </p>
           <p className="font-display text-3xl font-black leading-none text-foreground/80">
@@ -65,10 +56,10 @@ export function ExerciseLoadComparisonCard({
         <div className="flex flex-col items-center gap-2">
           <div
             className={cn(
-              'flex size-10 items-center justify-center rounded-full border bg-background/80 shadow-sm',
-              improved && 'border-primary/30 text-primary',
-              declined && 'border-destructive/30 text-destructive',
-              stable && 'border-border text-muted-foreground',
+              'flex size-10 items-center justify-center rounded-full bg-surface2',
+              improved && 'text-sage',
+              declined && 'text-destructive',
+              stable && 'text-text2',
             )}
           >
             {improved ? (
@@ -93,13 +84,13 @@ export function ExerciseLoadComparisonCard({
         </div>
 
         <div className="space-y-1 text-center">
-          <p className="font-data text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">
+          <p className="font-data text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-accent">
             {comparison.currentPeriodLabel}
           </p>
           <p className="font-display text-3xl font-black leading-none text-foreground">
             {comparison.currentLabel}
           </p>
-          <p className="text-xs font-medium text-soft-primary-fg">{caption}</p>
+          <p className="text-xs font-medium text-text2">{caption}</p>
         </div>
       </div>
     </div>

@@ -3,6 +3,7 @@ import { parseISO } from 'date-fns'
 import { ArrowLeft, CalendarDays, CalendarPlus } from 'lucide-react'
 import { useRef, useState } from 'react'
 
+import { AthleteGreetingHeader } from '@/components/app/AthleteGreetingHeader'
 import { WorkoutCalendarPanel } from '@/components/schedule/CalendarDayDetail'
 import { PlanningStreakBar } from '@/components/schedule/PlanningStreakBar'
 import { ScheduleDeployNotice } from '@/components/schedule/ScheduleDeployNotice'
@@ -11,15 +12,8 @@ import {
   ScheduleSessionForm,
   type ScheduleFormValues,
 } from '@/components/schedule/ScheduleSessionForm'
+import { UpgradePrompt } from '@/components/subscription/PremiumGate'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -28,7 +22,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { PageHeader } from '@/design-system'
-import { useEntitlement } from '@/hooks/useSubscription'
+import { useMyProfile } from '@/hooks/useProfile'
 import {
   useCreateScheduledSession,
   useDeleteScheduledSession,
@@ -36,13 +30,14 @@ import {
   useUpdateScheduledSession,
 } from '@/hooks/useScheduledSessions'
 import { useStartPlannedSession } from '@/hooks/useStartPlannedSession'
+import { useEntitlement } from '@/hooks/useSubscription'
 import { useWorkoutTemplates } from '@/hooks/useWorkoutTemplates'
-import { resolveScheduleTitle } from '@/lib/schedule/resolve-schedule-title'
+import { useAuth } from '@/lib/nhost/AuthProvider'
 import type { ScheduledSessionRecord } from '@/lib/graphql/operations'
-import { FREE_ACTIVE_PROGRAMS } from '@/lib/subscription/entitlements'
-import { UpgradePrompt } from '@/components/subscription/PremiumGate'
-
+import { resolveDisplayName } from '@/lib/profile/resolve-display-name'
 import type { PlanningSearchParams } from '@/lib/schedule/planning-navigation'
+import { resolveScheduleTitle } from '@/lib/schedule/resolve-schedule-title'
+import { FREE_ACTIVE_PROGRAMS } from '@/lib/subscription/entitlements'
 
 export const Route = createFileRoute('/app/planning/')({
   validateSearch: (search: Record<string, unknown>): PlanningSearchParams => {
@@ -76,6 +71,10 @@ export const Route = createFileRoute('/app/planning/')({
 
 function PlanningPage() {
   const navigate = useNavigate({ from: Route.fullPath })
+  const { user } = useAuth()
+  const { data: profile } = useMyProfile()
+  const displayName = resolveDisplayName(profile?.display_name, user ?? null) || null
+
   const {
     date: initialDateParam,
     templateId: initialTemplateId,
@@ -171,17 +170,21 @@ function PlanningPage() {
 
   return (
     <div className="space-y-4 pb-8">
-      <Button variant="ghost" size="sm" className="-ml-2 rounded-full" asChild>
-        <Link to="/app">
-          <ArrowLeft className="size-4" />
-          Accueil
-        </Link>
-      </Button>
+      <AthleteGreetingHeader displayName={displayName} />
+
+      <Link
+        to="/app"
+        activeOptions={{ exact: true }}
+        className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-foreground transition-transform duration-120 active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
+      >
+        <ArrowLeft className="size-5" strokeWidth={1.75} aria-hidden />
+        Accueil
+      </Link>
 
       <PageHeader
         eyebrow="Planning"
         title="Mon calendrier"
-        description="Séances, nutrition et régularité — tout au même endroit."
+        description="Séances, nutrition et régularité, tout au même endroit."
       />
 
       {scheduleMissing ? <ScheduleDeployNotice /> : null}
@@ -194,7 +197,7 @@ function PlanningPage() {
       ) : null}
 
       {sessionsLoading ? (
-        <p className="text-sm text-muted-foreground">Chargement du calendrier...</p>
+        <p className="text-sm text-text2">Chargement du calendrier...</p>
       ) : null}
 
       {sessionsError && !scheduleMissing ? (
@@ -203,41 +206,32 @@ function PlanningPage() {
         </p>
       ) : null}
 
-      <section className="space-y-3">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 space-y-1">
-            <h2 className="font-display text-lg font-black text-foreground">Vue du mois</h2>
-          </div>
-          <Button
-            type="button"
-            variant="pill"
-            size="sm"
-            className="shrink-0 rounded-full"
-            onClick={() => {
-              setEditing(null)
-              setFormDate(undefined)
-              setShowForm(true)
-            }}
-          >
-            <CalendarPlus className="size-4" />
-            Planifier
-          </Button>
-        </div>
+      <WorkoutCalendarPanel
+        mode="full"
+        hideCalendarStreak
+        belowCalendar={
+          <PlanningStreakBar
+            activePlanningCount={sessionsLoading ? undefined : activeCount}
+            onPlanningClick={scrollToPlanningRules}
+          />
+        }
+        onStartPlanned={(occurrence) => void startPlannedSession(occurrence)}
+        onPlanDate={openPlanForm}
+        isStarting={isStarting}
+      />
 
-        <WorkoutCalendarPanel
-          mode="full"
-          hideCalendarStreak
-          belowCalendar={
-            <PlanningStreakBar
-              activePlanningCount={sessionsLoading ? undefined : activeCount}
-              onPlanningClick={scrollToPlanningRules}
-            />
-          }
-          onStartPlanned={(occurrence) => void startPlannedSession(occurrence)}
-          onPlanDate={openPlanForm}
-          isStarting={isStarting}
-        />
-      </section>
+      <Button
+        type="button"
+        variant="pill"
+        onClick={() => {
+          setEditing(null)
+          setFormDate(undefined)
+          setShowForm(true)
+        }}
+      >
+        <CalendarPlus className="size-5" strokeWidth={1.75} />
+        Planifier une séance
+      </Button>
 
       <Dialog
         open={showForm}
@@ -247,8 +241,8 @@ function PlanningPage() {
           }
         }}
       >
-        <DialogContent className="max-h-[90vh] gap-0 overflow-y-auto rounded-2xl p-0 sm:max-w-lg">
-          <DialogHeader className="border-b border-border px-5 py-4 text-left">
+        <DialogContent className="max-h-[90vh] gap-0 overflow-y-auto rounded-[20px] p-0 sm:max-w-lg">
+          <DialogHeader className="border-b border-line px-5 py-4 text-left">
             <DialogTitle className="font-display font-black">
               {editing ? 'Modifier la planification' : 'Planifier une séance'}
             </DialogTitle>
@@ -275,76 +269,83 @@ function PlanningPage() {
         </DialogContent>
       </Dialog>
 
-      <section ref={rulesSectionRef} className="scroll-mt-20">
-        <Card className="rounded-2xl border-border">
-          <CardHeader>
-            <CardTitle className="font-display font-black">Planifications sport</CardTitle>
-            <CardDescription>
-              Règles récurrentes ou séances ponctuelles — actives ou en pause.
-            </CardDescription>
-            <CardAction>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="shrink-0 rounded-full"
-                onClick={() => {
-                  setEditing(null)
-                  setFormDate(undefined)
-                  setShowForm(true)
-                }}
-              >
-                <CalendarPlus className="size-4" />
-                Ajouter
-              </Button>
-            </CardAction>
-          </CardHeader>
-          <CardContent>
-            {sessions.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-border/70 bg-muted/15 px-4 py-8 text-center">
-                <CalendarDays className="mx-auto mb-2 size-8 text-muted-foreground/50" />
-                <p className="text-sm text-muted-foreground">
-                  Aucune séance planifiée. Créez une règle ou choisissez un jour dans le calendrier.
-                </p>
-                <Button
-                  type="button"
-                  variant="soft"
-                  size="sm"
-                  className="mt-3 rounded-full"
-                  onClick={() => {
-                    setEditing(null)
+      <section
+        ref={rulesSectionRef}
+        aria-labelledby="planning-rules-heading"
+        className="scroll-mt-20 space-y-4 rounded-[20px] bg-surface p-4"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2
+              id="planning-rules-heading"
+              className="text-base font-bold text-foreground"
+            >
+              Planifications sport
+            </h2>
+            <p className="mt-1 text-sm leading-snug text-text2">
+              Règles récurrentes ou séances ponctuelles, actives ou en pause.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="tonal"
+            size="sm"
+            className="h-11 shrink-0 rounded-[22px] px-4 text-sm font-bold"
+            onClick={() => {
+              setEditing(null)
+              setFormDate(undefined)
+              setShowForm(true)
+            }}
+          >
+            <CalendarDays className="size-5" strokeWidth={1.75} />
+            Ajouter
+          </Button>
+        </div>
+
+        {sessions.length === 0 ? (
+          <div className="rounded-2xl bg-surface2 px-5 py-8 text-center">
+            <CalendarDays className="mx-auto mb-2 size-8 text-text3" />
+            <p className="text-sm text-text2">
+              Aucune séance planifiée. Créez une règle ou choisissez un jour dans le calendrier.
+            </p>
+            <Button
+              type="button"
+              variant="soft"
+              size="sm"
+              className="mt-3"
+              onClick={() => {
+                setEditing(null)
+                setFormDate(undefined)
+                setShowForm(true)
+              }}
+            >
+              <CalendarPlus className="size-4" />
+              Créer une planification
+            </Button>
+          </div>
+        ) : (
+          <ul className="flex list-none flex-col gap-3 p-0">
+            {sessions.map((session) => (
+              <li key={session.id}>
+                <ScheduledSessionRow
+                  session={session}
+                  onEdit={() => {
+                    setEditing(session)
                     setFormDate(undefined)
                     setShowForm(true)
                   }}
-                >
-                  <CalendarPlus className="size-4" />
-                  Créer une planification
-                </Button>
-              </div>
-            ) : (
-              <div className="space-y-2.5">
-                {sessions.map((session) => (
-                  <ScheduledSessionRow
-                    key={session.id}
-                    session={session}
-                    onEdit={() => {
-                      setEditing(session)
-                      setFormDate(undefined)
-                      setShowForm(true)
-                    }}
-                    onToggleActive={(active) =>
-                      void updateSession.mutateAsync({
-                        id: session.id,
-                        changes: { is_active: active },
-                      })
-                    }
-                    onDelete={() => void deleteSession.mutateAsync(session.id)}
-                  />
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                  onToggleActive={(active) =>
+                    void updateSession.mutateAsync({
+                      id: session.id,
+                      changes: { is_active: active },
+                    })
+                  }
+                  onDelete={() => void deleteSession.mutateAsync(session.id)}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   )

@@ -318,13 +318,13 @@ export const MARKETING_FEATURES_CATALOG: CatalogFeature[] = [
   // —— Premium identité ——
   {
     id: 'pro-theme-badge',
-    title: 'Thème Pro & badge avatar',
+    title: 'Couleurs d’accent & badge avatar',
     description: 'Personnalisation visuelle Premium sur votre profil.',
     longDescription:
-      'Débloquez le thème Pro sombre et affichez un badge distinctif sur votre avatar pour soutenir le projet.',
+      'Choisissez votre couleur primaire (corail, lilas, aqua, rose, citron) en clair comme en sombre, et affichez un badge distinctif sur votre avatar.',
     tier: 'premium',
     category: 'premium',
-    bullets: ['Thème Pro exclusif', 'Badge sur l’avatar', 'Soutien au développement'],
+    bullets: ['5 couleurs d’accent Premium', 'Badge sur l’avatar', 'Soutien au développement'],
   },
   // —— Coach ——
   {

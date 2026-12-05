@@ -21,14 +21,14 @@ type UpgradePromptProps = {
 
 export function UpgradePrompt({ title, description, className }: UpgradePromptProps) {
   return (
-    <Card className={cn('rounded-2xl border-primary/20 bg-gradient-to-br from-primary/10 to-accent/10', className)}>
+    <Card className={cn('bg-surface2', className)}>
       <CardHeader className="space-y-2">
         <div className="flex items-center gap-2">
           <Pill tone="solid-primary">Premium</Pill>
-          <Crown className="size-4 text-primary" aria-hidden />
+          <Crown className="size-4 text-brand-accent" aria-hidden />
         </div>
-        <CardTitle className="font-display font-black">{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
+        <CardTitle className="text-base">{title}</CardTitle>
+        <CardDescription className="text-sm">{description}</CardDescription>
       </CardHeader>
       <CardContent>
         <Button variant="pill" className="w-full" asChild>
@@ -56,14 +56,14 @@ function PremiumGateOverlay({
   description,
 }: Pick<PremiumGateProps, 'title' | 'description'>) {
   return (
-    <Card className="w-full max-w-sm rounded-2xl border-border bg-card/95 shadow-lg backdrop-blur-sm">
+    <Card className="w-full max-w-sm bg-surface2">
       <CardContent className="space-y-3 p-4 text-center">
-        <div className="mx-auto flex size-10 items-center justify-center rounded-full bg-soft-primary text-soft-primary-fg">
+        <div className="mx-auto flex size-10 items-center justify-center rounded-full bg-surface text-brand-accent">
           <Lock className="size-5" aria-hidden />
         </div>
         <div className="space-y-1">
-          <p className="font-display font-black text-foreground">{title}</p>
-          <p className="text-sm text-muted-foreground">{description}</p>
+          <p className="text-base font-bold text-foreground">{title}</p>
+          <p className="text-sm text-text2">{description}</p>
         </div>
         <Button variant="pill" className="w-full" asChild>
           <Link to="/app/premium">Passer en Premium</Link>

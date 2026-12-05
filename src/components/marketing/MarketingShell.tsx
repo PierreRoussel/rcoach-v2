@@ -21,9 +21,11 @@ export function MarketingShell({ children, className }: MarketingShellProps) {
   useEffect(() => {
     const root = document.documentElement
     const previousTheme = root.dataset.theme
+    const previousAccent = root.dataset.accent
     const hadDark = root.classList.contains('dark')
 
     root.dataset.theme = 'sports-candy'
+    root.dataset.accent = 'champagne'
     root.classList.remove('dark')
 
     return () => {
@@ -31,6 +33,11 @@ export function MarketingShell({ children, className }: MarketingShellProps) {
         root.dataset.theme = previousTheme
       } else {
         delete root.dataset.theme
+      }
+      if (previousAccent) {
+        root.dataset.accent = previousAccent
+      } else {
+        delete root.dataset.accent
       }
       if (hadDark) {
         root.classList.add('dark')

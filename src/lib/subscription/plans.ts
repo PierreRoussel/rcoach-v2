@@ -34,7 +34,7 @@ export const PREMIUM_PLAN: PlanDefinition = {
     'Projection de fin d’objectif',
     'Coach dynamique anti-stagnation',
     'Conseils nutrition personnalisés',
-    'Thème Pro et badge sur votre avatar',
+    'Couleurs d’accent Premium et badge sur votre avatar',
   ],
   entitlements: [
     'overload_suggestions',
@@ -83,7 +83,7 @@ export const COMPARE_FEATURES = [
     premium: true,
   },
   { id: 'nutrition_advice', label: 'Conseils nutrition', free: false, premium: 'Illimité' },
-  { id: 'themes', label: 'Thème Pro', free: false, premium: true },
+  { id: 'themes', label: 'Couleurs d’accent Premium', free: false, premium: true },
   { id: 'badge', label: 'Badge Pro sur l’avatar', free: false, premium: true },
 ] as const
 

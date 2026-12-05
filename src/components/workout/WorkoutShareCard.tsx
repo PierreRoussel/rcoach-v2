@@ -50,17 +50,14 @@ export const WorkoutShareCard = forwardRef<HTMLDivElement, WorkoutShareCardProps
       <div
         ref={ref}
         className={cn(
-          'relative flex aspect-[9/16] w-[270px] flex-col overflow-hidden rounded-3xl',
-          'bg-gradient-to-br from-[#18143A] via-[#2A1F5E] to-[#3D2D8A] text-white shadow-2xl',
+          'relative flex aspect-[9/16] w-[270px] flex-col overflow-hidden rounded-[20px]',
+          'bg-bg text-foreground',
           className,
         )}
       >
-        <div className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-primary/30 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-8 -left-8 size-36 rounded-full bg-accent/25 blur-3xl" />
-
         <div className="relative flex flex-1 flex-col p-5">
           <div className="flex items-center justify-between gap-2">
-            <BrandLogo compact className="[&_div]:text-white" />
+            <BrandLogo compact />
             {weeklyStreak > 0 ? (
               <Pill tone="solid-purple" className="gap-1 py-0.5 text-[10px]">
                 <Flame className="size-3 fill-current" />

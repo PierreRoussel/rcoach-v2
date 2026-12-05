@@ -38,7 +38,7 @@ export const SVG_MUSCLE_LABELS: Record<string, string> = {
 export function regionFill(intensity: number) {
   const clamped = Math.min(1, Math.max(0, intensity))
   const alpha = 0.14 + clamped * 0.76
-  return `color-mix(in srgb, var(--primary) ${Math.round(alpha * 100)}%, var(--muted))`
+  return `color-mix(in srgb, var(--brand-accent) ${Math.round(alpha * 100)}%, var(--surface2))`
 }
 
 export function applyHumanBodyIntensities(

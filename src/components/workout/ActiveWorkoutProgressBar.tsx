@@ -6,7 +6,6 @@ import {
   countCompletedSets,
   countPlannedSets,
 } from '@/lib/workout/workout-circuit'
-import { cn } from '@/lib/utils'
 
 export function ActiveWorkoutProgressBar() {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
@@ -35,13 +34,10 @@ export function ActiveWorkoutProgressBar() {
           ? `${completedSets} séries validées sur ${totalSets}`
           : 'Aucune série planifiée'
       }
-      className="h-1 w-full overflow-hidden bg-soft-secondary/60"
+      className="h-1 w-full overflow-hidden bg-surface2"
     >
       <div
-        className={cn(
-          'h-full bg-gradient-to-r from-soft-secondary via-secondary to-secondary',
-          'transition-[width] duration-500 ease-out',
-        )}
+        className="h-full bg-accent-ui transition-[width] duration-500 ease-out"
         style={{ width: `${progressPercent}%` }}
       />
     </div>

@@ -27,20 +27,20 @@ export function MuscleRadarChart({ data }: MuscleRadarChartProps) {
     <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <RadarChart data={data} cx="50%" cy="50%" outerRadius="72%">
-          <PolarGrid stroke="rgba(107,95,166,0.18)" />
+          <PolarGrid stroke="var(--line)" />
           <PolarAngleAxis
             dataKey="label"
-            tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+            tick={{ fontSize: 11, fill: 'var(--text2)' }}
           />
           <PolarRadiusAxis
             angle={90}
             domain={[0, 100]}
-            tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }}
+            tick={{ fontSize: 10, fill: 'var(--text2)' }}
           />
           <Tooltip
             contentStyle={{
-              background: 'var(--card)',
-              border: '1px solid var(--border)',
+              background: 'var(--surface2)',
+              border: '1px solid var(--line-strong)',
               borderRadius: 12,
               fontSize: 12,
             }}

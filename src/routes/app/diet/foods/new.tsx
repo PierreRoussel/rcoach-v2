@@ -5,7 +5,7 @@ import { z } from 'zod'
 
 import { FeedbackMessage } from '@/components/ui/feedback-message'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { UnitInput } from '@/components/ui/unit-input'
 import { Label } from '@/components/ui/label'
 import { useFoodMutations } from '@/hooks/useFoodFavorites'
 import { useMealLogMutations } from '@/hooks/useMealLogMutations'
@@ -24,6 +24,7 @@ import { cacheFood } from '@/lib/nutrition/offline-food'
 import { mapOffDraftToFoodInsert } from '@/lib/nutrition/open-food-facts'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { toDateKey } from '@/lib/nutrition/dates'
+import { APP_BOTTOM_NAV_OFFSET } from '@/lib/workout/fab-layout'
 import type { MealType } from '@/lib/nutrition/types'
 import { PortionPickerSheet } from '@/components/nutrition/PortionPickerSheet'
 import { LabelImagePrefillButton } from '@/components/nutrition/LabelImagePrefillButton'
@@ -48,7 +49,6 @@ function NewFoodPage() {
   const search = Route.useSearch()
   const date = search.date ?? toDateKey(new Date())
   const mealType = (search.mealType ?? 'breakfast') as MealType
-  const [step, setStep] = useState(search.mode === 'manual' ? 1 : 0)
   const [barcode, setBarcode] = useState(search.barcode ?? '')
   const [name, setName] = useState('')
   const [brand, setBrand] = useState('')
@@ -95,7 +95,6 @@ function NewFoodPage() {
     const draft = await resolveOffDraftFromBarcode(nhost, code)
     if (!draft) {
       setBarcode(code)
-      setStep(1)
       return
     }
 
@@ -112,7 +111,6 @@ function NewFoodPage() {
     setServingSizeG(String(draft.servingSizeG))
     setServingLabel(draft.servingLabel)
     setNutrientFieldHints({})
-    setStep(1)
   }
 
   function applyParsedNutrition(
@@ -181,7 +179,6 @@ function NewFoodPage() {
       }
 
       applyParsedNutrition(result.nutrients, result.basis, result.fieldHints)
-      setStep(1)
 
       const basisLabel = servingLabelForBasis(result.basis)
       const warningSuffix =
@@ -303,141 +300,157 @@ function NewFoodPage() {
   const perServingLabel = servingLabel.trim() || '100 g'
 
   return (
-    <div className="space-y-4 pb-8">
-      <div className="flex items-center gap-2">
-        <Button variant="ghost" size="icon" className="size-9 shrink-0" asChild>
+    <div className="flex flex-col gap-5 pb-28">
+      <div className="flex items-start gap-3">
+        <Button variant="ghost" size="icon" className="shrink-0" asChild>
           <Link
             to="/app/diet/add"
             search={{ date, mealType }}
             aria-label="Retour à l'ajout d'aliment"
           >
-            <ArrowLeft className="size-5" />
+            <ArrowLeft className="size-5" strokeWidth={1.75} />
           </Link>
         </Button>
-        <div className="min-w-0 space-y-1">
-          <h1 className="font-display text-2xl font-black text-foreground">Nouvel aliment</h1>
-          <p className="text-sm text-muted-foreground">
-            {step === 0 ? "Choisissez le mode d'ajout." : 'Renseignez les informations nutritionnelles.'}
+        <div className="min-w-0 flex-1">
+          <h1 className="mb-1 text-[28px] leading-[1.15] font-bold tracking-[-0.01em] text-foreground">
+            Nouvel aliment
+          </h1>
+          <p className="text-sm leading-[1.45] text-text2">
+            Renseignez les informations nutritionnelles.
           </p>
         </div>
       </div>
 
-      {step === 0 ? (
-        <div className="grid gap-3">
-          <Button type="button" onClick={() => void handleScan()}>
-            Scanner un code-barres
-          </Button>
-          <LabelImagePrefillButton
-            className="w-full"
-            pending={labelScanPending}
-            onFileSelected={(file) => void handleLabelImage(file)}
-          />
-          <Button type="button" variant="outline" onClick={() => setStep(1)}>
-            Ajouter manuellement
-          </Button>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="outline" className="rounded-full" onClick={() => void handleScan()}>
-              <Barcode className="size-4" />
-              {barcode ? 'Rescanner' : 'Scanner le code-barres'}
-            </Button>
-            {barcode ? (
-              <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground">
-                {barcode}
-              </span>
-            ) : null}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="name">Nom</Label>
-            <Input id="name" value={name} onChange={(event) => setName(event.target.value)} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="brand">Marque</Label>
-            <Input id="brand" value={brand} onChange={(event) => setBrand(event.target.value)} />
-          </div>
-          <LabelImagePrefillButton
-            className="w-full"
-            pending={labelScanPending}
-            onFileSelected={(file) => void handleLabelImage(file)}
-          />
-          <div className="grid grid-cols-2 gap-3">
-            <FoodNutrientField
-              field="calories"
-              label={`Calories / ${perServingLabel}`}
-              value={calories}
-              allValues={nutrientInputs}
-              hint={nutrientFieldHints.calories}
-              onChange={(value) => updateNutrientField('calories', value, setCalories)}
-            />
-            <FoodNutrientField
-              field="carbsG"
-              label={`Glucides / ${perServingLabel}`}
-              value={carbsG}
-              allValues={nutrientInputs}
-              onChange={(value) => updateNutrientField('carbsG', value, setCarbsG)}
-            />
-            <FoodNutrientField
-              field="proteinG"
-              label={`Protéines / ${perServingLabel}`}
-              value={proteinG}
-              allValues={nutrientInputs}
-              onChange={(value) => updateNutrientField('proteinG', value, setProteinG)}
-            />
-            <FoodNutrientField
-              field="fatG"
-              label={`Lipides / ${perServingLabel}`}
-              value={fatG}
-              allValues={nutrientInputs}
-              onChange={(value) => updateNutrientField('fatG', value, setFatG)}
-            />
-            <FoodNutrientField
-              field="saltG"
-              label={`Sel / ${perServingLabel}`}
-              value={saltG}
-              allValues={nutrientInputs}
-              onChange={(value) => updateNutrientField('saltG', value, setSaltG)}
-            />
-            <FoodNutrientField
-              field="sugarG"
-              label={`Sucre / ${perServingLabel}`}
-              value={sugarG}
-              allValues={nutrientInputs}
-              onChange={(value) => updateNutrientField('sugarG', value, setSugarG)}
-            />
-            <FoodNutrientField
-              field="saturatedFatG"
-              label={`Gras saturés / ${perServingLabel}`}
-              value={saturatedFatG}
-              allValues={nutrientInputs}
-              onChange={(value) => updateNutrientField('saturatedFatG', value, setSaturatedFatG)}
-            />
-            <FoodNutrientField
-              field="servingSizeG"
-              label="Portion (g)"
-              value={servingSizeG}
-              allValues={nutrientInputs}
-              onChange={setServingSizeG}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="servingLabel">Libellé portion</Label>
-            <Input
-              id="servingLabel"
-              value={servingLabel}
-              onChange={(event) => setServingLabel(event.target.value)}
-            />
-          </div>
-          <Button type="button" className="w-full" onClick={() => void handleCreateFood()} disabled={!name.trim()}>
-            Enregistrer l'aliment
-          </Button>
-        </div>
-      )}
+      <div className="flex gap-3">
+        <Button
+          type="button"
+          variant="tonal"
+          className="min-h-12 flex-1 rounded-3xl px-4 text-sm font-semibold"
+          onClick={() => void handleScan()}
+        >
+          <Barcode className="size-[18px]" strokeWidth={1.75} />
+          Scanner
+        </Button>
+        <LabelImagePrefillButton
+          className="flex-1"
+          pending={labelScanPending}
+          onFileSelected={(file) => void handleLabelImage(file)}
+        />
+      </div>
+
+      {barcode ? (
+        <p className="text-sm text-text2">
+          Code-barres : <span className="font-semibold text-foreground">{barcode}</span>
+        </p>
+      ) : null}
 
       {feedback ? (
         <FeedbackMessage variant={feedback.variant}>{feedback.text}</FeedbackMessage>
       ) : null}
+
+      <div className="mt-0 grid grid-cols-2 gap-x-3 gap-y-4">
+        <div className="col-span-2 min-w-0 space-y-2">
+          <Label htmlFor="name" className="text-[13px] font-semibold leading-normal">
+            Nom
+          </Label>
+          <UnitInput id="name" value={name} onChange={(event) => setName(event.target.value)} />
+        </div>
+        <div className="col-span-2 min-w-0 space-y-2">
+          <Label htmlFor="brand" className="text-[13px] font-semibold leading-normal">
+            Marque
+          </Label>
+          <UnitInput id="brand" value={brand} onChange={(event) => setBrand(event.target.value)} />
+        </div>
+        <FoodNutrientField
+          field="calories"
+          label="Calories"
+          unit={`kcal / ${perServingLabel}`}
+          value={calories}
+          allValues={nutrientInputs}
+          hint={nutrientFieldHints.calories}
+          onChange={(value) => updateNutrientField('calories', value, setCalories)}
+        />
+        <FoodNutrientField
+          field="carbsG"
+          label="Glucides"
+          unit={`g / ${perServingLabel}`}
+          value={carbsG}
+          allValues={nutrientInputs}
+          onChange={(value) => updateNutrientField('carbsG', value, setCarbsG)}
+        />
+        <FoodNutrientField
+          field="proteinG"
+          label="Protéines"
+          unit={`g / ${perServingLabel}`}
+          value={proteinG}
+          allValues={nutrientInputs}
+          onChange={(value) => updateNutrientField('proteinG', value, setProteinG)}
+        />
+        <FoodNutrientField
+          field="fatG"
+          label="Lipides"
+          unit={`g / ${perServingLabel}`}
+          value={fatG}
+          allValues={nutrientInputs}
+          onChange={(value) => updateNutrientField('fatG', value, setFatG)}
+        />
+        <FoodNutrientField
+          field="saltG"
+          label="Sel"
+          unit={`g / ${perServingLabel}`}
+          value={saltG}
+          allValues={nutrientInputs}
+          onChange={(value) => updateNutrientField('saltG', value, setSaltG)}
+        />
+        <FoodNutrientField
+          field="sugarG"
+          label="Sucre"
+          unit={`g / ${perServingLabel}`}
+          value={sugarG}
+          allValues={nutrientInputs}
+          onChange={(value) => updateNutrientField('sugarG', value, setSugarG)}
+        />
+        <FoodNutrientField
+          field="saturatedFatG"
+          label="Gras saturés"
+          unit={`g / ${perServingLabel}`}
+          value={saturatedFatG}
+          allValues={nutrientInputs}
+          onChange={(value) => updateNutrientField('saturatedFatG', value, setSaturatedFatG)}
+        />
+        <FoodNutrientField
+          field="servingSizeG"
+          label="Portion"
+          unit="g"
+          value={servingSizeG}
+          allValues={nutrientInputs}
+          onChange={setServingSizeG}
+        />
+        <div className="col-span-2 min-w-0 space-y-2">
+          <Label htmlFor="servingLabel" className="text-[13px] font-semibold leading-normal">
+            Libellé de la portion
+          </Label>
+          <UnitInput
+            id="servingLabel"
+            value={servingLabel}
+            onChange={(event) => setServingLabel(event.target.value)}
+          />
+        </div>
+      </div>
+
+      <div
+        className="fixed inset-x-0 z-20 mx-auto max-w-lg bg-bg px-5 pt-3 pb-4"
+        style={{ bottom: APP_BOTTOM_NAV_OFFSET }}
+      >
+        <Button
+          type="button"
+          variant="pill"
+          onClick={() => void handleCreateFood()}
+          disabled={!name.trim()}
+        >
+          Enregistrer l'aliment
+        </Button>
+      </div>
 
       <PortionPickerSheet
         open={Boolean(createdFood)}

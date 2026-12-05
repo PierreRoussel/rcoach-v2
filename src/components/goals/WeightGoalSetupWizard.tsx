@@ -616,7 +616,7 @@ export function WeightGoalSetupWizard({
                   }))
                 }}
               />
-              <div className="rounded-xl border border-border bg-muted/30 p-4 text-sm">
+              <div className="rounded-[20px] bg-surface2 p-4 text-sm">
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-muted-foreground">TDEE estimé</span>
                   <span className="font-semibold">{tdeePreview.tdee} kcal/j</span>

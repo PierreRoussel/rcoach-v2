@@ -33,7 +33,7 @@ const RETENTION_HIGHLIGHTS = [
   'Modèles de séance toujours actifs (pas de gel)',
   'Coach dynamique anti-stagnation sur vos objectifs',
   'Conseils nutrition et charges illimités',
-  'Thème Pro et badge sur votre avatar',
+  'Couleurs d’accent Premium et badge sur votre avatar',
 ] as const
 
 type TrialUpgradeCardProps = {
@@ -121,12 +121,12 @@ export function TrialUpgradeCard({
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/12 via-card to-amber-500/10 shadow-sm">
-      <div className="space-y-4 p-4 sm:p-5">
+    <div className="overflow-hidden rounded-[20px] bg-surface">
+      <div className="space-y-4 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3">
             <div
-              className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-amber-300/50 bg-gradient-to-br from-amber-400/30 to-amber-600/10 text-amber-500"
+              className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-surface2 text-brand-accent"
               aria-hidden
             >
               <Crown className="size-5" />
@@ -136,10 +136,10 @@ export function TrialUpgradeCard({
                 <Sparkles className="size-3.5" aria-hidden />
                 {trialUrgencyLabel(daysLeft, endLabel)}
               </Pill>
-              <h2 className="font-display text-lg font-black leading-tight text-foreground">
+              <h2 className="text-base font-bold leading-tight text-foreground">
                 Gardez tout ce que vous avez débloqué
               </h2>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-1 text-sm leading-relaxed text-text2">
                 Sans abonnement après le <strong className="font-semibold text-foreground">{endLabel}</strong>
                 , vos modèles premium seront gelés et l’historique sera limité.
               </p>

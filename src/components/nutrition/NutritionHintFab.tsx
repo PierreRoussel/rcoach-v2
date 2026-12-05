@@ -93,13 +93,13 @@ export function NutritionHintFab({ anchorDate, settings, hidden = false }: Nutri
       {hasAiAdvice && open ? (
         <div
           ref={bubbleRef}
-          className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom)+5rem)] right-4 z-30 max-w-xs rounded-2xl border bg-card p-4 shadow-lg"
+          className="fixed bottom-[calc(84px+env(safe-area-inset-bottom)+5rem)] right-4 z-30 max-w-xs rounded-[20px] border border-line-strong bg-surface2 p-4"
           role="dialog"
           aria-label="Conseil nutrition"
         >
           <div className="mb-2 flex items-start justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-              <Lightbulb className="size-4 text-amber-500" aria-hidden />
+              <Lightbulb className="size-4 text-brand-accent" aria-hidden />
               Conseil du jour
             </div>
             <Button
@@ -141,9 +141,9 @@ export function NutritionHintFab({ anchorDate, settings, hidden = false }: Nutri
         type="button"
         size="icon"
         className={cn(
-          'fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom)+0.75rem)] right-4 z-30 size-14 rounded-full shadow-lg',
-          hasAiAdvice && open && 'ring-2 ring-amber-400/60',
-          !hasAiAdvice && 'border border-chart-2/30 bg-soft-secondary/40',
+          'fixed bottom-[calc(84px+env(safe-area-inset-bottom)+0.75rem)] right-4 z-30 size-14 rounded-full bg-cta text-cta-fg',
+          hasAiAdvice && open && 'outline outline-2 outline-offset-2 outline-accent-ui',
+          !hasAiAdvice && 'bg-surface2 text-sage',
         )}
         aria-label={
           hasAiAdvice

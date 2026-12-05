@@ -8,8 +8,13 @@ import {
 } from 'react'
 
 import {
+  defaultAccentId,
+  isAccentId,
+  type AccentId,
+} from '@/design-system/accents'
+import {
   defaultThemeId,
-  themeIds,
+  migrateLegacyThemeId,
   themes,
   themeSupportsColorModePreference,
   type ThemeId,
@@ -21,9 +26,11 @@ export type ResolvedColorMode = 'light' | 'dark'
 
 type ThemeContextValue = {
   themeId: ThemeId
+  accentId: AccentId
   colorModePreference: ColorModePreference
   colorMode: ResolvedColorMode
   setThemeId: (themeId: ThemeId) => void
+  setAccentId: (accentId: AccentId) => void
   setColorModePreference: (mode: ColorModePreference) => void
   setColorMode: (mode: ResolvedColorMode) => void
   toggleColorMode: () => void
@@ -34,6 +41,7 @@ const STORAGE_KEY = 'rcoach-theme'
 
 type StoredThemePreferences = {
   themeId: ThemeId
+  accentId: AccentId
   colorModePreference: ColorModePreference
 }
 
@@ -51,22 +59,39 @@ const ThemeContext = createContext<ThemeContextValue | null>(null)
 
 function readStoredPreferences(): StoredThemePreferences {
   if (typeof window === 'undefined') {
-    return { themeId: defaultThemeId, colorModePreference: 'light' }
+    return {
+      themeId: defaultThemeId,
+      accentId: defaultAccentId,
+      colorModePreference: 'light',
+    }
   }
 
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
     if (!raw) {
-      return { themeId: defaultThemeId, colorModePreference: 'light' }
+      return {
+        themeId: defaultThemeId,
+        accentId: defaultAccentId,
+        colorModePreference: 'light',
+      }
     }
 
     const parsed = JSON.parse(raw) as Partial<
-      StoredThemePreferences & { colorMode?: ResolvedColorMode }
+      StoredThemePreferences & {
+        colorMode?: ResolvedColorMode
+        themeId?: string
+      }
     >
-    const themeId =
-      parsed.themeId && themeIds.includes(parsed.themeId)
-        ? parsed.themeId
-        : defaultThemeId
+
+    const migrated = migrateLegacyThemeId(parsed.themeId)
+    const themeId = migrated.themeId
+
+    let accentId: AccentId = defaultAccentId
+    if (isAccentId(parsed.accentId)) {
+      accentId = parsed.accentId
+    } else if (migrated.accentHint) {
+      accentId = migrated.accentHint
+    }
 
     const legacyColorMode = parsed.colorMode
     const colorModePreference =
@@ -77,15 +102,24 @@ function readStoredPreferences(): StoredThemePreferences {
           ? 'dark'
           : 'light'
 
-    return { themeId, colorModePreference }
+    return { themeId, accentId, colorModePreference }
   } catch {
-    return { themeId: defaultThemeId, colorModePreference: 'light' }
+    return {
+      themeId: defaultThemeId,
+      accentId: defaultAccentId,
+      colorModePreference: 'light',
+    }
   }
 }
 
-function applyThemeToDocument(themeId: ThemeId, colorMode: ResolvedColorMode) {
+function applyThemeToDocument(
+  themeId: ThemeId,
+  accentId: AccentId,
+  colorMode: ResolvedColorMode,
+) {
   const root = document.documentElement
   root.dataset.theme = themeId
+  root.dataset.accent = accentId
   root.classList.toggle('dark', colorMode === 'dark')
   root.style.colorScheme = colorMode
   syncPwaChromeColor(colorMode)
@@ -102,7 +136,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const nextColorMode = resolveColorMode(preferences.colorModePreference)
     setResolvedColorMode(nextColorMode)
-    applyThemeToDocument(preferences.themeId, nextColorMode)
+    applyThemeToDocument(preferences.themeId, preferences.accentId, nextColorMode)
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences))
 
     if (preferences.colorModePreference !== 'system') {
@@ -113,7 +147,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const handleChange = () => {
       const systemColorMode = resolveColorMode('system')
       setResolvedColorMode(systemColorMode)
-      applyThemeToDocument(preferences.themeId, systemColorMode)
+      applyThemeToDocument(
+        preferences.themeId,
+        preferences.accentId,
+        systemColorMode,
+      )
     }
 
     mediaQuery.addEventListener('change', handleChange)
@@ -123,6 +161,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const value = useMemo<ThemeContextValue>(
     () => ({
       themeId: preferences.themeId,
+      accentId: preferences.accentId,
       colorModePreference: preferences.colorModePreference,
       colorMode: resolvedColorMode,
       setThemeId: (themeId) => {
@@ -130,9 +169,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
           ...current,
           themeId,
           ...(themes[themeId].defaultColorModePreference
-            ? { colorModePreference: themes[themeId].defaultColorModePreference! }
+            ? {
+                colorModePreference:
+                  themes[themeId].defaultColorModePreference!,
+              }
             : {}),
         }))
+      },
+      setAccentId: (accentId) => {
+        setPreferences((current) => ({ ...current, accentId }))
       },
       setColorModePreference: (colorModePreference) => {
         if (!themeSupportsColorModePreference(preferences.themeId)) {
@@ -146,7 +191,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
           return
         }
 
-        setPreferences((current) => ({ ...current, colorModePreference: colorMode }))
+        setPreferences((current) => ({
+          ...current,
+          colorModePreference: colorMode,
+        }))
       },
       toggleColorMode: () => {
         if (!themeSupportsColorModePreference(preferences.themeId)) {

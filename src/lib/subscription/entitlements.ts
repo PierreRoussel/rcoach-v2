@@ -53,6 +53,7 @@ export function canCreateWorkoutTemplate(
   return currentCount < FREE_WORKOUT_TEMPLATES
 }
 
+/** @deprecated Prefer `isPremiumAccent` — l’ancien thème `pro` n’existe plus. */
 export function isPremiumTheme(themeId: string): boolean {
   return themeId === 'pro'
 }

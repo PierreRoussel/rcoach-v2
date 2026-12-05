@@ -54,7 +54,7 @@ export function GoalsSection() {
 
   return (
     <>
-      <Card className="rounded-2xl border-border">
+      <Card>
         <CardHeader>
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -63,7 +63,7 @@ export function GoalsSection() {
                 Suivez votre poids et progressez vers votre cible.
               </CardDescription>
             </div>
-            <Target className="size-5 text-primary" aria-hidden />
+            <Target className="size-5 text-brand-accent" aria-hidden />
           </div>
         </CardHeader>
 
@@ -71,7 +71,7 @@ export function GoalsSection() {
           {goal ? (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+                <span className="rounded-full bg-surface2 px-3 py-1 text-xs font-semibold text-brand-accent">
                   {WEIGHT_GOAL_TYPE_LABELS[goal.goal_type]}
                 </span>
                 <span className="text-xs text-muted-foreground">
@@ -86,14 +86,13 @@ export function GoalsSection() {
               />
 
               <div className="flex flex-wrap gap-2">
-                <Button variant="soft" size="sm" className="rounded-full" asChild>
+                <Button variant="soft" size="sm" asChild>
                   <Link to="/app/goals">Voir le détail</Link>
                 </Button>
                 <Button
                   type="button"
                   variant="soft"
                   size="sm"
-                  className="rounded-full"
                   onClick={() => {
                     setWizardMode('edit')
                     setWizardOpen(true)
@@ -111,7 +110,7 @@ export function GoalsSection() {
               </p>
               <Button
                 type="button"
-                className="rounded-full"
+                variant="pill"
                 onClick={() => {
                   setWizardMode('create')
                   setWizardOpen(true)

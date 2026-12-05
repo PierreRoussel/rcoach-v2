@@ -36,13 +36,13 @@ export function GoalCoachingOptOutOverlay({
     <FullscreenCarouselOverlay
       open={open}
       ariaLabel="Préférences de rappel coaching"
-      backgroundClassName="bg-gradient-to-b from-[#F5F3FF] to-[#EDE9FE]"
+      backgroundClassName="bg-bg"
       slides={[
         <div
           key="opt-out"
           className="mx-auto flex w-full max-w-sm flex-col items-center text-center"
         >
-          <BellOff className="mb-4 size-10 text-violet-500" aria-hidden />
+          <BellOff className="mb-4 size-10 text-brand-accent" aria-hidden />
           <h2 className="font-display text-2xl font-black text-foreground">
             Comment souhaitez-vous continuer ?
           </h2>
@@ -65,8 +65,8 @@ export function GoalCoachingOptOutOverlay({
           </Button>
           <Button
             type="button"
-            variant="outline"
-            className="w-full rounded-full border-violet-300/60 bg-white text-foreground"
+            variant="tonal"
+            className="w-full"
             onClick={handleOptOut}
           >
             Ne plus me rappeler

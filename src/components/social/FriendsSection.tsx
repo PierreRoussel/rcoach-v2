@@ -55,25 +55,25 @@ export function FriendsSection() {
   }
 
   if (isLoading || pendingLoading) {
-    return <p className="text-sm text-muted-foreground">Chargement de vos amis...</p>
+    return <p className="text-sm text-text2">Chargement de vos amis...</p>
   }
 
   return (
-    <section className="space-y-3">
+    <section className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-lg font-black">Mes amis</h2>
-          <p className="text-xs text-muted-foreground">
-            Streaks et encouragements de votre cercle.
+          <h2 className="text-base font-bold">Mes amis</h2>
+          <p className="text-sm text-text2">
+            Streaks et encouragements.
           </p>
         </div>
-        <Button variant="soft" size="sm" className="rounded-full" asChild>
+        <Button variant="soft" size="sm" asChild>
           <Link to="/app/friends">Voir tout</Link>
         </Button>
       </div>
 
       {pending.length > 0 ? (
-        <div className="space-y-2">
+        <div className="space-y-4">
           {pending.map((friendship) => {
             const requester = friendship.requester
             const name =
@@ -95,16 +95,16 @@ export function FriendsSection() {
       ) : null}
 
       {items.length === 0 && pending.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border px-4 py-6 text-center">
-          <p className="text-sm text-muted-foreground">
-            Ajoutez des amis pour suivre leurs streaks et leur envoyer des emojis.
+        <div className="rounded-[20px] bg-surface p-5 text-center">
+          <p className="text-sm text-text2">
+            Ajoutez des amis pour suivre leurs streaks.
           </p>
-          <Button variant="pill" size="sm" className="mt-3" asChild>
+          <Button variant="soft" className="mt-4" asChild>
             <Link to="/app/friends">Ajouter un ami</Link>
           </Button>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-4">
           {items.map((item) => (
             <FriendRecapRow
               key={item.friendshipId}

@@ -46,14 +46,14 @@ export function WeightGoalCalorieDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="rounded-xl border border-border bg-muted/30 p-4 text-sm">
+        <div className="rounded-[20px] bg-surface2 p-4 text-sm">
           <div className="flex items-center justify-between gap-3">
             <span className="text-muted-foreground">Actuellement</span>
             <span className="font-semibold">{currentCalories} kcal/j</span>
           </div>
           <div className="mt-2 flex items-center justify-between gap-3">
             <span className="text-muted-foreground">Suggestion</span>
-            <span className="font-semibold text-primary">
+            <span className="font-semibold text-brand-accent">
               {suggestedCalories} kcal/j ({deltaLabel})
             </span>
           </div>
@@ -62,8 +62,7 @@ export function WeightGoalCalorieDialog({
         <DialogFooter className="gap-2 sm:gap-0">
           <Button
             type="button"
-            variant="ghost"
-            className="rounded-full"
+            variant="tonal"
             disabled={isSaving}
             onClick={onDecline}
           >
@@ -71,7 +70,7 @@ export function WeightGoalCalorieDialog({
           </Button>
           <Button
             type="button"
-            className="rounded-full"
+            variant="pill"
             disabled={isSaving}
             onClick={onAccept}
           >

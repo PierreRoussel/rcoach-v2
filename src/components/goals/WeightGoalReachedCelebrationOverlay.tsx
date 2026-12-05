@@ -45,21 +45,6 @@ type WeightGoalReachedCelebrationOverlayProps = {
   }) => Promise<void>
 }
 
-type BlobConfig = {
-  size: number
-  top: string
-  left: string
-  delay: number
-  duration: number
-}
-
-const BLOBS: BlobConfig[] = [
-  { size: 280, top: '-8%', left: '-12%', delay: 0, duration: 14 },
-  { size: 220, top: '14%', left: '68%', delay: 1.1, duration: 16 },
-  { size: 180, top: '58%', left: '-6%', delay: 0.6, duration: 13 },
-  { size: 150, top: '68%', left: '58%', delay: 1.8, duration: 15 },
-]
-
 const STEP_COUNT = 3
 
 function formatDurationFromDays(days: number) {
@@ -206,31 +191,13 @@ export function WeightGoalReachedCelebrationOverlay({
   return (
     <div
       className={cn(
-        'fixed inset-0 z-[70] flex flex-col bg-[#ECFDF3]',
+        'fixed inset-0 z-[70] flex flex-col bg-bg',
         'animate-workout-celebration-enter',
       )}
       role="dialog"
       aria-modal="true"
       aria-label={congratsCopy.title}
     >
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        {BLOBS.map((blob, index) => (
-          <span
-            key={index}
-            className="absolute rounded-full bg-[#86EFAC]/55 blur-3xl animate-workout-celebration-blob"
-            style={{
-              width: blob.size,
-              height: blob.size,
-              top: blob.top,
-              left: blob.left,
-              animationDelay: `${blob.delay}s`,
-              animationDuration: `${blob.duration}s`,
-            }}
-            aria-hidden
-          />
-        ))}
-      </div>
-
       <div className="relative flex min-h-0 flex-1 flex-col px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))]">
         <Carousel
           setApi={setApi}
@@ -241,32 +208,30 @@ export function WeightGoalReachedCelebrationOverlay({
             <CarouselItem className="flex basis-full flex-col justify-center pl-0">
               <div className="mx-auto flex w-full max-w-sm flex-col items-center text-center">
                 <div className="relative mb-8 flex size-36 items-center justify-center animate-workout-celebration-pop">
-                  <span className="absolute inset-0 animate-workout-celebration-glow rounded-full bg-[#4ADE80]/30 blur-xl" />
-                  <span className="absolute inset-3 animate-workout-celebration-ring rounded-full border border-[#4ADE80]/30 bg-white/40" />
-                  <span className="absolute inset-0 animate-workout-celebration-orbit rounded-full border border-dashed border-[#86EFAC]/50" />
-                  <div className="relative flex size-24 items-center justify-center rounded-full bg-white/75 shadow-[0_12px_40px_rgba(34,197,94,0.18)] backdrop-blur-sm animate-workout-celebration-float">
-                    <Trophy className="size-11 text-emerald-600" aria-hidden />
+                  <span className="absolute inset-0 animate-workout-celebration-ring rounded-full bg-surface" />
+                  <div className="relative flex size-24 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--sage)_10%,var(--surface))] animate-workout-celebration-float">
+                    <Trophy className="size-11 text-sage" aria-hidden />
                   </div>
                   <Sparkles
-                    className="absolute -right-1 top-2 size-5 text-[#22C55E]/80 animate-workout-celebration-spark"
+                    className="absolute -right-1 top-2 size-5 text-sage animate-workout-celebration-spark"
                     aria-hidden
                   />
                   <CircleCheckBig
-                    className="absolute -left-2 bottom-3 size-5 text-emerald-500/80 animate-workout-celebration-spark-delay"
+                    className="absolute -left-2 bottom-3 size-5 text-sage animate-workout-celebration-spark-delay"
                     aria-hidden
                   />
                 </div>
 
                 <div className="animate-workout-celebration-pop-delay space-y-2">
-                  <p className="font-display text-2xl font-black text-[#15803D]">
+                  <p className="font-display text-2xl font-black text-sage">
                     {congratsCopy.title}
                   </p>
-                  <p className="font-display text-lg font-bold text-[#1F2937]">
+                  <p className="font-display text-lg font-bold text-foreground">
                     {congratsCopy.subtitle}
                   </p>
                 </div>
 
-                <p className="mt-5 max-w-xs animate-workout-celebration-pop-delay text-sm leading-relaxed text-[#4B5563]">
+                <p className="mt-5 max-w-xs animate-workout-celebration-pop-delay text-sm leading-relaxed text-text2">
                   {congratsCopy.description}
                 </p>
               </div>
@@ -275,41 +240,41 @@ export function WeightGoalReachedCelebrationOverlay({
             <CarouselItem className="flex basis-full flex-col justify-center pl-0">
               <div className="mx-auto w-full max-w-sm space-y-5">
                 <div className="text-center">
-                  <p className="font-display text-xl font-black text-[#15803D]">
+                  <p className="font-display text-xl font-black text-sage">
                     Votre parcours
                   </p>
-                  <p className="mt-1 text-sm text-[#4B5563]">
+                  <p className="mt-1 text-sm text-text2">
                     Depuis le{' '}
                     {format(parseISO(goal.created_at), 'd MMMM yyyy', { locale: fr })}
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-emerald-200/60 bg-white/70 p-3 shadow-sm backdrop-blur-sm">
+                <div className="rounded-[20px] bg-surface p-4">
                   <WeightGoalJourneyMiniChart goal={goal} entries={entries} />
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-xl border border-emerald-200/60 bg-white/70 px-2 py-3">
-                    <p className="text-[10px] uppercase tracking-wide text-[#6B7280]">
+                  <div className="rounded-xl bg-surface px-2 py-3">
+                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-text3">
                       Total
                     </p>
-                    <p className="mt-1 font-display text-sm font-black text-[#047857]">
+                    <p className="mt-1 font-display text-sm font-black text-sage">
                       {changeLabel}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-emerald-200/60 bg-white/70 px-2 py-3">
-                    <p className="text-[10px] uppercase tracking-wide text-[#6B7280]">
+                  <div className="rounded-xl bg-surface px-2 py-3">
+                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-text3">
                       Moyenne
                     </p>
-                    <p className="mt-1 font-display text-sm font-black text-[#047857]">
+                    <p className="mt-1 font-display text-sm font-black text-sage">
                       {avgGramsPerWeek} g/sem.
                     </p>
                   </div>
-                  <div className="rounded-xl border border-emerald-200/60 bg-white/70 px-2 py-3">
-                    <p className="text-[10px] uppercase tracking-wide text-[#6B7280]">
+                  <div className="rounded-xl bg-surface px-2 py-3">
+                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-text3">
                       Durée
                     </p>
-                    <p className="mt-1 font-display text-sm font-black text-[#047857]">
+                    <p className="mt-1 font-display text-sm font-black text-sage">
                       {formatDurationFromDays(durationDays)}
                     </p>
                   </div>
@@ -320,10 +285,10 @@ export function WeightGoalReachedCelebrationOverlay({
             <CarouselItem className="flex basis-full flex-col justify-center pl-0">
               <div className="mx-auto w-full max-w-sm space-y-5 text-center">
                 <div>
-                  <p className="font-display text-xl font-black text-[#15803D]">
+                  <p className="font-display text-xl font-black text-sage">
                     Passer en maintien ?
                   </p>
-                  <p className="mt-2 text-sm leading-relaxed text-[#4B5563]">
+                  <p className="mt-2 text-sm leading-relaxed text-text2">
                     Vous avez atteint votre objectif. Passez en mode conservation pour
                     stabiliser votre poids
                     {showCalorieSuggestion ? ' et ajuster vos calories' : ''}.
@@ -331,18 +296,18 @@ export function WeightGoalReachedCelebrationOverlay({
                 </div>
 
                 {calorieSuggestion && showCalorieSuggestion ? (
-                  <div className="rounded-xl border border-emerald-200/60 bg-white/75 p-4 text-left text-sm">
+                  <div className="rounded-[20px] bg-surface p-5 text-left text-sm">
                     <div className="flex items-center justify-between gap-3">
-                      <span className="text-[#6B7280]">Calories actuelles</span>
-                      <span className="font-semibold text-[#1F2937]">
+                      <span className="text-text3">Calories actuelles</span>
+                      <span className="font-semibold text-foreground">
                         {calorieSuggestion.currentCalories} kcal/j
                       </span>
                     </div>
                     <div className="mt-2 flex items-center justify-between gap-3">
-                      <span className="text-[#6B7280]">Suggestion maintien</span>
-                      <span className="font-semibold text-[#047857]">
+                      <span className="text-text3">Suggestion maintien</span>
+                      <span className="font-semibold text-sage">
                         {calorieSuggestion.suggestedCalories} kcal/j
-                        <span className="ml-1 text-xs font-normal text-[#6B7280]">
+                        <span className="ml-1 text-xs font-normal text-text3">
                           (
                           {calorieSuggestion.delta > 0
                             ? `+${calorieSuggestion.delta}`
@@ -353,12 +318,12 @@ export function WeightGoalReachedCelebrationOverlay({
                     </div>
                   </div>
                 ) : calorieSuggestion ? (
-                  <p className="text-sm text-[#6B7280]">
+                  <p className="text-sm text-text3">
                     Vos calories actuelles ({calorieSuggestion.currentCalories} kcal/j)
                     conviennent déjà au maintien — aucun ajustement nécessaire.
                   </p>
                 ) : (
-                  <p className="text-sm text-[#6B7280]">
+                  <p className="text-sm text-text3">
                     Complétez vos données nutrition pour obtenir une suggestion
                     calorique.
                   </p>
@@ -367,7 +332,7 @@ export function WeightGoalReachedCelebrationOverlay({
                 <div className="flex flex-col gap-2 pt-2">
                   <Button
                     type="button"
-                    className="rounded-full bg-emerald-600 hover:bg-emerald-700"
+                    variant="pill"
                     disabled={isSaving}
                     onClick={() => void handleSwitchToMaintain()}
                   >
@@ -375,8 +340,7 @@ export function WeightGoalReachedCelebrationOverlay({
                   </Button>
                   <Button
                     type="button"
-                    variant="outline"
-                    className="rounded-full border-[#86EFAC]/70 bg-white/75 text-[#166534] hover:bg-white"
+                    variant="tonal"
                     disabled={isSaving}
                     onClick={dismiss}
                   >
@@ -389,8 +353,8 @@ export function WeightGoalReachedCelebrationOverlay({
 
           {!isLastStep ? (
             <>
-              <CarouselPrevious className="left-2 border-emerald-200/70 bg-white/80 text-emerald-700 hover:bg-white" />
-              <CarouselNext className="right-2 border-emerald-200/70 bg-white/80 text-emerald-700 hover:bg-white" />
+              <CarouselPrevious className="left-2 border-0 bg-surface2 text-sage" />
+              <CarouselNext className="right-2 border-0 bg-surface2 text-sage" />
             </>
           ) : null}
         </Carousel>
@@ -404,8 +368,8 @@ export function WeightGoalReachedCelebrationOverlay({
                 className={cn(
                   'h-2 rounded-full transition-all duration-300',
                   index === selectedIndex
-                    ? 'w-6 bg-emerald-600'
-                    : 'w-2 bg-emerald-600/25',
+                    ? 'w-6 bg-accent-ui'
+                    : 'w-2 bg-surface2',
                 )}
                 aria-label={`Étape ${index + 1}`}
                 onClick={() => api?.scrollTo(index)}
@@ -416,8 +380,8 @@ export function WeightGoalReachedCelebrationOverlay({
           {!isLastStep ? (
             <Button
               type="button"
-              variant="outline"
-              className="rounded-full border-[#86EFAC]/70 bg-white/75 px-10 text-[#166534] shadow-sm backdrop-blur-sm hover:bg-white"
+              variant="tonal"
+              className="px-10"
               onClick={() => api?.scrollNext()}
             >
               Suivant

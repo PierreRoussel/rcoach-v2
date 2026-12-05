@@ -134,22 +134,21 @@ function FriendsPage() {
         description="Ajoutez des amis par email ou code, puis envoyez-leur des encouragements."
       />
 
-      <Card className="rounded-2xl border-border">
+      <Card>
         <CardHeader>
-          <CardTitle className="font-display font-black">Mon code ami</CardTitle>
+          <CardTitle className="font-display font-bold">Mon code ami</CardTitle>
           <CardDescription>
             Partagez ce code pour qu’on vous ajoute sans email.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center gap-2">
-          <code className="rounded-xl bg-muted px-3 py-2 font-data text-sm">
+          <code className="rounded-xl bg-surface2 px-3 py-2 font-data text-sm">
             {profile?.friend_code ?? '...'}
           </code>
           <Button
             type="button"
-            variant="outline"
+            variant="soft"
             size="sm"
-            className="rounded-full"
             onClick={() => void handleCopyCode()}
             disabled={!profile?.friend_code}
           >
@@ -159,27 +158,35 @@ function FriendsPage() {
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl border-border">
+      <Card>
         <CardHeader>
-          <CardTitle className="font-display font-black">Ajouter un ami</CardTitle>
+          <CardTitle className="font-display font-bold">Ajouter un ami</CardTitle>
           <CardDescription>
             Une demande doit être acceptée des deux côtés.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex gap-2">
+          <div className="grid grid-cols-2 gap-2">
             <Button
               type="button"
-              variant={inviteMode === 'email' ? 'pill' : 'outline'}
-              size="sm"
+              variant="tonal"
+              className={
+                inviteMode === 'email'
+                  ? 'outline outline-2 outline-offset-0 outline-accent-ui'
+                  : undefined
+              }
               onClick={() => setInviteMode('email')}
             >
               Email
             </Button>
             <Button
               type="button"
-              variant={inviteMode === 'code' ? 'pill' : 'outline'}
-              size="sm"
+              variant="tonal"
+              className={
+                inviteMode === 'code'
+                  ? 'outline outline-2 outline-offset-0 outline-accent-ui'
+                  : undefined
+              }
               onClick={() => setInviteMode('code')}
             >
               Code
@@ -194,6 +201,7 @@ function FriendsPage() {
                 type="email"
                 value={email}
                 placeholder="ami@example.com"
+                autoComplete="email"
                 onChange={(event) => setEmail(event.target.value)}
               />
             </div>
@@ -233,9 +241,9 @@ function FriendsPage() {
       </Card>
 
       {pendingIncoming.length > 0 ? (
-        <Card className="rounded-2xl border-border">
+        <Card>
           <CardHeader>
-            <CardTitle className="font-display font-black">Demandes reçues</CardTitle>
+            <CardTitle className="font-display font-bold">Demandes reçues</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             {pendingIncoming.map((friendship) => {
@@ -272,9 +280,9 @@ function FriendsPage() {
       ) : null}
 
       {pendingOutgoing.length > 0 ? (
-        <Card className="rounded-2xl border-border">
+        <Card>
           <CardHeader>
-            <CardTitle className="font-display font-black">En attente</CardTitle>
+            <CardTitle className="font-display font-bold">En attente</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             {pendingOutgoing.map((friendship) => {
@@ -285,7 +293,7 @@ function FriendsPage() {
               return (
                 <div
                   key={friendship.id}
-                  className="rounded-2xl border border-dashed border-border px-3 py-2 text-sm text-muted-foreground"
+                  className="rounded-xl bg-surface2 px-3 py-2 text-sm text-muted-foreground"
                 >
                   {label} — en attente d’acceptation
                 </div>
@@ -295,9 +303,9 @@ function FriendsPage() {
         </Card>
       ) : null}
 
-      <Card className="rounded-2xl border-border">
+      <Card>
         <CardHeader>
-          <CardTitle className="font-display font-black">Tous mes amis</CardTitle>
+          <CardTitle className="font-display font-bold">Tous mes amis</CardTitle>
           <CardDescription>
             {acceptedFriends.length === 0
               ? 'Aucun ami pour le moment.'
@@ -312,13 +320,13 @@ function FriendsPage() {
           {acceptedFriends.map(({ friendship, friend }) => (
             <div
               key={friendship.id}
-              className="flex items-center justify-between gap-3 rounded-2xl border border-border p-3"
+              className="flex items-center justify-between gap-3 rounded-xl bg-surface2 p-3"
             >
               <div className="flex min-w-0 items-center gap-3">
                 <Link
                   to="/app/friends/$friendId"
                   params={{ friendId: friend.id }}
-                  className="flex min-w-0 items-center gap-3 rounded-xl transition-colors hover:bg-muted/30"
+                  className="flex min-w-0 items-center gap-3 rounded-xl transition-colors hover:bg-surface"
                 >
                   <UserAvatar
                     displayName={friend.display_name}

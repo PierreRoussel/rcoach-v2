@@ -63,7 +63,7 @@ export function ExerciseStatsDrawer({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-8 shrink-0 px-2 text-primary"
+                className="h-11 shrink-0 px-3 text-brand-accent"
                 asChild
               >
                 <Link

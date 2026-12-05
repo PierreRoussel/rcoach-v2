@@ -58,19 +58,18 @@ function ForgotPasswordPage() {
       title="Mot de passe oublié"
       description="Recevez un lien pour définir un nouveau mot de passe."
       footer={
-        <p className="text-center text-sm text-muted-foreground">
-          <Link
-            className="font-semibold text-primary underline-offset-4 hover:underline"
-            to="/auth/login"
-          >
+        <p className="text-center text-sm text-text2">
+          <Link className="font-semibold text-brand-accent no-underline" to="/auth/login">
             Retour à la connexion
           </Link>
         </p>
       }
     >
-      <form className="space-y-4" onSubmit={handleSubmit}>
+      <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
         <FormField>
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email" className="text-[13px] font-semibold">
+            Email
+          </Label>
           <Input
             id="email"
             type="email"
@@ -85,23 +84,17 @@ function ForgotPasswordPage() {
             }}
             required
             disabled={isSubmitting}
-            className="h-12"
           />
         </FormField>
         {error ? <FormMessage>{error}</FormMessage> : null}
         {emailSent ? (
           <FeedbackMessage variant="success">{RESET_SUCCESS_MESSAGE}</FeedbackMessage>
         ) : null}
-        <Button
-          className="h-12 w-full rounded-full"
-          variant="pill"
-          type="submit"
-          disabled={isSubmitting || emailSent}
-        >
+        <Button variant="pill" type="submit" disabled={isSubmitting || emailSent}>
           {isSubmitting ? 'Envoi...' : emailSent ? 'Lien envoyé' : 'Envoyer le lien'}
         </Button>
         {emailSent ? (
-          <p className="text-center text-xs text-muted-foreground">
+          <p className="text-center text-xs text-text2">
             Vous pouvez modifier l’email ci-dessus pour renvoyer un lien à une autre adresse.
           </p>
         ) : null}

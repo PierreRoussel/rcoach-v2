@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import type { Exercise } from '@/lib/graphql/operations'
 import {
   openExercisePicker,
@@ -12,6 +13,8 @@ import {
 type ExercisePickerProps = {
   excludeIds?: string[]
   triggerLabel?: string
+  triggerVariant?: 'soft' | 'outline'
+  triggerClassName?: string
   hideTrigger?: boolean
   mode?: 'add' | 'replace'
   replaceIndex?: number
@@ -25,6 +28,8 @@ type ExercisePickerProps = {
 export function ExercisePicker({
   excludeIds = [],
   triggerLabel = 'Ajouter un exercice',
+  triggerVariant = 'soft',
+  triggerClassName,
   hideTrigger = false,
   mode = 'add',
   replaceIndex,
@@ -55,7 +60,12 @@ export function ExercisePicker({
   }
 
   return (
-    <Button type="button" variant="soft" className="rounded-full" onClick={launchPicker}>
+    <Button
+      type="button"
+      variant={triggerVariant}
+      className={cn('rounded-full', triggerClassName)}
+      onClick={launchPicker}
+    >
       <Plus className="size-4" />
       {triggerLabel}
     </Button>

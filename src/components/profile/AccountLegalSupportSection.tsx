@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 
 import {
   AlertDialog,
@@ -54,18 +54,17 @@ export function AccountLegalSupportSection() {
             Centre d&apos;aide
           </StandaloneDocumentLink>
         </Button>
-        <Button variant="outline" size="sm" asChild>
+        <Button variant="soft" size="sm" asChild>
           <a href={supportMailto('Support RCoach')}>Contacter le support</a>
         </Button>
       </div>
 
       <LegalLinksRow includeCgv className="justify-start" />
 
-      <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4">
+      <div className="rounded-[12px] bg-surface2 p-4">
         <h3 className="text-sm font-semibold text-destructive">Supprimer mon compte</h3>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Action définitive. Vos données seront supprimées sous 30 jours, sauf obligation légale
-          contraire.
+        <p className="mt-1 text-sm text-text2">
+          Action définitive. Vos données seront supprimées sous 30 jours, sauf obligation légale.
         </p>
         <AlertDialog>
           <AlertDialogTrigger asChild>

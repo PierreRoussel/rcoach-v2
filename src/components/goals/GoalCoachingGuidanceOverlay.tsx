@@ -61,7 +61,7 @@ export function GoalCoachingGuidanceOverlay({
     const weightSlide = (
       <div key="weight" className="mx-auto w-full max-w-sm space-y-4">
         <div className="text-center">
-          <Scale className="mx-auto mb-3 size-10 text-violet-500" aria-hidden />
+          <Scale className="mx-auto mb-3 size-10 text-brand-accent" aria-hidden />
           <h3 className="font-display text-xl font-black text-foreground">
             Confirmez votre poids actuel
           </h3>
@@ -92,7 +92,7 @@ export function GoalCoachingGuidanceOverlay({
               : `Enregistrer ${formatWeightKg(draftWeight)}`}
           </Button>
         ) : (
-          <p className="text-center text-sm text-emerald-700">
+          <p className="text-center text-sm text-sage">
             Poids enregistré · {formatWeightKg(draftWeight)}
           </p>
         )}
@@ -101,7 +101,7 @@ export function GoalCoachingGuidanceOverlay({
 
     const dietSlide = (
       <div key="diet" className="mx-auto w-full max-w-sm space-y-4 text-center">
-        <Apple className="mx-auto size-10 text-violet-500" aria-hidden />
+        <Apple className="mx-auto size-10 text-brand-accent" aria-hidden />
         <h3 className="font-display text-xl font-black text-foreground">
           Analyse de votre diète
         </h3>
@@ -123,7 +123,7 @@ export function GoalCoachingGuidanceOverlay({
             key="completeness"
             className="mx-auto w-full max-w-sm space-y-4 text-center"
           >
-            <TrendingUp className="mx-auto size-10 text-violet-500" aria-hidden />
+            <TrendingUp className="mx-auto size-10 text-brand-accent" aria-hidden />
             <h3 className="font-display text-xl font-black text-foreground">
               Journal assez complet ?
             </h3>
@@ -138,7 +138,7 @@ export function GoalCoachingGuidanceOverlay({
             key="challenge"
             className="mx-auto w-full max-w-sm space-y-4 text-center"
           >
-            <Flame className="mx-auto size-10 text-violet-500" aria-hidden />
+            <Flame className="mx-auto size-10 text-brand-accent" aria-hidden />
             <h3 className="font-display text-xl font-black text-foreground">
               Défi 1 semaine
             </h3>
@@ -155,7 +155,7 @@ export function GoalCoachingGuidanceOverlay({
             <div key="kcal" className="mx-auto w-full max-w-sm space-y-4">
               <div className="text-center">
                 <TrendingUp
-                  className="mx-auto mb-3 size-10 text-violet-500"
+                  className="mx-auto mb-3 size-10 text-brand-accent"
                   aria-hidden
                 />
                 <h3 className="font-display text-xl font-black text-foreground">
@@ -165,7 +165,7 @@ export function GoalCoachingGuidanceOverlay({
                   Suggestion pour votre objectif de {goalLabel.toLowerCase()}.
                 </p>
               </div>
-              <div className="rounded-xl border border-violet-200/60 bg-white/80 p-4 text-sm">
+              <div className="rounded-[20px] bg-surface2 p-4 text-sm">
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-muted-foreground">Actuellement</span>
                   <span className="font-semibold">
@@ -174,7 +174,7 @@ export function GoalCoachingGuidanceOverlay({
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-3">
                   <span className="text-muted-foreground">Suggestion</span>
-                  <span className="font-semibold text-primary">
+                  <span className="font-semibold text-brand-accent">
                     {calorieSuggestion.suggestedCalories} kcal/j (
                     {calorieSuggestion.delta > 0 ? '+' : ''}
                     {calorieSuggestion.delta})
@@ -202,8 +202,8 @@ export function GoalCoachingGuidanceOverlay({
                 </Button>
                 <Button
                   type="button"
-                  variant="outline"
-                  className="w-full rounded-full"
+                  variant="tonal"
+                  className="w-full"
                   disabled={isSavingCalories}
                   onClick={onClose}
                 >
@@ -234,15 +234,15 @@ export function GoalCoachingGuidanceOverlay({
     <FullscreenCarouselOverlay
       open={open}
       ariaLabel="Guidage coaching objectif poids"
-      backgroundClassName="bg-gradient-to-b from-[#F5F3FF] to-[#EDE9FE]"
+      backgroundClassName="bg-bg"
       slides={slides}
       onDismissLastStep={onClose}
       footer={
         slides.length > 0 ? (
           <Button
             type="button"
-            variant="ghost"
-            className="rounded-full text-muted-foreground"
+            variant="tonal"
+            className="text-text2"
             onClick={onClose}
           >
             Fermer

@@ -12,7 +12,7 @@ import { computeMonthOnTargetSummary } from '@/lib/nutrition/streak'
 import { cn } from '@/lib/utils'
 
 const navButtonClass =
-  'inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border/60 bg-card/80 text-foreground shadow-sm backdrop-blur-sm transition-colors hover:border-chart-2/30 hover:bg-soft-secondary hover:text-soft-secondary-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50'
+  'inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-surface2 text-foreground transition-transform outline-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus active:scale-[0.97] motion-reduce:active:scale-100'
 
 type NutritionCalendarProps = {
   dailyTarget: number
@@ -116,16 +116,10 @@ export function NutritionCalendar({
     <div className={cn('w-full space-y-3', className)}>
       <div
         className={cn(
-          'relative w-full overflow-hidden rounded-3xl border border-border/70',
-          'bg-gradient-to-b from-card via-card to-soft-purple/20',
-          'px-2 py-3 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] sm:px-3',
+          'relative w-full overflow-hidden rounded-[20px] bg-surface',
+          'px-2 py-3 sm:px-3',
         )}
       >
-        <div
-          className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-soft-secondary/25 to-transparent"
-          aria-hidden
-        />
-
         <div className="relative mb-1 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-1">
           <div aria-hidden />
           <div className="flex items-center gap-1">

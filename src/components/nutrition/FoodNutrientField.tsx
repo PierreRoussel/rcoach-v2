@@ -1,7 +1,7 @@
 import { TriangleAlert } from 'lucide-react'
 
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { UnitInput } from '@/components/ui/unit-input'
 import {
   getFoodNutrientWarning,
   type FoodNutrientFieldKey,
@@ -15,6 +15,9 @@ type FoodNutrientFieldProps = {
   value: string
   allValues: FoodNutrientInputValues
   hint?: string | null
+  /** Unité affichée à droite du champ (text2). */
+  unit?: string
+  className?: string
   onChange: (value: string) => void
 }
 
@@ -24,33 +27,33 @@ export function FoodNutrientField({
   value,
   allValues,
   hint,
+  unit,
+  className,
   onChange,
 }: FoodNutrientFieldProps) {
   const warning = hint ?? getFoodNutrientWarning(field, value, allValues)
   const inputId = `food-nutrient-${field}`
 
   return (
-    <div className="space-y-2">
-      <Label htmlFor={inputId}>{label}</Label>
-      <div className="relative">
-        <Input
-          id={inputId}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          inputMode="decimal"
-          aria-invalid={warning ? true : undefined}
-          aria-describedby={warning ? `${inputId}-warning` : undefined}
-          className={cn(warning && 'border-amber-500 pr-9 focus-visible:border-amber-500 focus-visible:ring-amber-500/30')}
-        />
-        {warning ? (
-          <TriangleAlert
-            className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-amber-600"
-            aria-hidden
-          />
-        ) : null}
-      </div>
+    <div className={cn('min-w-0 space-y-2', className)}>
+      <Label htmlFor={inputId} className="text-[13px] font-semibold leading-normal">
+        {label}
+      </Label>
+      <UnitInput
+        id={inputId}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        inputMode="decimal"
+        unit={unit}
+        aria-invalid={warning ? true : undefined}
+        aria-describedby={warning ? `${inputId}-warning` : undefined}
+        wrapperClassName={warning ? 'has-[[aria-invalid=true]]:border-flame' : undefined}
+        trailing={
+          warning ? <TriangleAlert className="size-4 shrink-0 text-flame" aria-hidden /> : null
+        }
+      />
       {warning ? (
-        <p id={`${inputId}-warning`} className="text-xs leading-snug text-amber-700 dark:text-amber-400">
+        <p id={`${inputId}-warning`} className="text-xs leading-snug text-flame">
           {warning}
         </p>
       ) : null}

@@ -52,7 +52,7 @@ function ZoneInsightCard({ zone }: { zone: TopExerciseByZone }) {
               <Trophy className="size-3" />
               {zone.strength.percentile}e percentile
             </Pill>
-            <p className="mt-2 text-xs font-semibold text-primary">
+            <p className="mt-2 text-xs font-semibold text-brand-accent">
               {zone.strength.tierLabel}
             </p>
             <p className="text-xs text-muted-foreground">
@@ -66,9 +66,9 @@ function ZoneInsightCard({ zone }: { zone: TopExerciseByZone }) {
       </div>
 
       {zone.strength ? (
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface2">
           <div
-            className="h-full rounded-full bg-primary transition-all"
+            className="h-full rounded-full bg-accent-ui transition-all"
             style={{ width: `${zone.strength.percentile}%` }}
           />
         </div>
@@ -78,7 +78,7 @@ function ZoneInsightCard({ zone }: { zone: TopExerciseByZone }) {
 
   if (!isClickable) {
     return (
-      <div className="rounded-2xl border border-border bg-card p-4">{content}</div>
+      <div className="rounded-[20px] bg-surface p-4">{content}</div>
     )
   }
 
@@ -86,8 +86,8 @@ function ZoneInsightCard({ zone }: { zone: TopExerciseByZone }) {
     <button
       type="button"
       className={cn(
-        'w-full rounded-2xl border border-border bg-card p-4 text-left',
-        'transition-colors hover:bg-muted/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+        'w-full rounded-[20px] bg-surface p-4 text-left',
+        'transition-colors hover:bg-surface2 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus',
       )}
       onClick={() =>
         void navigate({

@@ -66,21 +66,20 @@ function LoginPage() {
     <AuthMobileShell
       variant="login"
       footer={
-        <p className="text-center text-sm text-muted-foreground">
+        <p className="text-center text-sm text-text2">
           Pas de compte ?{' '}
-          <Link
-            className="font-semibold text-primary underline-offset-4 hover:underline"
-            to="/auth/register"
-          >
+          <Link className="font-semibold text-brand-accent no-underline" to="/auth/register">
             Créer un compte
           </Link>
         </p>
       }
     >
       <GoogleSignInButton />
-      <form className="space-y-4" onSubmit={handleSubmit}>
+      <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
         <FormField>
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email" className="text-[13px] font-semibold">
+            Email
+          </Label>
           <Input
             id="email"
             type="email"
@@ -88,16 +87,17 @@ function LoginPage() {
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             required
-            className="h-12"
           />
         </FormField>
 
         <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <Label htmlFor="password">Mot de passe</Label>
+          <div className="flex items-baseline justify-between gap-2">
+            <Label htmlFor="password" className="text-[13px] font-semibold">
+              Mot de passe
+            </Label>
             <Link
               to="/auth/forgot-password"
-              className="text-xs font-medium text-primary underline-offset-2 hover:underline"
+              className="text-[13px] font-semibold text-brand-accent no-underline"
             >
               Mot de passe oublié ?
             </Link>
@@ -109,7 +109,7 @@ function LoginPage() {
             onChange={setPassword}
             autoComplete="current-password"
             required
-            className="[&>label]:sr-only"
+            className="space-y-0 [&>label]:sr-only"
           />
         </div>
 
@@ -120,12 +120,7 @@ function LoginPage() {
           </p>
         ) : null}
 
-        <Button
-          className="h-12 w-full rounded-full"
-          variant="pill"
-          type="submit"
-          disabled={isSubmitting}
-        >
+        <Button variant="pill" type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Connexion...' : 'Se connecter'}
         </Button>
       </form>

@@ -34,9 +34,7 @@ export function OverloadTeaserOverlay({ open, onClose }: OverloadTeaserOverlayPr
   return (
     <div
       className={cn(
-        'fixed inset-0 z-[70] flex items-center justify-center px-6',
-        'bg-gradient-to-br from-accent/20 via-background to-primary/10',
-        'animate-workout-celebration-enter',
+        'fixed inset-0 z-[70] flex items-center justify-center bg-bg px-6',
       )}
       role="dialog"
       aria-modal="true"
@@ -44,7 +42,7 @@ export function OverloadTeaserOverlay({ open, onClose }: OverloadTeaserOverlayPr
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm space-y-5 rounded-3xl border border-border bg-card/95 p-6 text-center shadow-xl backdrop-blur-sm"
+        className="w-full max-w-sm space-y-5 rounded-[20px] bg-surface p-6 text-center"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mx-auto flex size-20 items-center justify-center rounded-full bg-accent/20 text-accent-foreground">

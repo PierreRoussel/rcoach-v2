@@ -77,9 +77,9 @@ function ResetPasswordPage() {
         title="Lien expiré"
         description="Demandez un nouveau lien de réinitialisation."
         footer={
-          <p className="text-center text-sm text-muted-foreground">
+          <p className="text-center text-sm text-text2">
             <Link
-              className="font-semibold text-primary underline-offset-4 hover:underline"
+              className="font-semibold text-brand-accent no-underline"
               to="/auth/forgot-password"
             >
               Mot de passe oublié
@@ -96,7 +96,7 @@ function ResetPasswordPage() {
       title="Nouveau mot de passe"
       description="Choisissez un mot de passe sécurisé pour votre compte."
     >
-      <form className="space-y-4" onSubmit={handleSubmit}>
+      <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
         <PasswordField
           id="newPassword"
           label="Nouveau mot de passe"
@@ -118,12 +118,7 @@ function ResetPasswordPage() {
           <FormMessage>La confirmation ne correspond pas.</FormMessage>
         ) : null}
         {error ? <FormMessage>{error}</FormMessage> : null}
-        <Button
-          className="h-12 w-full rounded-full"
-          variant="pill"
-          type="submit"
-          disabled={!canSubmit}
-        >
+        <Button variant="pill" type="submit" disabled={!canSubmit}>
           {isSubmitting ? 'Mise à jour...' : 'Enregistrer le mot de passe'}
         </Button>
       </form>

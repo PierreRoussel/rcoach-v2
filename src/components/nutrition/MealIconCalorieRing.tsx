@@ -41,6 +41,7 @@ export function MealIconCalorieRing({
         className,
       )}
       data-meal-ring={mealType}
+      data-over-target={isOverTarget ? 'true' : undefined}
       role="img"
       aria-label={`${Math.round(remaining)} calories restantes pour ce repas`}
     >

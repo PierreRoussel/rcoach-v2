@@ -9,22 +9,11 @@ type StatsSummaryCardProps = {
   className?: string
 }
 
-const toneClasses: Record<NonNullable<StatsSummaryCardProps['tone']>, string> = {
-  primary: 'bg-soft-primary',
-  secondary: 'bg-soft-secondary',
-  accent: 'bg-soft-accent',
-  purple: 'bg-soft-purple',
-}
-
-const iconWrapClasses: Record<NonNullable<StatsSummaryCardProps['tone']>, string> = {
-  primary:
-    'bg-soft-primary ring-1 ring-soft-primary-fg/25',
-  secondary:
-    'bg-secondary-foreground/12 ring-1 ring-secondary-foreground/28 dark:bg-secondary-foreground/20 dark:ring-secondary-foreground/55',
-  accent:
-    'bg-accent/20 ring-1 ring-accent/35 dark:bg-accent/30 dark:ring-accent/55',
-  purple:
-    'bg-soft-purple ring-1 ring-soft-purple-fg/30',
+const iconToneClasses: Record<NonNullable<StatsSummaryCardProps['tone']>, string> = {
+  primary: 'text-brand-accent',
+  secondary: 'text-sage',
+  accent: 'text-brand-accent',
+  purple: 'text-brand-accent',
 }
 
 export function StatsSummaryCard({
@@ -36,11 +25,11 @@ export function StatsSummaryCard({
   className,
 }: StatsSummaryCardProps) {
   return (
-    <div className={cn('flex flex-col gap-2 rounded-2xl p-4', toneClasses[tone], className)}>
+    <div className={cn('flex flex-col gap-2 rounded-[20px] bg-surface p-4', className)}>
       <div
         className={cn(
-          'flex size-9 items-center justify-center rounded-xl',
-          iconWrapClasses[tone],
+          'flex size-9 items-center justify-center rounded-xl bg-surface2',
+          iconToneClasses[tone],
         )}
       >
         {icon}
@@ -48,8 +37,8 @@ export function StatsSummaryCard({
       <div className="font-display text-2xl leading-none font-black text-foreground">
         {value}
       </div>
-      <div className="text-sm font-semibold text-foreground/70">{label}</div>
-      {sub ? <div className="text-xs text-foreground/65">{sub}</div> : null}
+      <div className="text-sm font-semibold text-text2">{label}</div>
+      {sub ? <div className="text-xs text-text3">{sub}</div> : null}
     </div>
   )
 }

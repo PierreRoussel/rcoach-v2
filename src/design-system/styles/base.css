@@ -47,10 +47,31 @@
   --color-nutrition-streak-foreground: var(--nutrition-streak-foreground);
   --color-workout-streak: var(--workout-streak);
   --color-workout-streak-foreground: var(--workout-streak-foreground);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface2: var(--surface2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-text2: var(--text2);
+  --color-text3: var(--text3);
+  --color-cta: var(--cta-bg);
+  --color-cta-fg: var(--cta-fg);
+  --color-brand-accent: var(--brand-accent);
+  --color-accent-fill: var(--accent-fill);
+  --color-accent-ui: var(--accent-ui);
+  --color-focus: var(--focus);
+  --color-sage: var(--sage);
+  --color-carb: var(--carb);
+  --color-prot: var(--prot);
+  --color-fat: var(--fat);
+  --color-flame: var(--flame);
+  --color-flame-bg: var(--flame-bg);
+
+  --radius-sm: 0.75rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.25rem;
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -63,7 +84,7 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
   }
 
   html {
@@ -74,6 +95,7 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-family-body);
+    font-variant-numeric: tabular-nums;
   }
 
   h1,
@@ -81,7 +103,7 @@
   h3,
   h4 {
     font-family: var(--font-family-display);
-    font-weight: 800;
+    font-weight: 700;
     line-height: 1.2;
   }
 
@@ -96,6 +118,21 @@
   textarea {
     font-family: var(--font-family-body);
     font-weight: var(--font-weight-normal);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
@@ -126,18 +163,28 @@
   }
 
   .pb-safe-nav {
-    padding-bottom: max(0.5rem, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+    padding-bottom: max(0px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   }
 
   .bg-gradient-hero {
-    background: var(--gradient-hero);
+    background: var(--surface);
   }
 
   .shadow-soft-primary {
-    box-shadow: 0 12px 30px rgba(212, 120, 154, 0.18);
+    box-shadow: none;
   }
 
   .shadow-soft-accent {
-    box-shadow: 0 8px 20px rgba(232, 184, 75, 0.28);
+    box-shadow: none;
+  }
+
+  .active-press:active {
+    transform: scale(0.97);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .active-press:active {
+      transform: none;
+    }
   }
 }

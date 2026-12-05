@@ -9,25 +9,26 @@ export type AuthMarketingContent = {
 
 export const AUTH_MARKETING_CONTENT: Record<AuthMarketingVariant, AuthMarketingContent> = {
   login: {
-    eyebrow: 'Bon retour',
+    eyebrow: 'BON RETOUR',
     headline: 'Courir plus, manger plus',
-    description: 'Séances, diète et objectifs — tout votre coaching au même endroit.',
+    description: 'Séances, diète et objectifs : tout votre coaching au même endroit.',
     sheetTitle: 'Connexion',
   },
   register: {
-    eyebrow: 'Rejoindre RCoach',
-    headline: 'Entraînez plus. Mangez mieux.',
-    description: 'Suivez vos séries, vos repas et votre progression en un clin d’œil.',
-    sheetTitle: 'Créer un compte',
+    eyebrow: 'BIENVENUE',
+    headline: 'Créez votre compte',
+    description: 'Quelques secondes pour commencer votre coaching.',
+    sheetTitle: 'Inscription',
   },
   recovery: {
-    eyebrow: 'Sécurité du compte',
+    eyebrow: 'SÉCURITÉ',
     headline: 'On vous remet sur les rails',
     description: 'Réinitialisez votre mot de passe en quelques secondes.',
     sheetTitle: 'Accès au compte',
   },
 }
 
+/** Mockups marketing (landing) — pas sur les écrans auth Connexion/Inscription. */
 export const AUTH_FEATURE_PILLS = [
   { label: 'Séances live', imageSrc: '/onboarding/sessions.png' },
   { label: 'Diète & macros', imageSrc: '/onboarding/diet.png' },

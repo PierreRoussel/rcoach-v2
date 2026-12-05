@@ -57,7 +57,7 @@ export function UnlockedBadgesRow({
     return (
       <div className="space-y-2.5">
         <div
-          className="flex overflow-hidden rounded-xl border border-primary/15 bg-gradient-to-b from-primary/[0.06] via-card/30 to-card/10 shadow-sm ring-1 ring-inset ring-white/50"
+          className="flex overflow-hidden rounded-[20px] bg-surface"
           role="group"
           aria-label="Emplacements de médailles vides"
         >
@@ -66,13 +66,13 @@ export function UnlockedBadgesRow({
               key={index}
               className={cn(
                 'flex min-w-[33.333%] flex-1 flex-col items-center justify-center py-3.5',
-                index > 0 && 'border-l border-primary/10',
+                index > 0 && 'border-l border-line',
               )}
               aria-hidden={index > 0}
             >
-              <span className="flex size-14 items-center justify-center rounded-full border-2 border-dashed border-primary/30 bg-background/80 shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)]">
+              <span className="flex size-14 items-center justify-center rounded-full bg-surface2">
                 <Medal
-                  className="size-6 text-primary/45"
+                  className="size-6 text-text3"
                   strokeWidth={1.75}
                   aria-hidden
                 />

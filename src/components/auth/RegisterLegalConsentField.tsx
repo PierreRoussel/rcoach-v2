@@ -14,22 +14,28 @@ export function RegisterLegalConsentField({
   onCheckedChange,
 }: RegisterLegalConsentFieldProps) {
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-border/70 bg-card/50 px-3 py-3">
+    <div className="flex items-start gap-3">
       <Checkbox
         id="legalConsent"
         checked={checked}
         onCheckedChange={(value) => onCheckedChange(value === true)}
-        className="mt-0.5"
+        className="mt-0 size-6 shrink-0 rounded-lg border-line-strong bg-transparent shadow-none data-[state=checked]:border-accent-fill data-[state=checked]:bg-accent-fill data-[state=checked]:text-cta-fg"
       />
-      <Label htmlFor="legalConsent" className="text-xs leading-relaxed font-normal text-muted-foreground">
+      <Label
+        htmlFor="legalConsent"
+        className="text-sm font-normal leading-[1.45] text-text2"
+      >
         J&apos;accepte les{' '}
-        <Link to={LEGAL_PATHS.terms} className="font-medium text-primary underline-offset-2 hover:underline">
-          CGU
+        <Link
+          to={LEGAL_PATHS.terms}
+          className="font-semibold text-brand-accent no-underline"
+        >
+          conditions d&apos;utilisation
         </Link>{' '}
         et la{' '}
         <Link
           to={LEGAL_PATHS.privacy}
-          className="font-medium text-primary underline-offset-2 hover:underline"
+          className="font-semibold text-brand-accent no-underline"
         >
           politique de confidentialité
         </Link>

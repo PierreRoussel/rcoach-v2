@@ -1,0 +1,217 @@
+import { Link, useNavigate } from '@tanstack/react-router'
+import { Play } from 'lucide-react'
+
+import { Button } from '@/components/ui/button'
+import { useActiveWorkoutElapsed } from '@/hooks/useActiveWorkoutElapsed'
+import { useExerciseLocale } from '@/hooks/useExerciseLocale'
+import { useStartPlannedSession } from '@/hooks/useStartPlannedSession'
+import type { ScheduleOccurrence } from '@/lib/schedule/expand-occurrences'
+import { formatRelativeScheduleDate } from '@/lib/schedule/format-relative-schedule-date'
+import { cn } from '@/lib/utils'
+import { useActiveWorkoutStore } from '@/lib/workout/active-store'
+import {
+  buildCircuitSteps,
+  computeWorkoutProgressPercent,
+  countCompletedSets,
+  countPlannedSets,
+  findNextStepIndexAfter,
+} from '@/lib/workout/workout-circuit'
+import { resolveExerciseDisplayName } from '@/lib/workout/translate-exercise-name'
+
+type HomeSessionHeroProps = {
+  todaySession: ScheduleOccurrence | null
+  nextSession: ScheduleOccurrence | null
+}
+
+export function HomeSessionHero({
+  todaySession,
+  nextSession,
+}: HomeSessionHeroProps) {
+  const navigate = useNavigate()
+  const startedAt = useActiveWorkoutStore((state) => state.startedAt)
+  const title = useActiveWorkoutStore((state) => state.title)
+  const exercises = useActiveWorkoutStore((state) => state.exercises)
+  const lastCompletedStep = useActiveWorkoutStore((state) => state.lastCompletedStep)
+  const startWorkout = useActiveWorkoutStore((state) => state.startWorkout)
+  const elapsed = useActiveWorkoutElapsed(startedAt)
+  const { startPlannedSession, isStarting } = useStartPlannedSession()
+  const locale = useExerciseLocale()
+
+  if (startedAt) {
+    const completed = countCompletedSets(exercises)
+    const total = countPlannedSets(exercises)
+    const progress = computeWorkoutProgressPercent(exercises)
+    const steps = buildCircuitSteps(exercises)
+    const nextIndex = findNextStepIndexAfter(steps, exercises, lastCompletedStep)
+    const nextStep = nextIndex != null ? steps[nextIndex] : null
+    const nextExercise =
+      nextStep != null ? exercises[nextStep.exerciseIndex] : null
+    const nextName = nextExercise
+      ? resolveExerciseDisplayName(
+          {
+            name: nextExercise.exerciseName,
+            name_fr: nextExercise.exerciseNameFr,
+          },
+          locale,
+        )
+      : null
+
+    return (
+      <section
+        className={cn(
+          'flex flex-col gap-4 rounded-[20px] bg-surface p-5',
+          'border-[1.5px] border-brand-accent',
+        )}
+      >
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.12em] text-brand-accent">
+            <span className="size-2 rounded-full bg-brand-accent" aria-hidden />
+            SÉANCE EN COURS
+          </div>
+          <h1 className="m-0 text-[28px] font-bold leading-[1.15] tracking-[-0.01em]">
+            {title.trim() || 'Séance'}
+          </h1>
+        </div>
+
+        <div className="flex items-end justify-between">
+          <div>
+            <div className="text-[40px] font-bold leading-none tracking-[-0.02em]">
+              {elapsed ?? '0:00'}
+            </div>
+            <div className="mt-1 text-[13px] text-text2">Durée</div>
+          </div>
+          <div className="text-right">
+            <div className="text-[28px] font-bold leading-none">
+              {completed}
+              <span className="text-base text-text2">/{total}</span>
+            </div>
+            <div className="mt-1 text-[13px] text-text2">séries validées</div>
+          </div>
+        </div>
+
+        <div
+          role="progressbar"
+          aria-label="Progression"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress)}
+          className="h-2 overflow-hidden rounded bg-surface2"
+        >
+          {progress > 0 ? (
+            <div
+              className="h-2 rounded bg-accent-ui"
+              style={{ width: `${progress}%` }}
+            />
+          ) : null}
+        </div>
+
+        {nextName ? (
+          <p className="m-0 text-sm text-text2">
+            Ensuite :{' '}
+            <span className="font-semibold text-foreground">{nextName}</span>
+          </p>
+        ) : null}
+
+        <Button variant="pill" asChild>
+          <Link to="/app/workout/active">
+            <Play className="size-[18px] fill-current" aria-hidden />
+            Reprendre la séance
+          </Link>
+        </Button>
+      </section>
+    )
+  }
+
+  if (todaySession) {
+    return (
+      <section className="flex flex-col gap-4 rounded-[20px] bg-surface p-5">
+        <div className="flex flex-col gap-1.5">
+          <div className="text-xs font-semibold tracking-[0.12em] text-brand-accent">
+            SÉANCE DU JOUR
+          </div>
+          <h1 className="m-0 text-[28px] font-bold leading-[1.15] tracking-[-0.01em]">
+            {todaySession.workoutTemplateName || todaySession.title}
+          </h1>
+          <div className="text-sm text-text2">
+            {[
+              todaySession.timeLocal
+                ? todaySession.timeLocal.slice(0, 5).replace(':', 'h')
+                : null,
+            ]
+              .filter(Boolean)
+              .join(' · ') || 'Séance planifiée'}
+          </div>
+        </div>
+        <Button
+          variant="pill"
+          disabled={isStarting}
+          onClick={() => void startPlannedSession(todaySession)}
+        >
+          <Play className="size-[18px] fill-current" aria-hidden />
+          {isStarting ? 'Démarrage…' : 'Démarrer la séance'}
+        </Button>
+      </section>
+    )
+  }
+
+  return (
+    <section className="flex flex-col gap-4 rounded-[20px] bg-surface p-5">
+      <div className="flex flex-col gap-1.5">
+        <div className="text-xs font-semibold tracking-[0.12em] text-brand-accent">
+          AUJOURD&apos;HUI
+        </div>
+        <h1 className="m-0 text-[28px] font-bold leading-[1.15] tracking-[-0.01em]">
+          Pas de séance prévue
+        </h1>
+        <p className="m-0 text-sm leading-[1.45] text-text2">
+          Récupérez, ou lancez une séance libre quand vous en avez envie.
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-2.5">
+        <Button
+          variant="pill"
+          onClick={() => {
+            void startWorkout('Séance libre').then(() =>
+              navigate({ to: '/app/workout/active' }),
+            )
+          }}
+        >
+          <Play className="size-[18px] fill-current" aria-hidden />
+          Démarrer une séance libre
+        </Button>
+        <Button variant="tonal" className="min-h-12 w-full text-[15px]" asChild>
+          <Link to="/app/sessions">Choisir un modèle</Link>
+        </Button>
+      </div>
+
+      {nextSession ? (
+        <Link
+          to="/app/planning"
+          className="flex min-h-14 w-full items-center gap-3 border-t border-line bg-transparent pt-2 text-left text-foreground no-underline"
+        >
+          <div className="min-w-0 flex-1">
+            <div className="text-xs text-text2">
+              Prochaine séance · {formatRelativeScheduleDate(nextSession.date)}
+            </div>
+            <div className="mt-0.5 text-[15px] font-bold">
+              {nextSession.workoutTemplateName || nextSession.title}
+            </div>
+          </div>
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            className="shrink-0 text-text2"
+            aria-hidden
+          >
+            <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </Link>
+      ) : null}
+    </section>
+  )
+}

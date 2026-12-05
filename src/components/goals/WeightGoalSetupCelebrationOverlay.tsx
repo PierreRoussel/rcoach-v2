@@ -32,21 +32,6 @@ type WeightGoalSetupCelebrationOverlayProps = {
   onClose: () => void
 }
 
-type BlobConfig = {
-  size: number
-  top: string
-  left: string
-  delay: number
-  duration: number
-}
-
-const BLOBS: BlobConfig[] = [
-  { size: 280, top: '-8%', left: '-12%', delay: 0, duration: 14 },
-  { size: 220, top: '14%', left: '68%', delay: 1.1, duration: 16 },
-  { size: 180, top: '58%', left: '-6%', delay: 0.6, duration: 13 },
-  { size: 150, top: '68%', left: '58%', delay: 1.8, duration: 15 },
-]
-
 const STEP_COUNT = 4
 
 function formatWeeklyRate(weeklyRateKg: number) {
@@ -139,17 +124,6 @@ export function WeightGoalSetupCelebrationOverlay({
 
   const isLastStep = selectedIndex === STEP_COUNT - 1
   const TrendIcon = goalType === 'lose' ? TrendingDown : TrendingUp
-  const primaryButtonClass =
-    goalType === 'lose'
-      ? 'bg-blue-600 hover:bg-blue-700'
-      : 'bg-amber-600 hover:bg-amber-700'
-  const outlineButtonClass =
-    goalType === 'lose'
-      ? 'border-blue-200/70 bg-white/75 text-blue-800 hover:bg-white'
-      : 'border-amber-200/70 bg-white/75 text-amber-900 hover:bg-white'
-  const dotActiveClass = goalType === 'lose' ? 'bg-blue-600' : 'bg-amber-600'
-  const dotInactiveClass =
-    goalType === 'lose' ? 'bg-blue-600/25' : 'bg-amber-600/25'
 
   return (
     <div
@@ -162,27 +136,6 @@ export function WeightGoalSetupCelebrationOverlay({
       aria-modal="true"
       aria-label={copy.title}
     >
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        {BLOBS.map((blob, index) => (
-          <span
-            key={index}
-            className={cn(
-              'absolute rounded-full blur-3xl animate-workout-celebration-blob',
-              copy.blobClass,
-            )}
-            style={{
-              width: blob.size,
-              height: blob.size,
-              top: blob.top,
-              left: blob.left,
-              animationDelay: `${blob.delay}s`,
-              animationDuration: `${blob.duration}s`,
-            }}
-            aria-hidden
-          />
-        ))}
-      </div>
-
       <div className="relative flex min-h-0 flex-1 flex-col px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))]">
         <Carousel
           setApi={setApi}
@@ -193,25 +146,8 @@ export function WeightGoalSetupCelebrationOverlay({
             <CarouselItem className="flex basis-full flex-col justify-center pl-0">
               <div className="mx-auto flex w-full max-w-sm flex-col items-center text-center">
                 <div className="relative mb-8 flex size-36 items-center justify-center animate-workout-celebration-pop">
-                  <span
-                    className={cn(
-                      'absolute inset-0 animate-workout-celebration-glow rounded-full blur-xl',
-                      goalType === 'lose' ? 'bg-blue-400/30' : 'bg-amber-400/30',
-                    )}
-                  />
-                  <span
-                    className={cn(
-                      'absolute inset-3 animate-workout-celebration-ring rounded-full border bg-white/40',
-                      copy.accentBorderClass,
-                    )}
-                  />
-                  <span
-                    className={cn(
-                      'absolute inset-0 animate-workout-celebration-orbit rounded-full border border-dashed',
-                      copy.accentBorderClass,
-                    )}
-                  />
-                  <div className="relative flex size-24 items-center justify-center rounded-full bg-white/75 shadow-[0_12px_40px_rgba(15,23,42,0.12)] backdrop-blur-sm animate-workout-celebration-float">
+                  <span className="absolute inset-0 animate-workout-celebration-ring rounded-full bg-surface" />
+                  <div className="relative flex size-24 items-center justify-center rounded-full bg-surface2 animate-workout-celebration-float">
                     <TrendIcon className={cn('size-10', copy.accentTextClass)} aria-hidden />
                     <Target
                       className={cn('absolute -bottom-1 -right-1 size-5', copy.accentTextClass)}
@@ -232,27 +168,26 @@ export function WeightGoalSetupCelebrationOverlay({
                   <p className={cn('font-display text-2xl font-black', copy.accentTextClass)}>
                     {copy.title}
                   </p>
-                  <p className="font-display text-lg font-bold text-[#1F2937]">
+                  <p className="font-display text-lg font-bold text-foreground">
                     {copy.subtitle}
                   </p>
                 </div>
 
-                <p className="mt-5 max-w-xs animate-workout-celebration-pop-delay text-sm leading-relaxed text-[#4B5563]">
+                <p className="mt-5 max-w-xs animate-workout-celebration-pop-delay text-sm leading-relaxed text-text2">
                   {copy.description}
                 </p>
 
                 <div
                   className={cn(
-                    'mt-6 rounded-2xl border bg-white/75 px-5 py-4 shadow-sm backdrop-blur-sm',
-                    copy.accentBorderClass,
+                    'mt-6 rounded-[20px] bg-surface px-5 py-4',
                   )}
                 >
-                  <p className="text-xs uppercase tracking-wide text-[#6B7280]">
+                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-accent">
                     Votre objectif
                   </p>
-                  <p className="mt-2 font-display text-xl font-black text-[#1F2937]">
+                  <p className="mt-2 font-display text-xl font-black text-foreground">
                     {formatWeightKg(goal.current_weight_kg)}
-                    <span className="mx-2 text-base font-semibold text-[#9CA3AF]">→</span>
+                    <span className="mx-2 text-base font-semibold text-text3">→</span>
                     {formatWeightKg(goal.target_weight_kg)}
                   </p>
                 </div>
@@ -266,19 +201,19 @@ export function WeightGoalSetupCelebrationOverlay({
                     {copy.trajectoryTitle}
                   </p>
                   {hasProjectedDate ? (
-                    <p className="mt-1 text-sm text-[#4B5563]">
+                    <p className="mt-1 text-sm text-text2">
                       Objectif visé le{' '}
                       {format(nutritionProjection!.projectedDate!, 'd MMMM yyyy', {
                         locale: fr,
                       })}
                     </p>
                   ) : chartProjection ? (
-                    <p className="mt-1 text-sm text-[#4B5563]">
+                    <p className="mt-1 text-sm text-text2">
                       Rythme indicatif : {formatWeeklyRate(chartProjection.weeklyRateKg)}
                       {chartProjection.isEstimate ? ' (estimation)' : ''}
                     </p>
                   ) : (
-                    <p className="mt-1 text-sm text-[#4B5563]">
+                    <p className="mt-1 text-sm text-text2">
                       Ajustez vos calories pour estimer une date.
                     </p>
                   )}
@@ -286,8 +221,7 @@ export function WeightGoalSetupCelebrationOverlay({
 
                 <div
                   className={cn(
-                    'rounded-2xl border bg-white/70 p-3 shadow-sm backdrop-blur-sm',
-                    copy.accentBorderClass,
+                    'rounded-[20px] bg-surface p-4',
                   )}
                 >
                   <WeightGoalProjectionMiniChart
@@ -305,7 +239,7 @@ export function WeightGoalSetupCelebrationOverlay({
                   <p className={cn('font-display text-xl font-black', copy.accentTextClass)}>
                     {copy.nutritionTitle}
                   </p>
-                  <p className="mt-2 text-sm leading-relaxed text-[#4B5563]">
+                  <p className="mt-2 text-sm leading-relaxed text-text2">
                     Vos repères caloriques pour atteindre{' '}
                     {formatWeightKg(goal.target_weight_kg)}.
                   </p>
@@ -313,31 +247,30 @@ export function WeightGoalSetupCelebrationOverlay({
 
                 <div
                   className={cn(
-                    'rounded-xl border bg-white/75 p-4 text-left text-sm',
-                    copy.accentBorderClass,
+                    'rounded-[20px] bg-surface p-5 text-left text-sm',
                   )}
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-[#6B7280]">TDEE estimé</span>
-                    <span className="font-semibold text-[#1F2937]">
+                    <span className="text-text3">TDEE estimé</span>
+                    <span className="font-semibold text-foreground">
                       {Math.round(payload.tdee)} kcal/j
                     </span>
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-3">
-                    <span className="text-[#6B7280]">Objectif journalier</span>
-                    <span className="font-semibold text-[#1F2937]">
+                    <span className="text-text3">Objectif journalier</span>
+                    <span className="font-semibold text-foreground">
                       {payload.dailyCalorieTarget} kcal/j
                     </span>
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-3">
-                    <span className="text-[#6B7280]">{copy.energyLabel}</span>
+                    <span className="text-text3">{copy.energyLabel}</span>
                     <span className={cn('font-semibold', copy.accentTextClass)}>
                       {dailyEnergyDelta > 0 ? `${dailyEnergyDelta} kcal` : '—'}
                     </span>
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-3">
-                    <span className="text-[#6B7280]">Poids visé</span>
-                    <span className="font-semibold text-[#1F2937]">
+                    <span className="text-text3">Poids visé</span>
+                    <span className="font-semibold text-foreground">
                       {formatWeightKg(goal.target_weight_kg)}
                     </span>
                   </div>
@@ -351,18 +284,17 @@ export function WeightGoalSetupCelebrationOverlay({
                   <p className={cn('font-display text-xl font-black', copy.accentTextClass)}>
                     {copy.actionTitle}
                   </p>
-                  <p className="mt-2 text-sm leading-relaxed text-[#4B5563]">
+                  <p className="mt-2 text-sm leading-relaxed text-text2">
                     Trois habitudes simples pour tenir la trajectoire.
                   </p>
                 </div>
 
-                <ul className="space-y-3 text-left text-sm text-[#4B5563]">
+                <ul className="space-y-3 text-left text-sm text-text2">
                   {copy.rules.map((rule) => (
                     <li
                       key={rule}
                       className={cn(
-                        'rounded-xl border bg-white/75 px-4 py-3',
-                        copy.accentBorderClass,
+                        'rounded-xl bg-surface px-4 py-3',
                       )}
                     >
                       {rule}
@@ -373,7 +305,7 @@ export function WeightGoalSetupCelebrationOverlay({
                 <div className="flex flex-col gap-2 pt-2">
                   <Button
                     type="button"
-                    className={cn('rounded-full', primaryButtonClass)}
+                    variant="pill"
                     asChild
                   >
                     <Link to="/app/planning" onClick={dismiss}>
@@ -382,8 +314,7 @@ export function WeightGoalSetupCelebrationOverlay({
                   </Button>
                   <Button
                     type="button"
-                    variant="outline"
-                    className={cn('rounded-full', outlineButtonClass)}
+                    variant="tonal"
                     asChild
                   >
                     <Link to="/app/premium" onClick={dismiss}>
@@ -392,7 +323,7 @@ export function WeightGoalSetupCelebrationOverlay({
                   </Button>
                   <Button
                     type="button"
-                    className={cn('rounded-full', primaryButtonClass)}
+                    variant="tonal"
                     onClick={dismiss}
                   >
                     C&apos;est parti
@@ -412,8 +343,8 @@ export function WeightGoalSetupCelebrationOverlay({
                 className={cn(
                   'h-2 rounded-full transition-all duration-300',
                   index === selectedIndex
-                    ? cn('w-6', dotActiveClass)
-                    : cn('w-2', dotInactiveClass),
+                    ? 'w-6 bg-accent-ui'
+                    : 'w-2 bg-surface2',
                 )}
                 aria-label={`Étape ${index + 1}`}
                 onClick={() => api?.scrollTo(index)}
@@ -424,8 +355,8 @@ export function WeightGoalSetupCelebrationOverlay({
           {!isLastStep ? (
             <Button
               type="button"
-              variant="outline"
-              className={cn('rounded-full px-10 shadow-sm backdrop-blur-sm', outlineButtonClass)}
+              variant="tonal"
+              className="px-10"
               onClick={() => api?.scrollNext()}
             >
               Suivant
@@ -434,7 +365,7 @@ export function WeightGoalSetupCelebrationOverlay({
         </div>
 
         {isPreview ? (
-          <p className="mt-2 text-center text-xs text-[#6B7280]">Aperçu développeur</p>
+          <p className="mt-2 text-center text-xs text-text3">Aperçu développeur</p>
         ) : null}
       </div>
     </div>

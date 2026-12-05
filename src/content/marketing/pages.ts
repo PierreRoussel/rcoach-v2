@@ -115,7 +115,7 @@ export const FEATURES_PAGE: MarketingPageContent = {
     {
       question: 'Que débloque Premium ?',
       answer:
-        'Historique illimité, stats avancées, modèles et programmes sans limite, suggestions de charge illimitées, projection objectif poids, coach anti-stagnation, conseils nutrition et thème Pro.',
+        'Historique illimité, stats avancées, modèles et programmes sans limite, suggestions de charge illimitées, projection objectif poids, coach anti-stagnation, conseils nutrition et couleurs d’accent Premium.',
     },
     {
       question: 'RCoach convient-il aux débutants ?',

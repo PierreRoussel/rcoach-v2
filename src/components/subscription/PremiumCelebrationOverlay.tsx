@@ -188,16 +188,10 @@ export function PremiumCelebrationOverlay({ open, onClose }: PremiumCelebrationO
           <CarouselContent className="ml-0 h-full items-stretch">
             <CarouselItem className="flex basis-full flex-col justify-center pl-0">
               <div className="mx-auto flex w-full max-w-sm flex-col items-center text-center">
-                <div className="relative mb-8 flex size-36 items-center justify-center animate-workout-celebration-pop">
-                  <span className="absolute inset-0 animate-workout-celebration-glow rounded-full bg-amber-400/30 blur-xl" />
-                  <span className="absolute inset-3 animate-workout-celebration-ring rounded-full border border-amber-300/60 bg-white/40" />
-                  <div className="relative flex size-24 items-center justify-center rounded-2xl border border-amber-300/50 bg-gradient-to-br from-amber-400/25 to-yellow-500/15 shadow-lg animate-workout-celebration-float">
-                    <Crown className="size-10 text-amber-500" aria-hidden />
+                <div className="relative mb-8 flex size-36 items-center justify-center">
+                  <div className="relative flex size-24 items-center justify-center rounded-[20px] bg-surface2">
+                    <Crown className="size-10 text-brand-accent" aria-hidden />
                   </div>
-                  <Sparkles
-                    className="absolute -right-1 top-2 size-5 animate-workout-celebration-spark text-amber-500 opacity-80"
-                    aria-hidden
-                  />
                 </div>
 
                 <Pill tone="solid-gold" className="gap-1">

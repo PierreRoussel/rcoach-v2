@@ -90,9 +90,9 @@ function ExercisesPage() {
         <Pill tone="purple">{personalCount} persos</Pill>
       </div>
 
-      <Card className="rounded-2xl border-border">
+      <Card>
         <CardHeader>
-          <CardTitle className="font-display font-black">Recherche</CardTitle>
+          <CardTitle className="font-display font-bold">Recherche</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <Input
@@ -115,9 +115,9 @@ function ExercisesPage() {
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl border-border">
+      <Card>
         <CardHeader>
-          <CardTitle className="font-display font-black">Ajouter un exercice</CardTitle>
+          <CardTitle className="font-display font-bold">Ajouter un exercice</CardTitle>
           <CardDescription>
             Les métadonnées sont pré-remplies depuis le nom si possible.
           </CardDescription>
@@ -144,7 +144,7 @@ function ExercisesPage() {
                 <Label htmlFor="muscle">Muscle</Label>
                 <select
                   id="muscle"
-                  className="flex h-9 w-full rounded-xl border border-border bg-input-background px-3 text-sm"
+                  className="flex h-9 w-full rounded-xl border border-line-strong bg-input-background px-3 text-sm"
                   value={muscle}
                   onChange={(event) => setMuscle(event.target.value)}
                 >
@@ -159,7 +159,7 @@ function ExercisesPage() {
                 <Label htmlFor="equipment">Equipement</Label>
                 <select
                   id="equipment"
-                  className="flex h-9 w-full rounded-xl border border-border bg-input-background px-3 text-sm"
+                  className="flex h-9 w-full rounded-xl border border-line-strong bg-input-background px-3 text-sm"
                   value={equipment}
                   onChange={(event) => setEquipment(event.target.value)}
                 >
@@ -183,9 +183,9 @@ function ExercisesPage() {
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl border-border">
+      <Card>
         <CardHeader>
-          <CardTitle className="font-display font-black">
+          <CardTitle className="font-display font-bold">
             {filteredGroups.length} résultats
           </CardTitle>
         </CardHeader>
@@ -204,7 +204,7 @@ function ExercisesPage() {
               return (
                 <li
                   key={group.familyKey}
-                  className="flex items-center justify-between rounded-2xl border border-border px-3 py-2.5"
+                  className="flex items-center justify-between rounded-xl bg-surface2 px-3 py-2.5"
                 >
                   <div>
                     <p className="font-medium">{group.baseLabel}</p>
@@ -217,7 +217,7 @@ function ExercisesPage() {
               )
             })}
           </ul>
-          <Button variant="outline" className="mt-4 rounded-full" asChild>
+          <Button variant="soft" className="mt-4" asChild>
             <Link to="/app/workout/active">Démarrer une séance</Link>
           </Button>
         </CardContent>

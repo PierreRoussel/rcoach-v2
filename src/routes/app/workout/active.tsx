@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
-import { ArrowLeft, ListOrdered } from 'lucide-react'
+import { ArrowLeft, ChevronUp, Home, ListOrdered, MoreHorizontal, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useShallow } from 'zustand/react/shallow'
@@ -39,12 +39,12 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { FormMessage } from '@/components/ui/form'
 import { PageHeader, Pill } from '@/design-system'
 import { useLastTemplateSetHistory } from '@/hooks/useLastTemplateSetHistory'
@@ -257,6 +257,7 @@ function ActiveWorkoutPage() {
   const [isRecapFlow, setIsRecapFlow] = useState(false)
   const [finishConfirmOpen, setFinishConfirmOpen] = useState(false)
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false)
+  const [circuitIntroOpen, setCircuitIntroOpen] = useState(true)
   const [templateUpdateOpen, setTemplateUpdateOpen] = useState(false)
   const [templateComparison, setTemplateComparison] = useState<{
     before: TemplateExerciseLineSnapshot[]
@@ -668,7 +669,7 @@ function ActiveWorkoutPage() {
   return (
     <div
       className={
-        isResting || isHolding ? 'space-y-4 pb-44' : 'space-y-4 pb-24'
+        isResting || isHolding ? 'space-y-3 pb-44' : 'space-y-3 pb-24'
       }
     >
       {wearSyncEnabled ? (
@@ -689,13 +690,46 @@ function ActiveWorkoutPage() {
         )
       ) : null}
 
-      <div className="flex items-center gap-2.5">
-        <h1 className="min-w-0 truncate font-display text-2xl font-black text-foreground">
-          {title}
-        </h1>
-        <Pill tone="secondary" className="shrink-0 font-semibold">
-          {isEmomSession ? 'EMOM' : 'En cours'}
-        </Pill>
+      <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <h1 className="min-w-0 truncate text-2xl font-bold tracking-[-0.01em] text-foreground">
+            {title}
+          </h1>
+          <span className="flex shrink-0 items-center gap-1.5 rounded-xl bg-surface2 px-2.5 py-1 text-xs font-semibold text-brand-accent">
+            <span className="size-1.5 rounded-full bg-brand-accent" aria-hidden />
+            {isEmomSession ? 'EMOM' : 'En cours'}
+          </span>
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              disabled={isSaving}
+              aria-label="Plus d'options"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line-strong bg-surface text-foreground outline-none transition-transform active:scale-[0.97] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus disabled:opacity-50 motion-reduce:active:scale-100"
+            >
+              <MoreHorizontal className="size-5" aria-hidden />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuItem
+              onClick={() => {
+                void navigate({ to: '/app' })
+              }}
+            >
+              <Home className="size-4" aria-hidden />
+              Accueil
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => setCancelConfirmOpen(true)}
+            >
+              <Trash2 className="size-4" aria-hidden />
+              Abandonner la séance
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {startedAt ? (
@@ -703,7 +737,6 @@ function ActiveWorkoutPage() {
           startedAt={startedAt}
           exercises={activeExercises}
           currentExerciseLabel={isEmomSession ? emomCurrentExerciseLabel : currentExerciseLabel}
-          bodyWeightKg={bodyWeightKg}
           sessionMode={sessionMode}
           emomMinuteLabel={
             emom
@@ -719,178 +752,187 @@ function ActiveWorkoutPage() {
       {isEmomSession ? (
         <ActiveWorkoutEmomView />
       ) : (
-      <Card className="rounded-2xl border-border">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 font-display font-black">
-            <ListOrdered className="size-4" />
-            Circuit
-          </CardTitle>
-          <CardDescription>
-            Validez les séries dans l'ordre qui vous convient. Les supersets alternent automatiquement.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="px-0 pb-0 sm:px-0">
-          {activeExercises.length === 0 ? (
-            <div className="flex flex-col items-center px-4 py-10 text-center">
-              <p className="text-sm text-muted-foreground">
-                Ajoutez votre premier exercice pour commencer le circuit.
+      <>
+        <div className="flex items-start gap-3 rounded-[20px] bg-surface py-3.5 pl-5 pr-3">
+          <ListOrdered
+            className="mt-0.5 size-5 shrink-0 text-brand-accent"
+            strokeWidth={1.75}
+            aria-hidden
+          />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-base font-bold text-foreground">Circuit</h2>
+            {circuitIntroOpen ? (
+              <p className="mt-0.5 text-[13px] leading-[1.45] text-text2">
+                Validez les séries dans l'ordre qui vous convient. Les supersets alternent automatiquement.
               </p>
-              <div className="mt-4">
-                <ExercisePicker
-                  excludeIds={[]}
-                  triggerLabel="Ajouter exercice"
-                  context="active"
-                  returnTo={{ to: '/app/workout/active' }}
-                />
-              </div>
-            </div>
-          ) : (
-            <ActiveWorkoutCircuit
-              exercises={activeExercises}
-              lastCompletedStep={lastCompletedStep}
-              workoutStartedAt={startedAt}
-              rpeEnabled={rpeEnabled}
-              bodyWeightKg={bodyWeightKg ?? undefined}
-              templateSetHistory={showLastSetColumn ? setHistory : undefined}
-              showLastSetColumn={showLastSetColumn}
-              overloadGate={{
-                isPremium,
-                dailyExerciseId: dailyOverloadExerciseId,
-                isFreeQuotaAvailable: !freeOverloadAdviceState?.used,
-              }}
-              onSelectExercise={(index) => {
-                const stepIndex = steps.findIndex((step) => step.exerciseIndex === index)
-                if (stepIndex >= 0) {
-                  goToStep(stepIndex)
-                }
-              }}
-              onReorderExercises={(from, to) => void reorderExercises(from, to)}
-              onRemoveExercise={(index) => void removeExercise(index)}
-              onReplaceExercise={(exerciseIndex, exercise) =>
-                void replaceExercise(exerciseIndex, exercise)
-              }
-              onSwapEquipment={(exerciseIndex, equipment) =>
-                void setExerciseEquipment(exerciseIndex, equipment)
-              }
-              onEditInstance={(exerciseIndex) => setInstanceEditIndex(exerciseIndex)}
-              onApplySupersetMembership={(anchor, partners) =>
-                void applySupersetMembership(anchor, partners)
-              }
-              onRemoveFromSuperset={(index) => void removeFromSuperset(index)}
-              onUpdateExerciseRest={(index, restSeconds) =>
-                void updateExerciseDefaultRest(index, restSeconds)
-              }
-              onUpdateSet={(exerciseIndex, setIndex, patch) =>
-                void updatePlannedSet(exerciseIndex, setIndex, patch)
-              }
-              onCompleteStep={(exerciseIndex, setIndex) =>
-                void completeStep(exerciseIndex, setIndex)
-              }
-              onStartHold={(exerciseIndex, setIndex) =>
-                startHold(exerciseIndex, setIndex)
-              }
-              onUncompleteStep={(exerciseIndex, setIndex) =>
-                void uncompleteStep(exerciseIndex, setIndex)
-              }
-              onAddPlannedSet={(exerciseIndex) => void addPlannedSet(exerciseIndex)}
-              onDeleteSet={(exerciseIndex, setIndex) =>
-                void removePlannedSet(exerciseIndex, setIndex)
-              }
-              onReorderSets={(exerciseIndex, fromIndex, toIndex) =>
-                void reorderPlannedSets(exerciseIndex, fromIndex, toIndex)
-              }
-              onApplyOverloadSuggestion={(exerciseIndex, suggestion) => {
-                const exercise = activeExercises[exerciseIndex]
-                if (!exercise || !suggestion.actionable) {
-                  return
-                }
-
-                const updatedSets = applyOverloadToWorkingSets(exercise.sets, suggestion)
-                updatedSets.forEach((set, setIndex) => {
-                  if (!isWorkingSet(set)) {
-                    return
-                  }
-
-                  void updatePlannedSet(exerciseIndex, setIndex, {
-                    weightKg: set.weightKg,
-                    reps: set.reps,
-                    ...(set.durationSeconds != null
-                      ? { durationSeconds: set.durationSeconds }
-                      : {}),
-                    ...(set.distanceKm != null ? { distanceKm: set.distanceKm } : {}),
-                  })
-                })
-
-                setOverloadHintsHandled((previous) => {
-                  const next = new Set(previous)
-                  next.add(exercise.exerciseId)
-                  return next
-                })
-
-                if (
-                  !isPremium &&
-                  user?.id &&
-                  exercise.exerciseId === dailyOverloadExerciseId &&
-                  !freeOverloadAdviceState?.used
-                ) {
-                  markFreeOverloadAdviceUsed(user.id, exercise.exerciseId)
-                  setOverloadQuotaVersion((version) => version + 1)
-                  setOverloadTeaserOpen(true)
-                }
-              }}
-              overloadHintsHandled={overloadHintsHandled}
-              onDismissOverloadHint={(exerciseId) => {
-                setOverloadHintsHandled((previous) => {
-                  const next = new Set(previous)
-                  next.add(exerciseId)
-                  return next
-                })
-              }}
+            ) : null}
+          </div>
+          <button
+            type="button"
+            aria-label={circuitIntroOpen ? 'Réduire' : 'Développer'}
+            aria-expanded={circuitIntroOpen}
+            className="flex size-11 shrink-0 items-center justify-center text-text2 outline-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
+            onClick={() => setCircuitIntroOpen((open) => !open)}
+          >
+            <ChevronUp
+              className={circuitIntroOpen ? 'size-5' : 'size-5 rotate-180'}
+              strokeWidth={1.75}
+              aria-hidden
             />
-          )}
-        </CardContent>
-      </Card>
+          </button>
+        </div>
+
+        {activeExercises.length === 0 ? (
+          <div className="flex flex-col items-center rounded-[20px] bg-surface px-4 py-10 text-center">
+            <p className="text-sm text-text2">
+              Ajoutez votre premier exercice pour commencer le circuit.
+            </p>
+            <div className="mt-4">
+              <ExercisePicker
+                excludeIds={[]}
+                triggerLabel="Ajouter exercice"
+                context="active"
+                returnTo={{ to: '/app/workout/active' }}
+              />
+            </div>
+          </div>
+        ) : (
+      <ActiveWorkoutCircuit
+        exercises={activeExercises}
+        lastCompletedStep={lastCompletedStep}
+        workoutStartedAt={startedAt}
+        rpeEnabled={rpeEnabled}
+        bodyWeightKg={bodyWeightKg ?? undefined}
+        templateSetHistory={showLastSetColumn ? setHistory : undefined}
+        showLastSetColumn={showLastSetColumn}
+        overloadGate={{
+          isPremium,
+          dailyExerciseId: dailyOverloadExerciseId,
+          isFreeQuotaAvailable: !freeOverloadAdviceState?.used,
+        }}
+        onSelectExercise={(index) => {
+          const stepIndex = steps.findIndex((step) => step.exerciseIndex === index)
+          if (stepIndex >= 0) {
+            goToStep(stepIndex)
+          }
+        }}
+        onReorderExercises={(from, to) => void reorderExercises(from, to)}
+        onRemoveExercise={(index) => void removeExercise(index)}
+        onReplaceExercise={(exerciseIndex, exercise) =>
+          void replaceExercise(exerciseIndex, exercise)
+        }
+        onSwapEquipment={(exerciseIndex, equipment) =>
+          void setExerciseEquipment(exerciseIndex, equipment)
+        }
+        onEditInstance={(exerciseIndex) => setInstanceEditIndex(exerciseIndex)}
+        onApplySupersetMembership={(anchor, partners) =>
+          void applySupersetMembership(anchor, partners)
+        }
+        onRemoveFromSuperset={(index) => void removeFromSuperset(index)}
+        onUpdateExerciseRest={(index, restSeconds) =>
+          void updateExerciseDefaultRest(index, restSeconds)
+        }
+        onUpdateSet={(exerciseIndex, setIndex, patch) =>
+          void updatePlannedSet(exerciseIndex, setIndex, patch)
+        }
+        onCompleteStep={(exerciseIndex, setIndex) =>
+          void completeStep(exerciseIndex, setIndex)
+        }
+        onStartHold={(exerciseIndex, setIndex) =>
+          startHold(exerciseIndex, setIndex)
+        }
+        onUncompleteStep={(exerciseIndex, setIndex) =>
+          void uncompleteStep(exerciseIndex, setIndex)
+        }
+        onAddPlannedSet={(exerciseIndex) => void addPlannedSet(exerciseIndex)}
+        onDeleteSet={(exerciseIndex, setIndex) =>
+          void removePlannedSet(exerciseIndex, setIndex)
+        }
+        onReorderSets={(exerciseIndex, fromIndex, toIndex) =>
+          void reorderPlannedSets(exerciseIndex, fromIndex, toIndex)
+        }
+        onApplyOverloadSuggestion={(exerciseIndex, suggestion) => {
+          const exercise = activeExercises[exerciseIndex]
+          if (!exercise || !suggestion.actionable) {
+            return
+          }
+
+          const updatedSets = applyOverloadToWorkingSets(exercise.sets, suggestion)
+          updatedSets.forEach((set, setIndex) => {
+            if (!isWorkingSet(set)) {
+              return
+            }
+
+            void updatePlannedSet(exerciseIndex, setIndex, {
+              weightKg: set.weightKg,
+              reps: set.reps,
+              ...(set.durationSeconds != null
+                ? { durationSeconds: set.durationSeconds }
+                : {}),
+              ...(set.distanceKm != null ? { distanceKm: set.distanceKm } : {}),
+            })
+          })
+
+          setOverloadHintsHandled((previous) => {
+            const next = new Set(previous)
+            next.add(exercise.exerciseId)
+            return next
+          })
+
+          if (
+            !isPremium &&
+            user?.id &&
+            exercise.exerciseId === dailyOverloadExerciseId &&
+            !freeOverloadAdviceState?.used
+          ) {
+            markFreeOverloadAdviceUsed(user.id, exercise.exerciseId)
+            setOverloadQuotaVersion((version) => version + 1)
+            setOverloadTeaserOpen(true)
+          }
+        }}
+        overloadHintsHandled={overloadHintsHandled}
+        onDismissOverloadHint={(exerciseId) => {
+          setOverloadHintsHandled((previous) => {
+            const next = new Set(previous)
+            next.add(exerciseId)
+            return next
+          })
+        }}
+      />
+        )}
+      </>
       )}
 
       {!isEmomSession && activeExercises.length > 0 ? (
-        <div className="flex justify-center">
-          <ExercisePicker
-            excludeIds={activeExercises.map((exercise) => exercise.exerciseId)}
-            triggerLabel="Ajouter exercice"
-            context="active"
-            returnTo={{ to: '/app/workout/active' }}
-          />
-        </div>
+        <ExercisePicker
+          excludeIds={activeExercises.map((exercise) => exercise.exerciseId)}
+          triggerLabel="Ajouter un exercice"
+          triggerVariant="outline"
+          triggerClassName="min-h-[52px] w-full rounded-[26px] text-[15px]"
+          context="active"
+          returnTo={{ to: '/app/workout/active' }}
+        />
       ) : null}
 
-      <div className="flex flex-wrap gap-2">
-        {!isEmomSession || emomComplete ? (
-          <Button
-            type="button"
-            variant="pill"
-            disabled={isSaving}
-            onClick={() => {
-              if (!isEmomSession && completedCount === 0) {
-                setError('Validez au moins une série avant de terminer.')
-                return
-              }
-
-              setError(null)
-              setFinishConfirmOpen(true)
-            }}
-          >
-            {isSaving ? 'Enregistrement...' : 'Terminer la séance'}
-          </Button>
-        ) : null}
+      {!isEmomSession || emomComplete ? (
         <Button
           type="button"
-          variant="ghost"
+          variant="pill"
+          className="mt-3"
           disabled={isSaving}
-          onClick={() => setCancelConfirmOpen(true)}
+          onClick={() => {
+            if (!isEmomSession && completedCount === 0) {
+              setError('Validez au moins une série avant de terminer.')
+              return
+            }
+
+            setError(null)
+            setFinishConfirmOpen(true)
+          }}
         >
-          Annuler
+          {isSaving ? 'Enregistrement...' : 'Terminer la séance'}
         </Button>
-      </div>
+      ) : null}
 
       <AlertDialog open={finishConfirmOpen} onOpenChange={setFinishConfirmOpen}>
         <AlertDialogContent>

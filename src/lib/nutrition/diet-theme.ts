@@ -1,4 +1,4 @@
-/** Explicit diet accent classes — avoids remapping --primary on the app shell. */
-export const DIET_ACCENT_RING = 'text-chart-2'
-export const DIET_ACCENT_SOFT = 'bg-soft-secondary text-soft-secondary-fg'
-export const DIET_NAV_ACTIVE = 'bg-soft-secondary font-bold text-soft-secondary-fg'
+/** Explicit diet accent classes — sage tokens from the validated theme. */
+export const DIET_ACCENT_RING = 'text-sage'
+export const DIET_ACCENT_SOFT = 'bg-surface2 text-sage'
+export const DIET_NAV_ACTIVE = 'bg-surface2 font-bold text-brand-accent'

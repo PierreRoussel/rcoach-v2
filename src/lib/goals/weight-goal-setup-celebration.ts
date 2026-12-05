@@ -57,8 +57,6 @@ export type WeightGoalSetupCelebrationCopy = {
   rules: string[]
   backgroundClass: string
   accentTextClass: string
-  accentBorderClass: string
-  blobClass: string
 }
 
 const WEEK_OPTS = { weekStartsOn: 1 as const }
@@ -227,10 +225,8 @@ export function getWeightGoalSetupCelebrationCopy(
         'Respectez votre déficit calorique au quotidien.',
         'Augmentez votre dépense : marche, sport, séances planifiées.',
       ],
-      backgroundClass: 'bg-[#EFF6FF]',
-      accentTextClass: 'text-[#1D4ED8]',
-      accentBorderClass: 'border-blue-200/70',
-      blobClass: 'bg-[#93C5FD]/45',
+      backgroundClass: 'bg-bg',
+      accentTextClass: 'text-brand-accent',
     }
   }
 
@@ -248,10 +244,8 @@ export function getWeightGoalSetupCelebrationCopy(
       'Maintenez un surplus calorique régulier sans excès.',
       'Soutenez votre progression avec du sport et des séances structurées.',
     ],
-    backgroundClass: 'bg-[#FFFBEB]',
-    accentTextClass: 'text-[#B45309]',
-    accentBorderClass: 'border-amber-200/70',
-    blobClass: 'bg-[#FCD34D]/45',
+    backgroundClass: 'bg-bg',
+    accentTextClass: 'text-brand-accent',
   }
 }
 

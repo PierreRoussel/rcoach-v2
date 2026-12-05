@@ -50,7 +50,7 @@ export function WeightGoalJourneyMiniChart({
 
   if (!hasData) {
     return (
-      <p className="text-center text-sm text-[#4B5563]">
+      <p className="text-center text-sm text-text2">
         Pas assez de pesées pour afficher la courbe.
       </p>
     )
@@ -62,14 +62,14 @@ export function WeightGoalJourneyMiniChart({
         <LineChart data={chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
           <CartesianGrid
             strokeDasharray="3 3"
-            stroke="rgba(16,185,129,0.12)"
+            stroke="var(--line)"
             vertical={false}
           />
           <XAxis
             dataKey="weekKey"
             tickLine={false}
-            axisLine={{ stroke: 'rgba(16,185,129,0.2)' }}
-            tick={{ fontSize: 10, fill: '#6B7280' }}
+            axisLine={{ stroke: 'var(--line)' }}
+            tick={{ fontSize: 10, fill: 'var(--text2)' }}
             tickFormatter={(value: string) =>
               format(parseISO(value), 'd MMM', { locale: fr })
             }
@@ -80,7 +80,7 @@ export function WeightGoalJourneyMiniChart({
             domain={yDomain}
             tickLine={false}
             axisLine={false}
-            tick={{ fontSize: 10, fill: '#6B7280' }}
+            tick={{ fontSize: 10, fill: 'var(--text2)' }}
             width={32}
           />
           <Tooltip
@@ -88,8 +88,8 @@ export function WeightGoalJourneyMiniChart({
               format(parseISO(String(value)), 'd MMMM yyyy', { locale: fr })
             }
             contentStyle={{
-              background: 'rgba(255,255,255,0.95)',
-              border: '1px solid rgba(16,185,129,0.25)',
+              background: 'var(--surface2)',
+              border: '1px solid var(--line-strong)',
               borderRadius: 12,
               fontSize: 12,
             }}
@@ -99,16 +99,16 @@ export function WeightGoalJourneyMiniChart({
           />
           <ReferenceLine
             y={goal.target_weight_kg}
-            stroke="#10B981"
+            stroke="var(--sage)"
             strokeDasharray="4 4"
             strokeWidth={1.5}
           />
           <Line
             type="monotone"
             dataKey="weight"
-            stroke="#059669"
+            stroke="var(--sage)"
             strokeWidth={2.5}
-            dot={{ r: 3, fill: '#059669' }}
+            dot={{ r: 3, fill: 'var(--sage)' }}
             activeDot={{ r: 5 }}
             connectNulls
             isAnimationActive={false}

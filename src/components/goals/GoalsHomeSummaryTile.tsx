@@ -63,8 +63,8 @@ export function GoalsHomeSummaryTile() {
       ariaLabel="Ouvrir la page objectifs"
       icon={Target}
       title="Objectif poids"
-      className="border-0 bg-gradient-to-br from-soft-purple via-card to-soft-purple/50 shadow-sm active:scale-[0.99]"
-      iconClassName="bg-soft-purple text-soft-purple-fg"
+      className="border-0 bg-surface active:scale-[0.99]"
+      iconClassName="bg-surface2 text-brand-accent"
     >
       {goalLoading ? (
         <HomeSummaryTileSkeleton />
@@ -113,7 +113,7 @@ export function GoalsHomeSummaryTile() {
 
           <HomeSummaryProgress
             value={goalProgressPercent(goal)}
-            className="[&_[data-slot=progress-indicator]]:bg-[#9b87d4] dark:[&_[data-slot=progress-indicator]]:bg-purple-400"
+            className="[&_[data-slot=progress-indicator]]:bg-accent-ui"
           />
 
           <HomeSummaryTileFooter

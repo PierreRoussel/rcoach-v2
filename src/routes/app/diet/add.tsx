@@ -1,12 +1,11 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, Plus, X } from 'lucide-react'
+import { ArrowLeft, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
 
 import { FoodQuickActions, FoodSearchList, type FoodQuickAddState } from '@/components/nutrition/FoodSearchList'
 import { FoodSearchRecentSuggestions } from '@/components/nutrition/FoodSearchRecentSuggestions'
 import { PortionPickerSheet } from '@/components/nutrition/PortionPickerSheet'
-import { QuickAddSheet } from '@/components/nutrition/QuickAddSheet'
 import { SwipeableTabPanels } from '@/components/sessions/SwipeableTabPanels'
 import { Input } from '@/components/ui/input'
 import { FeedbackMessage } from '@/components/ui/feedback-message'
@@ -95,7 +94,6 @@ function AddFoodPage() {
   const [searchOffExternally, setSearchOffExternally] = useState(false)
   const [selectedFood, setSelectedFood] = useState<Food | null>(null)
   const [selectedPortion, setSelectedPortion] = useState<PortionInput | null>(null)
-  const [quickAddOpen, setQuickAddOpen] = useState(false)
   const [quickAddState, setQuickAddState] = useState<FoodQuickAddState>(null)
   const [pinnedFrequentFoods, setPinnedFrequentFoods] = useState<FrequentFood[] | null>(null)
   const [feedback, setFeedback] = useState<{
@@ -124,7 +122,7 @@ function AddFoodPage() {
   })
   const { toggleFavorite } = useFoodFavoriteMutations()
   const { ensureOffFood } = useFoodMutations()
-  const { addEntry, addQuickEntry } = useMealLogMutations()
+  const { addEntry } = useMealLogMutations()
   const { requestScan, scanner } = useBarcodeScanner()
   const { nhost, user } = useAuth()
   const userId = user?.id ?? 'offline'
@@ -233,6 +231,7 @@ function AddFoodPage() {
             onQuickAdd={(result) => void handleQuickAdd(result)}
             quickAddState={quickAddState}
             onToggleFavorite={handleToggleFavorite}
+            emptyTitle="Rien ici pour l'instant"
             emptyLabel="Vos aliments fréquents apparaîtront ici après quelques ajouts."
           />
         ),
@@ -248,6 +247,7 @@ function AddFoodPage() {
             onQuickAdd={(result) => void handleQuickAdd(result)}
             quickAddState={quickAddState}
             onToggleFavorite={handleToggleFavorite}
+            emptyTitle="Rien ici pour l'instant"
             emptyLabel="Vos derniers aliments journalisés apparaîtront ici."
           />
         ),
@@ -263,6 +263,7 @@ function AddFoodPage() {
             onQuickAdd={(result) => void handleQuickAdd(result)}
             quickAddState={quickAddState}
             onToggleFavorite={handleToggleFavorite}
+            emptyTitle="Rien ici pour l'instant"
             emptyLabel="Aucun favori. Touchez l'étoile sur un aliment pour l'ajouter ici."
           />
         ),
@@ -408,12 +409,12 @@ function AddFoodPage() {
 
   return (
     <div
-      className="diet-add-page space-y-4 pb-24"
+      className="diet-add-page space-y-5"
       data-search-active={isSearchActive ? 'true' : undefined}
     >
       <div className={cn('diet-add-page__topbar', `diet-add-page__topbar--${topBarMode}`)}>
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" className="size-9 shrink-0" asChild>
+        <div className="flex items-start gap-3">
+          <Button variant="ghost" size="icon" className="shrink-0" asChild>
             <Link
               to="/app/diet/meals/$mealType"
               params={{ mealType }}
@@ -426,24 +427,26 @@ function AddFoodPage() {
           </Button>
           <div
             className={cn(
-              'min-w-0 space-y-1 overflow-hidden transition-[max-width,opacity] duration-300 ease-out',
+              'min-w-0 flex-1 overflow-hidden transition-[max-width,opacity] duration-300 ease-out',
               isSearchActive ? 'max-w-0 opacity-0' : 'max-w-full opacity-100',
             )}
             aria-hidden={isSearchActive}
           >
-            <p className="text-xs font-medium text-primary">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-accent">
               {MEAL_LABELS[mealType]} · {formatFrenchDateLabel(date)}
             </p>
-            <h1 className="font-display text-2xl font-black text-foreground">Ajouter un aliment</h1>
-            <p className="text-sm text-muted-foreground">
-              Recherchez un aliment, parcourez vos listes ou utilisez les raccourcis ci-dessous.
+            <h1 className="mt-0.5 mb-1 text-[28px] leading-[1.15] font-bold tracking-[-0.01em] text-foreground">
+              Ajouter un aliment
+            </h1>
+            <p className="text-sm leading-[1.45] text-text2">
+              Recherchez un aliment ou parcourez vos listes.
             </p>
           </div>
         </div>
       </div>
 
       <div className="diet-add-page__search space-y-2">
-        <label htmlFor="food-search" className="text-sm font-semibold text-foreground">
+        <label htmlFor="food-search" className="block text-[13px] font-semibold text-foreground">
           Rechercher
         </label>
         <div
@@ -454,6 +457,10 @@ function AddFoodPage() {
             }
           }}
         >
+          <Search
+            className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-text2"
+            aria-hidden
+          />
           <Input
             id="food-search"
             ref={searchInputRef}
@@ -461,15 +468,15 @@ function AddFoodPage() {
             onChange={(event) => setQuery(event.target.value)}
             onFocus={handleSearchFocus}
             onBlur={handleSearchBlur}
-            placeholder="Nom, marque ou code-barres..."
-            className={cn(query.length > 0 && 'pr-9')}
+            placeholder="Nom, marque ou code-barres"
+            className={cn('pl-[46px] font-normal', query.length > 0 && 'pr-11')}
           />
           {query.length > 0 ? (
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="absolute top-1/2 right-1 size-7 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              className="absolute top-1/2 right-2 size-9 -translate-y-1/2 text-text2 hover:text-foreground"
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
                 setQuery('')
@@ -494,27 +501,19 @@ function AddFoodPage() {
         data-collapsed={isSearchActive ? 'true' : 'false'}
       >
         <div className="diet-add-page__collapse-inner">
-          <div className="space-y-2">
-            <p className="text-sm font-semibold text-foreground">Autres options</p>
-            <FoodQuickActions
-              onSearchFocus={() => searchInputRef.current?.focus()}
-              onScan={() => void handleScan()}
-              onCreate={() =>
-                void navigate({
-                  to: '/app/diet/foods/new',
-                  search: { date, mealType, mode: 'manual' },
-                })
-              }
-            />
-          </div>
+          <FoodQuickActions
+            date={date}
+            mealType={mealType}
+            onScan={() => void handleScan()}
+          />
         </div>
       </div>
 
       {canTriggerOffSearch ? (
         <Button
           type="button"
-          variant="outline"
-          className="w-full"
+          variant="tonal"
+          className="min-h-12 w-full"
           onClick={() => setSearchOffExternally(true)}
         >
           Rechercher dans Open Food Facts
@@ -527,8 +526,6 @@ function AddFoodPage() {
 
       {trimmedQuery.length < 2 ? (
         <div className="space-y-3">
-          <div className="space-y-1">
-          </div>
           <SwipeableTabPanels
             value={activeTab}
             onChange={handleBrowseTabChange}
@@ -605,52 +602,6 @@ function AddFoodPage() {
             )
         }}
       />
-
-      <QuickAddSheet
-        open={quickAddOpen}
-        onOpenChange={setQuickAddOpen}
-        isSubmitting={addQuickEntry.isPending}
-        onConfirm={(values) => {
-          void addQuickEntry
-            .mutateAsync({
-              loggedDate: date,
-              mealType,
-              name: values.name,
-              calories: values.calories,
-              carbsG: values.carbsG,
-              proteinG: values.proteinG,
-              fatG: values.fatG,
-            })
-            .then((result) => {
-              setQuickAddOpen(false)
-              if (result.offline) {
-                setFeedback({
-          text: 'Enregistré localement. Synchronisation à la reconnexion.',
-          variant: 'success',
-        })
-              }
-              void navigate({
-                to: '/app/diet/meals/$mealType',
-                params: { mealType },
-                search: { date },
-                replace: true,
-              })
-            })
-            .catch((error: Error) =>
-              setFeedback({ text: error.message, variant: 'error' }),
-            )
-        }}
-      />
-
-      <Button
-        type="button"
-        size="icon"
-        className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom)+0.75rem)] right-4 z-30 size-14 rounded-full shadow-lg"
-        onClick={() => setQuickAddOpen(true)}
-        aria-label="Ajout rapide"
-      >
-        <Plus className="size-6" />
-      </Button>
 
       {scanner}
     </div>

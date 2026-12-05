@@ -91,10 +91,10 @@ function SessionSummaryTile({
       : 'bg-soft-secondary text-soft-secondary-fg'
 
   const className = cn(
-    'flex min-h-[9.5rem] w-full flex-col rounded-2xl px-3 py-3 text-left shadow-sm transition-colors',
+    'flex min-h-[9.5rem] w-full flex-col rounded-[20px] px-3 py-3 text-left transition-colors',
     highlighted
-      ? 'border border-primary/35 bg-gradient-to-br from-soft-primary via-card to-soft-accent active:opacity-90'
-      : 'border border-border/70 bg-card active:bg-muted/40',
+      ? 'border-[1.5px] border-brand-accent bg-surface active:opacity-90'
+      : 'border-0 bg-surface active:bg-surface2/60',
   )
 
   const content = (
@@ -141,7 +141,7 @@ function SessionSummaryTile({
 
 function SessionTileSkeleton() {
   return (
-    <div className="min-h-[9.5rem] rounded-2xl border border-border/70 bg-card px-3 py-3 shadow-sm">
+    <div className="min-h-[9.5rem] rounded-[20px] bg-surface px-3 py-3">
       <div className="flex items-center gap-2">
         <div className="size-8 animate-pulse rounded-full bg-muted" />
         <div className="h-3 w-20 animate-pulse rounded bg-muted" />

@@ -456,13 +456,13 @@ export function TemplateEditorForm({
 
   return (
     <div className="space-y-4">
-      <div className="sticky top-0 z-10 -mx-1 space-y-3 rounded-2xl border border-border bg-background/95 p-3 backdrop-blur">
+      <div className="sticky top-0 z-10 space-y-4 rounded-[20px] bg-surface p-5">
         <div className="flex items-center gap-2">
           <Input
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="Nom de la séance"
-            className="h-10 min-w-0 flex-1 border-0 bg-transparent px-1 font-display text-lg font-black shadow-none focus-visible:ring-0"
+            className="h-10 min-w-0 flex-1 border-0 bg-transparent px-1 text-xl font-bold focus-visible:ring-0"
           />
           {templateId ? (
             <TemplateEditorMenu
@@ -476,7 +476,7 @@ export function TemplateEditorForm({
           value={folderName}
           onChange={(event) => setFolderName(event.target.value)}
           placeholder="Dossier (optionnel)"
-          className="h-9 border-border/70 bg-muted/20 text-sm"
+          className="h-11 text-sm"
         />
         <div className="space-y-2">
           <Label>Type de séance</Label>
@@ -510,10 +510,9 @@ export function TemplateEditorForm({
             </div>
           </div>
         ) : null}
-        <div className="flex flex-wrap gap-2">
+        <div className="grid gap-2">
           <Button
             variant="pill"
-            size="sm"
             onClick={() => void handleSave()}
             disabled={isSaving}
           >
@@ -523,7 +522,6 @@ export function TemplateEditorForm({
           {onStart ? (
             <Button
               variant="soft"
-              size="sm"
               onClick={() => void handleStart()}
               disabled={isSaving}
             >
@@ -534,12 +532,12 @@ export function TemplateEditorForm({
         </div>
       </div>
 
-      <Card className="rounded-2xl border-border">
+      <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <CardTitle className="font-display font-black">Exercices</CardTitle>
-              <CardDescription>
+              <CardTitle className="text-base">Exercices</CardTitle>
+              <CardDescription className="text-sm">
                 {exercises.length} exercice(s)
                 {isEmom ? ' · rotation par minute' : ''}
               </CardDescription>
@@ -609,7 +607,7 @@ export function TemplateEditorForm({
                       <div className="flex items-center gap-2">
                         <Label
                           htmlFor={`target-reps-${index}`}
-                          className="text-xs text-muted-foreground"
+                          className="text-xs text-text2"
                         >
                           Reps
                         </Label>
@@ -629,7 +627,7 @@ export function TemplateEditorForm({
                       <div className="flex items-center gap-2">
                         <Label
                           htmlFor={`target-weight-${index}`}
-                          className="text-xs text-muted-foreground"
+                          className="text-xs text-text2"
                         >
                           Charge (kg)
                         </Label>

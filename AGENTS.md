@@ -11,7 +11,8 @@ Ce dépôt utilise des **Cursor rules** dans [`.cursor/rules/`](.cursor/rules/).
 | `15-rcoach-dry.mdc` | `src/**` | Chercher avant d'ajouter, extraire, anti-duplication |
 | `20-rcoach-graphql-nhost.mdc` | GraphQL, nutrition, workout, db, hooks, `nhost/` | Requêtes, migrations, offline |
 | `30-rcoach-react-routing-ui.mdc` | Routes, components, hooks, design-system | Router, UI, français |
-| `35-rcoach-design-system.mdc` | Routes, components, design-system | Tokens, Pill, PageHeader, patterns carte |
+| `35-rcoach-design-system.mdc` | Routes, components, design-system | Tokens Obsidienne/Crème, Pill, PageHeader, patterns carte |
+| `36-rcoach-ui-ux-maquettes.mdc` | Routes, components, design-system | Règles UX maquettes (aplats, CTA, gabarits, checklist) |
 | `40-rcoach-auth.mdc` | Auth | Nhost, PKCE, OAuth Google |
 | `50-rcoach-capacitor-pwa-android.mdc` | PWA, Android, bridges | Capacitor 8, plugins |
 | `60-rcoach-nutrition-offline.mdc` | Nutrition, diet | Cache Dexie, sync queue, policy |

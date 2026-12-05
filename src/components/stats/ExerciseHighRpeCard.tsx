@@ -19,9 +19,9 @@ export function ExerciseHighRpeCard({
   const message = formatHighRpeComparison(comparison)
 
   return (
-    <div className="space-y-3 rounded-2xl border border-border bg-soft-accent/30 p-4">
+    <div className="space-y-3 rounded-[20px] bg-surface p-5">
       <div className="flex items-center gap-2">
-        <TrendingUp className="size-4 text-accent-foreground" />
+        <TrendingUp className="size-4 text-brand-accent" />
         <p className="font-display text-sm font-black">
           Performance RPE eleve (≥ {HIGH_RPE_THRESHOLD})
         </p>

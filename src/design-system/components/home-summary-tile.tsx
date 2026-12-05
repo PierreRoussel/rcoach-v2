@@ -33,8 +33,8 @@ export function HomeSummaryTile({
       to={to}
       search={search}
       className={cn(
-        'block rounded-2xl border border-border/60 bg-card px-4 py-3.5 shadow-sm',
-        'transition-colors active:bg-muted/30',
+        'block rounded-[20px] border-0 bg-surface px-5 py-4',
+        'transition-colors active:bg-surface2/60',
         className,
       )}
       aria-label={ariaLabel}
@@ -43,18 +43,18 @@ export function HomeSummaryTile({
         <div className="flex min-w-0 items-center gap-2.5">
           <div
             className={cn(
-              'flex size-9 shrink-0 items-center justify-center rounded-full',
+              'flex size-9 shrink-0 items-center justify-center rounded-full bg-surface2',
               iconClassName,
             )}
           >
             <Icon className="size-4" aria-hidden />
           </div>
-          <p className="font-display text-sm font-bold text-foreground">{title}</p>
+          <p className="text-base font-bold text-foreground">{title}</p>
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
           {headerAddon}
-          <ChevronRight className="size-4 text-muted-foreground/80" aria-hidden />
+          <ChevronRight className="size-4 text-text2" aria-hidden />
         </div>
       </div>
 
@@ -81,16 +81,16 @@ export function HomeSummaryMetric({
       <p className={cn('leading-none', className)}>
         <span
           className={cn(
-            'font-display text-[1.65rem] font-medium tabular-nums tracking-tight',
-            tone === 'accent' && 'text-emerald-800 dark:text-emerald-300',
-            tone === 'purple' && 'text-soft-purple-fg',
+            'text-[1.65rem] font-bold tabular-nums tracking-tight',
+            tone === 'accent' && 'text-sage',
+            tone === 'purple' && 'text-brand-accent',
             tone === 'danger' && 'text-destructive',
             tone === 'default' && 'text-foreground',
           )}
         >
           {value}
         </span>
-        <span className="ml-1 text-sm font-normal text-muted-foreground">{label}</span>
+        <span className="ml-1 text-sm font-normal text-text2">{label}</span>
       </p>
     </div>
   )
@@ -106,7 +106,7 @@ export function HomeSummaryMetricDivider({
   return (
     <div
       className={cn(
-        'flex shrink-0 items-center justify-center px-1 text-muted-foreground/70',
+        'flex shrink-0 items-center justify-center px-1 text-text2',
         className,
       )}
       aria-hidden
@@ -142,7 +142,7 @@ export function HomeSummaryTileFooter({
   return (
     <div
       className={cn(
-        'mt-2.5 flex items-center justify-between gap-3 text-sm text-muted-foreground',
+        'mt-2.5 flex items-center justify-between gap-3 text-sm text-text2',
         className,
       )}
     >
@@ -150,7 +150,7 @@ export function HomeSummaryTileFooter({
       {right ? (
         <span
           className={cn(
-            'shrink-0 text-right font-bold text-emerald-800 dark:text-emerald-300',
+            'shrink-0 text-right font-bold text-sage',
             rightClassName,
           )}
         >
@@ -172,8 +172,8 @@ export function HomeSummaryProgress({
     <Progress
       value={value}
       className={cn(
-        'mt-3 h-2.5 bg-muted/45',
-        '[&_[data-slot=progress-indicator]]:bg-emerald-500',
+        'mt-3 h-2 bg-surface2',
+        '[&_[data-slot=progress-indicator]]:bg-accent-ui',
         className,
       )}
     />
@@ -184,11 +184,11 @@ export function HomeSummaryTileSkeleton() {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <div className="h-7 w-28 animate-pulse rounded bg-muted" />
-        <div className="h-7 w-24 animate-pulse rounded bg-muted" />
+        <div className="h-7 w-28 animate-pulse rounded bg-surface2" />
+        <div className="h-7 w-24 animate-pulse rounded bg-surface2" />
       </div>
-      <div className="h-2.5 animate-pulse rounded-full bg-muted" />
-      <div className="h-3 w-full animate-pulse rounded bg-muted" />
+      <div className="h-2 animate-pulse rounded bg-surface2" />
+      <div className="h-3 w-full animate-pulse rounded bg-surface2" />
     </div>
   )
 }

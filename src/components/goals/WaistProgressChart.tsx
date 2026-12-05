@@ -186,7 +186,7 @@ function MonthTick({
       x={x}
       y={y + 14}
       textAnchor="middle"
-      fill="var(--muted-foreground)"
+      fill="var(--text2)"
       fontSize={11}
     >
       {row.monthLabel}
@@ -283,14 +283,14 @@ export function WaistProgressChart({ entries, className }: WaistProgressChartPro
           >
             <CartesianGrid
               strokeDasharray="3 3"
-              stroke="rgba(107,95,166,0.12)"
+              stroke="var(--line)"
               vertical
             />
             <XAxis
               dataKey="weekKey"
               interval={0}
               tickLine={false}
-              axisLine={{ stroke: 'var(--border)' }}
+              axisLine={{ stroke: 'var(--line)' }}
               tick={(props) => <MonthTick {...props} chartData={chartData} />}
               height={36}
             />
@@ -301,8 +301,8 @@ export function WaistProgressChart({ entries, className }: WaistProgressChartPro
                 return row?.weekLabel ?? ''
               }}
               contentStyle={{
-                background: 'var(--card)',
-                border: '1px solid var(--border)',
+                background: 'var(--surface2)',
+                border: '1px solid var(--line-strong)',
                 borderRadius: 12,
                 fontSize: 12,
               }}

@@ -8,18 +8,17 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { cn } from '@/lib/utils'
 
 type LabelImagePrefillButtonProps = {
   pending?: boolean
   onFileSelected: (file: File) => void
-  variant?: 'default' | 'outline'
   className?: string
 }
 
 export function LabelImagePrefillButton({
   pending = false,
   onFileSelected,
-  variant = 'outline',
   className,
 }: LabelImagePrefillButtonProps) {
   const cameraInputRef = useRef<HTMLInputElement>(null)
@@ -39,12 +38,12 @@ export function LabelImagePrefillButton({
         <DropdownMenuTrigger asChild>
           <Button
             type="button"
-            variant={variant}
-            className={className}
+            variant="tonal"
+            className={cn('min-h-12 rounded-3xl px-4', className)}
             disabled={pending}
           >
-            <ImageUp className="size-4" />
-            {pending ? 'Lecture en cours…' : 'Pré-remplir avec une image'}
+            <ImageUp className="size-[18px]" />
+            {pending ? 'Lecture en cours…' : 'Depuis une image'}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-56">

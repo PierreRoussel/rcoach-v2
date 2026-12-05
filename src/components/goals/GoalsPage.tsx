@@ -193,7 +193,7 @@ export function GoalsPage({
       <GoalCoachingDevTools />
 
       {!goal ? (
-        <Card className="rounded-2xl border-border">
+        <Card>
           <CardHeader>
             <CardTitle className="font-display font-black">
               Aucun objectif défini
@@ -206,7 +206,7 @@ export function GoalsPage({
           <CardContent>
             <Button
               type="button"
-              className="rounded-full"
+              variant="pill"
               onClick={() => {
                 setWizardMode('create')
                 setWizardOpen(true)
@@ -220,11 +220,8 @@ export function GoalsPage({
         <div className="space-y-4">
           <Card
             className={cn(
-              'rounded-2xl border-border',
-              maintainInRange &&
-                'border-secondary/30 bg-gradient-to-br from-soft-secondary/60 via-card to-soft-secondary/25',
-              goalReached &&
-                'border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 via-card to-emerald-500/5 dark:from-emerald-500/15 dark:to-emerald-500/10',
+              (maintainInRange || goalReached) &&
+                'bg-[color-mix(in_srgb,var(--sage)_10%,var(--surface))]',
             )}
           >
             <CardHeader>
@@ -233,18 +230,13 @@ export function GoalsPage({
                   <CardTitle
                     className={cn(
                       'font-display font-black',
-                      maintainInRange && 'text-secondary-foreground',
-                      goalReached && 'text-emerald-700 dark:text-emerald-300',
+                      (maintainInRange || goalReached) && 'text-sage',
                     )}
                   >
                     {WEIGHT_GOAL_TYPE_LABELS[goal.goal_type]}
                   </CardTitle>
                   {!isMaintainGoal ? (
-                    <CardDescription
-                      className={cn(
-                        goalReached && 'text-emerald-700/80 dark:text-emerald-300/80',
-                      )}
-                    >
+                    <CardDescription>
                       Cible : {formatWeightKg(goal.target_weight_kg)}
                       {goalReached ? ' — Objectif atteint !' : ''}
                     </CardDescription>
@@ -253,10 +245,9 @@ export function GoalsPage({
                 <Target
                   className={cn(
                     'size-5',
-                    maintainInRange && 'text-secondary',
-                    goalReached
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : !maintainInRange && 'text-primary',
+                    maintainInRange || goalReached
+                      ? 'text-sage'
+                      : 'text-brand-accent',
                   )}
                   aria-hidden
                 />
@@ -282,7 +273,7 @@ export function GoalsPage({
                     className={cn(
                       'h-2',
                       goalReached &&
-                        'bg-emerald-500/20 [&_[data-slot=progress-indicator]]:bg-emerald-500 dark:[&_[data-slot=progress-indicator]]:bg-emerald-400',
+                        'bg-sage/20 [&_[data-slot=progress-indicator]]:bg-sage',
                     )}
                   />
                 </div>
@@ -293,7 +284,6 @@ export function GoalsPage({
                   type="button"
                   variant="soft"
                   size="sm"
-                  className="rounded-full"
                   onClick={() => {
                     setWizardMode('edit')
                     setWizardOpen(true)
@@ -306,7 +296,7 @@ export function GoalsPage({
           </Card>
 
           {projection ? (
-            <Card className="rounded-2xl border-border">
+            <Card>
               <CardHeader>
                 <CardTitle className="font-display text-base font-black">
                   Projection
@@ -318,7 +308,7 @@ export function GoalsPage({
               </CardHeader>
               <CardContent className="space-y-2 text-sm">
                 {projection.isReached ? (
-                  <p className="font-medium text-primary">
+                  <p className="font-medium text-sage">
                     Objectif atteint — bravo !
                   </p>
                 ) : projection.weeklyRateKg > 0 && projection.projectedDate ? (
@@ -349,7 +339,7 @@ export function GoalsPage({
                       </p>
                       <p>
                         Objectif visé le{' '}
-                        <span className="font-semibold text-primary">
+                        <span className="font-semibold text-brand-accent">
                           {format(projection.projectedDate, 'd MMMM yyyy', {
                             locale: fr,
                           })}
@@ -381,7 +371,7 @@ export function GoalsPage({
               goal.current_weight_kg,
               goal.goal_type,
             ) ? (
-            <Card className="rounded-2xl border-border">
+            <Card>
               <CardContent className="pt-6 text-sm text-muted-foreground">
                 Complétez vos mensurations et votre profil nutrition via « Modifier
                 l’objectif » pour afficher une projection.
@@ -389,7 +379,7 @@ export function GoalsPage({
             </Card>
           ) : null}
 
-          <Card className="overflow-hidden rounded-2xl border-border">
+          <Card className="overflow-hidden">
             <CardHeader className="px-5">
               <CardTitle className="font-display text-base font-black">
                 Courbe de poids
@@ -418,7 +408,7 @@ export function GoalsPage({
         <div className="space-y-4">
           <WaistAdjustTile waistCm={userMeasurements.waist_cm} />
 
-          <Card className="overflow-hidden rounded-2xl border-border">
+          <Card className="overflow-hidden">
             <CardHeader className="px-5">
               <CardTitle className="font-display text-base font-black">
                 Tour de taille

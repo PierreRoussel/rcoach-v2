@@ -24,22 +24,18 @@ export function WeightAdjustTile({
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-2xl border border-secondary/20 bg-gradient-to-br from-soft-secondary/80 via-card to-soft-secondary/40 p-4 shadow-sm',
+        'rounded-[20px] bg-surface2 p-4',
         className,
       )}
     >
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-secondary/15 to-transparent"
-        aria-hidden
-      />
-      <div className="relative">
-        <p className="text-xs font-medium text-muted-foreground">Poids actuel</p>
+      <div>
+        <p className="text-xs font-semibold text-text2">Poids actuel</p>
         <div className="mt-2 flex items-center justify-between gap-3">
           <Button
             type="button"
-            variant="outline"
+            variant="tonal"
             size="icon"
-            className="rounded-full border-border/80 bg-card/80 backdrop-blur-sm"
+            className="rounded-full bg-surface"
             disabled={disabled}
             onClick={() => onAdjust(-1)}
             aria-label="Diminuer le poids de 100 g"
@@ -55,9 +51,9 @@ export function WeightAdjustTile({
 
           <Button
             type="button"
-            variant="outline"
+            variant="tonal"
             size="icon"
-            className="rounded-full border-border/80 bg-card/80 backdrop-blur-sm"
+            className="rounded-full bg-surface"
             disabled={disabled}
             onClick={() => onAdjust(1)}
             aria-label="Augmenter le poids de 100 g"

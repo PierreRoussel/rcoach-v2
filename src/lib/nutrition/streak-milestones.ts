@@ -6,7 +6,7 @@ export type StreakMilestone = {
 const MILESTONES: StreakMilestone[] = [
   { streak: 3, message: "3 jours d'affilée — vous créez l'habitude !" },
   { streak: 5, message: '5 jours de suite — 15 % des gens auraient déjà abandonné !' },
-  { streak: 7, message: 'Une semaine complète — vous êtes dans le top 25 % !' },
+  { streak: 7, message: 'Une semaine complète. Continuez sur cette lancée.' },
   { streak: 14, message: '2 semaines — votre discipline fait la différence !' },
   { streak: 21, message: '21 jours — une habitude solide se forme !' },
   { streak: 30, message: 'Un mois complet — bravo pour cette régularité !' },

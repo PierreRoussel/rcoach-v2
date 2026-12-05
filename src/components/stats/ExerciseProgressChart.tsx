@@ -38,16 +38,16 @@ export function ExerciseProgressChart({ timeline }: ExerciseProgressChartProps) 
     <div className="h-64 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={chartData}>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(107,95,166,0.12)" />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
           <XAxis
             dataKey="date"
-            tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+            tick={{ fontSize: 11, fill: 'var(--text2)' }}
           />
-          <YAxis tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} />
+          <YAxis tick={{ fontSize: 11, fill: 'var(--text2)' }} />
           <Tooltip
             contentStyle={{
-              background: 'var(--card)',
-              border: '1px solid var(--border)',
+              background: 'var(--surface2)',
+              border: '1px solid var(--line-strong)',
               borderRadius: 12,
               fontSize: 12,
             }}

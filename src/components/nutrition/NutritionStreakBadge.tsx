@@ -62,12 +62,11 @@ export function NutritionStreakBadge({
       <Button
         type="button"
         variant="ghost"
-        size="icon"
-        className="size-9 shrink-0 rounded-full bg-soft-secondary text-soft-secondary-fg hover:bg-soft-secondary/80"
+        size="icon-tonal"
         onClick={onCalendarClick}
         aria-label="Ouvrir le calendrier nutrition"
       >
-        <CalendarDays className="size-4" />
+        <CalendarDays className="size-5" />
       </Button>
     </div>
   )

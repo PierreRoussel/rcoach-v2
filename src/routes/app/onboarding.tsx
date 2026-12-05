@@ -109,7 +109,7 @@ function OnboardingPage() {
 
   if (phase === 'profile-check') {
     return (
-      <div className="flex min-h-svh items-center justify-center bg-gradient-hero px-6 text-center">
+      <div className="flex min-h-svh items-center justify-center bg-bg px-6 text-center">
         <p className="text-sm text-muted-foreground">Préparation de votre profil...</p>
       </div>
     )
@@ -127,7 +127,7 @@ function OnboardingPage() {
 
   if (authLoading || !user?.id) {
     return (
-      <div className="flex min-h-svh items-center justify-center bg-gradient-hero px-6 text-center">
+      <div className="flex min-h-svh items-center justify-center bg-bg px-6 text-center">
         <p className="text-sm text-muted-foreground">Préparation de votre profil...</p>
       </div>
     )

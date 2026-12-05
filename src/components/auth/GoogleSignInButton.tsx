@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { FormMessage } from '@/components/ui/form'
-import { buildOAuthRedirectUrl, redirectToGoogleSignIn } from '@/lib/auth/pkce-flow'
+import { redirectToGoogleSignIn } from '@/lib/auth/pkce-flow'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { cn } from '@/lib/utils'
 
@@ -36,14 +36,16 @@ function GoogleIcon({ className }: { className?: string }) {
 
 type GoogleSignInButtonProps = {
   className?: string
+  /** @deprecated Maquette : toujours le même gabarit tonal. */
   compact?: boolean
   disabled?: boolean
+  showDivider?: boolean
 }
 
 export function GoogleSignInButton({
   className,
-  compact = false,
   disabled = false,
+  showDivider = true,
 }: GoogleSignInButtonProps) {
   const { nhost } = useAuth()
   const [error, setError] = useState<string | null>(null)
@@ -73,11 +75,8 @@ export function GoogleSignInButton({
     <div className={cn('space-y-4', className)}>
       <Button
         type="button"
-        variant="outline"
-        className={cn(
-          'w-full rounded-full border-border/80 bg-card text-foreground hover:bg-accent',
-          compact ? 'h-11' : 'h-12',
-        )}
+        variant="tonal"
+        className="min-h-[52px] w-full rounded-[26px] text-[15px] font-semibold"
         disabled={isSubmitting || disabled}
         onClick={() => void handleClick()}
       >
@@ -86,13 +85,13 @@ export function GoogleSignInButton({
       </Button>
       {error ? <FormMessage>{error}</FormMessage> : null}
 
-      <div className="flex items-center gap-3">
-        <div className="h-px flex-1 bg-border/80" />
-        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          ou
-        </span>
-        <div className="h-px flex-1 bg-border/80" />
-      </div>
+      {showDivider ? (
+        <div className="flex items-center gap-3 text-[13px] text-text2">
+          <span className="h-px flex-1 bg-line" aria-hidden />
+          <span>ou</span>
+          <span className="h-px flex-1 bg-line" aria-hidden />
+        </div>
+      ) : null}
     </div>
   )
 }

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
 
-/** Theme-safe warning surface (sports-candy light/dark + pro). Uses existing CSS vars only. */
+/** Theme-safe warning surface (sports-candy light/dark + accents). Uses existing CSS vars only. */
 const warningSurfaceClass =
   'border border-[var(--nutrient-warning-border)] bg-[color-mix(in_srgb,var(--soft-accent)_72%,var(--nutrient-warning-bg))]'
 

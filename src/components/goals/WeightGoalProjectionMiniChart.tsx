@@ -36,35 +36,16 @@ function buildYDomain(
   return [Math.min(...weights) - 0.5, Math.max(...weights) + 0.5]
 }
 
-const CHART_THEME = {
-  lose: {
-    grid: 'rgba(59,130,246,0.12)',
-    axis: 'rgba(59,130,246,0.2)',
-    line: '#2563EB',
-    target: '#3B82F6',
-    border: 'rgba(59,130,246,0.25)',
-  },
-  gain: {
-    grid: 'rgba(245,158,11,0.12)',
-    axis: 'rgba(245,158,11,0.2)',
-    line: '#D97706',
-    target: '#F59E0B',
-    border: 'rgba(245,158,11,0.25)',
-  },
-} as const
-
 export function WeightGoalProjectionMiniChart({
   goal,
   points,
-  goalType,
   className,
 }: WeightGoalProjectionMiniChartProps) {
-  const theme = CHART_THEME[goalType]
   const yDomain = useMemo(() => buildYDomain(goal, points), [goal, points])
 
   if (points.length === 0) {
     return (
-      <p className="text-center text-sm text-[#4B5563]">
+      <p className="text-center text-sm text-text2">
         Ajustez vos calories pour estimer une date.
       </p>
     )
@@ -76,14 +57,14 @@ export function WeightGoalProjectionMiniChart({
         <LineChart data={points} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
           <CartesianGrid
             strokeDasharray="3 3"
-            stroke={theme.grid}
+            stroke="var(--line)"
             vertical={false}
           />
           <XAxis
             dataKey="weekKey"
             tickLine={false}
-            axisLine={{ stroke: theme.axis }}
-            tick={{ fontSize: 10, fill: '#6B7280' }}
+            axisLine={{ stroke: 'var(--line)' }}
+            tick={{ fontSize: 10, fill: 'var(--text2)' }}
             tickFormatter={(value: string) =>
               format(parseISO(value), 'd MMM', { locale: fr })
             }
@@ -94,7 +75,7 @@ export function WeightGoalProjectionMiniChart({
             domain={yDomain}
             tickLine={false}
             axisLine={false}
-            tick={{ fontSize: 10, fill: '#6B7280' }}
+            tick={{ fontSize: 10, fill: 'var(--text2)' }}
             width={32}
           />
           <Tooltip
@@ -102,8 +83,8 @@ export function WeightGoalProjectionMiniChart({
               format(parseISO(String(value)), 'd MMMM yyyy', { locale: fr })
             }
             contentStyle={{
-              background: 'rgba(255,255,255,0.95)',
-              border: `1px solid ${theme.border}`,
+              background: 'var(--surface2)',
+              border: '1px solid var(--line-strong)',
               borderRadius: 12,
               fontSize: 12,
             }}
@@ -113,16 +94,16 @@ export function WeightGoalProjectionMiniChart({
           />
           <ReferenceLine
             y={goal.target_weight_kg}
-            stroke={theme.target}
+            stroke="var(--accent-ui)"
             strokeDasharray="4 4"
             strokeWidth={1.5}
           />
           <Line
             type="monotone"
             dataKey="weight"
-            stroke={theme.line}
+            stroke="var(--brand-accent)"
             strokeWidth={2.5}
-            dot={{ r: 3, fill: theme.line }}
+            dot={{ r: 3, fill: 'var(--brand-accent)' }}
             activeDot={{ r: 5 }}
             isAnimationActive
             animationDuration={1200}

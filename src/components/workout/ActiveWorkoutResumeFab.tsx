@@ -13,8 +13,15 @@ export function ActiveWorkoutResumeFab() {
   const elapsed = useActiveWorkoutElapsed(startedAt)
 
   const isOnActiveWorkoutPage = pathname.startsWith('/app/workout/active')
+  const isHome =
+    pathname === '/app' || pathname === '/app/'
+  // Pages with their own primary champagne CTA — avoid stacking two pill actions.
+  const hasOwnPrimaryCta =
+    isHome ||
+    pathname.startsWith('/app/diet/meals') ||
+    pathname.startsWith('/app/diet/foods/new')
 
-  if (!startedAt || isOnActiveWorkoutPage) {
+  if (!startedAt || isOnActiveWorkoutPage || hasOwnPrimaryCta) {
     return null
   }
 
@@ -30,29 +37,16 @@ export function ActiveWorkoutResumeFab() {
           to="/app/workout/active"
           aria-label={`Reprendre ${sessionLabel}`}
           className={cn(
-            'group relative flex min-w-[min(100%,17.5rem)] max-w-full items-center gap-3 overflow-hidden rounded-full',
-            'border border-primary-foreground/20 bg-primary px-4 py-2.5 text-primary-foreground',
-            'shadow-soft-primary transition-transform hover:scale-[1.02] active:scale-[0.98]',
+            'flex min-h-14 min-w-[min(100%,17.5rem)] max-w-full items-center gap-3 rounded-[28px] bg-cta px-5 py-2.5 text-cta-fg no-underline',
+            'transition-transform active:scale-[0.97] motion-reduce:active:scale-100',
+            'outline-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus',
           )}
         >
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/25 via-transparent to-black/10"
-          />
-          <span
-            aria-hidden
-            className="pointer-events-none absolute -inset-2 -z-10 animate-motivation-pulse rounded-full bg-primary/35 blur-xl"
-          />
+          <Play className="size-5 shrink-0 fill-current" aria-hidden />
 
-          <span className="relative flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-foreground/15 ring-2 ring-primary-foreground/25">
-            <Play className="size-4 fill-current" />
-          </span>
-
-          <span className="relative min-w-0 flex-1 text-left">
-            <span className="block font-display text-sm font-black leading-tight">
-              Reprendre
-            </span>
-            <span className="mt-0.5 block truncate text-[11px] font-medium text-primary-foreground/85">
+          <span className="min-w-0 flex-1 text-left">
+            <span className="block text-base font-bold leading-tight">Reprendre</span>
+            <span className="mt-0.5 block truncate text-[11px] font-medium">
               {sessionLabel}
               {elapsed ? (
                 <>

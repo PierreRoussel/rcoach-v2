@@ -75,7 +75,7 @@ function FriendProfilePage() {
         </Link>
       </Button>
 
-      <section className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card p-5 text-center">
+      <section className="flex flex-col items-center gap-3 rounded-[20px] bg-surface p-5 text-center">
         <UserAvatar
           displayName={friend.display_name}
           avatarUrl={friend.avatar_url}
@@ -83,7 +83,7 @@ function FriendProfilePage() {
           size="2xl"
         />
         <div>
-          <h1 className="font-display text-2xl font-black">{friend.display_name}</h1>
+          <h1 className="font-display text-2xl font-bold">{friend.display_name}</h1>
           {activity ? (
             <div className="mt-2 flex flex-wrap justify-center gap-1.5">
               <Pill tone="solid-purple" className="gap-1 py-0.5 text-[10px]">
@@ -126,7 +126,7 @@ function FriendProfilePage() {
         />
 
         {friend.workouts.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
+          <div className="rounded-[20px] bg-surface px-4 py-8 text-center text-sm text-muted-foreground">
             Votre ami n&apos;a pas encore de séance récente à afficher.
           </div>
         ) : (

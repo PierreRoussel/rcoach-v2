@@ -41,8 +41,7 @@ export function MotivationHomeNotificationTile() {
         type="button"
         onClick={() => setActiveNotification(latest)}
         className={cn(
-          'w-full rounded-2xl border border-primary/35 p-4 text-left shadow-sm',
-          'bg-gradient-to-br from-soft-primary via-card to-soft-accent',
+          'w-full rounded-[20px] bg-surface p-5 text-left',
           'transition-transform active:scale-[0.99]',
         )}
         aria-label={headline}
@@ -56,10 +55,10 @@ export function MotivationHomeNotificationTile() {
           />
 
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold uppercase tracking-wide text-soft-primary-fg">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-accent">
               Nouveau message
             </p>
-            <p className="font-display text-sm font-black leading-snug text-foreground">
+            <p className="font-display text-sm font-bold leading-snug text-foreground">
               {headline}
             </p>
             {extraCount > 0 ? (
@@ -71,7 +70,7 @@ export function MotivationHomeNotificationTile() {
 
           <div className="flex shrink-0 items-center gap-1">
             <span className="text-4xl leading-none">{latest.bannerEmoji}</span>
-            <ChevronRight className="size-4 text-soft-primary-fg" />
+            <ChevronRight className="size-4 text-brand-accent" />
           </div>
         </div>
       </button>

@@ -13,9 +13,9 @@ import {
   ExerciseStatsDrawer,
   type ExerciseStatsDrawerTarget,
 } from '@/components/stats/ExerciseStatsDrawer'
-import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { RestSecondsInput } from '@/components/workout/RestSecondsInput'
+import type { SetRowState } from '@/components/workout/set-row-state'
 import {
   getSetPerformanceColumnLabels,
   SetPerformanceInputs,
@@ -91,6 +91,24 @@ type ActiveWorkoutCircuitProps = {
     dailyExerciseId: string | null
     isFreeQuotaAvailable: boolean
   } | null
+}
+
+/** Grille partagée en-tête / lignes : # · Préc. · champs · action (maquette Séance). */
+function buildSetGridTemplate({
+  showLastSetColumn,
+  fieldCount,
+}: {
+  showLastSetColumn: boolean
+  fieldCount: number
+}) {
+  return [
+    '32px',
+    showLastSetColumn ? '52px' : null,
+    ...Array.from({ length: fieldCount }, () => 'minmax(0,1fr)'),
+    '44px',
+  ]
+    .filter(Boolean)
+    .join(' ')
 }
 
 export function ActiveWorkoutCircuit({
@@ -181,6 +199,16 @@ export function ActiveWorkoutCircuit({
     )
   }, [exercises.length, targetStepKey])
 
+  function handleAddWarmupSet(exerciseIndex: number) {
+    const nextSetIndex = exercises[exerciseIndex]?.sets.length
+    if (nextSetIndex == null) {
+      return
+    }
+
+    onAddPlannedSet(exerciseIndex)
+    onUpdateSet(exerciseIndex, nextSetIndex, { setType: 'warmup' })
+  }
+
   function handleCompleteStep(exerciseIndex: number, setIndex: number) {
     const exercise = exercises[exerciseIndex]
     const set = exercise?.sets[setIndex]
@@ -225,6 +253,12 @@ export function ActiveWorkoutCircuit({
     )
     const isCompleted = Boolean(set.completedAt)
     const isNextToDo = globalStepIndex === nextPendingStepIndex && !isCompleted
+    const rowState: SetRowState = isCompleted
+      ? 'done'
+      : isNextToDo
+        ? 'active'
+        : 'todo'
+    const isWarmup = set.setType === 'warmup'
     const lastSetSummary =
       showLastSetColumn && templateSetHistory
         ? getLastSetSummary(templateSetHistory, exercise.exerciseId, set.setIndex)
@@ -239,101 +273,98 @@ export function ActiveWorkoutCircuit({
       equipment: exercise.equipment ?? null,
       tracking_mode: exercise.trackingMode,
     })
+    const fieldCount =
+      getSetPerformanceColumnLabels(trackingKind).length + (rpeEnabled ? 1 : 0)
+    const handleValidate = () =>
+      isHoldCapable
+        ? onStartHold(exerciseIndex, setIndex)
+        : handleCompleteStep(exerciseIndex, setIndex)
 
     return (
       <div
         key={`${exerciseIndex}-${setIndex}`}
         data-circuit-step-key={`${exerciseIndex}:${setIndex}`}
         className={cn(
-          'w-full border-b border-border/60 px-3 py-2 transition-colors last:border-b-0',
-          isNextToDo
-            ? 'bg-soft-primary/50 ring-1 ring-inset ring-primary/30'
-            : isCompleted
-              ? 'bg-muted/20 opacity-80'
-              : 'bg-card',
+          '-mx-2 grid items-center gap-1.5 rounded-xl px-2 py-1.5 text-center text-base transition-colors',
+          rowState === 'done' && 'bg-sage/10',
+          rowState === 'active' && 'shadow-[0_0_0_2px_var(--accent-ui)]',
         )}
+        style={{
+          gridTemplateColumns: buildSetGridTemplate({ showLastSetColumn, fieldCount }),
+        }}
       >
-        <div className="flex w-full min-w-0 items-center gap-1">
+        <button
+          type="button"
+          className={cn(
+            'flex size-8 shrink-0 items-center justify-center rounded-full bg-surface2 font-data text-[13px] font-bold transition-colors',
+            isWarmup ? 'text-flame' : 'text-text2',
+          )}
+          aria-label={`Options série ${setIndex + 1}`}
+          onClick={() => setSetOptions({ exerciseIndex, setIndex })}
+        >
+          {isWarmup ? 'É' : setIndex + 1}
+        </button>
+
+        {showLastSetColumn ? (
+          <div className="min-w-0">
+            <LastSetPerformanceHint
+              summary={lastSetSummary}
+              className="text-[13px] text-text3"
+            />
+          </div>
+        ) : null}
+
+        <SetPerformanceInputs
+          kind={trackingKind}
+          variant="inline"
+          rowState={rowState}
+          values={{
+            weightKg: set.weightKg,
+            reps: set.reps,
+            durationSeconds: set.durationSeconds,
+          }}
+          disabled={isCompleted}
+          onChange={(patch) => onUpdateSet(exerciseIndex, setIndex, patch)}
+        />
+
+        {rpeEnabled ? (
+          <RpeSelect
+            variant="inline"
+            rowState={rowState}
+            value={set.rpe}
+            disabled={isCompleted}
+            onChange={(rpe) =>
+              onUpdateSet(exerciseIndex, setIndex, { rpe })
+            }
+          />
+        ) : null}
+
+        {isCompleted ? (
           <button
             type="button"
-            className={cn(
-              'flex size-7 shrink-0 items-center justify-center rounded-full font-data text-xs font-bold transition-colors',
-              isCompleted
-                ? 'cursor-pointer bg-soft-primary text-soft-primary-fg hover:bg-soft-primary/80'
-                : set.setType === 'warmup'
-                  ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
-                  : 'bg-muted text-foreground',
-            )}
-            aria-label={
-              isCompleted
-                ? `Dévalider la série ${setIndex + 1}`
-                : `Options série ${setIndex + 1}`
-            }
-            onClick={() =>
-              isCompleted
-                ? onUncompleteStep(exerciseIndex, setIndex)
-                : setSetOptions({ exerciseIndex, setIndex })
-            }
+            className="flex size-9 items-center justify-center justify-self-center rounded-full bg-sage text-bg"
+            aria-label={`Dévalider la série ${setIndex + 1}`}
+            onClick={() => onUncompleteStep(exerciseIndex, setIndex)}
           >
-            {isCompleted ? (
-              <Check className="size-3.5" />
-            ) : set.setType === 'warmup' ? (
-              'W'
-            ) : (
-              setIndex + 1
-            )}
+            <Check className="size-[18px]" strokeWidth={2.5} />
           </button>
-
-          {showLastSetColumn ? (
-            <div className="min-w-[4.25rem] max-w-[5.5rem] shrink-0 basis-[22%]">
-              <LastSetPerformanceHint summary={lastSetSummary} />
-            </div>
-          ) : null}
-
-          <SetPerformanceInputs
-            kind={trackingKind}
-            variant="inline"
-            values={{
-              weightKg: set.weightKg,
-              reps: set.reps,
-              durationSeconds: set.durationSeconds,
-            }}
-            disabled={isCompleted}
-            onChange={(patch) => onUpdateSet(exerciseIndex, setIndex, patch)}
+        ) : isNextToDo ? (
+          <button
+            type="button"
+            className="flex size-11 items-center justify-center rounded-full bg-cta text-cta-fg"
+            aria-label={isHoldCapable ? 'Démarrer le maintien' : 'Valider la série'}
+            onClick={handleValidate}
+          >
+            <Check className="size-5" strokeWidth={2.5} />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="size-9 justify-self-center rounded-full border-[1.5px] border-line-strong"
+            aria-label={isHoldCapable ? 'Démarrer le maintien' : 'Valider la série'}
+            onClick={handleValidate}
           />
-
-          {rpeEnabled ? (
-            <RpeSelect
-              variant="inline"
-              value={set.rpe}
-              onChange={(rpe) =>
-                onUpdateSet(exerciseIndex, setIndex, { rpe })
-              }
-            />
-          ) : null}
-
-          {!isCompleted ? (
-            <Button
-              type="button"
-              size="icon"
-              variant={isNextToDo ? 'pill' : 'ghost'}
-              className={cn(
-                'size-8 shrink-0 rounded-full',
-                !isNextToDo && 'text-muted-foreground hover:text-foreground',
-              )}
-              aria-label={
-                isHoldCapable ? 'Démarrer le maintien' : 'Valider la série'
-              }
-              onClick={() =>
-                isHoldCapable
-                  ? onStartHold(exerciseIndex, setIndex)
-                  : handleCompleteStep(exerciseIndex, setIndex)
-              }
-            >
-              <Check className="size-4" />
-            </Button>
-          ) : null}
-        </div>
+        )}
       </div>
     )
   }
@@ -380,7 +411,8 @@ export function ActiveWorkoutCircuit({
         showSetCount={false}
         dragEnabled={false}
         showDeleteButton={false}
-        embedded
+        appearance="workout"
+        onAddWarmupSet={handleAddWarmupSet}
         renderBelowTitle={(index) => {
           const exercise = exercises[index]
           if (!exercise) {
@@ -394,13 +426,13 @@ export function ActiveWorkoutCircuit({
 
           return (
             <div
-              className="mt-1 flex items-center gap-2"
+              className="flex min-h-8 items-center gap-1 rounded-2xl border border-line-strong px-2.5"
               onClick={(event) => event.stopPropagation()}
               onKeyDown={(event) => event.stopPropagation()}
             >
               <Label
                 htmlFor={`rest-${exercise.exerciseId}`}
-                className="shrink-0 text-xs text-muted-foreground"
+                className="shrink-0 text-xs font-semibold text-text2"
               >
                 Repos
               </Label>
@@ -408,9 +440,9 @@ export function ActiveWorkoutCircuit({
                 id={`rest-${exercise.exerciseId}`}
                 value={exercise.defaultRestSeconds ?? 90}
                 onCommit={(seconds) => onUpdateExerciseRest(index, seconds)}
-                className="h-8 w-16 px-2 text-center text-sm font-data"
+                className="h-6 w-9 min-w-0 rounded-none border-0 bg-transparent p-0 text-center font-data text-xs font-semibold text-text2 shadow-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus focus-visible:ring-0 md:text-xs [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [appearance:textfield]"
               />
-              <span className="text-xs text-muted-foreground">s</span>
+              <span className="text-xs font-semibold text-text2">s</span>
             </div>
           )
         }}
@@ -442,9 +474,10 @@ export function ActiveWorkoutCircuit({
           const performanceColumnCount = columnLabels.length
 
           return (
-            <div className="w-full space-y-2 px-4">
+            <div className="flex w-full flex-col gap-3">
               <ExerciseOverloadHint
                 compact
+                className="rounded-xl bg-surface2 px-3 py-2 text-[13px] leading-snug text-text2"
                 bodyWeightKg={bodyWeightKg}
                 rpeEnabled={rpeEnabled}
                 hidden={overloadHintsHandled?.has(exercise.exerciseId) ?? false}
@@ -472,39 +505,28 @@ export function ActiveWorkoutCircuit({
                     : undefined
                 }
               />
-              <div className="w-full divide-y divide-border/60">
-                <div
-                  className={cn(
-                    'grid w-full gap-1.5 px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground',
-                    showLastSetColumn
-                      ? rpeEnabled
-                        ? performanceColumnCount === 1
-                          ? 'grid-cols-[2rem_minmax(4.25rem,0.9fr)_1fr_2.5rem_2rem]'
-                          : 'grid-cols-[2rem_minmax(4.25rem,0.9fr)_1fr_1fr_2.5rem_2rem]'
-                        : performanceColumnCount === 1
-                          ? 'grid-cols-[2rem_minmax(4.25rem,0.9fr)_1fr_2rem]'
-                          : 'grid-cols-[2rem_minmax(4.25rem,0.9fr)_1fr_1fr_2rem]'
-                      : rpeEnabled
-                        ? performanceColumnCount === 1
-                          ? 'grid-cols-[2rem_1fr_2.5rem_2rem]'
-                          : 'grid-cols-[2rem_1fr_1fr_2.5rem_2rem]'
-                        : performanceColumnCount === 1
-                          ? 'grid-cols-[2rem_1fr_2rem]'
-                          : 'grid-cols-[2rem_1fr_1fr_2rem]',
-                  )}
-                >
-                  <span>#</span>
-                  {showLastSetColumn ? <span>Dern.</span> : null}
-                  {columnLabels.map((label) => (
-                    <span key={label}>{label}</span>
-                  ))}
-                  {rpeEnabled ? <span>RPE</span> : null}
-                  <span aria-hidden className="sr-only">
-                    Valider
+              <div
+                className="grid w-full gap-1.5 text-center text-xs font-semibold text-text3"
+                style={{
+                  gridTemplateColumns: buildSetGridTemplate({
+                    showLastSetColumn,
+                    fieldCount: performanceColumnCount + (rpeEnabled ? 1 : 0),
+                  }),
+                }}
+              >
+                <span>#</span>
+                {showLastSetColumn ? <span>Préc.</span> : null}
+                {columnLabels.map((label) => (
+                  <span key={label} className="capitalize">
+                    {label}
                   </span>
-                </div>
-                {exercise.sets.map((set) => renderSetRow(index, set.setIndex))}
+                ))}
+                {rpeEnabled ? <span>RPE</span> : null}
+                <span aria-hidden className="sr-only">
+                  Valider
+                </span>
               </div>
+              {exercise.sets.map((set) => renderSetRow(index, set.setIndex))}
             </div>
           )
         }}

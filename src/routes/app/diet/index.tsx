@@ -112,12 +112,12 @@ function DietPage() {
     !isOnline || pendingSyncCount > 0 ? (
       <div className="space-y-2">
         {!isOnline ? (
-          <p className="rounded-xl border border-border/70 bg-muted px-3 py-2 text-xs text-muted-foreground">
+          <p className="rounded-[20px] bg-surface px-4 py-3 text-xs text-text2">
             Mode hors ligne — vos modifications seront synchronisées à la reconnexion.
           </p>
         ) : null}
         {pendingSyncCount > 0 ? (
-          <div className="flex items-center justify-between gap-3 rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground">
+          <div className="flex items-center justify-between gap-3 rounded-[20px] bg-surface px-4 py-3 text-xs text-text2">
             <p>
               {pendingSyncCount} modification{pendingSyncCount > 1 ? 's' : ''} en attente de
               synchronisation.
@@ -125,9 +125,9 @@ function DietPage() {
             {isOnline ? (
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
-                className="h-7 shrink-0 rounded-full px-3 text-xs"
+                className="shrink-0"
                 disabled={isRetryingSync}
                 onClick={() => void retryPendingSync()}
               >

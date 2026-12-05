@@ -87,13 +87,13 @@ function AgentConnectorsPage() {
     <div className="space-y-4 pb-8">
       <div className="flex items-start gap-3">
         <Button
-          variant="outline"
+          variant="soft"
           size="icon"
-          className="size-9 shrink-0 rounded-full border-border/70 bg-card shadow-sm"
+          className="shrink-0"
           asChild
         >
           <Link to="/app/profile/settings" aria-label="Retour à la configuration">
-            <ArrowLeft className="size-5" />
+            <ArrowLeft className="size-5" aria-hidden />
           </Link>
         </Button>
         <PageHeader
@@ -103,36 +103,36 @@ function AgentConnectorsPage() {
       </div>
 
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">Chargement...</p>
+        <p className="text-sm text-text2">Chargement...</p>
       ) : null}
       {error ? (
-        <p className="text-sm text-destructive">
+        <p className="text-sm text-destructive" role="alert">
           {error instanceof Error ? error.message : 'Erreur de chargement'}
         </p>
       ) : null}
 
-      <Card className="rounded-2xl border-border">
+      <Card>
         <CardHeader>
-          <CardTitle className="font-display font-black">Jetons actifs</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-base">Jetons actifs</CardTitle>
+          <CardDescription className="text-sm">
             Révoquez immédiatement un connecteur compromis ou inutilisé.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           {!tokens?.length ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-text2">
               Aucun connecteur pour l’instant. Créez un jeton ci-dessous.
             </p>
           ) : (
             tokens.map((token) => (
               <div
                 key={token.id}
-                className="flex flex-col gap-2 rounded-xl border border-border p-3"
+                className="flex flex-col gap-2 rounded-[12px] bg-surface2 p-3"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="font-medium">{token.label}</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-text2">
                       {token.token_prefix}… · créé{' '}
                       {new Date(token.created_at).toLocaleDateString('fr-FR')}
                       {token.last_used_at
@@ -141,9 +141,9 @@ function AgentConnectorsPage() {
                     </p>
                   </div>
                   <Button
-                    variant="outline"
+                    variant="soft"
                     size="icon"
-                    className="size-8"
+                    className="size-11 bg-surface"
                     aria-label="Révoquer"
                     onClick={() => setRevokeId(token.id)}
                   >
@@ -152,7 +152,7 @@ function AgentConnectorsPage() {
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {token.scopes.map((scope) => (
-                    <Pill key={scope} tone="primary">
+                    <Pill key={scope} tone="default">
                       {SCOPE_LABELS_FR[scope as AgentScope] ?? scope}
                     </Pill>
                   ))}
@@ -163,10 +163,10 @@ function AgentConnectorsPage() {
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl border-border">
+      <Card>
         <CardHeader>
-          <CardTitle className="font-display font-black">Créer un jeton (PAT)</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-base">Créer un jeton (PAT)</CardTitle>
+          <CardDescription className="text-sm">
             Par défaut : lecture seule. Les écritures sont optionnelles.
           </CardDescription>
         </CardHeader>
@@ -223,18 +223,18 @@ function AgentConnectorsPage() {
           ) : null}
 
           {createdSecret ? (
-            <div className="space-y-2 rounded-xl border border-primary/30 bg-soft-primary p-3">
+            <div className="space-y-2 rounded-[12px] bg-surface2 p-4">
               <p className="text-sm font-medium">Jeton créé — copiez-le maintenant</p>
               <code className="block break-all text-xs">{createdSecret}</code>
-              <Button type="button" variant="pill" onClick={() => void onCopy()}>
-                <Copy className="mr-2 size-4" />
+              <Button type="button" variant="soft" onClick={() => void onCopy()}>
+                <Copy className="size-4" />
                 {copyOk ? 'Copié' : 'Copier le secret'}
               </Button>
             </div>
           ) : null}
 
           {createPat.isError ? (
-            <p className="text-sm text-destructive">
+            <p className="text-sm text-destructive" role="alert">
               {createPat.error instanceof Error
                 ? createPat.error.message
                 : 'Création impossible'}
@@ -243,7 +243,6 @@ function AgentConnectorsPage() {
 
           <Button
             variant="pill"
-            className="w-full"
             disabled={createPat.isPending || scopes.length === 0}
             onClick={() => void onCreate()}
           >
@@ -252,33 +251,32 @@ function AgentConnectorsPage() {
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl border-border">
+      <Card>
         <CardHeader>
-          <CardTitle className="font-display font-black">URL MCP (recommandé)</CardTitle>
-          <CardDescription>
-            Dans Claude, ChatGPT ou Cursor : ajoutez un serveur MCP distant et collez
-            cette URL. Connexion via login RCoach (OAuth) — pas besoin de jeton manuel.
+          <CardTitle className="text-base">URL MCP (recommandé)</CardTitle>
+          <CardDescription className="text-sm">
+            Ajoutez un serveur MCP distant dans votre agent et collez cette URL.
+            Connexion via RCoach (OAuth), sans jeton manuel.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          <code className="block break-all rounded-lg border border-border bg-muted/40 p-3 text-xs">
+          <code className="block break-all rounded-[12px] bg-surface2 p-3 text-xs">
             {resolveMcpUrl()}
           </code>
           <Button
             type="button"
-            variant="pill"
+            variant="soft"
             onClick={() => {
               void navigator.clipboard.writeText(resolveMcpUrl()).then(() => {
                 setCopyOk(true)
               })
             }}
           >
-            <Copy className="mr-2 size-4" />
+            <Copy className="size-4" />
             Copier l&apos;URL MCP
           </Button>
-          <p className="text-xs text-muted-foreground">
-            Les jetons PAT ci-dessous restent disponibles pour le debug technique
-            uniquement.
+          <p className="text-xs text-text2">
+            Les jetons PAT servent uniquement au debug technique.
           </p>
         </CardContent>
       </Card>

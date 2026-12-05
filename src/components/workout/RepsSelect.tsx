@@ -8,6 +8,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from '@/components/ui/drawer'
+import { inlineSetFieldClass, type SetRowState } from '@/components/workout/set-row-state'
 import { cn } from '@/lib/utils'
 
 const DEFAULT_REP_VALUES = Array.from({ length: 50 }, (_, index) => index + 1)
@@ -16,6 +17,7 @@ type RepsSelectProps = {
   value: number | null | undefined
   disabled?: boolean
   variant?: 'default' | 'inline'
+  rowState?: SetRowState
   onChange: (value: number) => void
 }
 
@@ -27,13 +29,12 @@ function buildRepOptions(value: number | null | undefined) {
   return [...DEFAULT_REP_VALUES, value].sort((left, right) => left - right)
 }
 
-function triggerClassName(variant: 'default' | 'inline') {
+function triggerClassName(variant: 'default' | 'inline', rowState: SetRowState) {
   return cn(
     'inline-flex shrink-0 items-center justify-center font-data tabular-nums transition-colors',
-    'disabled:pointer-events-none disabled:opacity-50',
     variant === 'inline'
-      ? 'h-8 min-w-0 flex-1 basis-0 rounded-none border-0 bg-transparent px-1 text-sm text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-0'
-      : 'h-9 min-w-0 flex-1 basis-0 rounded-md border border-input bg-input-background px-2 text-sm',
+      ? inlineSetFieldClass(rowState)
+      : 'disabled:pointer-events-none disabled:opacity-50 h-9 min-w-0 flex-1 basis-0 rounded-md border border-input bg-input-background px-2 text-sm',
   )
 }
 
@@ -41,6 +42,7 @@ export function RepsSelect({
   value,
   disabled = false,
   variant = 'default',
+  rowState = 'todo',
   onChange,
 }: RepsSelectProps) {
   const [open, setOpen] = useState(false)
@@ -76,13 +78,13 @@ export function RepsSelect({
         type="button"
         disabled={disabled}
         aria-label="Choisir le nombre de répétitions"
-        className={triggerClassName(variant)}
+        className={triggerClassName(variant, rowState)}
         onClick={() => setOpen(true)}
       >
         {value != null ? (
           value
         ) : (
-          <span className={cn(isInline && 'text-muted-foreground/60')}>
+          <span className={cn(isInline && 'text-text3')}>
             {isInline ? '—' : 'reps'}
           </span>
         )}

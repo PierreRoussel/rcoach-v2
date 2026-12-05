@@ -138,7 +138,7 @@ export function WaistAdjustDrawer({
 
           <div
             ref={listRef}
-            className="mt-4 h-56 overflow-y-auto rounded-2xl border border-border/70 bg-muted/20"
+            className="mt-4 h-56 overflow-y-auto rounded-[20px] bg-surface2"
             role="listbox"
             aria-label="Tour de taille en centimètres"
           >
@@ -154,8 +154,8 @@ export function WaistAdjustDrawer({
                   className={cn(
                     'flex h-12 w-full items-center justify-center rounded-xl px-4 font-display text-lg font-bold tabular-nums transition-colors',
                     isSelected
-                      ? 'bg-soft-primary text-soft-primary-fg'
-                      : 'text-foreground hover:bg-muted/60',
+                      ? 'bg-surface text-brand-accent'
+                      : 'text-foreground hover:bg-surface/60',
                   )}
                   onClick={() => handleSelect(option)}
                 >
@@ -171,7 +171,7 @@ export function WaistAdjustDrawer({
         <DrawerFooter className="px-4 pb-6">
           <Button
             type="button"
-            className="rounded-full"
+            variant="pill"
             disabled={isPending}
             onClick={() => void handleSave()}
           >
@@ -179,8 +179,7 @@ export function WaistAdjustDrawer({
           </Button>
           <Button
             type="button"
-            variant="ghost"
-            className="rounded-full"
+            variant="tonal"
             disabled={isPending}
             onClick={() => onOpenChange(false)}
           >
@@ -209,32 +208,26 @@ export function WaistAdjustTile({
     <>
       <div
         className={cn(
-          'relative overflow-hidden rounded-2xl border border-soft-purple/30 bg-gradient-to-br from-soft-purple/70 via-card to-soft-purple/20 p-4 shadow-sm',
+          'rounded-[20px] bg-surface p-5',
           className,
         )}
       >
-        <div
-          className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-soft-purple/20 to-transparent"
-          aria-hidden
-        />
-
-        <div className="relative flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-medium text-muted-foreground">Tour de taille</p>
+            <p className="text-xs font-semibold text-text2">Tour de taille</p>
             <p className="mt-2 font-display text-3xl font-black tabular-nums text-foreground">
               {formatWaistCmWithUnit(waistCm)}
             </p>
           </div>
 
           <div className="flex flex-col items-end gap-2">
-            <div className="flex size-10 items-center justify-center rounded-full bg-soft-purple text-foreground">
+            <div className="flex size-10 items-center justify-center rounded-full bg-surface2 text-brand-accent">
               <Ruler className="size-4" aria-hidden />
             </div>
             <Button
               type="button"
               variant="soft"
               size="sm"
-              className="rounded-full"
               disabled={disabled}
               onClick={() => setDrawerOpen(true)}
             >

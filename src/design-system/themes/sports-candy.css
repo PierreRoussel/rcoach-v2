@@ -1,139 +1,177 @@
 /**
- * Sports Candy — default RCoach theme (pastel sport).
- * Add new theme files and register them in themes/index.ts.
+ * RCoach athlete theme — Obsidienne (dark) / Crème (light).
+ * Source of truth: design-handoff/HANDOFF.md §3.
+ * Hex only here; components use semantic tokens.
  */
 :root,
 [data-theme='sports-candy'] {
   --font-size: 16px;
-  --font-family-display: 'Nunito', sans-serif;
-  --font-family-body: 'DM Sans', sans-serif;
-  --font-family-mono: 'DM Mono', monospace;
+  --font-family-display: 'Hanken Grotesk', system-ui, sans-serif;
+  --font-family-body: 'Hanken Grotesk', system-ui, sans-serif;
+  --font-family-mono: 'Hanken Grotesk', system-ui, sans-serif;
 
-  /* Pastel sport — doux et reposant */
-  --background: #f7f5fb;
-  --foreground: #2c2545;
-  --card: #ffffff;
-  --card-foreground: #2c2545;
-  --popover: #ffffff;
-  --popover-foreground: #2c2545;
-  --primary: #d4789a;
-  --primary-foreground: #ffffff;
-  --secondary: #85c9ae;
-  --secondary-foreground: #1a3d30;
-  --muted: #ede9f7;
-  --muted-foreground: #5c5278;
-  --accent: #e8b84b;
-  --accent-foreground: #2c2545;
-  --destructive: #d95f6e;
-  --destructive-foreground: #ffffff;
-  --success: #2e6b52;
-  --success-foreground: #ffffff;
-  --border: rgba(100, 88, 160, 0.12);
+  /* Maquette tokens — Clair */
+  --bg: #f2ecdf;
+  --surface: #fffefb;
+  --surface2: #ebe3d2;
+  --line: #dcd2bc;
+  --line-strong: #8c8574;
+  --text: #1a1b1f;
+  --text2: #4c4942;
+  --text3: #5c5850;
+  --cta-bg: #d8b26e;
+  --cta-fg: #1a1b1f;
+  --brand-accent: #6f5423;
+  --accent-fill: #d8b26e;
+  --accent-ui: #9e7c36;
+  --focus: #1a1b1f;
+  --sage: #397059;
+  --carb: #8c5b12;
+  --prot: #3b6899;
+  --fat: #a24955;
+  --flame: #a34b26;
+  --flame-bg: #f8e9df;
+
+  /* shadcn aliases */
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface);
+  --popover-foreground: var(--text);
+  --primary: var(--cta-bg);
+  --primary-foreground: var(--cta-fg);
+  --secondary: var(--sage);
+  --secondary-foreground: var(--bg);
+  --muted: var(--surface2);
+  --muted-foreground: var(--text2);
+  --accent: var(--brand-accent);
+  --accent-foreground: var(--bg);
+  --destructive: #a24955;
+  --destructive-foreground: #fffefb;
+  --success: var(--sage);
+  --success-foreground: var(--bg);
+  --border: var(--line);
   --input: transparent;
-  --input-background: #ede9f7;
-  --switch-background: #bdb4dc;
+  --input-background: var(--surface2);
+  --switch-background: var(--line-strong);
   --font-weight-medium: 600;
   --font-weight-normal: 400;
-  --ring: #d4789a;
-  --chart-1: #d4789a;
-  --chart-2: #85c9ae;
-  --chart-3: #e8b84b;
-  --chart-4: #b8a8d8;
-  --chart-5: #f0c8a8;
-  --radius: 1rem;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #2c2545;
-  --sidebar-primary: #d4789a;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #ede9f7;
-  --sidebar-accent-foreground: #2c2545;
-  --sidebar-border: rgba(100, 88, 160, 0.1);
-  --sidebar-ring: #d4789a;
+  --ring: var(--focus);
+  --chart-1: var(--accent-ui);
+  --chart-2: var(--sage);
+  --chart-3: var(--carb);
+  --chart-4: var(--prot);
+  --chart-5: var(--fat);
+  --radius: 1.25rem;
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--text);
+  --sidebar-primary: var(--cta-bg);
+  --sidebar-primary-foreground: var(--cta-fg);
+  --sidebar-accent: var(--surface2);
+  --sidebar-accent-foreground: var(--text);
+  --sidebar-border: var(--line);
+  --sidebar-ring: var(--focus);
 
-  --soft-primary: #f2dfe8;
-  --soft-secondary: #ddf3ea;
-  --soft-accent: #fbf0d4;
-  --soft-purple: #ede8f7;
-  --soft-peach: #f8e8dc;
-  --soft-primary-fg: color-mix(in srgb, var(--primary) 38%, var(--foreground));
-  --soft-secondary-fg: var(--secondary-foreground);
-  --soft-accent-fg: var(--accent-foreground);
-  --soft-purple-fg: color-mix(in srgb, #6b4fcc 32%, var(--foreground));
-  --soft-peach-fg: color-mix(in srgb, #b87848 38%, var(--foreground));
-  --nutrient-warning-bg: color-mix(in srgb, var(--chart-3) 22%, var(--card));
-  --nutrient-warning-border: color-mix(in srgb, var(--chart-3) 48%, var(--border));
-  --nutrient-warning-fg: color-mix(in srgb, var(--chart-3) 38%, #5a4210);
-  --nutrition-streak: #fce8d6;
-  --nutrition-streak-foreground: #b86a18;
-  --workout-streak: #6b4fcc;
-  --workout-streak-foreground: #ffffff;
-  --gradient-hero: linear-gradient(
-    135deg,
-    var(--soft-primary) 0%,
-    var(--muted) 50%,
-    var(--soft-secondary) 100%
-  );
+  --soft-primary: var(--surface2);
+  --soft-secondary: color-mix(in srgb, var(--sage) 14%, var(--surface));
+  --soft-accent: color-mix(in srgb, var(--accent-fill) 18%, var(--surface));
+  --soft-purple: var(--surface2);
+  --soft-peach: var(--flame-bg);
+  --soft-primary-fg: var(--text);
+  --soft-secondary-fg: var(--sage);
+  --soft-accent-fg: var(--brand-accent);
+  --soft-purple-fg: var(--brand-accent);
+  --soft-peach-fg: var(--flame);
+  --nutrient-warning-bg: var(--flame-bg);
+  --nutrient-warning-border: var(--line);
+  --nutrient-warning-fg: var(--flame);
+  --nutrition-streak: color-mix(in srgb, var(--sage) 14%, var(--surface));
+  --nutrition-streak-foreground: var(--sage);
+  /* Soft tint + accent text (même logique que nutrition) — pas accent-ui plein + cta-fg (illisible en clair). */
+  --workout-streak: color-mix(in srgb, var(--accent-fill) 18%, var(--surface));
+  --workout-streak-foreground: var(--brand-accent);
+  --gradient-hero: var(--surface);
 }
 
 [data-theme='sports-candy'].dark {
-  --background: #18143a;
-  --foreground: #eae6fa;
-  --card: #221d4a;
-  --card-foreground: #eae6fa;
-  --popover: #221d4a;
-  --popover-foreground: #eae6fa;
-  --primary: #e090b0;
-  --primary-foreground: #18143a;
-  --secondary: #2e4e42;
-  --secondary-foreground: #85c9ae;
-  --muted: #2a2455;
-  --muted-foreground: #b0a8d0;
-  --accent: #e8b84b;
-  --accent-foreground: #18143a;
-  --destructive: #c95568;
-  --destructive-foreground: #ffffff;
-  --success: #85c9ae;
-  --success-foreground: #18143a;
-  --border: rgba(150, 135, 220, 0.14);
-  --input: rgba(150, 135, 220, 0.08);
-  --input-background: rgba(150, 135, 220, 0.08);
-  --switch-background: #9288c0;
-  --ring: #e090b0;
-  --chart-1: #e090b0;
-  --chart-2: #85c9ae;
-  --chart-3: #e8b84b;
-  --chart-4: #b8a8d8;
-  --chart-5: #f0c8a8;
-  --sidebar: #221d4a;
-  --sidebar-foreground: #eae6fa;
-  --sidebar-primary: #e090b0;
-  --sidebar-primary-foreground: #18143a;
-  --sidebar-accent: #2a2455;
-  --sidebar-accent-foreground: #eae6fa;
-  --sidebar-border: rgba(150, 135, 220, 0.12);
-  --sidebar-ring: #e090b0;
+  /* Maquette tokens — Sombre */
+  --bg: #1e232c;
+  --surface: #272d38;
+  --surface2: #313846;
+  --line: #404858;
+  --line-strong: #8791a3;
+  --text: #f3efe8;
+  --text2: #ccc8bf;
+  --text3: #b5b1a9;
+  --cta-bg: #d8b26e;
+  --cta-fg: #1e232c;
+  --brand-accent: #d8b26e;
+  --accent-fill: #d8b26e;
+  --accent-ui: #d8b26e;
+  --focus: #f3efe8;
+  --sage: #8dbfa3;
+  --carb: #e0a458;
+  --prot: #8fb0d9;
+  --fat: #d98c93;
+  --flame: #e58f5f;
+  --flame-bg: #3a2e24;
 
-  --soft-primary: rgba(212, 120, 154, 0.18);
-  --soft-secondary: rgba(133, 201, 174, 0.14);
-  --soft-accent: rgba(232, 184, 75, 0.14);
-  --soft-purple: rgba(184, 168, 216, 0.16);
-  --soft-peach: rgba(240, 200, 168, 0.14);
-  --soft-primary-fg: color-mix(in srgb, var(--primary) 55%, var(--foreground));
-  --soft-secondary-fg: var(--secondary-foreground);
-  --soft-accent-fg: var(--accent-foreground);
-  --soft-purple-fg: color-mix(in srgb, #b8a8d8 50%, var(--foreground));
-  --soft-peach-fg: color-mix(in srgb, #f0c8a8 45%, var(--foreground));
-  --nutrient-warning-bg: color-mix(in srgb, var(--chart-3) 20%, var(--card));
-  --nutrient-warning-border: color-mix(in srgb, var(--chart-3) 52%, var(--border));
-  --nutrient-warning-fg: color-mix(in srgb, var(--chart-3) 78%, var(--foreground));
-  --nutrition-streak: rgba(252, 232, 214, 0.2);
-  --nutrition-streak-foreground: #e8a04a;
-  --workout-streak: #b8a8d8;
-  --workout-streak-foreground: #18143a;
-  --gradient-hero: linear-gradient(
-    135deg,
-    rgba(212, 120, 154, 0.18) 0%,
-    rgba(42, 36, 85, 1) 50%,
-    rgba(46, 78, 66, 0.35) 100%
-  );
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface);
+  --popover-foreground: var(--text);
+  --primary: var(--cta-bg);
+  --primary-foreground: var(--cta-fg);
+  --secondary: var(--sage);
+  --secondary-foreground: var(--bg);
+  --muted: var(--surface2);
+  --muted-foreground: var(--text2);
+  --accent: var(--brand-accent);
+  --accent-foreground: var(--bg);
+  --destructive: #d98c93;
+  --destructive-foreground: #1e232c;
+  --success: var(--sage);
+  --success-foreground: var(--bg);
+  --border: var(--line);
+  --input: transparent;
+  --input-background: var(--surface2);
+  --switch-background: var(--line-strong);
+  --ring: var(--focus);
+  --chart-1: var(--accent-ui);
+  --chart-2: var(--sage);
+  --chart-3: var(--carb);
+  --chart-4: var(--prot);
+  --chart-5: var(--fat);
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--text);
+  --sidebar-primary: var(--cta-bg);
+  --sidebar-primary-foreground: var(--cta-fg);
+  --sidebar-accent: var(--surface2);
+  --sidebar-accent-foreground: var(--text);
+  --sidebar-border: var(--line);
+  --sidebar-ring: var(--focus);
+
+  --soft-primary: var(--surface2);
+  --soft-secondary: color-mix(in srgb, var(--sage) 14%, var(--surface));
+  --soft-accent: color-mix(in srgb, var(--accent-fill) 18%, var(--surface));
+  --soft-purple: var(--surface2);
+  --soft-peach: var(--flame-bg);
+  --soft-primary-fg: var(--text);
+  --soft-secondary-fg: var(--sage);
+  --soft-accent-fg: var(--brand-accent);
+  --soft-purple-fg: var(--brand-accent);
+  --soft-peach-fg: var(--flame);
+  --nutrient-warning-bg: var(--flame-bg);
+  --nutrient-warning-border: var(--line);
+  --nutrient-warning-fg: var(--flame);
+  --nutrition-streak: color-mix(in srgb, var(--sage) 14%, var(--surface));
+  --nutrition-streak-foreground: var(--sage);
+  --workout-streak: color-mix(in srgb, var(--accent-fill) 18%, var(--surface));
+  --workout-streak-foreground: var(--brand-accent);
+  --gradient-hero: var(--surface);
+
+  color-scheme: dark;
 }

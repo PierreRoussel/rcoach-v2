@@ -32,13 +32,13 @@ function AccountSettingsPage() {
     <div className="space-y-4 pb-8">
       <div className="flex items-start gap-3">
         <Button
-          variant="outline"
+          variant="soft"
           size="icon"
-          className="size-9 shrink-0 rounded-full border-border/70 bg-card shadow-sm"
+          className="shrink-0"
           asChild
         >
           <Link to="/app/profile" aria-label="Retour au profil">
-            <ArrowLeft className="size-5" />
+            <ArrowLeft className="size-5" aria-hidden />
           </Link>
         </Button>
         <PageHeader
@@ -48,21 +48,21 @@ function AccountSettingsPage() {
       </div>
 
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">Chargement...</p>
+        <p className="text-sm text-text2">Chargement...</p>
       ) : null}
 
       {error ? (
-        <p className="text-sm text-destructive">
+        <p className="text-sm text-destructive" role="alert">
           {error instanceof Error ? error.message : 'Erreur de chargement'}
         </p>
       ) : null}
 
       {profile ? <ProfileIdentitySection profile={profile} /> : null}
 
-      <Card className="rounded-2xl border-border">
+      <Card>
         <CardHeader>
-          <CardTitle className="font-display font-black">Compte</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-base">Compte</CardTitle>
+          <CardDescription className="text-sm">
             {googleOnly
               ? 'Vous vous connectez via Google.'
               : 'Modifiez votre mot de passe en confirmant votre mot de passe actuel.'}
@@ -70,23 +70,23 @@ function AccountSettingsPage() {
         </CardHeader>
         <CardContent>
           {googleOnly ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-text2">
               La gestion du mot de passe se fait depuis votre compte Google.
             </p>
           ) : email ? (
             <ChangePasswordForm email={email} />
           ) : (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-text2">
               Aucune adresse email associée à ce compte.
             </p>
           )}
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl border-border">
+      <Card>
         <CardHeader>
-          <CardTitle className="font-display font-black">Connecteurs agents</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-base">Connecteurs agents</CardTitle>
+          <CardDescription className="text-sm">
             Autorisez Claude, ChatGPT ou Gemini à accéder à vos données RCoach.
           </CardDescription>
         </CardHeader>
@@ -97,24 +97,24 @@ function AccountSettingsPage() {
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl border-border">
+      <Card>
         <CardHeader>
-          <CardTitle className="font-display font-black">Import</CardTitle>
-          <CardDescription>
-            Importer un export CSV depuis Hevy.
+          <CardTitle className="text-base">Import</CardTitle>
+          <CardDescription className="text-sm">
+            Export CSV Hevy.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Button variant="soft" asChild>
-            <Link to="/app/import">Aller a l&apos;import Hevy</Link>
+            <Link to="/app/import">Importer depuis Hevy</Link>
           </Button>
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl border-border">
+      <Card>
         <CardHeader>
-          <CardTitle className="font-display font-black">Aide & légal</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-base">Aide & légal</CardTitle>
+          <CardDescription className="text-sm">
             Support, documents légaux et suppression de compte.
           </CardDescription>
         </CardHeader>

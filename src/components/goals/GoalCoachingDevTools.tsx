@@ -1,3 +1,5 @@
+import { useState } from 'react'
+
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -10,40 +12,46 @@ import { useGoalCoachingDevTools } from '@/components/goals/GoalCoachingProvider
 
 export function GoalCoachingDevTools() {
   const devTools = useGoalCoachingDevTools()
+  const [status, setStatus] = useState<string | null>(null)
 
   if (!import.meta.env.DEV || !devTools) {
     return null
   }
 
   return (
-    <Card className="rounded-2xl border-dashed border-violet-300/60 bg-violet-50/40">
-      <CardHeader>
-        <CardTitle className="font-display text-base font-black">
+    <Card className="gap-4 border-0 p-5">
+      <CardHeader className="p-0">
+        <CardTitle className="text-base font-bold">
           Dev · Coaching stagnation
         </CardTitle>
-        <CardDescription>
+        <CardDescription className="text-sm text-text2">
           Simuler le parcours coaching objectif poids (environnement local).
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-wrap gap-2">
+      <CardContent className="flex flex-wrap gap-2 p-0">
         <Button
           type="button"
           size="sm"
-          variant="outline"
-          className="rounded-full"
-          onClick={devTools.forcePrompt}
+          variant="tonal"
+          onClick={() => {
+            setStatus('Prompt ouvert')
+            devTools.forcePrompt()
+          }}
         >
           Forcer le prompt
         </Button>
         <Button
           type="button"
           size="sm"
-          variant="outline"
-          className="rounded-full"
-          onClick={devTools.resetDevState}
+          variant="tonal"
+          onClick={() => {
+            devTools.resetDevState()
+            setStatus('Snooze / session réinitialisés')
+          }}
         >
           Reset snooze / session
         </Button>
+        {status ? <p className="w-full text-xs text-text2">{status}</p> : null}
       </CardContent>
     </Card>
   )

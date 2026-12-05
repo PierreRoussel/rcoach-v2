@@ -3,9 +3,10 @@ import { subWeeks } from 'date-fns'
 import { CalendarDays, Play, Plus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
+import { AthleteGreetingHeader } from '@/components/app/AthleteGreetingHeader'
 import { SwipeableTabPanels, useTabPanelActive } from '@/components/sessions/SwipeableTabPanels'
 import { StatsDashboard } from '@/components/stats/StatsDashboard'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -15,13 +16,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { Card } from '@/components/ui/card'
 import { WorkoutHistoryCard } from '@/components/workout/WorkoutHistoryCard'
 import { TemplateLimitDialog } from '@/components/subscription/TemplateLimitDialog'
 import { TemplateFrozenDialog } from '@/components/subscription/TemplateFrozenDialog'
@@ -42,6 +37,8 @@ import {
   useWorkoutTemplates,
 } from '@/hooks/useWorkoutTemplates'
 import { useMyProfile } from '@/hooks/useProfile'
+import { useAuth } from '@/lib/nhost/AuthProvider'
+import { resolveDisplayName } from '@/lib/profile/resolve-display-name'
 import { useEntitlement } from '@/hooks/useSubscription'
 import { useIntersectionObserver } from '@/hooks/useIntersectionObserver'
 import { useScheduledSessions } from '@/hooks/useScheduledSessions'
@@ -62,7 +59,6 @@ import {
   rankTemplatesByUsage,
   resolveFrozenTemplateIds,
 } from '@/lib/subscription/template-access'
-import { cn } from '@/lib/utils'
 import { useMyWorkouts } from '@/hooks/useWorkouts'
 
 type SessionsSearch = {
@@ -88,6 +84,9 @@ function SessionsPage() {
   const { tab } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   const activeTab = tab ?? 'catalog'
+  const { user } = useAuth()
+  const { data: profile } = useMyProfile()
+  const displayName = resolveDisplayName(profile?.display_name, user ?? null) || null
 
   const tabs = useMemo(
     () => [
@@ -110,11 +109,17 @@ function SessionsPage() {
   )
 
   return (
-    <SwipeableTabPanels
-      value={activeTab}
-      onChange={handleTabChange}
-      tabs={tabs}
-    />
+    <div className="space-y-4">
+      <AthleteGreetingHeader displayName={displayName} />
+      <h1 className="m-0 text-[28px] font-bold leading-[1.15] tracking-[-0.01em]">
+        Séances
+      </h1>
+      <SwipeableTabPanels
+        value={activeTab}
+        onChange={handleTabChange}
+        tabs={tabs}
+      />
+    </div>
   )
 }
 
@@ -334,11 +339,8 @@ function CatalogTab() {
             </AlertDialogCancel>
             <Button
               type="button"
+              variant="destructive"
               disabled={deleteTemplate.isPending}
-              className={cn(
-                buttonVariants(),
-                'bg-destructive text-destructive-foreground hover:bg-destructive/90',
-              )}
               onClick={() => void handleConfirmDeleteTemplate()}
             >
               {deleteTemplate.isPending ? 'Suppression...' : 'Supprimer'}
@@ -346,78 +348,65 @@ function CatalogTab() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <Card className="rounded-2xl border-border">
-        <CardHeader>
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <CardTitle className="font-display font-black">Planning</CardTitle>
-              <CardDescription>
-                Planifiez vos séances et suivez votre calendrier d'entraînement.
-              </CardDescription>
-            </div>
-            <Button variant="soft" size="sm" className="rounded-full" asChild>
-              <Link to="/app/planning">
-                <CalendarDays className="size-4" />
-                Ouvrir
-              </Link>
-            </Button>
+      <Button variant="pill" asChild>
+        <Link to="/app/workout/active">
+          <Play className="size-5" />
+          Démarrer une séance
+        </Link>
+      </Button>
+      <Card className="p-5">
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="text-base font-bold">Planning</h2>
+            <p className="text-sm text-text2">Vos séances prévues.</p>
           </div>
-        </CardHeader>
+          <Button variant="soft" size="sm" className="shrink-0" asChild>
+            <Link to="/app/planning">
+              <CalendarDays className="size-4" />
+              Ouvrir
+            </Link>
+          </Button>
+        </div>
       </Card>
-      <Card className="gap-0 overflow-hidden rounded-2xl border-border">
-        <CardHeader className="px-4 pb-4">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <CardTitle className="font-display font-black">Mes modèles</CardTitle>
-              <CardDescription>
-                Séances pré-construites, prêtes à démarrer.
-                {!hasUnlimitedTemplates ? (
-                  <>
-                    {' '}
-                    ({activeTemplateCount}/{FREE_WORKOUT_TEMPLATES}
-                    {frozenTemplateIds.size > 0
-                      ? `, ${frozenTemplateIds.size} gelé${frozenTemplateIds.size > 1 ? 's' : ''}`
-                      : ''}
-                    )
-                  </>
-                ) : null}
-              </CardDescription>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <Button
-                variant="soft"
-                size="sm"
-                className="rounded-full"
-                onClick={requestNewTemplate}
-              >
-                <Plus className="size-4" />
-                Nouveau
-              </Button>
-              <Button
-                variant="pill"
-                size="icon"
-                className="rounded-full"
-                aria-label="Démarrer une séance"
-                asChild
-              >
-                <Link to="/app/workout/active">
-                  <Play className="size-4" />
-                </Link>
-              </Button>
-            </div>
+      <Card className="gap-0 overflow-hidden">
+        <div className="flex items-center justify-between gap-4 p-5">
+          <div className="min-w-0">
+            <h2 className="text-base font-bold">Mes modèles</h2>
+            <p className="text-sm text-text2">
+              Prêtes à démarrer.
+              {!hasUnlimitedTemplates ? (
+                <>
+                  {' '}
+                  ({activeTemplateCount}/{FREE_WORKOUT_TEMPLATES}
+                  {frozenTemplateIds.size > 0
+                    ? `, ${frozenTemplateIds.size} gelé${frozenTemplateIds.size > 1 ? 's' : ''}`
+                    : ''}
+                  )
+                </>
+              ) : null}
+            </p>
           </div>
-        </CardHeader>
-        <CardContent className="px-0 pb-0">
+          <Button
+            variant="soft"
+            size="sm"
+            className="shrink-0"
+            onClick={requestNewTemplate}
+          >
+            <Plus className="size-4" />
+            Nouveau
+          </Button>
+        </div>
+        <div>
           {isLoading ? (
-            <p className="px-4 pb-4 text-sm text-muted-foreground">Chargement...</p>
+            <p className="px-5 pb-5 text-sm text-text2">Chargement...</p>
           ) : null}
           {error ? (
-            <div className="mx-4 mb-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
+            <div className="mx-5 mb-5 rounded-[12px] bg-surface2 p-4 text-sm">
               <p className="text-destructive">
                 {error instanceof Error ? error.message : 'Erreur de chargement'}
               </p>
               {templatesMissing ? (
-                <p className="mt-2 text-muted-foreground">
+                <p className="mt-2 text-text2">
                   Backend non à jour — redéployez Nhost (migrations workout_templates)
                   puis relancez l&apos;application.
                 </p>
@@ -425,11 +414,9 @@ function CatalogTab() {
             </div>
           ) : null}
           {!isLoading && !error && templates?.length === 0 ? (
-            <div className="mx-4 mb-4 rounded-2xl border border-dashed border-border bg-soft-primary/30 p-6 text-center">
-              <p className="text-sm text-muted-foreground">
-                Aucun modèle pour le moment.
-              </p>
-              <Button variant="pill" className="mt-4" onClick={requestNewTemplate}>
+            <div className="mx-5 mb-5 rounded-[12px] bg-surface2 p-5 text-center">
+              <p className="text-sm text-text2">Aucun modèle pour le moment.</p>
+              <Button variant="soft" className="mt-4" onClick={requestNewTemplate}>
                 Créer une séance
               </Button>
             </div>
@@ -446,7 +433,7 @@ function CatalogTab() {
               isDeleting={deleteTemplate.isPending}
             />
           ) : null}
-        </CardContent>
+        </div>
       </Card>
     </div>
   )
@@ -494,47 +481,43 @@ function HistoryTab() {
   }, [fetchNextPage, hasNextPage, isActive, isFetchingNextPage, isIntersecting])
 
   return (
-    <Card className="gap-0 overflow-hidden rounded-2xl border-border">
-      <CardHeader className="px-4 pb-4">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <CardTitle className="font-display font-black">Historique</CardTitle>
-            <CardDescription>Séances terminées et synchronisées.</CardDescription>
-          </div>
-          <Pill tone="purple">
-            <CalendarDays className="size-3" />
-            {hasNextPage ? `${loadedCount}+` : loadedCount}
-          </Pill>
+    <Card className="gap-0 overflow-hidden">
+      <div className="flex items-center justify-between gap-4 p-5">
+        <div className="min-w-0">
+          <h2 className="text-base font-bold">Historique</h2>
+          <p className="text-sm text-text2">Séances terminées.</p>
         </div>
-      </CardHeader>
-      <CardContent className="px-0 pb-0">
+        <Pill className="shrink-0 bg-surface2 text-text2">
+          <CalendarDays className="size-3" />
+          {hasNextPage ? `${loadedCount}+` : loadedCount}
+        </Pill>
+      </div>
+      <div>
         {hasHiddenHistory ? (
-          <div className="px-4 pb-4">
+          <div className="px-5 pb-5">
             <UpgradePrompt
               title="Historique illimité"
-              description={`Le plan Gratuit affiche les ${FREE_HISTORY_WEEKS} dernières semaines. Passez en Premium pour retrouver tout votre historique.`}
+              description={`Le plan Gratuit affiche les ${FREE_HISTORY_WEEKS} dernières semaines. Passez en Premium pour tout voir.`}
             />
           </div>
         ) : null}
         {isLoading ? (
-          <p className="px-4 pb-4 text-sm text-muted-foreground">Chargement...</p>
+          <p className="px-5 pb-5 text-sm text-text2">Chargement...</p>
         ) : null}
         {error ? (
-          <p className="px-4 pb-4 text-sm text-destructive">
+          <p className="px-5 pb-5 text-sm text-destructive">
             {error instanceof Error ? error.message : 'Erreur de chargement'}
           </p>
         ) : null}
         {!isLoading && !error && workouts.length === 0 ? (
-          <div className="mx-4 mb-4 rounded-2xl border border-dashed border-border bg-soft-primary/30 p-6 text-center">
-            <p className="text-sm text-muted-foreground">
-              Aucune séance enregistrée pour le moment.
-            </p>
+          <div className="mx-5 mb-5 rounded-[12px] bg-surface2 p-5 text-center">
+            <p className="text-sm text-text2">Aucune séance enregistrée.</p>
             <Button variant="pill" className="mt-4" asChild>
               <Link to="/app/workout/active">Démarrer une séance</Link>
             </Button>
           </div>
         ) : null}
-        <ul className="divide-y divide-border border-t border-border">
+        <ul className="divide-y divide-line border-t border-line">
           {workouts.map((workout) => (
             <li key={workout.id}>
               <WorkoutHistoryCard
@@ -547,11 +530,11 @@ function HistoryTab() {
           ))}
         </ul>
         {hasNextPage ? (
-          <div ref={targetRef} className="border-t border-border px-4 py-4 text-center">
+          <div ref={targetRef} className="border-t border-line px-5 py-4 text-center">
             {isFetchingNextPage ? (
-              <p className="text-sm text-muted-foreground">Chargement...</p>
+              <p className="text-sm text-text2">Chargement...</p>
             ) : (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-text2">
                 {loadedCount} séance{loadedCount > 1 ? 's' : ''} affichée
                 {loadedCount > 1 ? 's' : ''}
                 {hasNextPage ? ' — faites défiler pour en voir plus' : ''}
@@ -559,7 +542,7 @@ function HistoryTab() {
             )}
           </div>
         ) : null}
-      </CardContent>
+      </div>
     </Card>
   )
 }

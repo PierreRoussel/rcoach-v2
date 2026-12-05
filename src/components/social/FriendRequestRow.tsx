@@ -23,7 +23,7 @@ export function FriendRequestRow({
   onDecline,
 }: FriendRequestRowProps) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-primary/25 bg-soft-primary/20 p-3">
+    <div className="flex items-center gap-3 rounded-[20px] bg-surface p-4">
       <UserAvatar
         displayName={displayName}
         avatarUrl={avatarUrl}
@@ -32,16 +32,15 @@ export function FriendRequestRow({
       />
 
       <div className="min-w-0 flex-1">
-        <p className="truncate font-display font-black text-foreground">{displayName}</p>
-        <p className="text-xs text-muted-foreground">{subtitle}</p>
+        <p className="truncate font-bold text-foreground">{displayName}</p>
+        <p className="text-xs text-text2">{subtitle}</p>
       </div>
 
-      <div className="flex shrink-0 gap-1.5">
+      <div className="flex shrink-0 gap-2">
         <Button
           type="button"
-          size="icon"
-          variant="outline"
-          className="size-9 rounded-full border-emerald-500/40 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500 hover:text-white"
+          size="icon-tonal"
+          variant="soft"
           aria-label={`Accepter ${displayName}`}
           disabled={isResponding}
           onClick={onAccept}
@@ -51,8 +50,8 @@ export function FriendRequestRow({
         <Button
           type="button"
           size="icon"
-          variant="outline"
-          className="size-9 rounded-full border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground"
+          variant="soft"
+          className="bg-surface2 text-destructive"
           aria-label={`Refuser ${displayName}`}
           disabled={isResponding}
           onClick={onDecline}

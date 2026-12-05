@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { GoalCoachingProvider } from '@/components/goals/GoalCoachingProvider'
 import { NutritionStreakGamificationProvider } from '@/components/nutrition/NutritionStreakGamificationProvider'
 import { SubscriptionLifecycleProvider } from '@/components/subscription/SubscriptionLifecycleProvider'
+import { AccentEntitlementGuard } from '@/components/app/AccentEntitlementGuard'
 import { AppWelcomeHeader } from '@/components/app/AppWelcomeHeader'
 import { ActiveWorkoutProgressBar } from '@/components/workout/ActiveWorkoutProgressBar'
 import { ActiveWorkoutResumeFab } from '@/components/workout/ActiveWorkoutResumeFab'
@@ -22,6 +23,7 @@ import { useMyProfile } from '@/hooks/useProfile'
 import { useNutritionSync } from '@/hooks/useNutritionSync'
 import { useProfileNavBadgeCount, useRefreshFriendMotivationsOnAppResume } from '@/hooks/useFriends'
 import { createSectionNotFoundRedirect } from '@/lib/router/section-not-found-redirect'
+import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/app')({
   beforeLoad: async ({ location }) => {
@@ -41,9 +43,13 @@ function AppLayout() {
   const { nhost, user } = useAuth()
   const { data: profile } = useMyProfile()
   const hydrate = useActiveWorkoutStore((state) => state.hydrate)
-  const isOnboarding = useRouterState({
-    select: (state) => state.location.pathname === '/app/onboarding',
-  })
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
+  const isOnboarding = pathname === '/app/onboarding'
+  const isHome = pathname === '/app' || pathname === '/app/'
+  const isDiet = pathname.startsWith('/app/diet')
+  const isActiveWorkout = pathname.startsWith('/app/workout/active')
+  const hideChromeHeader = isHome || isDiet || isActiveWorkout
+  const hideBottomNav = isActiveWorkout
 
   useNutritionSync()
   useExerciseMergeRemap()
@@ -64,32 +70,46 @@ function AppLayout() {
 
   return (
     <SubscriptionLifecycleProvider>
+      <AccentEntitlementGuard />
       <GoalCoachingProvider>
-      <NutritionStreakGamificationProvider>
-        <div className="mx-auto flex min-h-svh max-w-lg flex-col bg-background">
-        <header className="sticky top-0 z-30 border-b border-border bg-background/90 pt-safe-header backdrop-blur">
-          <div className="flex items-center justify-between gap-3 px-4 pb-2.5">
-            <AppWelcomeHeader
-              displayName={resolveDisplayName(profile?.display_name, user) || null}
-              userId={user?.id}
-            />
-            {showCoachLink ? (
-              <Button variant="soft" size="sm" className="shrink-0" asChild>
-                <Link to="/coach">Coach</Link>
-              </Button>
-            ) : null}
+        <NutritionStreakGamificationProvider>
+          <div className="mx-auto flex min-h-svh max-w-lg flex-col bg-bg">
+            {!hideChromeHeader ? (
+              <header className="sticky top-0 z-30 bg-bg pt-safe-header">
+                <div className="flex items-center justify-between gap-3 px-5 pb-2.5">
+                  <AppWelcomeHeader
+                    displayName={
+                      resolveDisplayName(profile?.display_name, user ?? null) ||
+                      null
+                    }
+                    userId={user?.id}
+                  />
+                  {showCoachLink ? (
+                    <Button variant="soft" size="sm" className="shrink-0" asChild>
+                      <Link to="/coach">Coach</Link>
+                    </Button>
+                  ) : null}
+                </div>
+                <ActiveWorkoutProgressBar />
+              </header>
+            ) : (
+              <div className="pt-safe-header" />
+            )}
+
+            <main
+              className={cn(
+                'flex-1 px-5 pb-[100px] pt-5',
+                isActiveWorkout && 'pb-6',
+                isHome && 'pt-5',
+              )}
+            >
+              <Outlet />
+            </main>
+
+            {!isActiveWorkout ? <ActiveWorkoutResumeFab /> : null}
+            {!hideBottomNav ? <AppBottomNav /> : null}
           </div>
-          <ActiveWorkoutProgressBar />
-        </header>
-
-        <main className="flex-1 p-4 pb-20">
-          <Outlet />
-        </main>
-
-        <ActiveWorkoutResumeFab />
-        <AppBottomNav />
-      </div>
-      </NutritionStreakGamificationProvider>
+        </NutritionStreakGamificationProvider>
       </GoalCoachingProvider>
     </SubscriptionLifecycleProvider>
   )

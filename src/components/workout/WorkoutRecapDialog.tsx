@@ -83,19 +83,19 @@ export function WorkoutRecapDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl sm:max-w-md">
+      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-[20px] sm:max-w-md">
         <DialogHeader className="space-y-2 text-center sm:text-center">
-          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-gradient-hero">
+          <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-surface2">
             <Trophy
-              className="size-7 text-primary"
+              className="size-7 text-brand-accent"
               aria-hidden={recap.records.length === 0}
             />
           </div>
-          <DialogTitle className="font-display text-2xl font-black">
+          <DialogTitle className="font-display text-2xl font-bold">
             {headline.title}
           </DialogTitle>
           <DialogDescription className="text-sm">{headline.description}</DialogDescription>
-          <p className="font-display text-base font-black text-foreground">{recap.title}</p>
+          <p className="font-display text-base font-bold text-foreground">{recap.title}</p>
         </DialogHeader>
 
         <div className="grid grid-cols-2 gap-2">
@@ -107,7 +107,7 @@ export function WorkoutRecapDialog({
             className="p-3"
           />
           <StatCard
-            icon={<Flame className="size-4 text-orange-500" />}
+            icon={<Flame className="size-4 text-flame" />}
             value={formatWorkoutCalories(recap.estimatedCaloriesKcal)}
             label="Dépense est."
             tone="accent"
@@ -130,9 +130,9 @@ export function WorkoutRecapDialog({
         </div>
 
         {recap.estimatedCaloriesKcal > 0 ? (
-          <div className="flex items-start gap-3 rounded-xl border border-orange-200/70 bg-gradient-to-br from-orange-50/90 to-amber-50/60 px-4 py-3 dark:border-orange-900/40 dark:from-orange-950/35 dark:to-amber-950/20">
+          <div className="flex items-start gap-3 rounded-xl bg-surface2 px-4 py-3">
             <Flame
-              className="mt-0.5 size-5 shrink-0 text-orange-500"
+              className="mt-0.5 size-5 shrink-0 text-flame"
               aria-hidden
             />
             <p className="text-sm leading-snug text-foreground">

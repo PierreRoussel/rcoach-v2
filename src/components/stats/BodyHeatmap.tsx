@@ -44,12 +44,12 @@ export function HumanBodyHeatmap({
   }, [intensities, showSideLabels])
 
   const panelClassName = cn(
-    'rounded-3xl border border-border/70 bg-gradient-to-b from-muted/25 to-muted/10 shadow-sm',
+    'rounded-[20px] bg-surface2',
     compact ? 'p-2' : 'p-3 sm:p-4',
   )
 
   const sideLabelClassName =
-    'text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase'
+    'text-center text-xs font-semibold tracking-[0.12em] text-text2 uppercase'
 
   return (
     <div
@@ -89,14 +89,14 @@ export function HumanBodyHeatmap({
       )}
 
       {showLegend ? (
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-text2">
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block size-3 rounded-full bg-muted ring-1 ring-border/60" />
+            <span className="inline-block size-3 rounded-full bg-surface2" />
             {legendVariant === 'stats' ? 'Peu travaille' : 'Peu sollicité'}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span
-              className="inline-block size-3 rounded-full ring-1 ring-border/60"
+              className="inline-block size-3 rounded-full"
               style={{ background: regionFill(1) }}
             />
             {legendVariant === 'stats' ? 'Plus travaille' : 'Zone ciblée'}

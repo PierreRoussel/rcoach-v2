@@ -1,0 +1,91 @@
+/**
+ * Overrides primary / accent tokens for Sports-Candy.
+ * Surfaces, sage, macros inchangés — seule la couleur de marque varie.
+ * Contrastes CTA (fill vs cta-fg) ≥ 4.5:1 light & dark.
+ */
+
+/* —— Corail —— */
+[data-theme='sports-candy'][data-accent='coral'] {
+  --cta-bg: #ff8868;
+  --cta-fg: #1a1b1f;
+  --brand-accent: #864736;
+  --accent-fill: #ff8868;
+  --accent-ui: #c2684f;
+}
+
+[data-theme='sports-candy'].dark[data-accent='coral'] {
+  --cta-bg: #ff8868;
+  --cta-fg: #1e232c;
+  --brand-accent: #ff8868;
+  --accent-fill: #ff8868;
+  --accent-ui: #ff8868;
+}
+
+/* —— Lilas —— */
+[data-theme='sports-candy'][data-accent='lilac'] {
+  --cta-bg: #b4a2f2;
+  --cta-fg: #1a1b1f;
+  --brand-accent: #5c537b;
+  --accent-fill: #b4a2f2;
+  --accent-ui: #8679b4;
+}
+
+[data-theme='sports-candy'].dark[data-accent='lilac'] {
+  --cta-bg: #b4a2f2;
+  --cta-fg: #1e232c;
+  --brand-accent: #b4a2f2;
+  --accent-fill: #b4a2f2;
+  --accent-ui: #b4a2f2;
+}
+
+/* —— Aqua —— */
+[data-theme='sports-candy'][data-accent='aqua'] {
+  --cta-bg: #74cede;
+  --cta-fg: #1a1b1f;
+  --brand-accent: #355f66;
+  --accent-fill: #74cede;
+  --accent-ui: #4e8a95;
+}
+
+[data-theme='sports-candy'].dark[data-accent='aqua'] {
+  --cta-bg: #74cede;
+  --cta-fg: #1e232c;
+  --brand-accent: #74cede;
+  --accent-fill: #74cede;
+  --accent-ui: #74cede;
+}
+
+/* —— Rose —— */
+[data-theme='sports-candy'][data-accent='rose'] {
+  --cta-bg: #e9a4bb;
+  --cta-fg: #1a1b1f;
+  --brand-accent: #714f5a;
+  --accent-fill: #e9a4bb;
+  --accent-ui: #a47484;
+}
+
+[data-theme='sports-candy'].dark[data-accent='rose'] {
+  --cta-bg: #e9a4bb;
+  --cta-fg: #1e232c;
+  --brand-accent: #e9a4bb;
+  --accent-fill: #e9a4bb;
+  --accent-ui: #e9a4bb;
+}
+
+/* —— Citron —— */
+[data-theme='sports-candy'][data-accent='lime'] {
+  /* Légèrement approfondi vs dark pour contraste fill / fond crème */
+  --cta-bg: #c9c766;
+  --cta-fg: #1a1b1f;
+  --brand-accent: #5b5b2e;
+  --accent-fill: #c9c766;
+  --accent-ui: #858443;
+}
+
+[data-theme='sports-candy'].dark[data-accent='lime'] {
+  --cta-bg: #dcda6f;
+  --cta-fg: #1e232c;
+  --brand-accent: #dcda6f;
+  --accent-fill: #dcda6f;
+  --accent-ui: #dcda6f;
+}

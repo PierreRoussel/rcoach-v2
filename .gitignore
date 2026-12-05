@@ -40,3 +40,6 @@ scripts/.tmp/
 
 # Figma Make export (integrated into src/design-system)
 src/assets/Modern Design System for Sports/
+
+# Handoff design (maquettes et specs locales, ne pas committer)
+design-handoff/

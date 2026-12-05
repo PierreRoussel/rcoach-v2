@@ -78,7 +78,6 @@ export function GoalCoachingProvider({
   )
 
   const [phase, setPhase] = useState<OverlayPhase>(null)
-  const [forcePrompt, setForcePrompt] = useState(false)
   const [devResetKey, setDevResetKey] = useState(0)
 
   const isDataLoading =
@@ -127,40 +126,30 @@ export function GoalCoachingProvider({
       return
     }
 
-    if (readGoalCoachingCheckedToday() && !forcePrompt) {
+    if (readGoalCoachingCheckedToday()) {
       return
     }
 
     markGoalCoachingCheckedToday()
 
     if (!goal || (goal.goal_type !== 'lose' && goal.goal_type !== 'gain')) {
-      if (forcePrompt) {
-        setForcePrompt(false)
-      }
       return
     }
 
     const storage = readGoalCoachingStorage()
-    const shouldOffer =
-      forcePrompt ||
-      shouldOfferGoalCoaching({
-        isPremium,
-        goal,
-        entries: weightEntries,
-        remindersEnabled,
-        storage,
-      })
+    const shouldOffer = shouldOfferGoalCoaching({
+      isPremium,
+      goal,
+      entries: weightEntries,
+      remindersEnabled,
+      storage,
+    })
 
     if (shouldOffer) {
       setPhase('prompt')
     }
-
-    if (forcePrompt) {
-      setForcePrompt(false)
-    }
   }, [
     devResetKey,
-    forcePrompt,
     goal,
     isDataLoading,
     isPremium,
@@ -216,9 +205,20 @@ export function GoalCoachingProvider({
     })
   }
 
+  const goalLabel =
+    goal && (goal.goal_type === 'lose' || goal.goal_type === 'gain')
+      ? WEIGHT_GOAL_TYPE_LABELS[goal.goal_type]
+      : 'objectif'
+
+  const canOpenGuidance =
+    Boolean(goal) && (goal?.goal_type === 'lose' || goal?.goal_type === 'gain')
+
   const devTools = useMemo(
     () => ({
-      forcePrompt: () => setForcePrompt(true),
+      /** Ouverture impérative — ne dépend pas du cycle d’offre auto (loading / checked / snooze). */
+      forcePrompt: () => {
+        setPhase('prompt')
+      },
       resetDevState: () => {
         resetGoalCoachingDevState()
         setPhase(null)
@@ -228,23 +228,18 @@ export function GoalCoachingProvider({
     [],
   )
 
-  const goalLabel =
-    goal && (goal.goal_type === 'lose' || goal.goal_type === 'gain')
-      ? WEIGHT_GOAL_TYPE_LABELS[goal.goal_type]
-      : 'objectif'
-
   return (
     <GoalCoachingDevContext.Provider value={devTools}>
       {children}
-      {goal && phase === 'prompt' ? (
+      {phase === 'prompt' ? (
         <GoalCoachingPromptOverlay
           open
           goalLabel={goalLabel}
-          onAccept={() => setPhase('guidance')}
+          onAccept={() => setPhase(canOpenGuidance ? 'guidance' : null)}
           onDismiss={handlePromptDismiss}
         />
       ) : null}
-      {goal && phase === 'guidance' ? (
+      {canOpenGuidance && phase === 'guidance' && goal ? (
         <GoalCoachingGuidanceOverlay
           open
           goal={goal}

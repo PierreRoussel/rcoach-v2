@@ -1,18 +1,20 @@
 ---
-description: Design system Sports Candy — composants, tokens, patterns UI obligatoires
+description: Design system RCoach — tokens Obsidienne/Crème, composants, patterns UI
 globs: src/routes/**,src/components/**,src/design-system/**
 alwaysApply: false
 ---
 
 # Design system
 
-Thèmes : `sports-candy` (défaut), `pro` — tokens dans `design-system/themes/*.css`. **Ne pas** importer ces CSS hors `src/index.css`.
+Thème athlète : `sports-candy` (Obsidienne sombre / Crème clair) — tokens dans `design-system/themes/sports-candy.css`. **Ne pas** importer ces CSS hors `src/index.css`.
+
+Règles UX détaillées → `36-rcoach-ui-ux-maquettes.mdc` (source `design-handoff/REGLES-UI-UX.md`).
 
 ## Hiérarchie des imports
 
 ```
 @/design-system     → layout, nav, titres, badges métier, animations
-@/components/ui/*   → primitives shadcn (Button, Card, Dialog, Input…)
+@/components/ui/*   → primitives (Button, Card, Dialog, Input…)
 @/components/<feature>/ → UI spécifique métier (WorkoutDetailMenu, DietDayPanel…)
 ```
 
@@ -20,10 +22,10 @@ Thèmes : `sports-candy` (défaut), `pro` — tokens dans `design-system/themes/
 
 | Composant | Usage |
 |-----------|--------|
-| `PageHeader` | Titre + description de **toute** page (`title`, `eyebrow?`, `description?`) |
-| `Pill` | Tags, statuts, filtres (`tone`: `primary`, `solid-primary`, `accent`…) |
+| `PageHeader` | Titre + description de page (`title`, `eyebrow?`, `description?`) — eyebrow = label section accent |
+| `Pill` | Tags, statuts, filtres (tons jetons, **sans** ombre/gradient) |
 | `StatCard` | Métrique chiffrée (récap séance, stats) |
-| `AnimateIn` / `StaggerGroup` | Entrées animées listes / tuiles |
+| `AnimateIn` / `StaggerGroup` | Entrées animées listes / tuiles (respecter reduced-motion) |
 | `AppBottomNav` / `CoachBottomNav` | Nav bas — **uniquement** dans layouts `route.tsx` |
 | `BrandLogo` | Logo app |
 | `AuthShell` | Shell auth desktop ; mobile → `AuthMobileShell` (`components/auth/`) |
@@ -31,35 +33,35 @@ Thèmes : `sports-candy` (défaut), `pro` — tokens dans `design-system/themes/
 
 ## Primitives (`@/components/ui`)
 
-- **Bouton principal** : `<Button variant="pill">` (CTA pleine largeur auth, actions primaires)
-- **Bouton secondaire** : `variant="soft"` ou `variant="outline"`
+- **Bouton principal** : `<Button variant="pill">` (CTA h56 r28 `cta` / `cta-fg`)
+- **Bouton tonal** : `variant="tonal"` | `soft` | `define` (fond `surface2`, sans contour)
+- **Bouton rond** : `size="icon"` (`surface`) ou `icon-tonal` (`surface2` + `sage`)
 - **Formulaires** : `FormField`, `FormMessage`, `Label`, `Input` ; auth → `PasswordField`
-- **Cartes settings / listes** : pattern standard ci-dessous
+- Contour autorisé **uniquement** sur champs / contrôles de saisie (`line-strong`)
 
-## Pattern carte (settings, profil, coach)
+## Pattern carte
 
 ```tsx
-<Card className="rounded-2xl border-border">
-  <CardHeader>
-    <CardTitle className="font-display font-black">Titre section</CardTitle>
-    <CardDescription>…</CardDescription>
-  </CardHeader>
-  <CardContent>…</CardContent>
+<Card className="rounded-[20px] p-5">
+  <h2 className="text-base font-bold">Titre section</h2>
+  <p className="text-sm text-text2">…</p>
 </Card>
 ```
 
-Ne pas inventer `rounded-xl`, ombres custom ou titres hors `font-display font-black` pour ce pattern.
+- Fond `surface`, rayon 20, **pas de border**, pas d’ombre.
+- Titres carte : `text-base font-bold` (`h2`) — pas `font-black` / pas de serif.
+- Gap vertical entre cartes : 16 px ; marges écran : 20 px (`px-5`).
 
 ## Couleurs & typo
 
-- **Oui** : tokens sémantiques `bg-background`, `text-foreground`, `text-primary`, `bg-soft-primary`, `border-border`, `text-muted-foreground`
-- **Non** : couleurs hex arbitraires (`#…`) dans routes/components — sauf assets SVG externes
-- **Titres page** : `PageHeader` (pas de `<h1>` stylé à la main)
-- **Corps** : `font-body` (défaut) ; **titres** : `font-display`
+- **Oui** : jetons `bg`/`surface`/`surface2`/`line`/`text`/`text2`/`text3`/`cta`/`cta-fg`/`brand-accent`/`accent-ui`/`sage`/`carb`/`prot`/`fat`/`flame` (+ alias shadcn `background`/`foreground`/`muted`…)
+- **Non** : hex `#…` dans routes/components ; `bg-gradient-*` ; `shadow-*` décoratifs
+- Police unique : Hanken Grotesk (`font-body` / `font-display` = même famille) ; `tabular-nums`
+- Titres page : `PageHeader` ou `h1` 28/700 selon maquette
 
 ## Layouts existants (ne pas dupliquer)
 
-- Athlète mobile : `/app` → `max-w-lg`, `AppBottomNav`, `AppWelcomeHeader`
+- Athlète mobile : `/app` → `max-w-lg`, `AppBottomNav` ; Home/Diète/Séance portent leur propre en-tête
 - Coach : `/coach` → sidebar `md:` + `CoachBottomNav`
 - Auth : `AuthMobileShell` + `AuthMarketingHero`
 
@@ -68,10 +70,12 @@ Ne pas inventer `rounded-xl`, ombres custom ou titres hors `font-display font-bl
 1. Existe-t-il dans `design-system/` ou `components/<feature>/` ?
 2. Peut-on composer `ui/*` + classes tokens sans nouveau composant ?
 3. Si cross-feature → ajouter à `design-system/` ; sinon feature folder.
+4. Variante hors plein / tonal / rond / carte / ligne / puce / barre / anneau → signaler avant création.
 
-## Anti-patterns visuels
+## Anti-patterns
 
-- Header de page custom alors que `PageHeader` suffit
-- Badge `<span className="rounded-full bg-pink-…">` → utiliser `Pill`
-- `Button` default sans raison là où `pill` / `soft` est la norme du projet
-- Dupliquer la bottom nav ou le shell layout dans une route enfant
+- Contour ou ombre sur carte
+- Dégradé / glow / 3ᵉ style de bouton
+- Header custom alors que le gabarit maquette suffit
+- Badge hex arbitraire → `Pill` + jetons
+- Dupliquer bottom nav ou shell layout dans une route enfant

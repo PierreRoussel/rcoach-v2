@@ -1,22 +1,16 @@
 import { addMonths, format, startOfMonth, subMonths } from 'date-fns'
 import { fr } from 'date-fns/locale'
-import { ChevronLeft, ChevronRight, CircleHelp } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useHorizontalSwipe } from '@/hooks/useHorizontalSwipe'
 
-import { createPlanningCalendarComponents, sportMarkerClass } from '@/components/schedule/PlanningCalendarDay'
-import { Calendar } from '@/components/ui/calendar'
-import { Button } from '@/components/ui/button'
 import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-} from '@/components/ui/drawer'
+  createPlanningCalendarComponents,
+  sportMarkerClass,
+} from '@/components/schedule/PlanningCalendarDay'
+import { Calendar } from '@/components/ui/calendar'
 import { WeeklyStreakIndicator } from '@/components/schedule/WeeklyStreakBadge'
-import { Pill } from '@/design-system'
 import type { NutritionDayAggregate } from '@/lib/nutrition/streak'
 import {
   markerDatesWithKind,
@@ -61,7 +55,7 @@ function usePrefersReducedMotion() {
 }
 
 const navButtonClass =
-  'inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border/60 bg-card/80 text-foreground shadow-sm backdrop-blur-sm transition-colors hover:border-primary/30 hover:bg-soft-primary hover:text-soft-primary-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50'
+  'inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-surface2 text-foreground transition-[transform,background-color] duration-120 active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus'
 
 export type WorkoutCalendarProps = {
   markers: CalendarMarkers
@@ -79,43 +73,40 @@ export type WorkoutCalendarProps = {
 
 function CalendarLegend({ showNutrition = false }: { showNutrition?: boolean }) {
   return (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        <p className="text-xs font-medium text-foreground">Sport</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <Pill tone="secondary" className="gap-1.5 py-1.5 pl-2 pr-3">
-            <span className={sportMarkerClass.done} />
-            Séance réalisée
-          </Pill>
-          <Pill tone="primary" className="gap-1.5 py-1.5 pl-2 pr-3">
-            <span className={sportMarkerClass.planned} />
-            Séance planifiée
-          </Pill>
-          <Pill tone="default" className="gap-1.5 py-1.5 pl-2 pr-3">
-            <span className={sportMarkerClass.missed} />
-            Séance manquée
-          </Pill>
-        </div>
-      </div>
+    <div
+      className={cn(
+        'mt-4 grid gap-x-3 gap-y-2.5 border-t border-line pt-4',
+        showNutrition ? 'grid-cols-2' : 'grid-cols-1',
+      )}
+    >
       {showNutrition ? (
-        <div className="space-y-2 border-t border-border/50 pt-3">
-          <p className="text-xs font-medium text-foreground">Diète</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <Pill tone="default" className="gap-1.5 py-1.5 pl-2 pr-3">
-              <span className="flex size-6 items-center justify-center rounded-full bg-soft-secondary text-xs font-bold text-secondary-foreground ring-1 ring-secondary/25">
-                12
-              </span>
-              Objectif respecté
-            </Pill>
-            <Pill tone="default" className="gap-1.5 py-1.5 pl-2 pr-3">
-              <span className="flex size-6 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--destructive)_16%,var(--card))] text-xs font-bold text-destructive ring-1 ring-destructive/20">
-                12
-              </span>
-              Objectif dépassé
-            </Pill>
+        <>
+          <div className="flex items-center gap-2.5 text-[13px] text-text2">
+            <span className="flex w-8 shrink-0 justify-center">
+              <span className="size-5 rounded-full bg-sage" />
+            </span>
+            Diète respectée
           </div>
-        </div>
+          <div className="flex items-center gap-2.5 text-[13px] text-text2">
+            <span className="flex w-8 shrink-0 justify-center">
+              <span className="size-5 rounded-full border-[1.5px] border-line-strong box-border" />
+            </span>
+            Diète non respectée
+          </div>
+        </>
       ) : null}
+      <div className="flex items-center gap-2.5 text-[13px] text-text2">
+        <span className="flex w-8 shrink-0 justify-center">
+          <span className={cn(sportMarkerClass.done, 'size-2.5')} />
+        </span>
+        Séance faite
+      </div>
+      <div className="flex items-center gap-2.5 text-[13px] text-text2">
+        <span className="flex w-8 shrink-0 justify-center">
+          <span className={cn(sportMarkerClass.planned, 'size-2.5')} />
+        </span>
+        Séance prévue
+      </div>
     </div>
   )
 }
@@ -144,7 +135,6 @@ export function WorkoutCalendar({
   )
   const displayMonth = controlledMonth ?? internalMonth
   const previousSelectedRef = useRef<Date | undefined>(currentSelected)
-  const [legendOpen, setLegendOpen] = useState(false)
   const [monthTransition, setMonthTransition] = useState<MonthTransition | null>(null)
   const prefersReducedMotion = usePrefersReducedMotion()
   const monthKey = format(startOfMonth(displayMonth), 'yyyy-MM')
@@ -247,68 +237,55 @@ export function WorkoutCalendar({
   })
 
   return (
-    <div className={cn('w-full', !embedded && 'space-y-3', className)}>
-      <div
+    <div className={cn('w-full', !embedded && 'space-y-4', className)}>
+      <section
+        aria-labelledby={mode === 'full' ? 'planning-month-heading' : undefined}
         className={cn(
-          'relative w-full overflow-hidden rounded-3xl border border-border/70 bg-gradient-to-b from-card via-card to-soft-purple/20 px-2 py-3 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] sm:px-3',
-          embedded && 'rounded-none border-0 bg-transparent px-0 py-0 shadow-none',
+          'relative w-full overflow-hidden rounded-[20px] bg-surface p-4',
+          embedded && 'rounded-none bg-transparent p-0',
         )}
       >
-        {!embedded ? (
-          <div
-            className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-soft-primary/25 to-transparent"
-            aria-hidden
-          />
+        {mode === 'full' ? (
+          <h2
+            id="planning-month-heading"
+            className="mb-3 text-base font-bold text-foreground"
+          >
+            Vue du mois
+          </h2>
         ) : null}
 
-        <div className="relative mb-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-1">
-          <div aria-hidden />
-
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              className={navButtonClass}
-              aria-label="Mois precedent"
-              onClick={goToPreviousMonth}
-            >
-              <ChevronLeft className="size-4" />
-            </button>
-            <p
-              key={monthKey}
-              className={cn(
-                'min-w-[7.5rem] truncate px-1 text-center font-display text-lg font-black capitalize tracking-tight text-foreground sm:min-w-[8.5rem]',
-                monthEnterClass,
-              )}
-            >
-              {format(displayMonth, 'MMMM yyyy', { locale: fr })}
-            </p>
-            <button
-              type="button"
-              className={navButtonClass}
-              aria-label="Mois suivant"
-              onClick={goToNextMonth}
-            >
-              <ChevronRight className="size-4" />
-            </button>
+        {streak != null ? (
+          <div className="mb-3 flex justify-end">
+            <WeeklyStreakIndicator streak={streak} />
           </div>
+        ) : null}
 
-          <div className="flex items-center justify-end gap-1.5">
-            {mode === 'full' ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="size-9 shrink-0 rounded-full text-muted-foreground hover:bg-soft-primary hover:text-soft-primary-fg"
-                aria-label="Légende du calendrier"
-                onClick={() => setLegendOpen(true)}
-              >
-                <CircleHelp className="size-4" />
-              </Button>
-            ) : null}
-            {streak != null ? (
-              <WeeklyStreakIndicator streak={streak} />
-            ) : null}
-          </div>
+        <div className="relative mb-4 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            className={navButtonClass}
+            aria-label="Mois précédent"
+            onClick={goToPreviousMonth}
+          >
+            <ChevronLeft className="size-5" strokeWidth={1.75} />
+          </button>
+          <h3
+            key={monthKey}
+            className={cn(
+              'min-w-0 flex-1 truncate px-1 text-center text-base font-bold capitalize text-foreground',
+              monthEnterClass,
+            )}
+          >
+            {format(displayMonth, 'MMMM yyyy', { locale: fr })}
+          </h3>
+          <button
+            type="button"
+            className={navButtonClass}
+            aria-label="Mois suivant"
+            onClick={goToNextMonth}
+          >
+            <ChevronRight className="size-5" strokeWidth={1.75} />
+          </button>
         </div>
 
         <div
@@ -337,34 +314,27 @@ export function WorkoutCalendar({
               locale={fr}
               modifiers={modifiers}
               components={planningComponents}
-              className="relative border-0 bg-transparent p-0 shadow-none"
+              formatters={{
+                formatWeekdayName: (date) =>
+                  format(date, 'EEEEEE', { locale: fr }).toUpperCase(),
+              }}
+              className="relative border-0 bg-transparent p-0"
+              classNames={{
+                week: 'mt-0.5 grid w-full grid-cols-7',
+                day: 'group/day',
+              }}
             />
           </div>
         </div>
-      </div>
 
-      {mode === 'full' ? (
-        <Drawer open={legendOpen} onOpenChange={setLegendOpen}>
-          <DrawerContent className="max-h-[85vh] rounded-t-3xl">
-            <DrawerHeader className="text-left">
-              <DrawerTitle className="font-display font-black">
-                Légende du calendrier
-              </DrawerTitle>
-              <DrawerDescription>
-                Couleurs des jours (diète) et pastilles sous les dates (sport).
-              </DrawerDescription>
-            </DrawerHeader>
-            <div className="px-4 pb-6">
-              <CalendarLegend showNutrition={showNutrition} />
-            </div>
-          </DrawerContent>
-        </Drawer>
-      ) : null}
+        {mode === 'full' ? <CalendarLegend showNutrition={showNutrition} /> : null}
+      </section>
     </div>
   )
 }
+
 export function formatDayMarkerTitle(_marker: DayMarker | undefined, date: Date) {
-  return format(date, "EEEE d MMMM", { locale: fr })
+  return format(date, 'EEEE d MMMM', { locale: fr })
 }
 
 export function getDayMarker(

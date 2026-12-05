@@ -149,13 +149,13 @@ function SubscriptionManagementPage() {
     <div className="space-y-4 pb-8">
       <div className="flex items-start gap-3">
         <Button
-          variant="outline"
+          variant="soft"
           size="icon"
-          className="size-9 shrink-0 rounded-full border-border/70 bg-card shadow-sm"
+          className="shrink-0"
           asChild
         >
           <Link to="/app/profile" aria-label="Retour au profil">
-            <ArrowLeft className="size-5" />
+            <ArrowLeft className="size-5" aria-hidden />
           </Link>
         </Button>
         <PageHeader
@@ -167,16 +167,15 @@ function SubscriptionManagementPage() {
       {message ? <FeedbackMessage variant="success">{message}</FeedbackMessage> : null}
 
       {isPastDue ? (
-        <Card className="rounded-2xl border-destructive/30 bg-destructive/5">
-          <CardContent className="space-y-3 p-4">
+        <Card>
+          <CardContent className="space-y-3 p-5">
             <Pill tone="accent">Paiement en attente</Pill>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-text2">
               Votre dernier paiement n’a pas abouti. Mettez à jour votre moyen de paiement pour
               conserver l’accès Premium.
             </p>
             <Button
               variant="pill"
-              className="w-full"
               disabled={!isBillingManaged || openManagement.isPending}
               onClick={() => void handleUpdatePayment()}
             >
@@ -201,36 +200,36 @@ function SubscriptionManagementPage() {
         ) : null
       ) : null}
 
-      <Card className="rounded-2xl border-border">
+      <Card>
         <CardHeader>
-          <CardTitle className="font-display font-black">Offre actuelle</CardTitle>
-          <CardDescription>Votre plan et votre statut de facturation.</CardDescription>
+          <CardTitle className="text-base">Offre actuelle</CardTitle>
+          <CardDescription className="text-sm">Votre plan et votre statut de facturation.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <Pill tone={isPremium ? 'solid-primary' : 'default'}>{display.tierLabel}</Pill>
-            <Pill tone={isPastDue ? 'accent' : 'secondary'}>{display.statusLabel}</Pill>
+            <Pill tone={isPastDue ? 'accent' : 'default'}>{display.statusLabel}</Pill>
             {display.billingLabel ? (
-              <Pill tone="purple">{display.billingLabel}</Pill>
+              <Pill tone="default">{display.billingLabel}</Pill>
             ) : null}
             {provider !== 'none' ? (
-              <Pill tone="secondary">
+              <Pill tone="default">
                 {provider === 'play' ? 'Google Play' : provider === 'stripe' ? 'Stripe' : provider}
               </Pill>
             ) : null}
           </div>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-text2">
             {display.periodContext ??
               (isPremium
                 ? `Renouvellement prévu le ${renewalLabel}.`
                 : 'Passez en Premium pour débloquer toutes les fonctionnalités.')}
           </p>
           {!isPremium ? (
-            <Button variant="pill" className="w-full" asChild>
+            <Button variant="pill" asChild>
               <Link to="/app/premium">Voir les offres Premium</Link>
             </Button>
           ) : isTrialing ? null : (
-            <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="flex flex-col gap-2">
               {isBillingManaged ? (
                 <Button
                   type="button"
@@ -248,8 +247,8 @@ function SubscriptionManagementPage() {
               )}
               <Button
                 type="button"
-                variant="outline"
-                className="flex-1"
+                variant="soft"
+                className="flex-1 text-destructive"
                 onClick={() => setCancelOpen(true)}
               >
                 {isBillingManaged ? 'Résilier via le store' : 'Résilier'}
@@ -260,25 +259,24 @@ function SubscriptionManagementPage() {
       </Card>
 
       {import.meta.env.DEV ? (
-        <Card className="rounded-2xl border-dashed border-border">
+        <Card>
           <CardHeader>
-            <CardTitle className="font-display font-black">Outils développeur</CardTitle>
-            <CardDescription>
-              Les abonnements payants passent par Google Play (Android) ou Stripe (PWA). Utilisez
-              l’essai gratuit pour tester le gating Premium.
+            <CardTitle className="text-base">Outils développeur</CardTitle>
+            <CardDescription className="text-sm">
+              Paiements via Google Play (Android) ou Stripe (PWA). Essai gratuit pour tester Premium.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <Button
               type="button"
-              variant="outline"
+              variant="soft"
               disabled={startTrial.isPending}
               onClick={() => void handleDevStartTrial()}
             >
               Démarrer un essai gratuit (7 jours)
             </Button>
             {subscription?.id ? (
-              <p className="text-xs text-muted-foreground">ID abonnement : {subscription.id}</p>
+              <p className="text-xs text-text2">ID abonnement : {subscription.id}</p>
             ) : null}
           </CardContent>
         </Card>

@@ -2,280 +2,49 @@
  * Diet journal page — green visual identity (CSS only).
  *
  * Scoped to `.diet-page` inside the diet route layout (main content only).
- * Accent colors use explicit chart-2 tokens — no shell-level --primary remapping.
+ * Theme tokens only (surface, surface2, sage, carb, prot, fat) — no gradients or shadows.
  */
 
-/* ---- Diet page atmosphere ---- */
+/* ---- Diet page shell (flat — no atmosphere gradient) ---- */
 
 .diet-page {
   position: relative;
 }
 
-.diet-page::before {
-  content: '';
-  position: absolute;
-  inset: -1rem -1rem auto;
-  z-index: -1;
-  height: 11rem;
-  pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--soft-secondary) 42%, var(--background)) 0%,
-    transparent 100%
-  );
-}
-
-.dark .diet-page::before {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--soft-secondary) 22%, var(--background)) 0%,
-    transparent 100%
-  );
-}
-
-/* ---- Day carousel header ---- */
-
-.diet-day-carousel > .flex.items-center.justify-between .font-display.text-xl {
-  color: var(--foreground);
-}
-
-.diet-day-carousel > .flex.items-center.justify-between .size-9.rounded-full {
-  border-color: var(--border);
-  background: var(--card);
-}
-
-.diet-day-carousel > .flex.items-center.justify-between .size-9.rounded-full:hover {
-  background: var(--muted);
-}
-
-/* ---- Summary hero card ---- */
-
-.border-border\/70:has(.diet-calorie-hero) {
-  border-color: var(--border) !important;
-  background: color-mix(in srgb, var(--soft-secondary) 28%, var(--card));
-}
-
-.dark .border-border\/70:has(.diet-calorie-hero) {
-  background: color-mix(in srgb, var(--muted) 45%, var(--card));
-}
-
-.border-border\/70:has(.diet-calorie-hero) .size-56 .font-display.text-4xl {
-  color: var(--foreground);
-}
-
-/* Macro bars — 3 columns, flat chart colors */
-.border-border\/70:has(.diet-calorie-hero) .macro-progress-grid .macro-bar:nth-child(1) .macro-bar__progress {
-  background: color-mix(in srgb, var(--chart-3) 22%, var(--muted));
-}
-
-.border-border\/70:has(.diet-calorie-hero) .macro-progress-grid .macro-bar:nth-child(1) [data-slot='progress-indicator'] {
-  background: var(--chart-3);
-}
-
-.border-border\/70:has(.diet-calorie-hero) .macro-progress-grid .macro-bar:nth-child(2) .macro-bar__progress {
-  background: color-mix(in srgb, var(--chart-2) 22%, var(--muted));
-}
-
-.border-border\/70:has(.diet-calorie-hero) .macro-progress-grid .macro-bar:nth-child(2) [data-slot='progress-indicator'] {
-  background: var(--chart-2);
-}
-
-.border-border\/70:has(.diet-calorie-hero) .macro-progress-grid .macro-bar:nth-child(3) .macro-bar__progress {
-  background: color-mix(in srgb, var(--chart-5) 25%, var(--muted));
-}
-
-.border-border\/70:has(.diet-calorie-hero) .macro-progress-grid .macro-bar:nth-child(3) [data-slot='progress-indicator'] {
-  background: var(--chart-5);
-}
-
-/* ---- Meal cards (tile tint applied in MealSummaryCard) ---- */
-
-div.space-y-3:has(> [data-meal-type] .size-11) > [data-meal-type] {
-  border-color: var(--border) !important;
-}
-
-[data-meal-type='breakfast'] .meal-calorie-ring__track {
-  stroke: rgba(232, 184, 75, 0.28) !important;
-}
-
-[data-meal-type='breakfast'] .meal-calorie-ring__progress {
-  stroke: #e8b84b !important;
-}
-
-[data-meal-type='lunch'] .meal-calorie-ring__track {
-  stroke: rgba(26, 174, 138, 0.28) !important;
-}
-
-[data-meal-type='lunch'] .meal-calorie-ring__progress {
-  stroke: #1aae8a !important;
-}
-
-[data-meal-type='snack'] .meal-calorie-ring__track {
-  stroke: rgba(184, 120, 72, 0.28) !important;
-}
-
-[data-meal-type='snack'] .meal-calorie-ring__progress {
-  stroke: #b87848 !important;
-}
-
-[data-meal-type='dinner'] .meal-calorie-ring__track {
-  stroke: rgba(155, 120, 200, 0.28) !important;
-}
-
-[data-meal-type='dinner'] .meal-calorie-ring__progress {
-  stroke: #9b78c8 !important;
-}
-
-/* Sync pending banner */
-.diet-page > .space-y-4 > .rounded-xl.bg-muted {
-  border: 1px solid var(--border);
-  background: color-mix(in srgb, var(--soft-secondary) 40%, var(--muted));
-}
-
-/* ---- Meal detail page ---- */
+/* ---- Meal detail page (flat — single brand accent, tokens only) ---- */
 
 .meal-detail-page {
   position: relative;
 }
 
-.meal-detail-page::before {
-  content: '';
-  position: absolute;
-  inset: -0.75rem -1rem auto;
-  z-index: -1;
-  height: 12rem;
-  pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--meal-tint) 30%, var(--background)) 0%,
-    transparent 100%
-  );
+.meal-detail-page .meal-calorie-ring__track {
+  stroke: var(--surface2) !important;
 }
 
-.dark .meal-detail-page::before {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--meal-tint) 16%, var(--background)) 0%,
-    transparent 100%
-  );
-}
-
-.meal-detail-page[data-meal-type='breakfast'] {
-  --meal-tint: var(--soft-accent);
-  --meal-accent: #e8b84b;
-}
-
-.meal-detail-page[data-meal-type='lunch'] {
-  --meal-tint: var(--soft-secondary);
-  --meal-accent: #1aae8a;
-}
-
-.meal-detail-page[data-meal-type='snack'] {
-  --meal-tint: var(--soft-peach);
-  --meal-accent: #b87848;
-}
-
-.meal-detail-page[data-meal-type='dinner'] {
-  --meal-tint: var(--soft-purple);
-  --meal-accent: #9b78c8;
+.meal-detail-page .meal-calorie-ring:not([data-over-target]) .meal-calorie-ring__progress {
+  stroke: var(--accent-ui) !important;
 }
 
 .meal-detail-eyebrow {
-  color: color-mix(in srgb, var(--meal-accent) 72%, var(--muted-foreground));
-}
-
-.meal-detail-back {
-  border-color: color-mix(in srgb, var(--meal-accent) 18%, var(--border)) !important;
+  color: var(--brand-accent);
 }
 
 .meal-detail-divider {
   height: 1px;
-  background: color-mix(in srgb, var(--meal-accent) 12%, var(--border));
-}
-
-.meal-detail-summary-card {
-  border-color: color-mix(in srgb, var(--meal-accent) 12%, var(--border)) !important;
-  background:
-    radial-gradient(
-      circle at 100% 0%,
-      color-mix(in srgb, var(--meal-accent) 14%, transparent) 0%,
-      transparent 50%
-    ),
-    linear-gradient(
-      165deg,
-      color-mix(in srgb, var(--meal-tint) 42%, var(--card)) 0%,
-      color-mix(in srgb, var(--meal-tint) 18%, var(--card)) 100%
-    );
-  box-shadow:
-    0 1px 2px color-mix(in srgb, var(--meal-accent) 8%, transparent),
-    inset 0 1px 0 color-mix(in srgb, white 35%, transparent);
-}
-
-.dark .meal-detail-summary-card {
-  background:
-    radial-gradient(
-      circle at 100% 0%,
-      color-mix(in srgb, var(--meal-accent) 10%, transparent) 0%,
-      transparent 50%
-    ),
-    linear-gradient(
-      165deg,
-      color-mix(in srgb, var(--meal-tint) 28%, var(--card)) 0%,
-      color-mix(in srgb, var(--muted) 35%, var(--card)) 100%
-    );
-  box-shadow:
-    0 1px 2px color-mix(in srgb, black 25%, transparent),
-    inset 0 1px 0 color-mix(in srgb, white 6%, transparent);
-}
-
-.meal-detail-entries {
-  border-color: var(--border) !important;
-  background: var(--card);
-}
-
-.dark .meal-detail-entries {
-  background: color-mix(in srgb, var(--muted) 18%, var(--card));
-}
-
-.meal-detail-summary-glow {
-  background: color-mix(in srgb, var(--meal-accent) 28%, transparent);
-}
-
-.meal-detail-page .macro-progress-grid .macro-bar:nth-child(1) .macro-bar__progress {
-  background: color-mix(in srgb, var(--chart-3) 22%, var(--muted));
-}
-
-.meal-detail-page .macro-progress-grid .macro-bar:nth-child(1) [data-slot='progress-indicator'] {
-  background: var(--chart-3);
-}
-
-.meal-detail-page .macro-progress-grid .macro-bar:nth-child(2) .macro-bar__progress {
-  background: color-mix(in srgb, var(--chart-2) 22%, var(--muted));
-}
-
-.meal-detail-page .macro-progress-grid .macro-bar:nth-child(2) [data-slot='progress-indicator'] {
-  background: var(--chart-2);
-}
-
-.meal-detail-page .macro-progress-grid .macro-bar:nth-child(3) .macro-bar__progress {
-  background: color-mix(in srgb, var(--chart-5) 25%, var(--muted));
-}
-
-.meal-detail-page .macro-progress-grid .macro-bar:nth-child(3) [data-slot='progress-indicator'] {
-  background: var(--chart-5);
+  background: var(--line);
 }
 
 .meal-detail-page .meal-detail-calorie-progress {
-  background: color-mix(in srgb, var(--muted) 80%, var(--card));
+  background: var(--surface2);
 }
 
 .meal-detail-page .meal-detail-calorie-progress [data-slot='progress-indicator'] {
-  background: var(--meal-accent);
+  background: var(--accent-ui);
 }
 
 /* Undo toast: above fixed "Ajouter plus" bar, aligned with its container */
 .meal-detail-toaster[data-sonner-toaster][data-y-position='bottom'] {
-  bottom: calc(4.25rem + 3.5rem + 0.75rem + env(safe-area-inset-bottom));
+  bottom: calc(84px + 5rem + 0.75rem + env(safe-area-inset-bottom));
   left: 50%;
   right: auto;
   transform: translateX(-50%);

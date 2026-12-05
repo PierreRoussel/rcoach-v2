@@ -18,8 +18,8 @@ export function WeightMaintainDriftGauge({
 }: WeightMaintainDriftGaugeProps) {
   const display = resolveMaintainGoalDisplay(goal)
   const fillClass = display.inRange
-    ? 'bg-secondary'
-    : 'bg-primary'
+    ? 'bg-sage'
+    : 'bg-accent-ui'
 
   return (
     <div className={cn('space-y-2', className)}>
@@ -29,8 +29,8 @@ export function WeightMaintainDriftGauge({
             className={cn(
               'font-medium',
               display.inRange
-                ? 'text-secondary-foreground'
-                : 'text-muted-foreground',
+                ? 'text-sage'
+                : 'text-text2',
             )}
           >
             {display.inRange ? 'En range' : 'Écart par rapport à la cible'}
@@ -40,8 +40,8 @@ export function WeightMaintainDriftGauge({
               className={cn(
                 'tabular-nums',
                 display.inRange
-                  ? 'text-secondary-foreground'
-                  : 'font-medium text-primary',
+                  ? 'text-sage'
+                  : 'font-medium text-brand-accent',
               )}
             >
               {formatWeightKg(Math.abs(display.driftKg))}
@@ -54,7 +54,7 @@ export function WeightMaintainDriftGauge({
       <div
         className={cn(
           'relative flex h-2.5 w-full overflow-hidden rounded-full',
-          display.inRange ? 'bg-soft-secondary' : 'bg-muted',
+          'bg-surface2',
         )}
         role="img"
         aria-label={`Objectif ${formatWeightKg(goal.target_weight_kg)}, écart ${formatWeightKg(Math.abs(display.driftKg))}`}
@@ -77,15 +77,15 @@ export function WeightMaintainDriftGauge({
         >
           <div
             className={cn(
-              'rounded-full border-2 bg-card shadow-sm',
+              'rounded-full border-2 bg-surface',
               display.inRange
-                ? 'size-3.5 border-secondary'
-                : 'size-3 border-primary',
+                ? 'size-3.5 border-sage'
+                : 'size-3 border-accent-ui',
             )}
           />
         </div>
 
-        <div className="absolute left-1/2 top-0 z-[1] h-full w-px -translate-x-1/2 bg-border/80" />
+        <div className="absolute left-1/2 top-0 z-[1] h-full w-px -translate-x-1/2 bg-line" />
 
         <div className="relative h-full w-1/2">
           {display.direction === 'high' ? (
@@ -100,7 +100,7 @@ export function WeightMaintainDriftGauge({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+      <div className="flex items-center justify-between gap-2 text-xs text-text2">
         <span>Perte</span>
         <span className="font-display text-sm font-bold tabular-nums text-foreground">
           {formatWeightKg(goal.target_weight_kg)}

@@ -100,7 +100,7 @@ function ExerciseStatsDetailPage() {
 
   return (
     <div className="space-y-4 pb-8">
-      <Button variant="ghost" size="sm" className="-ml-2 rounded-full" asChild>
+      <Button variant="ghost" size="sm" className="-ml-2" asChild>
         <Link
           to="/app/sessions"
           search={{ tab: 'stats' }}
