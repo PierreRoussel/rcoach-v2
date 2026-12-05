@@ -5,6 +5,7 @@ import {
 } from '../_billing/auth.ts'
 import { createBillingPortalSession, resolveStripeCustomerId } from '../_billing/stripe.ts'
 import { fetchSubscriptionByUserId } from '../_billing/subscription.ts'
+import { applyFunctionCors, handleFunctionCorsPreflight } from '../_shared/cors.ts'
 
 type FunctionRequest = {
   method: string
@@ -15,12 +16,22 @@ type FunctionRequest = {
 type FunctionResponse = {
   status: (code: number) => FunctionResponse
   json: (body: unknown) => void
+  set?: (header: string, value: string) => FunctionResponse
+  setHeader?: (header: string, value: string) => FunctionResponse
+  send?: (body?: string) => void
+  end?: () => void
 }
 
 export default async function stripePortal(
   req: FunctionRequest,
   res: FunctionResponse,
 ) {
+  if (handleFunctionCorsPreflight(req, res)) {
+    return
+  }
+
+  applyFunctionCors(req, res)
+
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed.' })
     return

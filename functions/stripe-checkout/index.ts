@@ -16,6 +16,7 @@ import {
   readStripePriceId,
   type BillingPeriod,
 } from '../_billing/subscription.ts'
+import { applyFunctionCors, handleFunctionCorsPreflight } from '../_shared/cors.ts'
 
 type FunctionRequest = {
   method: string
@@ -26,12 +27,22 @@ type FunctionRequest = {
 type FunctionResponse = {
   status: (code: number) => FunctionResponse
   json: (body: unknown) => void
+  set?: (header: string, value: string) => FunctionResponse
+  setHeader?: (header: string, value: string) => FunctionResponse
+  send?: (body?: string) => void
+  end?: () => void
 }
 
 export default async function stripeCheckout(
   req: FunctionRequest,
   res: FunctionResponse,
 ) {
+  if (handleFunctionCorsPreflight(req, res)) {
+    return
+  }
+
+  applyFunctionCors(req, res)
+
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed.' })
     return
