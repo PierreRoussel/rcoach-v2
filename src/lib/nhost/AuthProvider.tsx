@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core'
 import { createClient, type NhostClient } from '@nhost/nhost-js'
 import {
   createContext,
@@ -10,6 +11,7 @@ import {
 
 import type { StoredSession } from '@nhost/nhost-js/session'
 
+import { nhostSessionStorage } from '@/lib/auth/native-session-storage'
 import { subscribeCrossTabSessionSync } from '@/lib/auth/session-cross-tab-sync'
 
 const subdomain = import.meta.env.VITE_NHOST_SUBDOMAIN
@@ -24,6 +26,7 @@ if (!subdomain || !region) {
 export const nhost = createClient({
   subdomain: subdomain ?? 'local',
   region: region ?? 'local',
+  storage: nhostSessionStorage,
 })
 
 type AuthContextValue = {
@@ -47,6 +50,29 @@ function applySessionState(
   setIsAuthenticated(Boolean(nextSession))
 }
 
+async function subscribeNativeSessionRefresh(
+  client: NhostClient,
+): Promise<() => void> {
+  if (!Capacitor.isNativePlatform()) {
+    return () => {}
+  }
+
+  try {
+    const { App } = await import('@capacitor/app')
+    const handle = await App.addListener('appStateChange', ({ isActive }) => {
+      if (!isActive) {
+        return
+      }
+      void client.refreshSession()
+    })
+    return () => {
+      void handle.remove()
+    }
+  } catch {
+    return () => {}
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<StoredSession['user'] | null>(null)
   const [session, setSession] = useState<StoredSession | null>(null)
@@ -65,18 +91,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   useEffect(() => {
-    const currentSession = nhost.getUserSession()
-    applySessionState(currentSession, setUser, setSession, setIsAuthenticated)
-    setIsLoading(false)
+    let cancelled = false
+    let unsubscribeNativeRefresh: (() => void) | undefined
 
     const unsubscribeSession = nhost.sessionStorage.onChange((nextSession) => {
       applySessionState(nextSession, setUser, setSession, setIsAuthenticated)
     })
     const unsubscribeCrossTab = subscribeCrossTabSessionSync(nhost)
 
+    const boot = async () => {
+      await nhostSessionStorage.hydrateFromNative()
+      if (cancelled) {
+        return
+      }
+
+      let currentSession = nhost.getUserSession()
+      applySessionState(currentSession, setUser, setSession, setIsAuthenticated)
+
+      if (currentSession) {
+        const refreshed = await nhost.refreshSession()
+        if (cancelled) {
+          return
+        }
+        currentSession = refreshed ?? nhost.getUserSession()
+        applySessionState(
+          currentSession,
+          setUser,
+          setSession,
+          setIsAuthenticated,
+        )
+      }
+
+      setIsLoading(false)
+      const removeNativeRefresh = await subscribeNativeSessionRefresh(nhost)
+      if (cancelled) {
+        removeNativeRefresh()
+        return
+      }
+      unsubscribeNativeRefresh = removeNativeRefresh
+    }
+
+    void boot()
+
     return () => {
+      cancelled = true
       unsubscribeSession()
       unsubscribeCrossTab()
+      unsubscribeNativeRefresh?.()
     }
   }, [])
 

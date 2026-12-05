@@ -9,6 +9,8 @@ alwaysApply: false
 ## Client & session
 
 - Singleton `nhost` dans `AuthProvider.tsx` ; `useAuth()` partout
+- Persistance Android : `native-session-storage.ts` (localStorage + miroir Capacitor Preferences) — le WebView peut purger `localStorage` après quelques jours
+- Au boot natif : `hydrateFromNative()` puis `refreshSession()` ; au resume app : `refreshSession()` via `App.appStateChange`
 - Sync cross-onglets : `session-cross-tab-sync.ts` (événement `storage` + focus) car `sessionStorage.onChange` ne fire que dans l'onglet qui écrit
 - `AuthQuerySync` (dans `__root`) vide React Query + invalide le router au changement d'identité (login/logout/autre onglet)
 

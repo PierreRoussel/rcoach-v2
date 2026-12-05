@@ -1,7 +1,7 @@
 ext {
     minSdkVersion = 26
-    compileSdkVersion = 35
-    targetSdkVersion = 35
+    compileSdkVersion = 36
+    targetSdkVersion = 36
     androidxBrowserVersion = '1.8.0'
     androidxActivityVersion = '1.9.3'
     androidxAppCompatVersion = '1.7.1'
@@ -10,6 +10,11 @@ ext {
     androidxFragmentVersion = '1.8.5'
     coreSplashScreenVersion = '1.0.1'
     androidxWebkitVersion = '1.14.0'
+    // CameraX ≥1.4.0 : .so alignés 16 Ko (Play). Le plugin ML Kit pinne 1.1.0 par défaut.
+    androidxCameraCamera2Version = '1.4.2'
+    androidxCameraCoreVersion = '1.4.2'
+    androidxCameraLifecycleVersion = '1.4.2'
+    androidxCameraViewVersion = '1.4.2'
     junitVersion = '4.13.2'
     androidxJunitVersion = '1.3.0'
     androidxEspressoCoreVersion = '3.7.0'
