@@ -47,8 +47,18 @@ function AppLayout() {
   const isOnboarding = pathname === '/app/onboarding'
   const isHome = pathname === '/app' || pathname === '/app/'
   const isDiet = pathname.startsWith('/app/diet')
+  const isSessions = pathname.startsWith('/app/sessions')
+  const isPlanning = pathname.startsWith('/app/planning')
+  const isProfile = pathname.startsWith('/app/profile')
   const isActiveWorkout = pathname.startsWith('/app/workout/active')
-  const hideChromeHeader = isHome || isDiet || isActiveWorkout
+  // Home / Diète / Séances / Planning / Profil portent leur propre en-tête.
+  const hideChromeHeader =
+    isHome ||
+    isDiet ||
+    isSessions ||
+    isPlanning ||
+    isProfile ||
+    isActiveWorkout
   const hideBottomNav = isActiveWorkout
 
   useNutritionSync()
