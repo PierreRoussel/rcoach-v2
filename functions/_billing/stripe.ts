@@ -47,10 +47,10 @@ export async function createCheckoutSession(input: {
     allow_promotion_codes: 'true',
   }
 
+  // Subscription mode always creates/attaches a Customer — `customer_creation`
+  // is only valid for `payment` mode and is rejected by Stripe otherwise.
   if (input.customerId) {
     params.customer = input.customerId
-  } else {
-    params['customer_creation'] = 'always'
   }
 
   return stripeRequest('/checkout/sessions', params)
