@@ -34,6 +34,15 @@ describe('trial-eligibility', () => {
     expect(canSubscribeToPremiumOffer({ isPremium: true })).toBe(false)
   })
 
+  it('allows paid conversion while trialing', () => {
+    expect(
+      canSubscribeToPremiumOffer({ isPremium: true, status: 'trialing' }),
+    ).toBe(true)
+    expect(
+      canSubscribeToPremiumOffer({ isPremium: true, status: 'active' }),
+    ).toBe(false)
+  })
+
   it('recognizes backend trial guard errors', () => {
     expect(isTrialAlreadyConsumedError(new Error('trial_already_consumed'))).toBe(
       true,

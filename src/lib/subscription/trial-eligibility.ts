@@ -13,7 +13,13 @@ export function canStartPremiumTrial(input: {
 
 export function canSubscribeToPremiumOffer(input: {
   isPremium: boolean
+  /** Trial users must be able to convert to paid (« Continuer en Premium »). */
+  status?: string | null
 }): boolean {
+  if (input.status === 'trialing') {
+    return true
+  }
+
   return !input.isPremium
 }
 
