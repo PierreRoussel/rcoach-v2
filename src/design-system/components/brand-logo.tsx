@@ -1,6 +1,13 @@
 import { cn } from '@/lib/utils'
 
-const LOGO_SRC = '/logo.png'
+/**
+ * Logos vectoriels générés par `npm run generate:brand-assets` (carré plein, arrondi en CSS).
+ * Crème en thème clair, Obsidienne en thème sombre (classe `.dark` sur la racine).
+ */
+const BRAND_LOGOS = [
+  { src: '/logo-light.svg', visibility: 'block [.dark_&]:hidden' },
+  { src: '/logo.svg', visibility: 'hidden [.dark_&]:block' },
+] as const
 
 type BrandLogoProps = {
   compact?: boolean
@@ -11,13 +18,16 @@ type BrandLogoProps = {
 export function BrandLogo({ compact = false, className, imageClassName }: BrandLogoProps) {
   return (
     <div className={cn('flex items-center gap-2.5', className)}>
-      <img
-        src={LOGO_SRC}
-        alt="RCoach"
-        width={32}
-        height={32}
-        className={cn('size-8 shrink-0 rounded-xl object-cover', imageClassName)}
-      />
+      {BRAND_LOGOS.map(({ src, visibility }) => (
+        <img
+          key={src}
+          src={src}
+          alt="RCoach"
+          width={32}
+          height={32}
+          className={cn('size-8 shrink-0 rounded-xl object-cover', visibility, imageClassName)}
+        />
+      ))}
       {!compact ? (
         <div>
           <div className="font-display text-base leading-none font-black text-foreground">

@@ -33,12 +33,16 @@ export default defineConfig(({ mode }) => {
         enabled: false,
       },
       includeAssets: [
+        'favicon.svg',
         'favicon-16x16.png',
         'favicon-32x32.png',
         'apple-touch-icon.png',
         'logo.png',
+        'logo.svg',
+        'logo-light.svg',
         'pwa-192.png',
         'pwa-512.png',
+        'pwa-maskable-512.png',
         'icons.svg',
       ],
       manifest: {
@@ -46,7 +50,8 @@ export default defineConfig(({ mode }) => {
         short_name: 'RCoach',
         description: 'Coach sportif et suivi athlete',
         theme_color: '#F7F5FB',
-        background_color: '#F7F5FB',
+        // Fond de l'écran de lancement PWA, assorti à l'icône (Obsidienne).
+        background_color: '#1E232C',
         display: 'standalone',
         start_url: '/app',
         // Keep share routes (/share/…) inside the installed PWA scope.
@@ -70,7 +75,7 @@ export default defineConfig(({ mode }) => {
             purpose: 'any',
           },
           {
-            src: '/pwa-512.png',
+            src: '/pwa-maskable-512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',

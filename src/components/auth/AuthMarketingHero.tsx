@@ -1,3 +1,4 @@
+import { BrandLogo } from '@/design-system'
 import {
   AUTH_MARKETING_CONTENT,
   type AuthMarketingVariant,
@@ -9,7 +10,7 @@ type AuthMarketingHeroProps = {
   className?: string
 }
 
-/** En-tête de marque centré (maquettes Connexion / Inscription) — médaillon + logo, pas d’illustration app. */
+/** En-tête de marque centré (maquettes Connexion / Inscription) — logo, pas d’illustration app. */
 export function AuthMarketingHero({ variant, className }: AuthMarketingHeroProps) {
   const content = AUTH_MARKETING_CONTENT[variant]
 
@@ -20,18 +21,8 @@ export function AuthMarketingHero({ variant, className }: AuthMarketingHeroProps
         className,
       )}
     >
-      <div
-        className="flex size-14 items-center justify-center overflow-hidden rounded-full bg-surface2"
-        aria-hidden
-      >
-        <img
-          src="/logo.png"
-          alt=""
-          width={36}
-          height={36}
-          className="size-9 object-contain"
-        />
-      </div>
+      <BrandLogo compact imageClassName="size-14 rounded-2xl" />
+
 
       <p className="mt-1.5 text-xs font-semibold tracking-[0.12em] text-brand-accent">
         {content.eyebrow}
