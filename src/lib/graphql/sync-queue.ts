@@ -2,6 +2,7 @@ import { INSERT_WORKOUT } from '@/lib/graphql/operations'
 import { flushNutritionSyncQueue } from '@/lib/graphql/nutrition-sync-queue'
 import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import { db } from '@/lib/db/dexie'
+import { normalizeInstanceEquipment } from '@/lib/workout/exercise-instance-key'
 import type { NhostClient } from '@nhost/nhost-js'
 
 export async function enqueueWorkoutInsert(payload: object) {
@@ -72,7 +73,7 @@ export async function syncWorkoutDraft(
       data: draft.exercises.map((exercise, sortOrder) => ({
         sort_order: sortOrder,
         exercise_id: exercise.exerciseId,
-        ...(exercise.equipment ? { equipment: exercise.equipment } : {}),
+        equipment: normalizeInstanceEquipment(exercise.equipment),
         ...(exercise.trackingMode
           ? { tracking_mode: exercise.trackingMode }
           : {}),
