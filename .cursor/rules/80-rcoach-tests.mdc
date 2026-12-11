@@ -1,17 +1,39 @@
 ---
-description: Tests Vitest + e2e Playwright — conventions et périmètre
-globs: src/**/*.test.ts,e2e/**/*.ts,playwright.config.ts
-alwaysApply: false
+description: Tests Vitest + e2e Playwright — obligatoires pour chaque nouvelle feature
+globs: src/**/*.ts,src/**/*.tsx,e2e/**/*.ts,playwright.config.ts
+alwaysApply: true
 ---
 
 # Tests
+
+## Obligation (nouvelles features)
+
+Toute **nouvelle feature** (SPEC, US, route, flux métier, RPC/UI produit) doit livrer **en parallèle** dans la **même PR** :
+
+| Couche | Minimum attendu |
+|--------|-----------------|
+| **Unitaire** | ≥ 1 fichier `src/**/*.test.ts` qui couvre la logique / policy / mapping ajouté |
+| **E2E** | ≥ 1 parcours `e2e/<domaine>/*.spec.ts` du happy path (screenshot si UI visible) |
+
+- Les écrire **avec** le code (pas « tests en follow-up »).
+- Gate locale avant merge : `npm test` **et** `npm run test:e2e`.
+- Dans la SPEC / PR : lister les chemins des tests ; si une couche est impossible → **justifier** (exception ci-dessous), sinon bloquer le merge.
+
+### Exceptions (étroites — à documenter dans la PR)
+
+- Fix typo / copy / token CSS sans comportement.
+- Changement **metadata-only** / secret ops sans UI ni logique client.
+- Pure doc / rules / ADR.
+- Infra où e2e n’a pas de surface (ex. function Nhost pure) → unit + smoke manuel / verify script ; noter dans la PR.
+
+Pas d’exception « on ajoutera les tests plus tard ».
 
 ## Couches
 
 | Couche | Où | Rôle |
 |--------|-----|------|
-| Unit | `src/**/*.test.ts` (Vitest `node`) | Logique pure / policy |
-| E2E visuel | `e2e/**/*.spec.ts` (Playwright) | Parcours UI + `toHaveScreenshot` |
+| Unit | `src/**/*.test.ts` (Vitest `node`) | Logique pure / policy / parsers |
+| E2E | `e2e/**/*.spec.ts` (Playwright) | Parcours UI + `toHaveScreenshot` |
 
 ADR : `adr-playwright-visual-e2e` (rcoach-mind).
 
@@ -41,11 +63,7 @@ import { describe, expect, it, vi } from 'vitest'
 - Baselines versionnés sous `e2e/**/*-snapshots/`
 - Auth : `.local/test-account.md` (gitignored) — skip propre si absent
 - Prerender marketing (`scripts/prerender-public-routes.mjs`) ≠ suite e2e
-
-### Quand ajouter un e2e
-
-Ajouter `e2e/<domaine>/*.spec.ts` (+ baseline) si la feature a des **Acceptance UX / routes**.  
-Sinon justifier dans Non-goals de la SPEC. Ne pas remplacer un test Vitest de logique pure.
+- Couvrir le **happy path** de la feature (+ 1 cas d’erreur visible si critique)
 
 ## Commandes
 
@@ -56,4 +74,7 @@ npm run test:e2e         # Playwright (compare snapshots)
 npm run test:e2e:update  # régénère baselines
 ```
 
-Gate agent (`us-to-mr`) : lancer `npm run test:e2e` si Acceptance UX ou fichiers `e2e/` touchés. **Pas de CI** e2e en v1.
+## Gates agent
+
+- `us-to-mr` / merge feature : `npm test` **et** `npm run test:e2e` (sauf exception documentée).
+- **Pas de CI** e2e en v1 — la gate reste **locale** mais **obligatoire**.
