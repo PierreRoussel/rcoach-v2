@@ -53,10 +53,15 @@ export async function resolveDefaultAuthenticatedPath(): Promise<'/app' | '/app/
 
   try {
     const profile = await loadMyProfileCached(nhost, userId)
+    // Missing profile row → treat as new user (must see onboarding).
+    if (!profile) {
+      return '/app/onboarding'
+    }
     return isAppOnboardingComplete(profile) ? '/app' : '/app/onboarding'
   } catch {
-    // Avoid locking out returning users when profile fetch fails transiently.
-    return '/app'
+    // Prefer onboarding when status is unknown (new / just-verified users).
+    // Completed users are redirected away once the profile loads on /app/onboarding.
+    return '/app/onboarding'
   }
 }
 
@@ -86,13 +91,16 @@ export async function requireAppOnboardingComplete() {
   try {
     const profile = await loadMyProfileCached(nhost, userId)
 
-    if (!isAppOnboardingComplete(profile)) {
+    if (!profile || !isAppOnboardingComplete(profile)) {
       throw redirect({ to: '/app/onboarding' })
     }
   } catch (error) {
     if (isRouterRedirect(error)) {
       throw error
     }
+
+    // Unknown onboarding status → gate to onboarding rather than skipping it.
+    throw redirect({ to: '/app/onboarding' })
   }
 }
 

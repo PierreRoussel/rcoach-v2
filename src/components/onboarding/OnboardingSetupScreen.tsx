@@ -37,7 +37,9 @@ export function OnboardingSetupScreen({
   const persistDoneRef = useRef(false)
   const onPersistRef = useRef(onPersist)
 
-  onPersistRef.current = onPersist
+  useEffect(() => {
+    onPersistRef.current = onPersist
+  }, [onPersist])
 
   useEffect(() => {
     let cancelled = false
@@ -116,19 +118,8 @@ export function OnboardingSetupScreen({
   }
 
   return (
-    <div className="relative h-svh max-h-svh overflow-hidden">
-      <div
-        className={cn(
-          'onboarding-setup-bg pointer-events-none absolute inset-0',
-          phase === 'welcome' && 'onboarding-setup-bg-welcome',
-        )}
-        aria-hidden
-      />
-      <div className="onboarding-setup-orb onboarding-setup-orb-a pointer-events-none" aria-hidden />
-      <div className="onboarding-setup-orb onboarding-setup-orb-b pointer-events-none" aria-hidden />
-      <div className="onboarding-setup-orb onboarding-setup-orb-c pointer-events-none" aria-hidden />
-
-      <div className="relative z-10 flex h-full flex-col items-center justify-center px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
+    <div className="relative h-svh max-h-svh overflow-hidden bg-bg">
+      <div className="relative z-10 flex h-full flex-col items-center justify-center px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
         {phase === 'setup' ? (
           <div className="onboarding-setup-panel flex w-full max-w-sm flex-col items-center text-center">
             <div className="relative mb-8 size-28">
@@ -138,7 +129,7 @@ export function OnboardingSetupScreen({
                   cy="60"
                   r="52"
                   fill="none"
-                  stroke="color-mix(in srgb, var(--background) 55%, transparent)"
+                  stroke="var(--surface2)"
                   strokeWidth="8"
                 />
                 <circle
@@ -146,41 +137,40 @@ export function OnboardingSetupScreen({
                   cy="60"
                   r="52"
                   fill="none"
-                  stroke="var(--primary-foreground)"
+                  stroke="var(--cta-bg)"
                   strokeWidth="8"
                   strokeLinecap="round"
                   strokeDasharray={`${(progress / 100) * 327} 327`}
                   className="transition-[stroke-dasharray] duration-300 ease-out"
                 />
               </svg>
-              <div className="absolute inset-0 flex items-center justify-center">
-                <Sparkles className="onboarding-setup-spark size-9 text-primary-foreground" />
+              <div className="absolute inset-0 flex items-center justify-center rounded-full bg-surface2">
+                <Sparkles className="onboarding-setup-spark size-8 text-brand-accent" />
               </div>
             </div>
 
-            <p className="font-display text-lg font-bold text-primary-foreground/90">
-              Configuration en cours
+            <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-brand-accent">
+              Configuration
             </p>
-            <h1 className="onboarding-setup-title mt-2 font-display text-2xl font-black leading-tight text-primary-foreground">
+            <h1 className="mt-2 text-[28px] font-bold leading-tight text-text">
               Préparation du profil pour{' '}
-              <span className="onboarding-setup-name">{displayName}</span>
+              <span className="onboarding-setup-name text-brand-accent">{displayName}</span>
             </h1>
 
             <p
               key={stepIndex}
-              className="onboarding-setup-step mt-6 min-h-[1.25rem] text-sm font-medium text-primary-foreground/75"
+              className="onboarding-setup-step mt-6 min-h-[1.25rem] text-sm font-medium text-text2"
             >
               {SETUP_STEPS[stepIndex]}
             </p>
 
             {persistError ? (
               <div className="mt-4 space-y-3">
-                <p className="text-sm text-primary-foreground">{persistError}</p>
+                <p className="text-sm text-destructive">{persistError}</p>
                 <Button
                   type="button"
                   variant="pill"
                   size="sm"
-                  className="rounded-full bg-primary-foreground text-primary hover:bg-primary-foreground/90"
                   disabled={isPersisting}
                   onClick={() => void retryPersist()}
                 >
@@ -195,42 +185,43 @@ export function OnboardingSetupScreen({
                   key={SETUP_STEPS[index]}
                   className={cn(
                     'h-1 flex-1 rounded-full transition-all duration-500',
-                    index <= stepIndex
-                      ? 'bg-primary-foreground/90'
-                      : 'bg-primary-foreground/25',
+                    index <= stepIndex ? 'bg-cta' : 'bg-surface2',
                   )}
                 />
               ))}
             </div>
 
             {isPersisting ? (
-              <p className="mt-4 text-xs text-primary-foreground/55">Quelques instants…</p>
+              <p className="mt-4 text-xs text-text3">Quelques instants…</p>
             ) : null}
           </div>
         ) : (
           <div className="onboarding-welcome-panel flex w-full max-w-sm flex-col items-center text-center">
-            <div className="onboarding-welcome-badge mb-6 flex size-16 items-center justify-center rounded-full bg-primary-foreground/15 ring-2 ring-primary-foreground/30">
-              <Check className="size-8 text-primary-foreground" strokeWidth={2.5} />
+            <div className="onboarding-welcome-badge relative mb-8 flex size-[120px] items-center justify-center rounded-full bg-surface2">
+              <span
+                className="pointer-events-none absolute inset-2 rounded-full border-[1.5px] border-dashed border-line-strong"
+                aria-hidden
+              />
+              <Check className="size-10 text-brand-accent" strokeWidth={2.5} />
             </div>
 
-            <p className="onboarding-welcome-kicker text-sm font-semibold uppercase tracking-[0.2em] text-primary-foreground/70">
+            <p className="onboarding-welcome-kicker text-[12px] font-semibold uppercase tracking-[0.12em] text-brand-accent">
               Tout est prêt
             </p>
-            <h1 className="onboarding-welcome-title mt-3 font-display text-4xl font-black leading-none text-primary-foreground">
+            <h1 className="onboarding-welcome-title mt-3 text-[36px] font-bold leading-none text-text">
               Bienvenue
             </h1>
-            <p className="onboarding-welcome-name mt-2 font-display text-3xl font-black text-primary-foreground">
+            <p className="onboarding-welcome-name mt-2 text-[28px] font-bold text-text">
               {displayName}
             </p>
-            <p className="mt-4 text-sm leading-relaxed text-primary-foreground/75">
+            <p className="mt-4 text-sm leading-relaxed text-text2">
               Votre espace est configuré. Il ne reste plus qu’à commencer.
             </p>
 
             <Button
               type="button"
               variant="pill"
-              size="lg"
-              className="onboarding-welcome-cta mt-10 h-12 w-full rounded-full bg-primary-foreground text-primary hover:bg-primary-foreground/90 hover:text-primary"
+              className="onboarding-welcome-cta mt-10 w-full"
               onClick={onContinue}
             >
               C&apos;est parti

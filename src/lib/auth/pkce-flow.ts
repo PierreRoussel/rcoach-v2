@@ -3,6 +3,8 @@ import type { NhostClient, Session } from '@nhost/nhost-js'
 import { Browser } from '@capacitor/browser'
 import { Capacitor } from '@capacitor/core'
 
+import { resolvePublicAppOrigin } from '@/lib/app/public-origin'
+
 import {
   clearPkceVerifier,
   persistPkceVerifier,
@@ -118,6 +120,15 @@ export async function exchangeAuthCode(nhost: NhostClient, code: string) {
   }
 }
 
+/**
+ * Origin baked into email links (verify / reset). Must never be Capacitor
+ * `https://localhost` or a local dev host — mail clients open these outside the app WebView.
+ * Prefer `VITE_PUBLIC_APP_URL`, then fall back via {@link resolvePublicAppOrigin}.
+ */
+export function resolveEmailRedirectOrigin() {
+  return resolvePublicAppOrigin()
+}
+
 export async function requestPasswordResetEmail(nhost: NhostClient, email: string) {
   const codeChallenge = await storePkceChallenge()
 
@@ -126,11 +137,11 @@ export async function requestPasswordResetEmail(nhost: NhostClient, email: strin
     email,
     codeChallenge,
     options: {
-      redirectTo: `${resolveOAuthRedirectOrigin()}/auth/verify?flow=reset`,
+      redirectTo: `${resolveEmailRedirectOrigin()}/auth/verify?flow=reset`,
     },
   })
 }
 
 export function buildEmailVerificationRedirectUrl(flow: 'signup' = 'signup') {
-  return `${resolveOAuthRedirectOrigin()}/auth/verify?flow=${flow}`
+  return `${resolveEmailRedirectOrigin()}/auth/verify?flow=${flow}`
 }
