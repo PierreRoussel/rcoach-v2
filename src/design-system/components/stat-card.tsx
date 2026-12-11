@@ -9,11 +9,11 @@ type StatCardProps = {
   className?: string
 }
 
-const toneClasses: Record<NonNullable<StatCardProps['tone']>, string> = {
-  primary: 'bg-soft-primary',
-  secondary: 'bg-soft-secondary',
-  accent: 'bg-soft-accent',
-  purple: 'bg-soft-purple',
+const iconToneClasses: Record<NonNullable<StatCardProps['tone']>, string> = {
+  primary: 'text-brand-accent',
+  secondary: 'text-sage',
+  accent: 'text-brand-accent',
+  purple: 'text-brand-accent',
 }
 
 export function StatCard({
@@ -25,15 +25,20 @@ export function StatCard({
   className,
 }: StatCardProps) {
   return (
-    <div className={cn('flex flex-col gap-2 rounded-2xl p-4', toneClasses[tone], className)}>
-      <div className="flex size-9 items-center justify-center rounded-xl bg-white/60">
+    <div className={cn('flex flex-col gap-2 rounded-[20px] bg-surface p-4', className)}>
+      <div
+        className={cn(
+          'flex size-9 items-center justify-center rounded-xl bg-surface2',
+          iconToneClasses[tone],
+        )}
+      >
         {icon}
       </div>
-      <div className="font-display text-2xl leading-none font-black text-foreground">
+      <div className="text-2xl leading-none font-bold tabular-nums text-foreground">
         {value}
       </div>
-      <div className="text-sm font-semibold text-foreground/70">{label}</div>
-      {sub ? <div className="text-xs text-foreground/65">{sub}</div> : null}
+      <div className="text-sm font-semibold text-text2">{label}</div>
+      {sub ? <div className="text-xs text-text3">{sub}</div> : null}
     </div>
   )
 }
