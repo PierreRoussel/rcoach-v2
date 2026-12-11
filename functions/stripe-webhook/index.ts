@@ -1,12 +1,13 @@
+import { readStripeWebhookRawBody } from '../_billing/stripe-webhook-body.ts'
 import { verifyStripeSignature } from '../_billing/stripe-webhook-signature.ts'
-import { readStripeWebhookSecret } from '../_billing/subscription.ts'
+import { readStripeWebhookSecrets } from '../_billing/subscription.ts'
 import { syncStripeSubscription } from '../stripe-checkout/index.ts'
 
 type FunctionRequest = {
   method: string
   headers: Record<string, string | string[] | undefined>
   body?: unknown
-  rawBody?: string
+  rawBody?: unknown
 }
 
 type FunctionResponse = {
@@ -20,18 +21,6 @@ function readStripeSignature(headers: FunctionRequest['headers']): string | null
   return value ?? null
 }
 
-function readRawBody(req: FunctionRequest): string {
-  if (typeof req.rawBody === 'string') {
-    return req.rawBody
-  }
-
-  if (typeof req.body === 'string') {
-    return req.body
-  }
-
-  return JSON.stringify(req.body ?? {})
-}
-
 export default async function stripeWebhook(
   req: FunctionRequest,
   res: FunctionResponse,
@@ -41,16 +30,29 @@ export default async function stripeWebhook(
     return
   }
 
-  const secret = readStripeWebhookSecret()
-  if (!secret) {
+  const secrets = readStripeWebhookSecrets()
+  if (secrets.length === 0) {
     res.status(500).json({ error: 'Webhook not configured.' })
     return
   }
 
   const signature = readStripeSignature(req.headers)
-  const rawBody = readRawBody(req)
+  if (!signature) {
+    res.status(400).json({ error: 'Missing Stripe-Signature header.' })
+    return
+  }
 
-  if (!signature || !verifyStripeSignature(rawBody, signature, secret)) {
+  const rawBody = readStripeWebhookRawBody(req)
+  if (!rawBody) {
+    // Nhost should expose req.rawBody; never JSON.stringify(parsed) for HMAC.
+    res.status(500).json({ error: 'Missing raw webhook body.' })
+    return
+  }
+
+  const signatureOk = secrets.some((secret) =>
+    verifyStripeSignature(rawBody, signature, secret),
+  )
+  if (!signatureOk) {
     res.status(400).json({ error: 'Invalid signature.' })
     return
   }

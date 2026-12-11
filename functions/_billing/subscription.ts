@@ -28,6 +28,16 @@ export function readStripeWebhookSecret(): string | null {
   return process.env.STRIPE_WEBHOOK_SECRET?.trim() || null
 }
 
+/** Primary + optional Test-mode signing secret (same URL can be registered in both Stripe modes). */
+export function readStripeWebhookSecrets(): string[] {
+  const secrets = [
+    process.env.STRIPE_WEBHOOK_SECRET?.trim(),
+    process.env.STRIPE_WEBHOOK_SECRET_TEST?.trim(),
+  ].filter((value): value is string => Boolean(value))
+
+  return [...new Set(secrets)]
+}
+
 export function readStripePriceId(billingPeriod: BillingPeriod): string {
   const key =
     billingPeriod === 'annual'
