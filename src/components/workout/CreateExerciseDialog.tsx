@@ -11,6 +11,7 @@ import {
 import { FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { NativeSelect } from '@/components/ui/native-select'
 import { useCreateExercise } from '@/hooks/useExercises'
 import type { Exercise } from '@/lib/graphql/operations'
 import { EQUIPMENT, MUSCLE_GROUPS, inferExerciseMeta } from '@/lib/workout/exercise-meta'
@@ -116,9 +117,8 @@ export function CreateExerciseDialog({
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="create-exercise-muscle">Muscle</Label>
-              <select
+              <NativeSelect
                 id="create-exercise-muscle"
-                className="flex h-9 w-full rounded-xl border border-border bg-input-background px-3 text-sm"
                 value={muscle}
                 onChange={(event) => setMuscle(event.target.value)}
               >
@@ -127,13 +127,12 @@ export function CreateExerciseDialog({
                     {group}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
             <div className="space-y-2">
               <Label htmlFor="create-exercise-equipment">Equipement</Label>
-              <select
+              <NativeSelect
                 id="create-exercise-equipment"
-                className="flex h-9 w-full rounded-xl border border-border bg-input-background px-3 text-sm"
                 value={equipment}
                 onChange={(event) => setEquipment(event.target.value)}
               >
@@ -142,14 +141,13 @@ export function CreateExerciseDialog({
                     {EQUIPMENT_LABELS[item]}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
           </div>
           <div className="space-y-2">
             <Label htmlFor="create-exercise-tracking">Suivi</Label>
-            <select
+            <NativeSelect
               id="create-exercise-tracking"
-              className="flex h-9 w-full rounded-xl border border-border bg-input-background px-3 text-sm"
               value={trackingMode}
               onChange={(event) =>
                 setTrackingMode(event.target.value as ExerciseTrackingMode)
@@ -160,7 +158,7 @@ export function CreateExerciseDialog({
                   {option.label}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
           {error ? <FormMessage>{error}</FormMessage> : null}
           <Button type="submit" variant="pill" className="w-full" disabled={createExercise.isPending}>

@@ -13,6 +13,7 @@ import {
 import { FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { NativeSelect } from '@/components/ui/native-select'
 import { PageHeader, Pill } from '@/design-system'
 import {
   filterExercises,
@@ -142,9 +143,8 @@ function ExercisesPage() {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
                 <Label htmlFor="muscle">Muscle</Label>
-                <select
+                <NativeSelect
                   id="muscle"
-                  className="flex h-9 w-full rounded-xl border border-line-strong bg-input-background px-3 text-sm"
                   value={muscle}
                   onChange={(event) => setMuscle(event.target.value)}
                 >
@@ -153,13 +153,12 @@ function ExercisesPage() {
                       {group}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="equipment">Equipement</Label>
-                <select
+                <NativeSelect
                   id="equipment"
-                  className="flex h-9 w-full rounded-xl border border-line-strong bg-input-background px-3 text-sm"
                   value={equipment}
                   onChange={(event) => setEquipment(event.target.value)}
                 >
@@ -168,7 +167,7 @@ function ExercisesPage() {
                       {EQUIPMENT_LABELS[item]}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
             </div>
             <Button type="submit" variant="pill" disabled={createExercise.isPending}>

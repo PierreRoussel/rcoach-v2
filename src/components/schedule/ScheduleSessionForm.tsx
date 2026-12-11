@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { NativeSelect } from '@/components/ui/native-select'
 import type { ScheduledSessionRecord } from '@/lib/graphql/operations'
 import { resolveScheduleTitle } from '@/lib/schedule/resolve-schedule-title'
 import { cn } from '@/lib/utils'
@@ -196,9 +197,9 @@ export function ScheduleSessionForm({
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="scheduleTemplateA">Modèle A</Label>
-              <select
+              <NativeSelect
                 id="scheduleTemplateA"
-                className="flex h-10 w-full rounded-xl border border-border bg-input-background px-3 text-sm"
+                className="h-10"
                 value={values.workoutTemplateId ?? ''}
                 onChange={(event) =>
                   setValues((current) => ({
@@ -213,13 +214,13 @@ export function ScheduleSessionForm({
                     {template.name}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
             <div className="space-y-2">
               <Label htmlFor="scheduleTemplateB">Modèle B</Label>
-              <select
+              <NativeSelect
                 id="scheduleTemplateB"
-                className="flex h-10 w-full rounded-xl border border-border bg-input-background px-3 text-sm"
+                className="h-10"
                 value={values.workoutTemplateIdB ?? ''}
                 onChange={(event) =>
                   setValues((current) => ({
@@ -234,15 +235,15 @@ export function ScheduleSessionForm({
                     {template.name}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
           </div>
         ) : (
           <div className="space-y-2">
             <Label htmlFor="scheduleTemplate">Modèle (optionnel)</Label>
-            <select
+            <NativeSelect
               id="scheduleTemplate"
-              className="flex h-10 w-full rounded-xl border border-border bg-input-background px-3 text-sm"
+              className="h-10"
               value={values.workoutTemplateId ?? ''}
               onChange={(event) =>
                 setValues((current) => ({
@@ -257,7 +258,7 @@ export function ScheduleSessionForm({
                   {template.name}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
         )}
       </div>

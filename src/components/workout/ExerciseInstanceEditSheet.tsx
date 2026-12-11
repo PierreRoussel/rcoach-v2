@@ -5,6 +5,7 @@ import { DisplayExerciseName } from '@/components/workout/DisplayExerciseName'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { NativeSelect } from '@/components/ui/native-select'
 import {
   Sheet,
   SheetContent,
@@ -100,9 +101,8 @@ export function ExerciseInstanceEditSheet({
             {onTrackingModeChange ? (
               <div className="space-y-2">
                 <Label htmlFor="instance-tracking-mode">Méthode de suivi</Label>
-                <select
+                <NativeSelect
                   id="instance-tracking-mode"
-                  className="flex h-9 w-full rounded-xl border border-border bg-input-background px-3 text-sm"
                   value={trackingMode}
                   onChange={(event) =>
                     onTrackingModeChange(
@@ -115,7 +115,7 @@ export function ExerciseInstanceEditSheet({
                       {option.label}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
             ) : null}
 
