@@ -155,9 +155,16 @@ keyPassword=${UPLOAD_KEY_PASSWORD}
 
 (Gradle résout `${…}` depuis l’environnement si configuré.)
 
+## Assets fiche store
+
+Kit Obsidienne/Crème (feature graphic, icône 512, screenshots 1080×1920) :
+
+- Dossier : [`assets/play-store/`](../assets/play-store/) + README
+- Régénérer : `node assets/play-store/source/generate.mjs` (nécessite `design-handoff/` local)
+
 ## Hors scope dépôt (manuel)
 
-- Fiche store (titre, descriptions FR, screenshots, feature graphic)
+- Fiche store (titre, descriptions FR — coller les PNG du kit ci-dessus dans Play Console)
 - Questionnaire classification du contenu
 - Data Safety : validation finale dans la console
 - Revue juridique des textes CGU / CGV / confidentialité
