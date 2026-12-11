@@ -14,6 +14,8 @@ import { useScheduledSessions } from '@/hooks/useScheduledSessions'
 import { useMyLastCompletedWorkout } from '@/hooks/useWorkouts'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { toDateKey } from '@/lib/nutrition/dates'
+import { getMealTypeForNow } from '@/lib/nutrition/meal-for-time'
+import { MEAL_LABELS } from '@/lib/nutrition/types'
 import { resolveDisplayName } from '@/lib/profile/resolve-display-name'
 import {
   getNextScheduledOccurrence,
@@ -52,6 +54,7 @@ function AppHomePage() {
 
   const { data: weightGoal } = useResolvedWeightGoal()
   const today = toDateKey(new Date())
+  const mealType = getMealTypeForNow()
   const { data: settings } = useNutritionSettings()
   const { data: daySummary } = useNutritionDay(today, settings)
 
@@ -62,6 +65,7 @@ function AppHomePage() {
   const overTarget = isOnboarded && remaining < 0
   const headlineCalories = overTarget ? Math.abs(remaining) : Math.max(remaining, 0)
   const progress = target > 0 ? Math.min((consumed / target) * 100, 100) : 0
+  const addMealLabel = MEAL_LABELS[mealType].toLowerCase()
 
   return (
     <div className="flex flex-col gap-4">
@@ -105,62 +109,77 @@ function AppHomePage() {
         </Button>
       </section>
 
-      <section className="flex flex-col gap-4 rounded-[20px] bg-surface p-5">
-        <div className="flex items-center justify-between">
-          <h2 className="m-0 text-base font-bold">Diète aujourd&apos;hui</h2>
+      <section className="relative flex flex-col gap-4 rounded-[20px] bg-surface p-5">
+        <Link
+          to="/app/diet"
+          search={{ date: today }}
+          className="absolute inset-0 z-0 rounded-[20px]"
+          aria-label="Ouvrir le journal nutrition"
+        />
+
+        <div className="relative z-10 flex items-center justify-between gap-3">
+          <h2 className="pointer-events-none m-0 text-base font-bold">
+            Diète aujourd&apos;hui
+          </h2>
           <Button
             variant="define"
             className="gap-1.5 px-3.5 text-sage"
             asChild
           >
-            <Link to="/app/diet/add" search={{ date: today }}>
+            <Link
+              to="/app/diet/add"
+              search={{ date: today, mealType }}
+              aria-label={`Ajouter au ${addMealLabel}`}
+            >
               <Plus className="size-4" strokeWidth={2} aria-hidden />
               Ajouter
             </Link>
           </Button>
         </div>
 
-        {isOnboarded ? (
-          <>
-            <div className="flex items-baseline gap-2">
-              <span className="text-[28px] font-bold">
-                {formatCalories(headlineCalories)}
-              </span>
-              <span className="text-sm text-text2">
-                {overTarget ? 'kcal dépassées' : 'kcal restantes'}
-              </span>
-            </div>
-            <div className="flex flex-col gap-2">
-              <div
-                role="progressbar"
-                aria-label="Progression"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(progress)}
-                className="h-2 overflow-hidden rounded bg-surface2"
-              >
-                {progress > 0 ? (
-                  <div
-                    className="h-2 rounded bg-sage"
-                    style={{ width: `${progress}%` }}
-                  />
-                ) : null}
-              </div>
-              <div className="flex justify-between text-[13px] text-text2">
-                <span>
-                  {consumed > 0
-                    ? `${formatCalories(consumed)} consommées`
-                    : 'Aucun repas ajouté'}
+        <div className="pointer-events-none relative z-10 flex flex-col gap-4">
+          {isOnboarded ? (
+            <>
+              <div className="flex items-baseline gap-2">
+                <span className="text-[28px] font-bold">
+                  {formatCalories(headlineCalories)}
                 </span>
-                <span>Objectif {formatCalories(target)}</span>
+                <span className="text-sm text-text2">
+                  {overTarget ? 'kcal dépassées' : 'kcal restantes'}
+                </span>
               </div>
-            </div>
-          </>
-        ) : (
-          <p className="m-0 text-sm text-text2">
-            Configurez vos objectifs pour suivre vos calories.
-          </p>
-        )}
+              <div className="flex flex-col gap-2">
+                <div
+                  role="progressbar"
+                  aria-label="Progression"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(progress)}
+                  className="h-2 overflow-hidden rounded bg-surface2"
+                >
+                  {progress > 0 ? (
+                    <div
+                      className="h-2 rounded bg-sage"
+                      style={{ width: `${progress}%` }}
+                    />
+                  ) : null}
+                </div>
+                <div className="flex justify-between text-[13px] text-text2">
+                  <span>
+                    {consumed > 0
+                      ? `${formatCalories(consumed)} consommées`
+                      : 'Aucun repas ajouté'}
+                  </span>
+                  <span>Objectif {formatCalories(target)}</span>
+                </div>
+              </div>
+            </>
+          ) : (
+            <p className="m-0 text-sm text-text2">
+              Configurez vos objectifs pour suivre vos calories.
+            </p>
+          )}
+        </div>
       </section>
     </div>
   )
