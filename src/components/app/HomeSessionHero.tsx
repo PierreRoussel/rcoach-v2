@@ -1,10 +1,22 @@
+import { useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Play } from 'lucide-react'
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { useActiveWorkoutElapsed } from '@/hooks/useActiveWorkoutElapsed'
 import { useExerciseLocale } from '@/hooks/useExerciseLocale'
 import { useStartPlannedSession } from '@/hooks/useStartPlannedSession'
+import { useYesterdayMissedCatchUp } from '@/hooks/useYesterdayMissedCatchUp'
 import type { ScheduleOccurrence } from '@/lib/schedule/expand-occurrences'
 import { formatRelativeScheduleDate } from '@/lib/schedule/format-relative-schedule-date'
 import { cn } from '@/lib/utils'
@@ -23,6 +35,13 @@ type HomeSessionHeroProps = {
   nextSession: ScheduleOccurrence | null
 }
 
+function catchUpSubtitle(missedCount: number): string {
+  if (missedCount > 1) {
+    return `Prévue hier — tu peux encore la rattraper aujourd'hui (+${missedCount - 1} autre${missedCount > 2 ? 's' : ''})`
+  }
+  return "Prévue hier — tu peux encore la rattraper aujourd'hui"
+}
+
 export function HomeSessionHero({
   todaySession,
   nextSession,
@@ -36,6 +55,13 @@ export function HomeSessionHero({
   const elapsed = useActiveWorkoutElapsed(startedAt)
   const { startPlannedSession, isStarting } = useStartPlannedSession()
   const locale = useExerciseLocale()
+  const {
+    scheduleAvailable,
+    isLoading: catchUpLoading,
+    missedOccurrences,
+    primaryOccurrence: missedSession,
+  } = useYesterdayMissedCatchUp()
+  const [catchUpConfirmOpen, setCatchUpConfirmOpen] = useState(false)
 
   if (startedAt) {
     const completed = countCompletedSets(exercises)
@@ -151,6 +177,90 @@ export function HomeSessionHero({
           {isStarting ? 'Démarrage…' : 'Démarrer la séance'}
         </Button>
       </section>
+    )
+  }
+
+  if (scheduleAvailable && catchUpLoading) {
+    return (
+      <section
+        className="flex flex-col gap-4 rounded-[20px] bg-surface p-5"
+        aria-busy="true"
+        aria-label="Chargement de la séance"
+      >
+        <div className="flex flex-col gap-2">
+          <div className="h-3 w-28 animate-pulse rounded bg-surface2" />
+          <div className="h-8 w-48 animate-pulse rounded bg-surface2" />
+          <div className="h-4 w-full max-w-xs animate-pulse rounded bg-surface2" />
+        </div>
+        <div className="h-14 w-full animate-pulse rounded-[28px] bg-surface2" />
+      </section>
+    )
+  }
+
+  const showCatchUp =
+    scheduleAvailable &&
+    missedSession != null &&
+    missedOccurrences.length > 0
+
+  if (showCatchUp && missedSession) {
+    const catchUpOccurrence = missedSession
+    const sessionLabel =
+      catchUpOccurrence.workoutTemplateName ||
+      catchUpOccurrence.title ||
+      'Séance planifiée'
+
+    async function handleConfirmCatchUp() {
+      await startPlannedSession(catchUpOccurrence)
+      setCatchUpConfirmOpen(false)
+    }
+
+    return (
+      <>
+        <section className="flex flex-col gap-4 rounded-[20px] bg-surface p-5">
+          <div className="flex flex-col gap-1.5">
+            <div className="text-xs font-semibold tracking-[0.12em] text-brand-accent">
+              SÉANCE MANQUÉE
+            </div>
+            <h1 className="m-0 text-[28px] font-bold leading-[1.15] tracking-[-0.01em]">
+              {sessionLabel}
+            </h1>
+            <p className="m-0 text-sm leading-[1.45] text-text2">
+              {catchUpSubtitle(missedOccurrences.length)}
+            </p>
+          </div>
+          <Button
+            variant="pill"
+            disabled={isStarting}
+            aria-label={`Rattraper la séance : ${sessionLabel}`}
+            onClick={() => setCatchUpConfirmOpen(true)}
+          >
+            <Play className="size-[18px] fill-current" aria-hidden />
+            {isStarting ? 'Démarrage…' : 'Rattraper la séance'}
+          </Button>
+        </section>
+
+        <AlertDialog open={catchUpConfirmOpen} onOpenChange={setCatchUpConfirmOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Rattraper la séance ?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Bonne idée de boucler{' '}
+                <span className="font-semibold text-foreground">{sessionLabel}</span>{' '}
+                aujourd&apos;hui. On démarre ?
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={isStarting}>Plus tard</AlertDialogCancel>
+              <AlertDialogAction
+                disabled={isStarting}
+                onClick={() => void handleConfirmCatchUp()}
+              >
+                {isStarting ? 'Démarrage…' : 'Commencer'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </>
     )
   }
 

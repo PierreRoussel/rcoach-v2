@@ -1,6 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Play, Sparkles } from 'lucide-react'
-import { endOfDay, startOfDay, subDays } from 'date-fns'
 
 import {
   AlertDialog,
@@ -13,10 +12,8 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { HomeNotificationTile } from '@/design-system'
-import { useScheduledSessions } from '@/hooks/useScheduledSessions'
 import { useStartPlannedSession } from '@/hooks/useStartPlannedSession'
-import { useMyWorkoutsInRange } from '@/hooks/useWorkouts'
-import { getYesterdayMissedOccurrences } from '@/lib/schedule/missed-occurrences'
+import { useYesterdayMissedCatchUp } from '@/hooks/useYesterdayMissedCatchUp'
 import type { ScheduleOccurrence } from '@/lib/schedule/expand-occurrences'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 
@@ -37,29 +34,14 @@ function formatMissedSessionMessage(occurrences: ScheduleOccurrence[]): string {
 
 export function MissedPlannedSessionHomeTile() {
   const activeWorkoutStartedAt = useActiveWorkoutStore((state) => state.startedAt)
-  const { data: sessionsResult, isLoading: sessionsLoading } = useScheduledSessions()
-  const catchUpWorkoutRange = useMemo(() => {
-    const today = startOfDay(new Date())
-    const yesterday = subDays(today, 1)
-    return { start: yesterday, end: endOfDay(today) }
-  }, [])
-  const { data: catchUpWorkouts = [], isLoading: workoutsLoading } =
-    useMyWorkoutsInRange(catchUpWorkoutRange)
+  const {
+    scheduleAvailable,
+    isLoading,
+    missedOccurrences,
+    primaryOccurrence,
+  } = useYesterdayMissedCatchUp()
   const { startPlannedSession, isStarting } = useStartPlannedSession()
   const [confirmOpen, setConfirmOpen] = useState(false)
-
-  const scheduleAvailable = sessionsResult?.deployed ?? true
-  const missedOccurrences = useMemo(
-    () =>
-      getYesterdayMissedOccurrences(
-        sessionsResult?.sessions ?? [],
-        catchUpWorkouts,
-      ),
-    [sessionsResult?.sessions, catchUpWorkouts],
-  )
-
-  const primaryOccurrence = missedOccurrences[0] ?? null
-  const isLoading = sessionsLoading || workoutsLoading
 
   if (
     !scheduleAvailable ||
@@ -71,13 +53,14 @@ export function MissedPlannedSessionHomeTile() {
     return null
   }
 
+  const catchUpOccurrence = primaryOccurrence
   const sessionLabel =
-    primaryOccurrence.title ||
-    primaryOccurrence.workoutTemplateName ||
+    catchUpOccurrence.title ||
+    catchUpOccurrence.workoutTemplateName ||
     'Séance planifiée'
 
   async function handleConfirmStart() {
-    await startPlannedSession(primaryOccurrence!)
+    await startPlannedSession(catchUpOccurrence)
     setConfirmOpen(false)
   }
 
