@@ -5,17 +5,33 @@
 # For more details, see
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Keep line numbers for readable Play / Crashlytics stack traces; hide source path.
+-keepattributes SourceFile,LineNumberTable,*Annotation*,Signature,InnerClasses,EnclosingMethod
+-renamesourcefileattribute SourceFile
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Capacitor annotations: required below Capacitor 8.6.0 in R8 full mode
+# (ionic-team/capacitor#8589). Annotation types are read reflectively; without
+# this keep, PluginHandle folds to null and permission checks crash/NPE.
+# Capacitor 8.6+ ships equivalent consumer rules — this remains harmless.
+-keep @interface com.getcapacitor.** { *; }
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Custom Capacitor plugins (reflection + PluginMethod). Capacitor consumer rules
+# already keep `* extends Plugin`, but keep explicit package seeds for mapping
+# readability and Wear Data Layer / Health Connect entry points.
+-keep class com.rcoach.wearbridge.** { *; }
+-keep class com.rcoach.healthconnect.** { *; }
+
+# Phone entry activities (manifest-referenced; kept explicitly for clarity).
+-keep class com.rcoach.app.MainActivity { *; }
+-keep class com.rcoach.app.CapacitorMainActivity { *; }
+
+# Play Billing (shipping consumer rules exist; reinforce for reflection).
+-keep class com.android.billingclient.** { *; }
+-dontwarn com.android.billingclient.**
+
+# ML Kit barcode / CameraX optional reflective probes.
+-dontwarn com.google.mlkit.**
+-dontwarn com.google.android.gms.internal.mlkit_vision_barcode.**
+
+# Guava ListenableFuture used by Wear RemoteActivityHelper.
+-dontwarn com.google.common.util.concurrent.**

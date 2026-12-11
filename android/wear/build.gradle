@@ -50,7 +50,10 @@ android {
             // (putDataItem / messages). Ne pas installer le module :app sur la montre.
         }
         release {
-            minifyEnabled false
+            // R8 minify + obfuscate (contributes to Play DEX obfuscation metric).
+            minifyEnabled true
+            shrinkResources false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (rcoachKeystorePropertiesFile.exists()) {
                 signingConfig signingConfigs.release
             }
