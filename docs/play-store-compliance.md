@@ -118,19 +118,45 @@ cp android/keystore.properties.example android/keystore.properties
 
 `android/app/build.gradle` et `android/wear/build.gradle` chargent `signingConfigs.release` via `android/signing.gradle` si `keystore.properties` existe.
 
-### 3. Builder les artefacts release (phone + Wear)
+### 3. Builder l’artefact release (flux habituel)
 
-L’AAB phone embarque encore le module Wear (`wearApp project(':wear')`) pour le push compagnon en sideload.
-Pour le Play Store Wear OS 3+ (install depuis la montre / Pixel Watch 2), uploader aussi l’artefact Wear en facteur de forme dédié : même `applicationId` / signature, `versionCode` Wear unique (`appVersionCode + 1000000`).
+**Un seul AAB** : le module phone embarque Wear via `wearApp project(':wear')` (install compagnon / sideload).
 
 ```bash
-npm run build:web
-npx cap sync android
-cd android && ./gradlew :app:bundleRelease :wear:bundleRelease
+# Recommandé — exige les secrets d’upload (voir ci-dessous) ou android/keystore.properties local
+npm run build:android:release
 ```
 
-- Phone : `android/app/build/outputs/bundle/release/app-release.aab`
-- Wear : `android/wear/build/outputs/bundle/release/wear-release.aab`
+Équivalent manuel :
+
+```bash
+npm run build:android
+# keystore.properties + app/upload-keystore.jks déjà en place
+cd android && ./gradlew :app:bundleRelease
+```
+
+Sortie : `android/app/build/outputs/bundle/release/app-release.aab`
+
+#### Secrets cloud / CI (signature)
+
+| Variable | Contenu |
+|----------|---------|
+| `RCOACH_UPLOAD_KEYSTORE_BASE64` | `.jks` d’upload encodé base64 |
+| `RCOACH_UPLOAD_STORE_PASSWORD` | mot de passe du store |
+| `RCOACH_UPLOAD_KEY_PASSWORD` | mot de passe de la clé |
+| `RCOACH_UPLOAD_KEY_ALIAS` | optionnel, défaut `upload` |
+
+`scripts/android-prepare-signing.mjs` écrit `keystore.properties` + le `.jks` (gitignored).
+
+#### Form factor Wear OS dédié (optionnel, rare)
+
+Pour Play Store Wear OS 3+ (listing montre séparé / Pixel Watch), uploader **en plus** un AAB Wear : même `applicationId` / signature, `versionCode` = `appVersionCode + 1000000`.
+
+```bash
+cd android && ./gradlew :wear:bundleRelease
+```
+
+- Wear seul : `android/wear/build/outputs/bundle/release/wear-release.aab`
 
 ### 4. Première upload Play Console
 

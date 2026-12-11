@@ -36,6 +36,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "build:android": "vite build --mode android && npx cap sync android && node scripts/patch-android-agp.mjs",
+    "build:android:release": "npm run build:android && node scripts/android-prepare-signing.mjs && node scripts/android-bundle-release.mjs",
     "install:android:phone": "node scripts/install-android-debug.mjs phone",
     "install:android:wear": "node scripts/install-android-debug.mjs wear",
     "install:android:both": "npm run build:android && node scripts/install-android-debug.mjs both",
