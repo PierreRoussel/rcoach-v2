@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { buildOAuthRedirectUrl, resolveOAuthRedirectOrigin } from '@/lib/auth/pkce-flow'
+import {
+  buildEmailVerificationRedirectUrl,
+  buildOAuthRedirectUrl,
+  resolveEmailRedirectOrigin,
+  resolveOAuthRedirectOrigin,
+} from '@/lib/auth/pkce-flow'
 
 describe('buildOAuthRedirectUrl', () => {
   afterEach(() => {
@@ -28,5 +33,30 @@ describe('buildOAuthRedirectUrl', () => {
 
     expect(resolveOAuthRedirectOrigin()).toBe('http://127.0.0.1:5173')
     expect(buildOAuthRedirectUrl()).toBe('http://127.0.0.1:5173/auth/verify')
+  })
+})
+
+describe('buildEmailVerificationRedirectUrl', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  it('uses VITE_PUBLIC_APP_URL so Capacitor localhost never leaks into emails', () => {
+    vi.stubEnv('VITE_PUBLIC_APP_URL', 'https://rcoach.fr/')
+    vi.stubGlobal('window', { location: { origin: 'https://localhost' } })
+
+    expect(resolveEmailRedirectOrigin()).toBe('https://rcoach.fr')
+    expect(buildEmailVerificationRedirectUrl('signup')).toBe(
+      'https://rcoach.fr/auth/verify?flow=signup',
+    )
+  })
+
+  it('falls back to production when the current origin is not shareable', () => {
+    vi.stubGlobal('window', { location: { origin: 'http://127.0.0.1:5173' } })
+
+    expect(buildEmailVerificationRedirectUrl()).toBe(
+      'https://rcoach.fr/auth/verify?flow=signup',
+    )
   })
 })

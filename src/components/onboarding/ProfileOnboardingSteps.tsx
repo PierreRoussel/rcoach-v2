@@ -116,16 +116,16 @@ export function ProfileOnboardingSteps({
   }
 
   return (
-    <div className="onboarding-profile-bg flex min-h-svh flex-col">
-      <div className="flex items-center justify-between px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))]">
-        <p className="text-xs font-medium text-muted-foreground">
+    <div className="flex min-h-svh flex-col bg-bg">
+      <div className="flex items-center justify-between px-5 pb-2 pt-[max(1rem,env(safe-area-inset-top))]">
+        <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-brand-accent">
           Profil · {stepIndex + 1}/{STEPS.length}
         </p>
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          className="rounded-full text-muted-foreground"
+          className="rounded-full text-text2"
           disabled={isSubmitting}
           onClick={() => void handleSkipAll()}
         >
@@ -133,12 +133,12 @@ export function ProfileOnboardingSteps({
         </Button>
       </div>
 
-      <div className="flex flex-1 flex-col justify-center px-4 py-6">
+      <div className="flex flex-1 flex-col justify-center px-5 py-6">
         {step === 'sex' ? (
           <div className="mx-auto w-full max-w-sm space-y-6">
             <div className="space-y-2 text-center">
-              <h2 className="font-display text-2xl font-black text-foreground">Sexe</h2>
-              <p className="text-sm text-muted-foreground">
+              <h2 className="text-[28px] font-bold text-text">Sexe</h2>
+              <p className="text-sm text-text2">
                 Utilisé pour personnaliser vos estimations nutritionnelles.
               </p>
             </div>
@@ -151,10 +151,10 @@ export function ProfileOnboardingSteps({
                   key={value}
                   type="button"
                   className={cn(
-                    'h-24 rounded-2xl border text-base font-semibold transition-colors',
+                    'h-24 rounded-[20px] bg-surface text-base font-semibold transition-colors',
                     form.sex === value
-                      ? 'border-primary bg-soft-primary text-soft-primary-fg'
-                      : 'border-border bg-card text-foreground',
+                      ? 'bg-surface2 text-text ring-[1.5px] ring-brand-accent'
+                      : 'text-text',
                   )}
                   onClick={() => handleSexSelect(value)}
                 >
@@ -168,8 +168,8 @@ export function ProfileOnboardingSteps({
         {step === 'age' ? (
           <div className="mx-auto w-full max-w-sm space-y-6">
             <div className="space-y-2 text-center">
-              <h2 className="font-display text-2xl font-black text-foreground">Âge</h2>
-              <p className="text-sm text-muted-foreground">En années.</p>
+              <h2 className="text-[28px] font-bold text-text">Âge</h2>
+              <p className="text-sm text-text2">En années.</p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="onboarding-age" className="sr-only">
@@ -181,7 +181,7 @@ export function ProfileOnboardingSteps({
                 onChange={(event) => patchForm({ age: event.target.value })}
                 inputMode="numeric"
                 placeholder="30"
-                className="h-14 text-center text-2xl font-semibold"
+                className="h-[52px] text-center text-2xl font-semibold"
               />
             </div>
           </div>
@@ -190,8 +190,8 @@ export function ProfileOnboardingSteps({
         {step === 'height' ? (
           <div className="mx-auto w-full max-w-sm space-y-6">
             <div className="space-y-2 text-center">
-              <h2 className="font-display text-2xl font-black text-foreground">Taille</h2>
-              <p className="text-sm text-muted-foreground">En centimètres.</p>
+              <h2 className="text-[28px] font-bold text-text">Taille</h2>
+              <p className="text-sm text-text2">En centimètres.</p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="onboarding-height" className="sr-only">
@@ -203,7 +203,7 @@ export function ProfileOnboardingSteps({
                 onChange={(event) => patchForm({ heightCm: event.target.value })}
                 inputMode="decimal"
                 placeholder="175"
-                className="h-14 text-center text-2xl font-semibold"
+                className="h-[52px] text-center text-2xl font-semibold"
               />
             </div>
           </div>
@@ -212,8 +212,8 @@ export function ProfileOnboardingSteps({
         {step === 'weight' ? (
           <div className="mx-auto w-full max-w-sm space-y-6">
             <div className="space-y-2 text-center">
-              <h2 className="font-display text-2xl font-black text-foreground">Poids</h2>
-              <p className="text-sm text-muted-foreground">En kilogrammes.</p>
+              <h2 className="text-[28px] font-bold text-text">Poids</h2>
+              <p className="text-sm text-text2">En kilogrammes.</p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="onboarding-weight" className="sr-only">
@@ -225,21 +225,21 @@ export function ProfileOnboardingSteps({
                 onChange={(event) => patchForm({ weightKg: event.target.value })}
                 inputMode="decimal"
                 placeholder="75"
-                className="h-14 text-center text-2xl font-semibold"
+                className="h-[52px] text-center text-2xl font-semibold"
               />
             </div>
           </div>
         ) : null}
       </div>
 
-      <div className="space-y-2 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <div className="space-y-2 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         {error ? <p className="text-center text-sm text-destructive">{error}</p> : null}
         {step !== 'sex' ? (
           <>
             <Button
               type="button"
               variant="pill"
-              className="h-12 w-full rounded-full"
+              className="w-full"
               disabled={isSubmitting}
               onClick={() => void handleContinue()}
             >
@@ -248,7 +248,7 @@ export function ProfileOnboardingSteps({
             <Button
               type="button"
               variant="ghost"
-              className="h-11 w-full rounded-full"
+              className="h-12 w-full rounded-full"
               disabled={isSubmitting}
               onClick={() => void handleSkipStep()}
             >
@@ -259,7 +259,7 @@ export function ProfileOnboardingSteps({
           <Button
             type="button"
             variant="ghost"
-            className="h-11 w-full rounded-full"
+            className="h-12 w-full rounded-full"
             disabled={isSubmitting}
             onClick={() => void handleSkipStep()}
           >

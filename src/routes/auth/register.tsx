@@ -5,9 +5,9 @@ import { AuthMobileShell } from '@/components/auth/AuthMobileShell'
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton'
 import { RegisterLegalConsentField } from '@/components/auth/RegisterLegalConsentField'
 import { PasswordField } from '@/components/auth/PasswordField'
+import { SignupCheckEmailPanel } from '@/components/auth/SignupCheckEmailPanel'
 import { Button } from '@/components/ui/button'
 import { FormField, FormMessage } from '@/components/ui/form'
-import { FeedbackMessage } from '@/components/ui/feedback-message'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -34,18 +34,17 @@ function RegisterPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState<string | null>(null)
+  const [awaitingEmailVerification, setAwaitingEmailVerification] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [legalConsent, setLegalConsent] = useState(false)
 
   const validation = useMemo(() => validateNewPassword(password), [password])
   const canSubmit =
-    validation.isValid && legalConsent && !isSubmitting && success == null
+    validation.isValid && legalConsent && !isSubmitting && !awaitingEmailVerification
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
     setError(null)
-    setSuccess(null)
 
     if (!validation.isValid) {
       setError('Le mot de passe ne respecte pas les critères requis.')
@@ -94,7 +93,7 @@ function RegisterPage() {
         return
       }
 
-      setSuccess('Compte créé — vérifiez votre email pour confirmer.')
+      setAwaitingEmailVerification(true)
     } catch (error) {
       await clearAuthSession(nhost)
       setError(
@@ -103,6 +102,33 @@ function RegisterPage() {
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  if (awaitingEmailVerification) {
+    return (
+      <AuthMobileShell
+        variant="register"
+        title="Presque terminé"
+        description="Validez votre adresse pour activer le compte."
+        footer={
+          <p className="text-center text-sm text-text2">
+            Mauvaise adresse ?{' '}
+            <button
+              type="button"
+              className="font-semibold text-brand-accent"
+              onClick={() => {
+                setAwaitingEmailVerification(false)
+                setError(null)
+              }}
+            >
+              Modifier l’inscription
+            </button>
+          </p>
+        }
+      >
+        <SignupCheckEmailPanel email={email} />
+      </AuthMobileShell>
+    )
   }
 
   return (
@@ -159,7 +185,6 @@ function RegisterPage() {
         <RegisterLegalConsentField checked={legalConsent} onCheckedChange={setLegalConsent} />
 
         {error ? <FormMessage>{error}</FormMessage> : null}
-        {success ? <FeedbackMessage variant="success">{success}</FeedbackMessage> : null}
         <Button variant="pill" type="submit" disabled={!canSubmit}>
           {isSubmitting ? 'Création...' : 'Créer mon compte'}
         </Button>
