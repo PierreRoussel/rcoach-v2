@@ -16,13 +16,6 @@ import {
 import { TemplateEditorMenu } from '@/components/workout/TemplateEditorMenu'
 import { TemplateExerciseSetsEditor } from '@/components/workout/TemplateExerciseSetsEditor'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
 import { FeedbackMessage } from '@/components/ui/feedback-message'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -532,147 +525,142 @@ export function TemplateEditorForm({
         </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <CardTitle className="text-base">Exercices</CardTitle>
-              <CardDescription className="text-sm">
-                {exercises.length} exercice(s)
-                {isEmom ? ' · rotation par minute' : ''}
-              </CardDescription>
-            </div>
-            <ExercisePicker
-              excludeIds={[]}
-              mode="add"
-              context="template"
-              templateId={templateId}
-              returnTo={{
-                to: '/app/sessions/$templateId',
-                params: templateId ? { templateId } : undefined,
-              }}
-            />
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold">Exercices</h2>
+            <p className="text-sm text-text2">
+              {exercises.length} exercice(s)
+              {isEmom ? ' · rotation par minute' : ''}
+            </p>
           </div>
-        </CardHeader>
-        <CardContent className="space-y-4 px-0 pb-0">
-          <SortableExerciseList
-            exercises={activeEntries}
-            activeIndex={activeIndex}
-            onSelect={setActiveIndex}
-            onReorder={handleReorder}
-            onRemove={handleRemove}
-            onReplace={handleReplace}
-            onSwapEquipment={handleSwapEquipment}
-            onEditInstance={(index) => setInstanceEditIndex(index)}
-            onApplySupersetMembership={isEmom ? undefined : handleApplySupersetMembership}
-            onRemoveFromSuperset={isEmom ? undefined : handleRemoveFromSuperset}
-            onApplyEmomGroupMembership={isEmom ? handleApplyEmomGroupMembership : undefined}
-            onRemoveFromEmomGroup={isEmom ? handleRemoveFromEmomGroup : undefined}
-            showSetCount={!isEmom}
-            dragHandle="subtle"
-            showDeleteButton={false}
-            embedded
-            onOpenReorder={() => setReorderOpen(true)}
-            onAddSet={isEmom ? undefined : handleAddSet}
-            pickerContext="template"
-            pickerReturnTo={{
+          <ExercisePicker
+            excludeIds={[]}
+            mode="add"
+            context="template"
+            templateId={templateId}
+            returnTo={{
               to: '/app/sessions/$templateId',
               params: templateId ? { templateId } : undefined,
             }}
-            pickerTemplateId={templateId}
-            onViewDetails={(index) => {
-              const exercise = activeEntries[index]
-              if (exercise) {
-                setDetailExercise(exercise)
-              }
-            }}
-            onViewStats={(index) => {
-              const exercise = activeEntries[index]
-              if (!exercise) {
-                return
-              }
-
-              setStatsExercise({
-                exerciseId: exercise.exerciseId,
-                exerciseName: exercise.exerciseName,
-                exerciseNameFr: exercise.exerciseNameFr,
-                muscleGroup: exercise.muscleGroup,
-                equipment: exercise.equipment,
-              })
-            }}
-            renderBelowTitle={
-              isEmom
-                ? (index) => (
-                    <div className="mt-2 flex flex-wrap items-center gap-3 px-4">
-                      <div className="flex items-center gap-2">
-                        <Label
-                          htmlFor={`target-reps-${index}`}
-                          className="text-xs text-text2"
-                        >
-                          Reps
-                        </Label>
-                        <Input
-                          id={`target-reps-${index}`}
-                          type="number"
-                          min={0}
-                          inputMode="numeric"
-                          placeholder="—"
-                          value={exercises[index]?.targetReps ?? ''}
-                          onChange={(event) =>
-                            handleUpdateTargetReps(index, event.target.value)
-                          }
-                          className="h-8 w-20"
-                        />
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Label
-                          htmlFor={`target-weight-${index}`}
-                          className="text-xs text-text2"
-                        >
-                          Charge (kg)
-                        </Label>
-                        <Input
-                          id={`target-weight-${index}`}
-                          type="number"
-                          min={0}
-                          step={0.5}
-                          inputMode="decimal"
-                          placeholder="—"
-                          value={exercises[index]?.targetWeightKg ?? ''}
-                          onChange={(event) =>
-                            handleUpdateTargetWeight(index, event.target.value)
-                          }
-                          className="h-8 w-24"
-                        />
-                      </div>
-                    </div>
-                  )
-                : undefined
-            }
-            renderSetsContent={
-              isEmom
-                ? undefined
-                : (index) => (
-                    <TemplateExerciseSetsEditor
-                      exercise={exercises[index]!}
-                      templateId={templateId}
-                      includeRpeInHistory={rpeEnabled}
-                      onChange={(exercise) => handleUpdateExercise(index, exercise)}
-                    />
-                  )
-            }
           />
+        </div>
 
-          <div className="px-4 pb-4">
-            <ExerciseReorderDrawer
-              open={reorderOpen}
-              onOpenChange={setReorderOpen}
-              exercises={activeEntries}
-              onReorder={handleReorder}
-            />
-          </div>
-        </CardContent>
-      </Card>
+        <SortableExerciseList
+          exercises={activeEntries}
+          activeIndex={activeIndex}
+          onSelect={setActiveIndex}
+          onReorder={handleReorder}
+          onRemove={handleRemove}
+          onReplace={handleReplace}
+          onSwapEquipment={handleSwapEquipment}
+          onEditInstance={(index) => setInstanceEditIndex(index)}
+          onApplySupersetMembership={isEmom ? undefined : handleApplySupersetMembership}
+          onRemoveFromSuperset={isEmom ? undefined : handleRemoveFromSuperset}
+          onApplyEmomGroupMembership={isEmom ? handleApplyEmomGroupMembership : undefined}
+          onRemoveFromEmomGroup={isEmom ? handleRemoveFromEmomGroup : undefined}
+          showSetCount={false}
+          dragHandle="subtle"
+          showDeleteButton={false}
+          appearance="workout"
+          onOpenReorder={() => setReorderOpen(true)}
+          onAddSet={isEmom ? undefined : handleAddSet}
+          pickerContext="template"
+          pickerReturnTo={{
+            to: '/app/sessions/$templateId',
+            params: templateId ? { templateId } : undefined,
+          }}
+          pickerTemplateId={templateId}
+          onViewDetails={(index) => {
+            const exercise = activeEntries[index]
+            if (exercise) {
+              setDetailExercise(exercise)
+            }
+          }}
+          onViewStats={(index) => {
+            const exercise = activeEntries[index]
+            if (!exercise) {
+              return
+            }
+
+            setStatsExercise({
+              exerciseId: exercise.exerciseId,
+              exerciseName: exercise.exerciseName,
+              exerciseNameFr: exercise.exerciseNameFr,
+              muscleGroup: exercise.muscleGroup,
+              equipment: exercise.equipment,
+            })
+          }}
+          renderBelowTitle={
+            isEmom
+              ? (index) => (
+                  <div className="flex w-full flex-wrap items-center gap-3">
+                    <div className="flex items-center gap-2">
+                      <Label
+                        htmlFor={`target-reps-${index}`}
+                        className="text-xs text-text2"
+                      >
+                        Reps
+                      </Label>
+                      <Input
+                        id={`target-reps-${index}`}
+                        type="number"
+                        min={0}
+                        inputMode="numeric"
+                        placeholder="—"
+                        value={exercises[index]?.targetReps ?? ''}
+                        onChange={(event) =>
+                          handleUpdateTargetReps(index, event.target.value)
+                        }
+                        className="h-8 w-20"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Label
+                        htmlFor={`target-weight-${index}`}
+                        className="text-xs text-text2"
+                      >
+                        Charge (kg)
+                      </Label>
+                      <Input
+                        id={`target-weight-${index}`}
+                        type="number"
+                        min={0}
+                        step={0.5}
+                        inputMode="decimal"
+                        placeholder="—"
+                        value={exercises[index]?.targetWeightKg ?? ''}
+                        onChange={(event) =>
+                          handleUpdateTargetWeight(index, event.target.value)
+                        }
+                        className="h-8 w-24"
+                      />
+                    </div>
+                  </div>
+                )
+              : undefined
+          }
+          renderSetsContent={
+            isEmom
+              ? undefined
+              : (index) => (
+                  <TemplateExerciseSetsEditor
+                    exercise={exercises[index]!}
+                    templateId={templateId}
+                    includeRpeInHistory={rpeEnabled}
+                    onChange={(exercise) => handleUpdateExercise(index, exercise)}
+                  />
+                )
+          }
+        />
+
+        <ExerciseReorderDrawer
+          open={reorderOpen}
+          onOpenChange={setReorderOpen}
+          exercises={activeEntries}
+          onReorder={handleReorder}
+        />
+      </section>
 
       
       <ExerciseInstanceEditSheet

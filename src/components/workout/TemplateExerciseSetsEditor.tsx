@@ -199,8 +199,8 @@ export function TemplateExerciseSetsEditor({
   const performanceColumnCount = columnLabels.length
 
   const defaultRestControl = (
-    <div className="flex w-full items-center gap-2 px-3">
-      <Label htmlFor={`defaultRest-${exercise.exerciseId}`} className="shrink-0 text-sm">
+    <div className="flex w-full items-center gap-2">
+      <Label htmlFor={`defaultRest-${exercise.exerciseId}`} className="shrink-0 text-sm text-text2">
         Repos par défaut
       </Label>
       <RestSecondsInput
@@ -209,7 +209,7 @@ export function TemplateExerciseSetsEditor({
         onCommit={handleDefaultRestChange}
         className="h-8"
       />
-      <span className="text-xs text-muted-foreground">s</span>
+      <span className="text-xs text-text3">s</span>
     </div>
   )
 
@@ -217,34 +217,6 @@ export function TemplateExerciseSetsEditor({
     return (
       <div className="space-y-3">
         {defaultRestControl}
-        <div className="px-3">
-          <ExerciseOverloadHint
-            compact
-            exercise={{
-              id: exercise.exerciseId,
-              name: exercise.exerciseName,
-              equipment: exercise.equipment,
-              muscle_group: exercise.muscleGroup,
-            }}
-            onApply={(suggestion) =>
-              onChange({
-                ...exercise,
-                sets: applyOverloadToWorkingSets(exercise.sets, suggestion),
-              })
-            }
-          />
-        </div>
-        <div className="mx-3 rounded-xl border border-dashed border-border bg-muted/30 p-4 text-center">
-          <p className="text-sm text-muted-foreground">Aucune série planifiée.</p>
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className="space-y-3">
-      {defaultRestControl}
-      <div className="px-3">
         <ExerciseOverloadHint
           compact
           exercise={{
@@ -260,11 +232,35 @@ export function TemplateExerciseSetsEditor({
             })
           }
         />
+        <div className="rounded-xl bg-surface2 p-4 text-center">
+          <p className="text-sm text-text2">Aucune série planifiée.</p>
+        </div>
       </div>
-      <div className="space-y-0">
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      {defaultRestControl}
+      <ExerciseOverloadHint
+        compact
+        exercise={{
+          id: exercise.exerciseId,
+          name: exercise.exerciseName,
+          equipment: exercise.equipment,
+          muscle_group: exercise.muscleGroup,
+        }}
+        onApply={(suggestion) =>
+          onChange({
+            ...exercise,
+            sets: applyOverloadToWorkingSets(exercise.sets, suggestion),
+          })
+        }
+      />
+      <div className="space-y-1.5">
         <div
           className={cn(
-            'grid w-full gap-1.5 px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground',
+            'grid w-full gap-1.5 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-text3',
             showLastColumn
               ? performanceColumnCount === 1
                 ? 'grid-cols-[2rem_minmax(4.25rem,0.9fr)_1fr_1fr]'
@@ -283,20 +279,18 @@ export function TemplateExerciseSetsEditor({
         </div>
         {exercise.sets.map((set, index) => (
           <div key={set.setIndex} className="w-full space-y-1">
-            <div className="w-full border-b border-border/60 bg-card px-3 py-2 last:border-b-0">
-              <div className="flex w-full min-w-0 items-center gap-1">
+            <div className="-mx-2 rounded-xl px-2 py-1.5">
+              <div className="flex w-full min-w-0 items-center gap-1.5">
                 <button
                   type="button"
                   className={cn(
-                    'flex size-7 shrink-0 items-center justify-center rounded-full font-data text-xs font-bold',
-                    set.setType === 'warmup'
-                      ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
-                      : 'bg-muted text-foreground',
+                    'flex size-8 shrink-0 items-center justify-center rounded-full bg-surface2 font-data text-[13px] font-bold',
+                    set.setType === 'warmup' ? 'text-flame' : 'text-text2',
                   )}
                   aria-label={`Options série ${index + 1}`}
                   onClick={() => setSelectedSetIndex(index)}
                 >
-                  {set.setType === 'warmup' ? 'W' : index + 1}
+                  {set.setType === 'warmup' ? 'É' : index + 1}
                 </button>
                 {showLastColumn ? (
                   <div className="min-w-[4.25rem] max-w-[5.5rem] shrink-0 basis-[22%]">
@@ -361,11 +355,11 @@ export function TemplateExerciseSetsEditor({
               </div>
             </div>
             {propagatePrompt?.setIndex === index ? (
-              <div className="mx-3 flex flex-wrap items-center gap-2 rounded-lg bg-soft-secondary/50 px-2 py-1.5 text-xs">
+              <div className="flex flex-wrap items-center gap-2 rounded-xl bg-surface2 px-2.5 py-1.5 text-xs text-text2">
                 <span>{formatPropagateMessage(propagatePrompt)}</span>
                 <button
                   type="button"
-                  className="font-semibold text-primary underline-offset-2 hover:underline"
+                  className="font-semibold text-brand-accent underline-offset-2 hover:underline"
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={handleApplyPropagate}
                 >
@@ -373,7 +367,7 @@ export function TemplateExerciseSetsEditor({
                 </button>
                 <button
                   type="button"
-                  className="text-muted-foreground underline-offset-2 hover:underline"
+                  className="text-text3 underline-offset-2 hover:underline"
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => setPropagatePrompt(null)}
                 >
