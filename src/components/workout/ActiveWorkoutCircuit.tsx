@@ -103,9 +103,10 @@ function buildSetGridTemplate({
 }) {
   return [
     '32px',
-    showLastSetColumn ? '52px' : null,
+    // min 5.5rem ≈ éditeur modèle (4.25rem @10px) recalibré pour le text-[13px] séance
+    showLastSetColumn ? 'minmax(5.5rem,0.9fr)' : null,
     ...Array.from({ length: fieldCount }, () => 'minmax(0,1fr)'),
-    '44px',
+    '40px',
   ]
     .filter(Boolean)
     .join(' ')
