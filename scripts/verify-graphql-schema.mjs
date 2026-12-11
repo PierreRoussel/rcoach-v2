@@ -76,6 +76,9 @@ const REQUIRED_MUTATION_FIELDS = [
   'insert_friend_motivations_one',
   'ensure_user_profile',
   'complete_my_onboarding',
+  'reconcile_my_subscription',
+  'start_my_premium_trial',
+  'cancel_my_subscription',
 ]
 
 async function introspect(headers = {}) {

@@ -1,5 +1,7 @@
 function:
   name: cancel_my_subscription
   schema: public
+  configuration:
+    exposed_as: mutation
 permissions:
   - role: user

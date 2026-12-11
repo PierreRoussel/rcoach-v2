@@ -1,5 +1,7 @@
 function:
   name: start_my_premium_trial
   schema: public
+  configuration:
+    exposed_as: mutation
 permissions:
   - role: user
