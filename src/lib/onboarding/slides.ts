@@ -17,7 +17,7 @@ export const ONBOARDING_FEATURE_SLIDES: OnboardingFeatureSlide[] = [
   {
     id: 'sessions',
     title: 'Séances',
-    subtitle: 'Enregistrez vos séries, suivez votre séance en direct',
+    subtitle: 'Catalogue, modèles et démarrage en un tap',
     imageSrc: '/onboarding/sessions.png',
     icon: Dumbbell,
     iconBadgeClass: 'bg-surface2 text-brand-accent',
@@ -25,8 +25,8 @@ export const ONBOARDING_FEATURE_SLIDES: OnboardingFeatureSlide[] = [
   },
   {
     id: 'planning',
-    title: 'Planification et statistiques',
-    subtitle: 'Planifiez vos entraînements et visualisez vos progrès',
+    title: 'Calendrier',
+    subtitle: 'Séances et diète sur le même mois, en un coup d’œil',
     imageSrc: '/onboarding/planning-stats.png',
     icon: CalendarDays,
     iconBadgeClass: 'bg-surface2 text-prot',
@@ -35,7 +35,7 @@ export const ONBOARDING_FEATURE_SLIDES: OnboardingFeatureSlide[] = [
   {
     id: 'diet',
     title: 'Diète',
-    subtitle: 'Suivez vos repas et vos macros au quotidien',
+    subtitle: 'Calories restantes, macros et repas du jour',
     imageSrc: '/onboarding/diet.png',
     icon: UtensilsCrossed,
     iconBadgeClass: 'bg-surface2 text-sage',
@@ -43,8 +43,8 @@ export const ONBOARDING_FEATURE_SLIDES: OnboardingFeatureSlide[] = [
   },
   {
     id: 'goals',
-    title: 'Objectif',
-    subtitle: 'Fixez un objectif de poids et suivez votre trajectoire',
+    title: 'Objectif poids',
+    subtitle: 'Pesées, progression et date d’arrivée estimée',
     imageSrc: '/onboarding/goals.png',
     icon: Target,
     iconBadgeClass: 'bg-surface2 text-flame',

@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.rcoach.app",
+      "sha256_cert_fingerprints": [
+        "A6:11:8A:DF:81:57:A3:E4:20:83:CA:D8:EE:E8:F6:03:29:81:A3:07:57:31:CE:E3:0F:53:74:DC:DD:01:4C:3A"
+      ]
+    }
+  }
+]

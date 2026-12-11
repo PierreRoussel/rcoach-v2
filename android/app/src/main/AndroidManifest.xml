@@ -52,11 +52,34 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- OAuth Google Custom Tabs callback (Capacitor androidScheme). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="localhost" />
+            </intent-filter>
+
+            <!-- Email verify / reset App Links (PKCE stocké dans Preferences natif). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="rcoach.fr"
+                    android:pathPrefix="/auth/verify" />
+            </intent-filter>
+
+            <!-- Fallback custom scheme (bouton « Ouvrir dans RCoach » sur la PWA). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="com.rcoach.app"
+                    android:host="auth"
+                    android:pathPrefix="/verify" />
             </intent-filter>
 
         </activity>

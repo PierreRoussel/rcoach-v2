@@ -18,7 +18,7 @@ export function SignupCheckEmailPanel({ email }: SignupCheckEmailPanelProps) {
         <p className="text-sm leading-relaxed text-text2">
           Un message a été envoyé à{' '}
           <span className="font-semibold text-foreground">{email}</span>. Ouvrez le lien pour
-          valider votre adresse, puis reconnectez-vous.
+          valider votre adresse — ça fonctionne depuis l’app mail ou n’importe quel navigateur.
         </p>
         <p className="text-sm leading-relaxed text-text2">
           Pensez à regarder dans les spams si vous ne voyez rien d’ici quelques minutes.

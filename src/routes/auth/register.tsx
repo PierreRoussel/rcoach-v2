@@ -10,10 +10,7 @@ import { Button } from '@/components/ui/button'
 import { FormField, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import {
-  buildEmailVerificationRedirectUrl,
-  storePkceChallenge,
-} from '@/lib/auth/pkce-flow'
+import { buildEmailVerificationRedirectUrl } from '@/lib/auth/pkce-flow'
 import { mapAuthError } from '@/lib/auth/auth-errors'
 import { clearAuthSession } from '@/lib/auth/clear-auth-session'
 import { redirectIfAuthenticated, resolveDefaultAuthenticatedPath, ensureAuthenticatedProfile } from '@/lib/auth/guards'
@@ -62,11 +59,11 @@ function RegisterPage() {
       const signupLocale = detectUserLocale()
       storePreferredUserLocale(signupLocale)
       await clearAuthSession(nhost)
-      const codeChallenge = await storePkceChallenge()
+      // No PKCE on email signup: the verify link carries a refreshToken and works from
+      // any browser / mail WebView (PKCE would require the same storage as signup).
       const response = await nhost.auth.signUpEmailPassword({
         email,
         password,
-        codeChallenge,
         options: {
           displayName: displayName || email.split('@')[0],
           locale: signupLocale,

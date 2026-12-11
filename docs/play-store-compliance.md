@@ -94,6 +94,15 @@ Google Play gère deux clés :
 
 Activez **Play App Signing** lors de la première soumission d’un AAB dans la [Play Console](https://play.google.com/console) → votre app → **Configuration** → **Intégrité de l’application** → **Signature d’application**.
 
+### App Links (email verify / reset)
+
+Fichier servi : `https://rcoach.fr/.well-known/assetlinks.json` (`public/.well-known/assetlinks.json`).
+
+1. Play Console → **Intégrité de l’application** → copier l’empreinte **SHA-256 de la clé de signature d’application** (pas seulement la clé d’upload).
+2. L’ajouter dans `sha256_cert_fingerprints` à côté de l’empreinte upload déjà présente.
+3. Redéployer le site ; vérifier avec :
+   `adb shell pm get-app-links com.rcoach.app`
+
 ### 1. Créer le keystore d’upload (une seule fois)
 
 Depuis la racine du dépôt, avec Java/keytool installé :

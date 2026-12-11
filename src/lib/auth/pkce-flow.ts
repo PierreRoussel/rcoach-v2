@@ -15,8 +15,12 @@ export { PKCE_VERIFIER_KEY } from './pkce-verifier-store'
 
 const pendingAuthCodeExchanges = new Map<string, Promise<Session>>()
 
-const PKCE_SESSION_MISSING_MESSAGE =
+export const PKCE_SESSION_MISSING_MESSAGE =
   'Session de vérification introuvable. Rouvrez le lien depuis le même navigateur (et la même origine) que celui où vous avez demandé le reset ou Google — évitez de mélanger localhost et 127.0.0.1, et les navigateurs intégrés des apps mail.'
+
+export function isPkceSessionMissingError(error: unknown) {
+  return error instanceof Error && error.message === PKCE_SESSION_MISSING_MESSAGE
+}
 
 export async function storePkceChallenge(): Promise<string> {
   const { verifier, challenge } = await generatePKCEPair()
@@ -121,21 +125,42 @@ export async function exchangeAuthCode(nhost: NhostClient, code: string) {
 }
 
 /**
- * Origin baked into email links (verify / reset). Must never be Capacitor
- * `https://localhost` or a local dev host — mail clients open these outside the app WebView.
- * Prefer `VITE_PUBLIC_APP_URL`, then fall back via {@link resolvePublicAppOrigin}.
+ * Origin baked into email links (verify / reset).
+ *
+ * - Capacitor / prod : never emit `https://localhost` — use {@link resolvePublicAppOrigin}
+ *   (`VITE_PUBLIC_APP_URL`) so mail clients land on the public PWA.
+ * - Vite local (http://localhost|127.0.0.1) : stay on the current origin so the PKCE
+ *   verifier stored at signup is still readable when the link is opened.
  */
 export function resolveEmailRedirectOrigin() {
+  if (import.meta.env.DEV && typeof window !== 'undefined') {
+    const origin = window.location.origin
+    if (isViteLocalDevOrigin(origin)) {
+      return origin
+    }
+  }
+
   return resolvePublicAppOrigin()
 }
 
-export async function requestPasswordResetEmail(nhost: NhostClient, email: string) {
-  const codeChallenge = await storePkceChallenge()
+/** http://localhost / 127.0.0.1 only — not Capacitor `https://localhost`. */
+function isViteLocalDevOrigin(origin: string) {
+  try {
+    const { protocol, hostname } = new URL(origin)
+    if (protocol !== 'http:') {
+      return false
+    }
+    return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '0.0.0.0'
+  } catch {
+    return false
+  }
+}
 
-  // Password reset options only allow redirectTo — locale is taken from auth.users.
+export async function requestPasswordResetEmail(nhost: NhostClient, email: string) {
+  // No PKCE: Nhost redirects with `refreshToken` so the link works in any browser / mail app.
+  // (PKCE remains required for Google OAuth — see startGoogleSignIn.)
   return nhost.auth.sendPasswordResetEmail({
     email,
-    codeChallenge,
     options: {
       redirectTo: `${resolveEmailRedirectOrigin()}/auth/verify?flow=reset`,
     },

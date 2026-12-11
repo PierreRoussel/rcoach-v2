@@ -16,8 +16,10 @@ alwaysApply: false
 
 ## Email / mot de passe
 
-- `signInEmailPassword`, `signUpEmailPassword` + PKCE (`pkce-flow.ts`)
-- Callback `/auth/verify?code=` → `tokenExchange`
+- `signInEmailPassword` : session directe (pas de PKCE)
+- `signUpEmailPassword` / reset mail : **sans** `codeChallenge` → redirect `?refreshToken=` (marche dans n’importe quel navigateur / WebView mail)
+- Google OAuth : **avec** PKCE → `/auth/verify?code=` + `tokenExchange`
+- Callback `/auth/verify` : gère `refreshToken` (email) et `code` (OAuth)
 - Guards : `requireAuth`, `redirectIfAuthenticated`, `requireAppOnboardingComplete` (`guards.ts`)
 
 ## OAuth Google
@@ -25,7 +27,11 @@ alwaysApply: false
 - `startGoogleSignIn` → `signInProviderURL('google')` + PKCE
 - `openOAuthInSystemBrowser()` (`open-oauth-browser.ts`) : Custom Tabs / intent Chrome PWA / redirect web
 - Optionnel : `VITE_OAUTH_REDIRECT_ORIGIN` si `localhost` ≠ origine réelle
-- `OAuthCallbackListener` dans `__root.tsx` pour deep link `https://localhost/auth/verify`
+- `OAuthCallbackListener` dans `__root.tsx` pour deep links :
+  - OAuth Custom Tabs : `https://localhost/auth/verify`
+  - Email verify/reset App Links : `https://rcoach.fr/auth/verify` (+ scheme `com.rcoach.app://auth/verify`)
+- PKCE email Android : stocké aussi dans Capacitor Preferences — le lien mail doit **rouvrir l’app** (App Links / intent), pas rester dans le WebView mail
+- `public/.well-known/assetlinks.json` : empreinte upload **et** clé Play App Signing (Console → Intégrité)
 - Après login : `ensureUserProfile` + `syncOAuthProfile`
 - URLs à whitelister dans **Nhost** (pas Google) : `{origin}/auth/verify`
 

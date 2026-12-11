@@ -4,22 +4,7 @@ import { App } from '@capacitor/app'
 import { useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
-function isOAuthVerifyPath(pathname: string) {
-  return pathname === '/auth/verify' || pathname.endsWith('/auth/verify')
-}
-
-function parseOAuthCallbackUrl(url: string) {
-  const parsed = new URL(url)
-  if (!isOAuthVerifyPath(parsed.pathname)) {
-    return null
-  }
-
-  return {
-    code: parsed.searchParams.get('code') ?? undefined,
-    error: parsed.searchParams.get('error') ?? undefined,
-    errorDescription: parsed.searchParams.get('error_description') ?? undefined,
-  }
-}
+import { parseOAuthCallbackUrl } from '@/lib/auth/oauth-callback-url'
 
 export function OAuthCallbackListener() {
   const router = useRouter()
@@ -47,6 +32,8 @@ export function OAuthCallbackListener() {
         to: '/auth/verify',
         search: {
           code: callback.code,
+          refreshToken: callback.refreshToken,
+          flow: callback.flow,
           error: callback.error,
           errorDescription: callback.errorDescription,
         },

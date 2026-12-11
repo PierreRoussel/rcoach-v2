@@ -52,11 +52,22 @@ describe('buildEmailVerificationRedirectUrl', () => {
     )
   })
 
-  it('falls back to production when the current origin is not shareable', () => {
+  it('keeps Vite local origin in DEV so PKCE verifier matches the email link', () => {
+    vi.stubEnv('VITE_PUBLIC_APP_URL', 'https://rcoach.fr')
+    vi.stubGlobal('window', { location: { origin: 'http://localhost:5173' } })
+
+    expect(resolveEmailRedirectOrigin()).toBe('http://localhost:5173')
+    expect(buildEmailVerificationRedirectUrl('signup')).toBe(
+      'http://localhost:5173/auth/verify?flow=signup',
+    )
+  })
+
+  it('keeps 127.0.0.1 Vite origin in DEV (separate storage from localhost)', () => {
+    vi.stubEnv('VITE_PUBLIC_APP_URL', 'https://rcoach.fr')
     vi.stubGlobal('window', { location: { origin: 'http://127.0.0.1:5173' } })
 
     expect(buildEmailVerificationRedirectUrl()).toBe(
-      'https://rcoach.fr/auth/verify?flow=signup',
+      'http://127.0.0.1:5173/auth/verify?flow=signup',
     )
   })
 })
