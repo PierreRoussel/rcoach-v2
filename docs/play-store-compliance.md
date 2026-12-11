@@ -118,23 +118,25 @@ cp android/keystore.properties.example android/keystore.properties
 
 `android/app/build.gradle` et `android/wear/build.gradle` chargent `signingConfigs.release` via `android/signing.gradle` si `keystore.properties` existe.
 
-### 3. Builder l’AAB release
+### 3. Builder les artefacts release (phone + Wear)
 
-L’AAB embarque le module Wear OS (`wearApp project(':wear')`). Même `applicationId` et signature sur phone et montre.
+L’AAB phone embarque encore le module Wear (`wearApp project(':wear')`) pour le push compagnon en sideload.
+Pour le Play Store Wear OS 3+ (install depuis la montre / Pixel Watch 2), uploader aussi l’artefact Wear en facteur de forme dédié : même `applicationId` / signature, `versionCode` Wear unique (`appVersionCode + 1000000`).
 
 ```bash
 npm run build:web
 npx cap sync android
-cd android && ./gradlew :app:bundleRelease
+cd android && ./gradlew :app:bundleRelease :wear:bundleRelease
 ```
 
-L’AAB se trouve dans `android/app/build/outputs/bundle/release/app-release.aab` (phone + montre).
+- Phone : `android/app/build/outputs/bundle/release/app-release.aab`
+- Wear : `android/wear/build/outputs/bundle/release/wear-release.aab`
 
 ### 4. Première upload Play Console
 
 1. Créer l’application dans la Play Console (`com.rcoach.app`).
 2. **Configuration avancée** → **Facteurs de forme** → ajouter **Wear OS** (captures montre + mention « Wear OS » dans la fiche).
-3. **Production** ou **Tests internes** → **Créer une version** → uploader `app-release.aab`.
+3. **Production** ou **Tests internes** → **Créer une version** → uploader `app-release.aab` **et** `wear-release.aab` (form factor Wear OS).
 4. Accepter **Play App Signing** quand Google le propose.
 5. Télécharger et archiver l’**empreinte SHA-1/SHA-256** de la clé d’upload (utile pour OAuth, Firebase, etc.) :
 

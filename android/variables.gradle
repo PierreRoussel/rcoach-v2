@@ -1,7 +1,14 @@
 ext {
     minSdkVersion = 26
+    // Wear OS 3+ (Pixel Watch / Watch 2 / Watch 3). API 30 = Wear OS 3.0.
+    wearMinSdkVersion = 30
     compileSdkVersion = 36
     targetSdkVersion = 36
+    // Keep phone/wear versionName in sync; Wear form-factor APK needs a unique versionCode on Play.
+    appVersionCode = 7
+    appVersionName = '1.2.4'
+    // Offset keeps Multi-APK / Wear OS form factor versionCodes unique vs phone.
+    wearVersionCodeOffset = 1000000
     androidxBrowserVersion = '1.8.0'
     androidxActivityVersion = '1.9.3'
     androidxAppCompatVersion = '1.7.1'
