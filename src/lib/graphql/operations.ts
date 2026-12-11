@@ -3001,7 +3001,7 @@ export const CANCEL_MY_SUBSCRIPTION = `
 `
 
 export const RECONCILE_MY_SUBSCRIPTION = `
-  query ReconcileMySubscription {
+  mutation ReconcileMySubscription {
     reconcile_my_subscription {
       id
       user_id

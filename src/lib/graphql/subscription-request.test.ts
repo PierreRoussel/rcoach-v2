@@ -54,7 +54,7 @@ describe('fetchMySubscription', () => {
       }
 
       if (query === RECONCILE_MY_SUBSCRIPTION) {
-        throw new Error("field 'reconcile_my_subscription' not found in type: 'query_root'")
+        throw new Error("field 'reconcile_my_subscription' not found in type: 'mutation_root'")
       }
 
       throw new Error(`Unexpected query: ${String(query)}`)

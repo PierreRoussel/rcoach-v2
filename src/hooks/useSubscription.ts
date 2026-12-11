@@ -207,7 +207,12 @@ export function usePurchasePremium() {
       }
 
       const subscription = await fetchMySubscription(nhost, userId)
-      if (!canSubscribeToPremiumOffer({ isPremium: isSubscriptionPeriodActive(subscription) })) {
+      if (
+        !canSubscribeToPremiumOffer({
+          isPremium: isSubscriptionPeriodActive(subscription),
+          status: subscription.status,
+        })
+      ) {
         throw new Error('Premium déjà actif.')
       }
 

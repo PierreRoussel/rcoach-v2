@@ -99,7 +99,12 @@ export const START_TRIAL_NOT_DEPLOYED_MESSAGE =
   "Impossible de démarrer l'essai gratuit : déployez la fonction Nhost `start_my_premium_trial` (metadata + migration), puis réessayez dans quelques minutes."
 
 export function isGraphqlReconcileMissingError(error: unknown): boolean {
-  return isGraphqlMissingFieldError(error, 'reconcile_my_subscription')
+  const message = getGraphqlErrorMessage(error)
+  // Hasura VOLATILE RPCs live on mutation_root; older builds wrongly expected query_root.
+  return (
+    isGraphqlMissingFieldError(error, 'reconcile_my_subscription') ||
+    (message.includes('reconcile_my_subscription') && message.includes('not found'))
+  )
 }
 
 export function isGraphqlStartTrialMissingError(error: unknown): boolean {

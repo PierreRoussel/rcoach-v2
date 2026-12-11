@@ -1,5 +1,8 @@
 function:
   name: reconcile_my_subscription
   schema: public
+  # VOLATILE (UPDATE) — Hasura only exposes these as mutations, not query_root.
+  configuration:
+    exposed_as: mutation
 permissions:
   - role: user
