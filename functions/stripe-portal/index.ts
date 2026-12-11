@@ -3,7 +3,12 @@ import {
   readJsonBody,
   readUserIdFromAccessToken,
 } from '../_billing/auth.ts'
-import { createBillingPortalSession, resolveStripeCustomerId } from '../_billing/stripe.ts'
+import {
+  STALE_STRIPE_BINDING_MESSAGE,
+  clearStaleStripeBinding,
+  createBillingPortalSession,
+  resolveStripeCustomerId,
+} from '../_billing/stripe.ts'
 import { fetchSubscriptionByUserId } from '../_billing/subscription.ts'
 import { applyFunctionCors, handleFunctionCorsPreflight } from '../_shared/cors.ts'
 
@@ -57,12 +62,23 @@ export default async function stripePortal(
 
   try {
     const subscription = await fetchSubscriptionByUserId(userId)
-    const customerId =
-      subscription?.provider === 'stripe'
-        ? await resolveStripeCustomerId(subscription.provider_ref)
-        : null
+    const hadStripeBinding =
+      subscription?.provider === 'stripe' && Boolean(subscription.provider_ref)
+
+    const customerId = hadStripeBinding
+      ? await resolveStripeCustomerId(subscription?.provider_ref)
+      : null
 
     if (!customerId) {
+      if (hadStripeBinding) {
+        await clearStaleStripeBinding(userId)
+        res.status(409).json({
+          error: STALE_STRIPE_BINDING_MESSAGE,
+          code: 'stale_stripe_binding',
+        })
+        return
+      }
+
       res.status(400).json({ error: 'Aucun client Stripe associé à ce compte.' })
       return
     }
