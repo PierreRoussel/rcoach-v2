@@ -85,43 +85,46 @@ export function WorkoutRecapDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto rounded-[20px] sm:max-w-md">
         <DialogHeader className="space-y-2 text-center sm:text-center">
-          <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-surface2">
+          <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-surface2 text-accent-ui">
             <Trophy
-              className="size-7 text-brand-accent"
+              className="size-7"
+              strokeWidth={1.75}
               aria-hidden={recap.records.length === 0}
             />
           </div>
-          <DialogTitle className="font-display text-2xl font-bold">
+          <DialogTitle className="text-2xl font-bold">
             {headline.title}
           </DialogTitle>
-          <DialogDescription className="text-sm">{headline.description}</DialogDescription>
-          <p className="font-display text-base font-bold text-foreground">{recap.title}</p>
+          <DialogDescription className="text-sm text-text2">
+            {headline.description}
+          </DialogDescription>
+          <p className="text-base font-bold text-foreground">{recap.title}</p>
         </DialogHeader>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-3">
           <StatCard
-            icon={<Clock className="size-4 text-primary" />}
+            icon={<Clock className="size-4" strokeWidth={1.75} aria-hidden />}
             value={duration ?? '—'}
             label="Durée"
             tone="primary"
             className="p-3"
           />
           <StatCard
-            icon={<Flame className="size-4 text-flame" />}
+            icon={<Flame className="size-4" strokeWidth={1.75} aria-hidden />}
             value={formatWorkoutCalories(recap.estimatedCaloriesKcal)}
             label="Dépense est."
             tone="accent"
             className="p-3"
           />
           <StatCard
-            icon={<Dumbbell className="size-4 text-secondary-foreground" />}
+            icon={<Dumbbell className="size-4" strokeWidth={1.75} aria-hidden />}
             value={formatWorkoutVolume(recap.volumeKg)}
             label="Tonnage"
             tone="secondary"
             className="p-3"
           />
           <StatCard
-            icon={<Trophy className="size-4 text-accent-foreground" />}
+            icon={<Trophy className="size-4" strokeWidth={1.75} aria-hidden />}
             value={String(recap.records.length)}
             label="Records"
             tone="purple"
@@ -130,11 +133,10 @@ export function WorkoutRecapDialog({
         </div>
 
         {recap.estimatedCaloriesKcal > 0 ? (
-          <div className="flex items-start gap-3 rounded-xl bg-surface2 px-4 py-3">
-            <Flame
-              className="mt-0.5 size-5 shrink-0 text-flame"
-              aria-hidden
-            />
+          <div className="flex items-start gap-3 rounded-[20px] bg-surface2 px-4 py-3">
+            <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface text-flame">
+              <Flame className="size-4" strokeWidth={1.75} aria-hidden />
+            </span>
             <p className="text-sm leading-snug text-foreground">
               <span className="font-semibold">Vous avancez vers votre objectif !</span>{' '}
               {formatWorkoutCalories(recap.estimatedCaloriesKcal)} ={' '}
@@ -153,23 +155,23 @@ export function WorkoutRecapDialog({
         ) : null}
 
         {recap.sessionMode !== 'emom' ? (
-          <p className="text-center font-data text-xs text-muted-foreground">
+          <p className="text-center text-xs tabular-nums text-text3">
             {recap.completedSets}{' '}
             {recap.completedSets > 1 ? 'séries validées' : 'série validée'}
           </p>
         ) : null}
 
         {recap.heartRate ? (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-3">
             <StatCard
-              icon={<Heart className="size-4 text-destructive" />}
+              icon={<Heart className="size-4" strokeWidth={1.75} aria-hidden />}
               value={`${recap.heartRate.avgBpm} bpm`}
               label="FC moy."
               tone="purple"
               className="p-3"
             />
             <StatCard
-              icon={<Heart className="size-4 text-destructive" />}
+              icon={<Heart className="size-4" strokeWidth={1.75} aria-hidden />}
               value={`${recap.heartRate.maxBpm} bpm`}
               label="FC max."
               tone="purple"
