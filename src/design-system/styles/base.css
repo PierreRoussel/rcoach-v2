@@ -120,6 +120,24 @@
     font-weight: var(--font-weight-normal);
   }
 
+  /*
+   * Capacitor Android WebView: with document color-scheme:dark, the closed
+   * <select> inherits light text while the system option sheet often stays
+   * white → invisible labels. Keep the control themed, force a light
+   * color-scheme for the native picker, and pin option colors to light tokens.
+   */
+  select {
+    color: var(--text);
+    background-color: var(--input-background);
+    color-scheme: light;
+  }
+
+  option,
+  optgroup {
+    color: var(--native-option-fg);
+    background-color: var(--native-option-bg);
+  }
+
   :focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 3px;

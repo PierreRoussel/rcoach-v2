@@ -12,6 +12,7 @@ import {
 import { FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { NativeSelect } from '@/components/ui/native-select'
 import {
   DEFAULT_GLOBAL_REST_SECONDS,
   isGraphqlTemplatesMissingError,
@@ -235,16 +236,15 @@ export function StartWorkoutForm({ initialTemplateId }: StartWorkoutFormProps) {
             </div>
             <div className="space-y-2 sm:col-span-2">
               <Label htmlFor="emomCountdownSeconds">Décompte initial (secondes)</Label>
-              <select
+              <NativeSelect
                 id="emomCountdownSeconds"
-                className="flex h-9 w-full rounded-xl border border-border bg-input-background px-3 text-sm"
                 value={emomCountdownSeconds}
                 onChange={(event) => setEmomCountdownSeconds(event.target.value)}
               >
                 <option value="0">Aucun</option>
                 <option value="3">3-2-1</option>
                 <option value="10">10 secondes</option>
-              </select>
+              </NativeSelect>
             </div>
           </div>
         ) : null}
@@ -268,9 +268,8 @@ export function StartWorkoutForm({ initialTemplateId }: StartWorkoutFormProps) {
           {isLoading ? (
             <p className="text-sm text-muted-foreground">Chargement des modèles...</p>
           ) : (
-            <select
+            <NativeSelect
               id="workoutTemplate"
-              className="flex h-9 w-full rounded-xl border border-border bg-input-background px-3 text-sm"
               value={templateId ?? ''}
               onChange={(event) =>
                 handleTemplateChange(event.target.value || null)
@@ -284,7 +283,7 @@ export function StartWorkoutForm({ initialTemplateId }: StartWorkoutFormProps) {
                   {template.session_mode === 'emom' ? ' · EMOM' : ''}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           )}
           {templatesMissing ? (
             <p className="text-xs text-muted-foreground">
