@@ -2,13 +2,23 @@
 
 ## Distribution (production)
 
-Le module `:wear` est embarqué dans l'AAB phone via `wearApp project(':wear')`.
+Le module `:wear` est embarqué dans l'AAB phone via `wearApp project(':wear')` (sideload / push compagnon).
 Les deux modules partagent `applicationId` `com.rcoach.app` et la même signature release.
+Le `versionCode` Wear est décalé (`appVersionCode + wearVersionCodeOffset`) pour le Multi-APK Play.
 
-- **Play Store** : un seul upload (`:app:bundleRelease`) — Google installe la partie montre sur la Wear OS appairée.
-- **Companion** : `standalone = false` — la montre nécessite l'app téléphone pour les séances.
+- **Play Store (Wear OS 3+)** : uploader **deux** artefacts dans la même fiche :
+  1. Phone : `:app:bundleRelease` → `app-release.aab`
+  2. Montre : `:wear:bundleRelease` (ou `assembleRelease`) → facteur de forme **Wear OS**
+- L’install depuis le téléphone (`promptWearAppInstall` → Play Store montre) nécessite l’artefact Wear compatible (ABI + form factor), pas seulement l’AAB phone.
+- **Companion** : `standalone = false` — la montre nécessite l’app téléphone pour les séances.
 
 Configurer le form factor **Wear OS** dans la Play Console (captures montre + mention dans la fiche).
+
+### Compatibilité Pixel Watch 2
+
+- Userspace **armeabi-v7a** (32-bit) malgré un SoC 64-bit — le module `:wear` filtre explicitement `armeabi-v7a` + `arm64-v8a` (+ x86/x86_64 émulateurs).
+- `minSdk` Wear = 30 (Wear OS 3+) ; Pixel Watch 2 = Wear OS 4/5 (API 33+).
+- Packaging JNI legacy (`useLegacyPackaging`) pour l’extraction des `.so` Compose à l’install.
 
 ## Prérequis (dev local)
 
@@ -16,11 +26,19 @@ Configurer le form factor **Wear OS** dans la Play Console (captures montre + me
 - JDK 17
 - Montre Wear OS appairée via l'app Google **Wear OS** (Bluetooth actif), ou émulateur montre appairé au téléphone
 
-### Build release (phone + montre embarquée)
+### Build release (phone + montre)
 
 ```bash
 npm run build:android
-cd android && ./gradlew :app:bundleRelease
+cd android && ./gradlew :app:bundleRelease :wear:bundleRelease
+```
+
+Vérifier les ABI de l’APK montre (Pixel Watch 2 = `armeabi-v7a`) :
+
+```bash
+# Après :wear:assembleRelease (ou debug)
+unzip -l android/wear/build/outputs/apk/release/wear-release.apk | grep 'lib/'
+# Attendu : lib/armeabi-v7a/… et lib/arm64-v8a/…
 ```
 
 ### Itération rapide sur la montre
