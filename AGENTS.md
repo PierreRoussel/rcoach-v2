@@ -18,7 +18,7 @@ Ce dépôt utilise des **Cursor rules** dans [`.cursor/rules/`](.cursor/rules/).
 | `60-rcoach-nutrition-offline.mdc` | Nutrition, diet | Cache Dexie, sync queue, policy |
 | `61-rcoach-workout-active.mdc` | Séance active | Zustand, circuit, Dexie draft |
 | `70-rcoach-coach.mdc` | `/coach` | ERP, rôles, layout |
-| `80-rcoach-tests.mdc` | `*.test.ts`, `e2e/**` | Vitest + Playwright e2e visuels |
+| `80-rcoach-tests.mdc` | **Toujours** | Vitest + Playwright — **unit + e2e obligatoires** par nouvelle feature |
 
 ## Démarrage rapide
 
@@ -31,8 +31,11 @@ npm install && npm run dev
 
 ```bash
 npm run typecheck && npm run lint && npm test
+npm run test:e2e         # obligatoire avec toute nouvelle feature (voir rule 80)
 npm run verify:graphql   # après schema Hasura
 npm run verify:routes    # après nouvelles routes
 ```
+
+**Tests** : chaque nouvelle feature doit livrer **unitaire + e2e dans la même PR** (détail / exceptions : [`.cursor/rules/80-rcoach-tests.mdc`](.cursor/rules/80-rcoach-tests.mdc)).
 
 Documentation produit : [README.md](README.md).

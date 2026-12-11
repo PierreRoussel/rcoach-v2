@@ -103,10 +103,11 @@ Erreurs + exit code seulement :
 npm run typecheck
 npm run lint
 npm test
+npm run test:e2e
 npm run build
 ```
 
-- UX / `e2e/` → `npm run test:e2e`
+- **Nouvelle feature** : unit (`src/**/*.test.ts`) **et** e2e (`e2e/**`) dans la même PR — rule `80-rcoach-tests` (exceptions documentées seulement).
 - `nhost: true` → `npm run verify:graphql`
 - nouvelle route → `npm run verify:routes`
 

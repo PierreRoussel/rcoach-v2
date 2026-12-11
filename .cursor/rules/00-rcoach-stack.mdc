@@ -72,7 +72,7 @@ Web et Android partagent le même bundle Vite (`webDir: dist`). Pas de support i
 npm run typecheck
 npm run lint
 npm test
-npm run test:e2e         # si Acceptance UX / fichiers e2e/ touchés (gate locale, pas CI v1)
+npm run test:e2e         # obligatoire pour toute nouvelle feature (gate locale, pas CI v1) — rule 80
 npm run verify:graphql   # après changement schema Hasura
 npm run verify:routes    # après nouvelle route
 npm run build:android    # après changement Capacitor / natif
