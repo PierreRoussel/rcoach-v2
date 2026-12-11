@@ -1,7 +1,8 @@
-import { readStripeSecretKey } from './subscription.ts'
+import { isStripeResourceMissing } from './stripe-resource.ts'
+import { applyBillingSubscription, readStripeSecretKey } from './subscription.ts'
 
 type StripeResponse<T> = T & {
-  error?: { message?: string }
+  error?: { message?: string; code?: string; type?: string }
 }
 
 async function stripeRequest<T>(
@@ -75,7 +76,9 @@ export type StripeSubscription = {
   items?: { data?: Array<{ price?: { recurring?: { interval?: string } } }> }
 }
 
-export async function retrieveSubscription(subscriptionId: string): Promise<StripeSubscription> {
+export async function retrieveSubscription(
+  subscriptionId: string,
+): Promise<StripeSubscription | null> {
   const secretKey = readStripeSecretKey()
   const response = await fetch(`https://api.stripe.com/v1/subscriptions/${subscriptionId}`, {
     headers: {
@@ -86,12 +89,41 @@ export async function retrieveSubscription(subscriptionId: string): Promise<Stri
   const payload = (await response.json()) as StripeResponse<StripeSubscription>
 
   if (!response.ok) {
+    if (isStripeResourceMissing(response.status, payload)) {
+      return null
+    }
+
     throw new Error(payload.error?.message ?? `Stripe subscription error (${response.status}).`)
   }
 
   return payload
 }
 
+export async function retrieveCustomer(customerId: string): Promise<{ id: string } | null> {
+  const secretKey = readStripeSecretKey()
+  const response = await fetch(`https://api.stripe.com/v1/customers/${customerId}`, {
+    headers: {
+      Authorization: `Bearer ${secretKey}`,
+    },
+  })
+
+  const payload = (await response.json()) as StripeResponse<{ id: string }>
+
+  if (!response.ok) {
+    if (isStripeResourceMissing(response.status, payload)) {
+      return null
+    }
+
+    throw new Error(payload.error?.message ?? `Stripe customer error (${response.status}).`)
+  }
+
+  return payload
+}
+
+/**
+ * Resolve a Live-mode customer id from DB `provider_ref`.
+ * Returns null when the ref is missing in the current Stripe mode (typical Test→Live).
+ */
 export async function resolveStripeCustomerId(
   providerRef: string | null | undefined,
 ): Promise<string | null> {
@@ -100,16 +132,33 @@ export async function resolveStripeCustomerId(
   }
 
   if (providerRef.startsWith('cus_')) {
-    return providerRef
+    const customer = await retrieveCustomer(providerRef)
+    return customer?.id ?? null
   }
 
   if (providerRef.startsWith('sub_')) {
     const subscription = await retrieveSubscription(providerRef)
-    return typeof subscription.customer === 'string' ? subscription.customer : null
+    return typeof subscription?.customer === 'string' ? subscription.customer : null
   }
 
   return null
 }
+
+/** Drop a Stripe Test (or deleted) binding so the user can subscribe again in Live. */
+export async function clearStaleStripeBinding(userId: string) {
+  return applyBillingSubscription({
+    userId,
+    tier: 'free',
+    status: 'canceled',
+    billingPeriod: null,
+    currentPeriodEnd: null,
+    provider: 'none',
+    providerRef: null,
+  })
+}
+
+export const STALE_STRIPE_BINDING_MESSAGE =
+  'Abonnement Stripe obsolète (souvent un abo Test). Réabonnez-vous depuis l’offre Premium.'
 
 export function billingPeriodFromStripeInterval(
   interval: string | undefined,

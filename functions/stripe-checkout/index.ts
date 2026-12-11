@@ -5,6 +5,7 @@ import {
 } from '../_billing/auth.ts'
 import {
   billingPeriodFromStripeInterval,
+  clearStaleStripeBinding,
   createCheckoutSession,
   mapStripeSubscriptionStatus,
   resolveStripeCustomerId,
@@ -78,10 +79,15 @@ export default async function stripeCheckout(
 
   try {
     const existing = await fetchSubscriptionByUserId(userId)
-    const customerId =
-      existing?.provider === 'stripe'
-        ? await resolveStripeCustomerId(existing.provider_ref)
-        : null
+    let customerId: string | null = null
+
+    if (existing?.provider === 'stripe' && existing.provider_ref) {
+      customerId = await resolveStripeCustomerId(existing.provider_ref)
+      if (!customerId) {
+        // Test-mode (or deleted) cus_/sub_ still in DB — drop it so Live checkout can proceed.
+        await clearStaleStripeBinding(userId)
+      }
+    }
 
     const session = await createCheckoutSession({
       userId,
@@ -104,6 +110,10 @@ export async function syncStripeSubscription(
   fallbackUserId?: string | null,
 ): Promise<void> {
   const stripeSubscription = await retrieveSubscription(stripeSubscriptionId)
+  if (!stripeSubscription) {
+    throw new Error('Stripe subscription not found in current mode.')
+  }
+
   const userId = stripeSubscription.metadata?.userId ?? fallbackUserId
   if (!userId) {
     throw new Error('Missing user id on Stripe subscription.')
