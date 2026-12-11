@@ -39,18 +39,23 @@ mutation InsertExercise($object: exercises_insert_input!) {
 
 query GetLastExercisePerformance($exerciseId: uuid!) {
   workout_exercises(
-    where: { exercise_id: { _eq: $exerciseId } }
+    where: {
+      exercise_id: { _eq: $exerciseId }
+      workout: { ended_at: { _is_null: false } }
+    }
     order_by: { workout: { started_at: desc } }
-    limit: 1
+    limit: 40
   ) {
     workout {
       title
       started_at
     }
+    equipment
     exercise {
       name
       equipment
       muscle_group
+      tracking_mode
     }
     sets(order_by: { set_index: asc }) {
       set_index
@@ -59,6 +64,40 @@ query GetLastExercisePerformance($exerciseId: uuid!) {
       reps
       duration_seconds
       distance_km
+      rpe
+    }
+  }
+}
+
+query GetLastExercisePerformanceForEquipment($exerciseId: uuid!, $equipment: String!) {
+  workout_exercises(
+    where: {
+      exercise_id: { _eq: $exerciseId }
+      equipment: { _eq: $equipment }
+      workout: { ended_at: { _is_null: false } }
+    }
+    order_by: { workout: { started_at: desc } }
+    limit: 1
+  ) {
+    workout {
+      title
+      started_at
+    }
+    equipment
+    exercise {
+      name
+      equipment
+      muscle_group
+      tracking_mode
+    }
+    sets(order_by: { set_index: asc }) {
+      set_index
+      set_type
+      weight_kg
+      reps
+      duration_seconds
+      distance_km
+      rpe
     }
   }
 }

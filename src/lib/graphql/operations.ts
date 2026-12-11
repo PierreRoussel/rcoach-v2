@@ -788,21 +788,13 @@ export const GET_EXERCISE_CONTENT = `
   }
 `
 
-export const GET_LAST_EXERCISE_PERFORMANCE = `
-  query GetLastExercisePerformance($exerciseId: uuid!, $equipment: String) {
-    workout_exercises(
-      where: {
-        exercise_id: { _eq: $exerciseId }
-        workout: { ended_at: { _is_null: false } }
-      }
-      order_by: { workout: { started_at: desc } }
-      limit: 12
-    ) {
-      equipment
+/** `equipment` juste avant `exercise {` pour le strip line-equipment-schema. */
+const LAST_EXERCISE_PERFORMANCE_SELECTION = `
       workout {
         title
         started_at
       }
+      equipment
       exercise {
         name
         name_fr
@@ -819,6 +811,40 @@ export const GET_LAST_EXERCISE_PERFORMANCE = `
         distance_km
         rpe
       }
+`
+
+/** Dernière perf pour un exercice + appareil (post muscle-equipment). */
+export const GET_LAST_EXERCISE_PERFORMANCE_FOR_EQUIPMENT = `
+  query GetLastExercisePerformanceForEquipment($exerciseId: uuid!, $equipment: String!) {
+    workout_exercises(
+      where: {
+        exercise_id: { _eq: $exerciseId }
+        equipment: { _eq: $equipment }
+        workout: { ended_at: { _is_null: false } }
+      }
+      order_by: { workout: { started_at: desc } }
+      limit: 1
+    ) {
+${LAST_EXERCISE_PERFORMANCE_SELECTION}
+    }
+  }
+`
+
+/**
+ * Fallback : sans filtre appareil en where (schema legacy ou lignes sans
+ * equipment). Le client sélectionne ensuite via pickLastExercisePerformanceRow.
+ */
+export const GET_LAST_EXERCISE_PERFORMANCE = `
+  query GetLastExercisePerformance($exerciseId: uuid!) {
+    workout_exercises(
+      where: {
+        exercise_id: { _eq: $exerciseId }
+        workout: { ended_at: { _is_null: false } }
+      }
+      order_by: { workout: { started_at: desc } }
+      limit: 40
+    ) {
+${LAST_EXERCISE_PERFORMANCE_SELECTION}
     }
   }
 `

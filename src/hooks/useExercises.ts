@@ -2,12 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
   GET_LAST_EXERCISE_PERFORMANCE,
+  GET_LAST_EXERCISE_PERFORMANCE_FOR_EQUIPMENT,
   INSERT_EXERCISE,
   LIST_ALL_EXERCISES,
   LIST_EXERCISE_MERGE_MAP,
   type Exercise,
 } from '@/lib/graphql/operations'
 import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
+import { isLineEquipmentSchemaError } from '@/lib/graphql/line-equipment-schema'
 import { graphqlRequest } from '@/lib/graphql/request'
 import { isGraphqlMissingFieldError } from '@/lib/graphql/schema-errors'
 import {
@@ -19,9 +21,47 @@ import {
   exerciseMatchesTextQuery,
   stripEquipmentSuffix,
 } from '@/lib/workout/exercise-equipment-family'
-import { exerciseOptionsIncludeEquipment } from '@/lib/workout/exercise-instance-key'
+import {
+  exerciseOptionsIncludeEquipment,
+  normalizeInstanceEquipment,
+} from '@/lib/workout/exercise-instance-key'
+import { pickLastExercisePerformanceRow } from '@/lib/workout/last-exercise-performance'
 import { resolveExerciseDisplayName } from '@/lib/workout/translate-exercise-name'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+
+type LastExercisePerformanceRow = {
+  workout: { title: string; started_at: string }
+  equipment: string | null
+  exercise: {
+    name: string
+    equipment: string | null
+    tracking_mode?: string | null
+  }
+  sets: Array<{
+    set_index: number
+    set_type: string
+    weight_kg: number | null
+    reps: number | null
+    rpe: number | null
+    duration_seconds: number | null
+    distance_km: number | null
+  }>
+}
+
+function toPerformanceSummary(
+  row: LastExercisePerformanceRow,
+): PerformanceSummary {
+  return summarizePerformance(
+    row.workout.title,
+    row.workout.started_at,
+    row.sets,
+    {
+      name: row.exercise.name,
+      equipment: row.equipment ?? row.exercise.equipment,
+      tracking_mode: row.exercise.tracking_mode ?? null,
+    },
+  )
+}
 
 export function useAllExercises(options?: { enabled?: boolean }) {
   const { nhost, isAuthenticated } = useAuth()
@@ -167,55 +207,49 @@ export function useLastExercisePerformance(
   equipment?: string | null,
 ) {
   const { nhost, isAuthenticated } = useAuth()
+  const normalizedEquipment =
+    equipment != null && equipment.trim() !== ''
+      ? normalizeInstanceEquipment(equipment)
+      : null
 
   return useQuery({
-    queryKey: ['exercise-performance', exerciseId, equipment ?? null],
+    queryKey: ['exercise-performance', exerciseId, normalizedEquipment],
     enabled: isAuthenticated && Boolean(exerciseId),
     queryFn: async (): Promise<PerformanceSummary | null> => {
-      const data = await graphqlRequestWithLineEquipmentFallback<{
-        workout_exercises: Array<{
-          workout: { title: string; started_at: string }
-          equipment: string | null
-          exercise: {
-            name: string
-            equipment: string | null
-            tracking_mode?: string | null
+      if (normalizedEquipment) {
+        try {
+          const exact = await graphqlRequest<{
+            workout_exercises: LastExercisePerformanceRow[]
+          }>(nhost, GET_LAST_EXERCISE_PERFORMANCE_FOR_EQUIPMENT, {
+            exerciseId,
+            equipment: normalizedEquipment,
+          })
+          const last = exact.workout_exercises[0]
+          if (last) {
+            return toPerformanceSummary(last)
           }
-          sets: Array<{
-            set_index: number
-            set_type: string
-            weight_kg: number | null
-            reps: number | null
-            rpe: number | null
-            duration_seconds: number | null
-            distance_km: number | null
-          }>
-        }>
+        } catch (error) {
+          if (!isLineEquipmentSchemaError(error)) {
+            throw error
+          }
+        }
+      }
+
+      const data = await graphqlRequestWithLineEquipmentFallback<{
+        workout_exercises: LastExercisePerformanceRow[]
       }>(nhost, GET_LAST_EXERCISE_PERFORMANCE, {
         exerciseId,
-        equipment: equipment ?? null,
       })
 
-      const matching = equipment
-        ? data.workout_exercises.filter(
-            (row) => (row.equipment ?? null) === equipment,
-          )
-        : data.workout_exercises
-      const last = matching[0]
+      const last = pickLastExercisePerformanceRow(
+        data.workout_exercises,
+        normalizedEquipment,
+      )
       if (!last) {
         return null
       }
 
-      return summarizePerformance(
-        last.workout.title,
-        last.workout.started_at,
-        last.sets,
-        {
-          name: last.exercise.name,
-          equipment: last.exercise.equipment,
-          tracking_mode: last.exercise.tracking_mode ?? null,
-        },
-      )
+      return toPerformanceSummary(last)
     },
   })
 }
