@@ -12,6 +12,8 @@ import {
 } from '@/lib/graphql/operations'
 import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import { graphqlRequest } from '@/lib/graphql/request'
+import { buildDuplicateTemplateName } from '@/lib/workout/duplicate-template-name'
+import { duplicateWorkoutTemplate } from '@/lib/workout/duplicate-workout-template'
 import { insertTemplateExercises } from '@/lib/workout/insert-template-exercises'
 import { defaultLineEquipment } from '@/lib/workout/exercise-instance-key'
 import { useAuth } from '@/lib/nhost/AuthProvider'
@@ -283,6 +285,32 @@ export function useDeleteWorkoutTemplate() {
   return useMutation({
     mutationFn: async (templateId: string) => {
       await graphqlRequest(nhost, DELETE_WORKOUT_TEMPLATE, { id: templateId })
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['workout-templates'] })
+    },
+  })
+}
+
+export function useDuplicateWorkoutTemplate() {
+  const { nhost } = useAuth()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (template: WorkoutTemplate) => {
+      const draft = templateToDraft(template)
+      const defaultRestSeconds =
+        template.default_rest_seconds ?? DEFAULT_GLOBAL_REST_SECONDS
+
+      return duplicateWorkoutTemplate(nhost, {
+        name: buildDuplicateTemplateName(template.name),
+        folderName: template.folder_name ?? null,
+        defaultRestSeconds,
+        sessionMode: draft.sessionMode,
+        emomIntervalSeconds: draft.emomIntervalSeconds,
+        emomTotalMinutes: draft.emomTotalMinutes,
+        exercises: draft.exercises,
+      })
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['workout-templates'] })
