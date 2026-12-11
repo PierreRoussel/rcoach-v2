@@ -28,12 +28,14 @@ import {
 import { TemplateCatalogList } from '@/components/workout/TemplateCatalogList'
 import { WorkoutSessionConflictDialog } from '@/components/workout/WorkoutSessionConflictDialog'
 import { Pill } from '@/design-system'
+import { SessionTemplateActionsDialog } from '@/components/workout/SessionTemplateActionsDialog'
 import {
   DEFAULT_GLOBAL_REST_SECONDS,
   isGraphqlTemplatesMissingError,
   templateToDraft,
   useCreateEmptyWorkoutTemplate,
   useDeleteWorkoutTemplate,
+  useDuplicateWorkoutTemplate,
   useWorkoutTemplates,
 } from '@/hooks/useWorkoutTemplates'
 import { useMyProfile } from '@/hooks/useProfile'
@@ -129,7 +131,11 @@ function CatalogTab() {
   const [limitDialogOpen, setLimitDialogOpen] = useState(false)
   const [frozenDialogOpen, setFrozenDialogOpen] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [actionsDialogOpen, setActionsDialogOpen] = useState(false)
   const [pendingDeleteTemplate, setPendingDeleteTemplate] = useState<
+    NonNullable<ReturnType<typeof useWorkoutTemplates>['data']>[number] | null
+  >(null)
+  const [pendingActionsTemplate, setPendingActionsTemplate] = useState<
     NonNullable<ReturnType<typeof useWorkoutTemplates>['data']>[number] | null
   >(null)
   const [conflictOpen, setConflictOpen] = useState(false)
@@ -148,6 +154,7 @@ function CatalogTab() {
   const { entitled: hasUnlimitedTemplates, isPremium } = useEntitlement('unlimited_templates')
   const { data: scheduledResult } = useScheduledSessions()
   const deleteTemplate = useDeleteWorkoutTemplate()
+  const duplicateTemplate = useDuplicateWorkoutTemplate()
   const createEmpty = useCreateEmptyWorkoutTemplate()
 
   const frozenTemplateIds = useMemo(() => {
@@ -282,6 +289,20 @@ function CatalogTab() {
     setDeleteDialogOpen(true)
   }
 
+  function requestTemplateActions(
+    template: NonNullable<ReturnType<typeof useWorkoutTemplates>['data']>[number],
+  ) {
+    setPendingActionsTemplate(template)
+    setActionsDialogOpen(true)
+  }
+
+  function handleActionsDialogOpenChange(open: boolean) {
+    setActionsDialogOpen(open)
+    if (!open) {
+      setPendingActionsTemplate(null)
+    }
+  }
+
   function handleDeleteDialogOpenChange(open: boolean) {
     setDeleteDialogOpen(open)
     if (!open) {
@@ -296,6 +317,46 @@ function CatalogTab() {
 
     await deleteTemplate.mutateAsync(pendingDeleteTemplate.id)
     handleDeleteDialogOpenChange(false)
+  }
+
+  async function handleDuplicateFromActions() {
+    if (!pendingActionsTemplate) {
+      return
+    }
+
+    if (atTemplateLimit) {
+      handleActionsDialogOpenChange(false)
+      setLimitDialogOpen(true)
+      return
+    }
+
+    const created = await duplicateTemplate.mutateAsync(pendingActionsTemplate)
+    handleActionsDialogOpenChange(false)
+    await waitForDialogClose()
+    await navigate({
+      to: '/app/sessions/$templateId',
+      params: { templateId: created.id },
+      viewTransition: false,
+    })
+  }
+
+  function handleDeleteFromActions() {
+    if (!pendingActionsTemplate) {
+      return
+    }
+
+    const template = pendingActionsTemplate
+    const isFrozen = frozenTemplateIds.has(template.id)
+    handleActionsDialogOpenChange(false)
+    window.requestAnimationFrame(() => {
+      if (isFrozen) {
+        setFrozenDialogOpen(true)
+        return
+      }
+
+      setPendingDeleteTemplate(template)
+      setDeleteDialogOpen(true)
+    })
   }
 
   return (
@@ -323,6 +384,14 @@ function CatalogTab() {
             ? { current: activeTemplateCount, max: FREE_WORKOUT_TEMPLATES }
             : undefined
         }
+      />
+      <SessionTemplateActionsDialog
+        open={actionsDialogOpen}
+        onOpenChange={handleActionsDialogOpenChange}
+        templateName={pendingActionsTemplate?.name ?? 'Cette séance'}
+        onDuplicate={() => void handleDuplicateFromActions()}
+        onDelete={handleDeleteFromActions}
+        isDuplicating={duplicateTemplate.isPending}
       />
       <AlertDialog open={deleteDialogOpen} onOpenChange={handleDeleteDialogOpenChange}>
         <AlertDialogContent>
@@ -430,6 +499,7 @@ function CatalogTab() {
               onStart={requestStart}
               onFrozenTap={() => setFrozenDialogOpen(true)}
               onDelete={requestDeleteTemplate}
+              onOpenActions={requestTemplateActions}
               isDeleting={deleteTemplate.isPending}
             />
           ) : null}

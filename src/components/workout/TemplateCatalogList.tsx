@@ -1,6 +1,6 @@
 import { CalendarDays, Dumbbell, Folder, Pencil, Play, Snowflake, Trash2 } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 
 import {
   Accordion,
@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
 import { FrozenBadge, Pill } from '@/design-system'
+import { useLongPress } from '@/hooks/useLongPress'
 import type { WorkoutTemplate, ScheduledSessionRecord } from '@/lib/graphql/operations'
 import { formatRelativeScheduleDate } from '@/lib/schedule/format-relative-schedule-date'
 import {
@@ -31,6 +32,7 @@ type TemplateCatalogListProps = {
   onStart: (template: WorkoutTemplate) => void
   onFrozenTap?: (template: WorkoutTemplate) => void
   onDelete: (templateId: string) => void
+  onOpenActions?: (template: WorkoutTemplate) => void
   isDeleting?: boolean
 }
 
@@ -53,6 +55,7 @@ function TemplateCatalogRow({
   onStart,
   onFrozenTap,
   onDelete,
+  onOpenActions,
   isDeleting,
 }: {
   template: WorkoutTemplate
@@ -61,8 +64,18 @@ function TemplateCatalogRow({
   onStart: (template: WorkoutTemplate) => void
   onFrozenTap?: (template: WorkoutTemplate) => void
   onDelete: (templateId: string) => void
+  onOpenActions?: (template: WorkoutTemplate) => void
   isDeleting?: boolean
 }) {
+  const handleLongPress = useCallback(() => {
+    onOpenActions?.(template)
+  }, [onOpenActions, template])
+
+  const longPressHandlers = useLongPress({
+    disabled: !onOpenActions,
+    onLongPress: handleLongPress,
+  })
+
   function handleStart() {
     if (isFrozen) {
       onFrozenTap?.(template)
@@ -73,7 +86,19 @@ function TemplateCatalogRow({
   }
 
   return (
-    <div className={cn('flex w-full flex-col gap-3 px-5 py-4', isFrozen && 'opacity-60')}>
+    <div
+      className={cn(
+        'flex w-full flex-col gap-3 px-5 py-4 select-none',
+        isFrozen && 'opacity-60',
+        onOpenActions && 'touch-manipulation',
+      )}
+      {...(onOpenActions ? longPressHandlers : {})}
+      aria-label={
+        onOpenActions
+          ? `${template.name}. Appui long pour dupliquer ou supprimer.`
+          : undefined
+      }
+    >
       <div className="flex w-full min-w-0 items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
@@ -171,6 +196,7 @@ function TemplateGroupList({
   onStart,
   onFrozenTap,
   onDelete,
+  onOpenActions,
   isDeleting,
 }: Omit<TemplateCatalogListProps, 'scheduledSessions'>) {
   return (
@@ -184,6 +210,7 @@ function TemplateGroupList({
             onStart={onStart}
             onFrozenTap={onFrozenTap}
             onDelete={onDelete}
+            onOpenActions={onOpenActions}
             isDeleting={isDeleting}
           />
         </li>
@@ -200,6 +227,7 @@ export function TemplateCatalogList({
   onStart,
   onFrozenTap,
   onDelete,
+  onOpenActions,
   isDeleting,
 }: TemplateCatalogListProps) {
   const groups = useMemo(
@@ -222,6 +250,7 @@ export function TemplateCatalogList({
           onStart={onStart}
           onFrozenTap={onFrozenTap}
           onDelete={onDelete}
+          onOpenActions={onOpenActions}
           isDeleting={isDeleting}
         />
       </div>
@@ -258,6 +287,7 @@ export function TemplateCatalogList({
               onStart={onStart}
               onFrozenTap={onFrozenTap}
               onDelete={onDelete}
+              onOpenActions={onOpenActions}
               isDeleting={isDeleting}
             />
           </AccordionContent>
