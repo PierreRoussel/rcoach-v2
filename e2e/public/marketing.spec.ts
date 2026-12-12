@@ -25,7 +25,7 @@ test.describe('marketing landing', () => {
     await page.goto('/')
 
     await page.getByTestId('demo-validate-set').first().click()
-    await expect(page.getByTestId('demo-set-2').first()).toHaveClass(/is-done/)
+    await expect(page.getByTestId('demo-validate-set').first()).toContainText('Série validée')
 
     await page.getByTestId('demo-finish-session').first().click()
     const recap = page.getByTestId('demo-recap').first()

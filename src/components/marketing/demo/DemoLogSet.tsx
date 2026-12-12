@@ -6,70 +6,38 @@ import { cn } from '@/lib/utils'
 
 type Phase = 'active' | 'recap'
 
-type SetRow = {
-  id: number
-  reps: number
-  weightKg: number
-  lastKg: number
-  lastReps: number
-  done: boolean
-}
-
-const INITIAL_SETS: SetRow[] = [
-  { id: 1, reps: 5, weightKg: 140, lastKg: 137.5, lastReps: 5, done: true },
-  { id: 2, reps: 5, weightKg: 142.5, lastKg: 140, lastReps: 5, done: false },
-  { id: 3, reps: 5, weightKg: 142.5, lastKg: 140, lastReps: 4, done: false },
-  { id: 4, reps: 5, weightKg: 142.5, lastKg: 137.5, lastReps: 5, done: false },
-]
-
 const RECORDS = [
   { name: 'Squat barre', detail: '142,5 kg × 5', kind: 'Record volume' },
   { name: 'Squat barre', detail: '1RM est. 160 kg', kind: 'Record 1RM' },
 ] as const
 
 /**
- * Démo fidèle au flux réel : séance active → récap post-séance (sans CTA historique).
+ * Démo compacte : surcharge + validation (sans liste de séries qui déborde) → récap.
  */
 export function DemoLogSet() {
   const [phase, setPhase] = useState<Phase>('active')
-  const [sets, setSets] = useState(INITIAL_SETS)
   const [suggested, setSuggested] = useState(142.5)
-  const [applied, setApplied] = useState(true)
+  const [validated, setValidated] = useState(false)
+  const [bursting, setBursting] = useState(false)
   const [leaving, setLeaving] = useState(false)
-  const [popId, setPopId] = useState<number | null>(null)
-
-  const doneCount = sets.filter((set) => set.done).length
-  const pending = sets.find((set) => !set.done)
-  const activeId = pending?.id ?? null
-
-  function applySuggestion() {
-    setApplied(true)
-    setSets((prev) =>
-      prev.map((set) => (set.done ? set : { ...set, weightKg: suggested, reps: 5 })),
-    )
-  }
 
   function bumpSuggestion() {
-    const next = bumpWeightKg(suggested)
-    setSuggested(next)
-    if (applied) {
-      setSets((prev) =>
-        prev.map((set) => (set.done ? set : { ...set, weightKg: next })),
-      )
-    }
+    setSuggested((weight) => bumpWeightKg(weight))
+    setValidated(false)
   }
 
-  function validateSet(id: number) {
-    setPopId(id)
-    setSets((prev) =>
-      prev.map((set) => (set.id === id ? { ...set, done: true, weightKg: suggested } : set)),
-    )
-    window.setTimeout(() => setPopId((current) => (current === id ? null : current)), 520)
+  function validateSet() {
+    if (validated) {
+      return
+    }
+    setValidated(true)
+    setBursting(true)
+    window.setTimeout(() => setBursting(false), 520)
   }
 
   function finishSession() {
-    if (doneCount === 0 && pending) {
-      validateSet(pending.id)
+    if (!validated) {
+      validateSet()
     }
     setLeaving(true)
     window.setTimeout(() => {
@@ -79,10 +47,9 @@ export function DemoLogSet() {
   }
 
   function replay() {
-    setSets(INITIAL_SETS)
     setSuggested(142.5)
-    setApplied(true)
-    setPopId(null)
+    setValidated(false)
+    setBursting(false)
     setPhase('active')
   }
 
@@ -196,15 +163,21 @@ export function DemoLogSet() {
         <p className="mkt-demo-title">Haut du corps</p>
       </header>
 
-      <div className="mkt-demo-scroll flex flex-1 flex-col gap-3 px-3 pb-3 pt-3">
-        <div className="rounded-[18px] bg-[color:var(--mkt-demo-surface)] p-3">
+      <div className="flex flex-1 flex-col gap-3 px-3 pb-3 pt-3">
+        <div
+          className={cn(
+            'mkt-demo-set-row rounded-[18px] bg-[color:var(--mkt-demo-surface)] p-3',
+            validated && 'is-done',
+            bursting && 'is-pop',
+          )}
+        >
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-[15px] font-bold text-[color:var(--mkt-demo-text)]">Squat barre</p>
               <p className="text-[11px] text-[color:var(--mkt-demo-muted)]">Jambes · Barre</p>
             </div>
             <span className="rounded-full bg-[color:var(--mkt-demo-surface2)] px-2 py-1 text-[10px] font-semibold text-[color:var(--mkt-demo-accent)]">
-              Série {Math.min(doneCount + 1, sets.length)}/{sets.length}
+              Série 2/4
             </span>
           </div>
 
@@ -220,7 +193,7 @@ export function DemoLogSet() {
               <button
                 type="button"
                 className="rounded-full bg-[color:var(--mkt-demo-accent)] px-2.5 py-1.5 text-[10px] font-bold text-[color:var(--mkt-demo-cta-fg)]"
-                onClick={applySuggestion}
+                onClick={() => setSuggested(142.5)}
                 data-testid="demo-apply-overload"
               >
                 Essaie {formatWeightKg(suggested)} kg × 5
@@ -254,73 +227,32 @@ export function DemoLogSet() {
               <p className="text-[10px] text-[color:var(--mkt-demo-muted)]">cibles</p>
             </div>
           </div>
-        </div>
 
-        <div className="space-y-1.5" data-testid="demo-set-list">
-          <div className="grid grid-cols-[28px_1fr_1fr_40px] gap-1 px-1 text-[9px] font-semibold uppercase tracking-wide text-[color:var(--mkt-demo-muted)]">
-            <span>#</span>
-            <span>Dernière</span>
-            <span>Actuelle</span>
-            <span className="text-center">OK</span>
-          </div>
-          {sets.map((set) => {
-            const isActive = set.id === activeId
-            const isPopping = popId === set.id
-            return (
-              <div
-                key={set.id}
-                className={cn(
-                  'mkt-demo-set-row grid grid-cols-[28px_1fr_1fr_40px] items-center gap-1 rounded-xl px-1 py-1.5 text-[11px]',
-                  set.done && 'is-done',
-                  isActive && 'is-active',
-                  isPopping && 'is-pop',
-                )}
-                data-testid={`demo-set-${set.id}`}
-              >
-                <span
-                  className={cn(
-                    'flex size-7 items-center justify-center rounded-full bg-[color:var(--mkt-demo-surface2)] text-[11px] font-bold',
-                    set.done
-                      ? 'text-[color:var(--mkt-demo-text)]'
-                      : 'text-[color:var(--mkt-demo-muted)]',
-                  )}
-                >
-                  {set.id}
-                </span>
-                <span className="tabular-nums text-[color:var(--mkt-demo-muted)]">
-                  {formatWeightKg(set.lastKg)}×{set.lastReps}
-                </span>
-                <span className="font-semibold tabular-nums text-[color:var(--mkt-demo-text)]">
-                  {formatWeightKg(set.weightKg)}×{set.reps}
-                </span>
-                {set.done ? (
-                  <span
-                    className={cn(
-                      'mkt-demo-check mx-auto flex size-8 items-center justify-center rounded-full bg-[color:var(--mkt-demo-sage)] text-[color:var(--mkt-demo-bg)]',
-                      isPopping && 'is-burst',
-                    )}
-                  >
-                    <Check className="size-4" strokeWidth={2.5} aria-hidden />
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    className={cn(
-                      'mx-auto flex items-center justify-center rounded-full transition-transform active:scale-90',
-                      isActive
-                        ? 'size-9 bg-[color:var(--mkt-demo-accent)] text-[color:var(--mkt-demo-cta-fg)]'
-                        : 'size-8 border-[1.5px] border-[color:var(--mkt-demo-line-strong)]',
-                    )}
-                    aria-label={`Valider la série ${set.id}`}
-                    onClick={() => validateSet(set.id)}
-                    data-testid={isActive ? 'demo-validate-set' : undefined}
-                  >
-                    {isActive ? <Check className="size-4" strokeWidth={2.5} aria-hidden /> : null}
-                  </button>
-                )}
-              </div>
-            )
-          })}
+          <button
+            type="button"
+            className={cn(
+              'mt-3 flex w-full items-center justify-center gap-2 rounded-[22px] py-3 text-[13px] font-bold transition-transform active:scale-[0.98]',
+              validated
+                ? 'bg-[color:var(--mkt-demo-sage)] text-[color:var(--mkt-demo-bg)]'
+                : 'bg-[color:var(--mkt-demo-accent)] text-[color:var(--mkt-demo-cta-fg)]',
+            )}
+            onClick={validateSet}
+            disabled={validated}
+            data-testid="demo-validate-set"
+          >
+            <span
+              className={cn(
+                'mkt-demo-check flex size-7 items-center justify-center rounded-full',
+                validated
+                  ? 'bg-[color:color-mix(in_srgb,var(--mkt-demo-bg)_18%,transparent)]'
+                  : 'bg-[color:color-mix(in_srgb,var(--mkt-demo-cta-fg)_12%,transparent)]',
+                bursting && 'is-burst',
+              )}
+            >
+              <Check className="size-4" strokeWidth={2.5} aria-hidden />
+            </span>
+            {validated ? 'Série validée' : 'Valider la série'}
+          </button>
         </div>
       </div>
 
