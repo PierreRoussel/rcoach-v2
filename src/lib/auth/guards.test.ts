@@ -1,9 +1,13 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const {
   loadMyProfileCachedMock,
   getUserSessionMock,
   redirectMock,
+  ensureUserProfileMock,
+  hasEnsuredProfileForUserMock,
+  markProfileEnsuredForUserMock,
+  bootstrapAuthUserLocaleIfNeededMock,
 } = vi.hoisted(() => ({
   loadMyProfileCachedMock: vi.fn(),
   getUserSessionMock: vi.fn(),
@@ -14,6 +18,10 @@ const {
     })
     throw error
   }),
+  ensureUserProfileMock: vi.fn(),
+  hasEnsuredProfileForUserMock: vi.fn(() => true),
+  markProfileEnsuredForUserMock: vi.fn(),
+  bootstrapAuthUserLocaleIfNeededMock: vi.fn(),
 }))
 
 vi.mock('@tanstack/react-router', () => ({
@@ -27,22 +35,25 @@ vi.mock('@/lib/nhost/AuthProvider', () => ({
 }))
 
 vi.mock('@/lib/auth/guard-profile', () => ({
-  hasEnsuredProfileForUser: vi.fn(() => true),
+  hasEnsuredProfileForUser: hasEnsuredProfileForUserMock,
   loadMyProfileCached: loadMyProfileCachedMock,
-  markProfileEnsuredForUser: vi.fn(),
+  markProfileEnsuredForUser: markProfileEnsuredForUserMock,
 }))
 
 vi.mock('@/lib/onboarding/ensure-user-profile', () => ({
-  ensureUserProfile: vi.fn(),
+  ensureUserProfile: ensureUserProfileMock,
 }))
 
 vi.mock('@/lib/auth/auth-user-locale', () => ({
-  bootstrapAuthUserLocaleIfNeeded: vi.fn(),
+  bootstrapAuthUserLocaleIfNeeded: bootstrapAuthUserLocaleIfNeededMock,
 }))
 
+import { markAuthBootReady, resetAuthBootForTests } from '@/lib/auth/auth-boot'
 import {
   isAppOnboardingComplete,
   requireAppOnboardingComplete,
+  requireAuth,
+  requireAuthenticatedUser,
   resolveDefaultAuthenticatedPath,
 } from '@/lib/auth/guards'
 
@@ -56,6 +67,73 @@ describe('isAppOnboardingComplete', () => {
     expect(
       isAppOnboardingComplete({ onboarding_completed_at: '2026-01-01T00:00:00.000Z' }),
     ).toBe(true)
+  })
+})
+
+describe('requireAuth boot gate', () => {
+  beforeEach(() => {
+    resetAuthBootForTests()
+    getUserSessionMock.mockReset()
+    redirectMock.mockClear()
+  })
+
+  afterEach(() => {
+    resetAuthBootForTests()
+  })
+
+  it('waits for auth boot before redirecting unauthenticated users', async () => {
+    getUserSessionMock.mockReturnValue(null)
+
+    let rejected: unknown
+    const pending = requireAuth().catch((error: unknown) => {
+      rejected = error
+    })
+
+    await Promise.resolve()
+    expect(rejected).toBeUndefined()
+
+    markAuthBootReady()
+    await pending
+
+    expect(rejected).toMatchObject({ isRedirect: true, to: '/auth/login' })
+  })
+})
+
+describe('requireAuthenticatedUser', () => {
+  beforeEach(() => {
+    resetAuthBootForTests()
+    markAuthBootReady()
+    getUserSessionMock.mockReset()
+    ensureUserProfileMock.mockReset()
+    hasEnsuredProfileForUserMock.mockReset()
+    markProfileEnsuredForUserMock.mockReset()
+    bootstrapAuthUserLocaleIfNeededMock.mockReset()
+    redirectMock.mockClear()
+    hasEnsuredProfileForUserMock.mockReturnValue(false)
+  })
+
+  afterEach(() => {
+    resetAuthBootForTests()
+  })
+
+  it('redirects to login on session/JWT failures instead of throwing', async () => {
+    getUserSessionMock.mockReturnValue({ user: { id: 'user-1' } })
+    ensureUserProfileMock.mockRejectedValue(new Error('Session expirée. Reconnectez-vous.'))
+
+    await expect(requireAuthenticatedUser()).rejects.toMatchObject({
+      isRedirect: true,
+      to: '/auth/login',
+    })
+  })
+
+  it('soft-fails non-auth profile errors so cold start does not hit the error UI', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    getUserSessionMock.mockReturnValue({ user: { id: 'user-1' } })
+    ensureUserProfileMock.mockRejectedValue(new Error('network timeout'))
+
+    await expect(requireAuthenticatedUser()).resolves.toBeUndefined()
+    expect(warn).toHaveBeenCalled()
+    warn.mockRestore()
   })
 })
 

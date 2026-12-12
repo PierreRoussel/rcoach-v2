@@ -11,6 +11,7 @@ import {
 
 import type { StoredSession } from '@nhost/nhost-js/session'
 
+import { markAuthBootReady } from '@/lib/auth/auth-boot'
 import { nhostSessionStorage } from '@/lib/auth/native-session-storage'
 import { subscribeCrossTabSessionSync } from '@/lib/auth/session-cross-tab-sync'
 
@@ -100,29 +101,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const unsubscribeCrossTab = subscribeCrossTabSessionSync(nhost)
 
     const boot = async () => {
-      await nhostSessionStorage.hydrateFromNative()
+      try {
+        await nhostSessionStorage.hydrateFromNative()
+        if (cancelled) {
+          return
+        }
+
+        // Re-apply through Nhost SessionStorage so decodedToken is computed and
+        // onChange subscribers fire (hydrate writes the backend memory only).
+        const hydrated = nhostSessionStorage.get()
+        if (hydrated?.accessToken && hydrated.refreshToken) {
+          nhost.sessionStorage.set(hydrated)
+        }
+
+        let currentSession = nhost.getUserSession()
+        applySessionState(currentSession, setUser, setSession, setIsAuthenticated)
+
+        if (currentSession) {
+          const refreshed = await nhost.refreshSession()
+          if (cancelled) {
+            return
+          }
+          currentSession = refreshed ?? nhost.getUserSession()
+          applySessionState(
+            currentSession,
+            setUser,
+            setSession,
+            setIsAuthenticated,
+          )
+        }
+      } catch (error) {
+        console.warn('Auth boot failed', error)
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false)
+          // Unblock route guards only after hydrate + refresh attempt.
+          markAuthBootReady()
+        }
+      }
+
       if (cancelled) {
         return
       }
 
-      let currentSession = nhost.getUserSession()
-      applySessionState(currentSession, setUser, setSession, setIsAuthenticated)
-
-      if (currentSession) {
-        const refreshed = await nhost.refreshSession()
-        if (cancelled) {
-          return
-        }
-        currentSession = refreshed ?? nhost.getUserSession()
-        applySessionState(
-          currentSession,
-          setUser,
-          setSession,
-          setIsAuthenticated,
-        )
-      }
-
-      setIsLoading(false)
       const removeNativeRefresh = await subscribeNativeSessionRefresh(nhost)
       if (cancelled) {
         removeNativeRefresh()

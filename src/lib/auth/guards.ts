@@ -1,16 +1,19 @@
 import { redirect } from '@tanstack/react-router'
 
+import { waitForAuthBoot } from '@/lib/auth/auth-boot'
 import { bootstrapAuthUserLocaleIfNeeded } from '@/lib/auth/auth-user-locale'
 import {
   hasEnsuredProfileForUser,
   loadMyProfileCached,
   markProfileEnsuredForUser,
 } from '@/lib/auth/guard-profile'
+import { isAuthSessionFailure } from '@/lib/auth/session-failure'
 import { ensureUserProfile } from '@/lib/onboarding/ensure-user-profile'
 import { isAdminProfile } from '@/lib/profile/roles'
 import { nhost } from '@/lib/nhost/AuthProvider'
 
-export function requireAuth() {
+export async function requireAuth() {
+  await waitForAuthBoot()
   if (!nhost.getUserSession()) {
     throw redirect({ to: '/auth/login' })
   }
@@ -33,11 +36,24 @@ export async function ensureAuthenticatedProfile() {
 }
 
 export async function requireAuthenticatedUser() {
-  requireAuth()
-  await ensureAuthenticatedProfile()
+  await requireAuth()
+  try {
+    await ensureAuthenticatedProfile()
+  } catch (error) {
+    if (isRouterRedirect(error)) {
+      throw error
+    }
+    if (isAuthSessionFailure(error)) {
+      throw redirect({ to: '/auth/login' })
+    }
+    // Soft-fail: avoid TanStack default "Something went wrong!" on cold-start
+    // network blips; the profile row is usually already present for returning users.
+    console.warn('ensureAuthenticatedProfile failed during route load', error)
+  }
 }
 
-export function redirectIfAuthenticated() {
+export async function redirectIfAuthenticated() {
+  await waitForAuthBoot()
   if (nhost.getUserSession()) {
     throw redirect({ to: '/app' })
   }
@@ -128,6 +144,7 @@ export async function redirectIfAppOnboardingComplete() {
 }
 
 export async function requireAdmin() {
+  await waitForAuthBoot()
   const session = nhost.getUserSession()
   const userId = session?.user?.id
 
