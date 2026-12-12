@@ -1,12 +1,13 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 
+import { FeatureDetailCard } from '@/components/marketing/FeatureDetailCard'
+import { MarketingSectionHeader } from '@/components/marketing/MarketingSectionHeader'
 import {
   getFeaturesByIds,
   type CatalogFeature,
 } from '@/content/marketing/features-catalog'
-import { FeatureDetailCard } from '@/components/marketing/FeatureDetailCard'
-import { MarketingSectionHeader } from '@/components/marketing/MarketingSectionHeader'
+import { AnimateIn, StaggerGroup } from '@/design-system'
 import { cn } from '@/lib/utils'
 
 type FeatureSpotlightSectionProps = {
@@ -31,8 +32,8 @@ export function FeatureSpotlightSection({
   const features = getFeaturesByIds([...featureIds])
 
   return (
-    <section className={cn('mx-auto max-w-6xl px-4 py-12', className)}>
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <section className={cn('mx-auto max-w-6xl px-5 py-16 md:py-24', className)}>
+      <AnimateIn className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
         <MarketingSectionHeader
           eyebrow={eyebrow}
           title={title}
@@ -41,19 +42,23 @@ export function FeatureSpotlightSection({
         {linkTo ? (
           <Link
             to={linkTo}
-            className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary hover:underline"
+            className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-brand-accent hover:underline"
           >
             {linkLabel}
             <ArrowRight className="size-4" aria-hidden />
           </Link>
         ) : null}
-      </div>
+      </AnimateIn>
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <StaggerGroup
+        baseDelay={100}
+        staggerMs={80}
+        className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+      >
         {features.map((feature: CatalogFeature) => (
           <FeatureDetailCard key={feature.id} feature={feature} />
         ))}
-      </div>
+      </StaggerGroup>
     </section>
   )
 }

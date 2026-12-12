@@ -30,13 +30,13 @@ export function FeaturesMarketingView() {
 
       <MarketingHero
         variant="centered"
-        badge="Catalogue complet"
+        badge="Fonctionnalités"
         headline={page.headline}
         description={page.description}
-        ctaLabel="Démarrer gratuitement"
+        ctaLabel="Créer un compte gratuit"
         secondaryCtaLabel="Comparer les tarifs"
         secondaryCtaTo="/tarifs"
-        showMockups={false}
+        showPlayStore
       />
 
       <section className="border-y border-border/60 bg-background py-10">

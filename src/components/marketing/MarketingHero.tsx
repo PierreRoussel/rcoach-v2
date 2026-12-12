@@ -1,11 +1,16 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, Play } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 
+import { DemoLogSet } from '@/components/marketing/demo/DemoLogSet'
+import { MarketingDevice } from '@/components/marketing/MarketingDevice'
+import { MarketingReveal } from '@/components/marketing/MarketingReveal'
+import { PlayStoreLink } from '@/components/marketing/PlayStoreLink'
 import { Button } from '@/components/ui/button'
-import { AUTH_HERO_MOCKUPS } from '@/lib/auth/marketing'
+import { BrandLogo } from '@/design-system'
 import { cn } from '@/lib/utils'
 
 type MarketingHeroProps = {
+  eyebrow?: string
   badge?: string
   headline: string
   headlineHighlight?: string
@@ -15,120 +20,210 @@ type MarketingHeroProps = {
   ctaTo?: string
   secondaryCtaLabel?: string
   secondaryCtaTo?: string
-  variant?: 'split' | 'centered'
+  variant?: 'split' | 'centered' | 'product'
   showMockups?: boolean
+  showPlayStore?: boolean
   className?: string
 }
 
+function HeroHeadline({
+  headline,
+  headlineHighlight,
+  headlineAfter,
+}: {
+  headline: string
+  headlineHighlight?: string
+  headlineAfter?: string
+}) {
+  if (!headlineHighlight) {
+    return <>{headline}</>
+  }
+  return (
+    <>
+      {headline}
+      <span className="text-brand-accent">{headlineHighlight}</span>
+      {headlineAfter}
+    </>
+  )
+}
+
 export function MarketingHero({
+  eyebrow,
   badge,
   headline,
   headlineHighlight,
   headlineAfter,
   description,
-  ctaLabel = 'Essayer gratuitement',
+  ctaLabel = 'Commencer gratuitement',
   ctaTo = '/auth/register',
-  secondaryCtaLabel = 'Voir les fonctionnalités',
+  secondaryCtaLabel,
   secondaryCtaTo = '/fonctionnalites',
   variant = 'split',
-  showMockups = false,
+  showPlayStore = false,
   className,
 }: MarketingHeroProps) {
+  const label = badge ?? eyebrow
+
+  if (variant === 'product') {
+    return (
+      <section className={cn('relative bg-bg', className)}>
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:gap-16 md:py-24">
+          <div className="min-w-0">
+            <MarketingReveal immediate variant="fade" delayMs={0}>
+              <BrandLogo imageClassName="size-12 rounded-2xl md:size-14" />
+            </MarketingReveal>
+            {label ? (
+              <MarketingReveal immediate variant="up" delayMs={60}>
+                <p className="mt-6 text-xs font-semibold uppercase tracking-[0.12em] text-brand-accent">
+                  {label}
+                </p>
+              </MarketingReveal>
+            ) : null}
+            <MarketingReveal immediate variant="up" delayMs={120}>
+              <h1 className="mt-3 font-display text-[2rem] font-bold leading-[1.12] tracking-tight text-foreground md:text-5xl">
+                <HeroHeadline
+                  headline={headline}
+                  headlineHighlight={headlineHighlight}
+                  headlineAfter={headlineAfter}
+                />
+              </h1>
+            </MarketingReveal>
+            <MarketingReveal immediate variant="up" delayMs={200}>
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-text2 md:text-lg">
+                {description}
+              </p>
+            </MarketingReveal>
+            <MarketingReveal immediate variant="up" delayMs={280}>
+              <div className="mt-8 flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                <Button
+                  variant="pill"
+                  size="lg"
+                  className="h-14 w-full shrink-0 px-7 sm:w-auto"
+                  asChild
+                >
+                  <Link to={ctaTo}>{ctaLabel}</Link>
+                </Button>
+                <PlayStoreLink size="lg" className="w-full shrink-0 sm:w-auto" />
+              </div>
+              <p className="mt-3 text-sm text-text3">
+                Gratuit pour démarrer · Sans carte · Même compte web & Android
+              </p>
+              <p className="mt-2 text-sm font-semibold text-brand-accent">
+                À droite : terminez la séance pour voir le récap records
+              </p>
+            </MarketingReveal>
+          </div>
+
+          <MarketingReveal
+            immediate
+            variant="right"
+            delayMs={180}
+            className="relative mx-auto w-full max-w-[280px] md:max-w-[320px]"
+          >
+            <MarketingDevice pose="hero" interactiveTilt label="Démo séance active RCoach">
+              <DemoLogSet />
+            </MarketingDevice>
+          </MarketingReveal>
+        </div>
+      </section>
+    )
+  }
+
   if (variant === 'centered') {
     return (
-      <section className={cn('relative overflow-hidden', className)}>
-        <div className="pointer-events-none absolute -left-24 top-8 size-80 rounded-full bg-primary/12 blur-3xl" />
-
-        <div className="relative mx-auto max-w-3xl px-4 py-16 text-center md:py-24">
-          {badge ? (
-            <p className="inline-flex rounded-full border border-border/80 bg-muted/50 px-4 py-1.5 text-xs font-medium text-muted-foreground">
-              {badge}
-            </p>
+      <section className={cn('relative bg-bg', className)}>
+        <div className="relative mx-auto max-w-3xl px-5 py-16 text-center md:py-24">
+          {label ? (
+            <MarketingReveal immediate variant="up">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-accent">
+                {label}
+              </p>
+            </MarketingReveal>
           ) : null}
-
-          <h1 className="mt-6 font-display text-4xl font-black leading-[1.08] tracking-tight text-foreground md:text-6xl">
-            {headlineHighlight ? (
-              <>
-                {headline}
-                <span className="text-primary">{headlineHighlight}</span>
-                {headlineAfter}
-              </>
-            ) : (
-              headline
-            )}
-          </h1>
-
-          <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground md:text-lg">
-            {description}
-          </p>
-
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Button variant="pill" size="lg" className="rounded-full px-6" asChild>
-              <Link to={ctaTo}>
-                <Play className="size-4 fill-current" aria-hidden />
-                {ctaLabel}
-              </Link>
-            </Button>
-            {secondaryCtaLabel ? (
-              <Button variant="soft" size="lg" className="rounded-full px-6" asChild>
-                <Link to={secondaryCtaTo}>
-                  {secondaryCtaLabel}
-                  <ArrowRight className="size-4" aria-hidden />
-                </Link>
+          <MarketingReveal immediate variant="up" delayMs={80}>
+            <h1 className="mt-4 font-display text-4xl font-bold leading-[1.1] tracking-tight text-foreground md:text-5xl">
+              <HeroHeadline
+                headline={headline}
+                headlineHighlight={headlineHighlight}
+                headlineAfter={headlineAfter}
+              />
+            </h1>
+          </MarketingReveal>
+          <MarketingReveal immediate variant="up" delayMs={140}>
+            <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-text2 md:text-lg">
+              {description}
+            </p>
+          </MarketingReveal>
+          <MarketingReveal immediate variant="up" delayMs={220}>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              <Button
+                variant="pill"
+                size="lg"
+                className="h-14 w-full shrink-0 px-6 sm:w-auto"
+                asChild
+              >
+                <Link to={ctaTo}>{ctaLabel}</Link>
               </Button>
-            ) : null}
-          </div>
+              {showPlayStore ? (
+                <PlayStoreLink size="lg" className="w-full shrink-0 sm:w-auto" />
+              ) : null}
+              {secondaryCtaLabel ? (
+                <Button
+                  variant="soft"
+                  size="lg"
+                  className="h-14 w-full shrink-0 px-5 sm:w-auto"
+                  asChild
+                >
+                  <Link to={secondaryCtaTo}>
+                    {secondaryCtaLabel}
+                    <ArrowRight className="size-4" aria-hidden />
+                  </Link>
+                </Button>
+              ) : null}
+            </div>
+          </MarketingReveal>
         </div>
       </section>
     )
   }
 
   return (
-    <section className={cn('relative overflow-hidden', className)}>
-      <div className="pointer-events-none absolute -left-20 top-0 size-72 rounded-full bg-primary/10 blur-3xl" />
-      <div className="pointer-events-none absolute -right-16 top-24 size-64 rounded-full bg-secondary/15 blur-3xl" />
-
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-2 md:items-center md:py-20">
+    <section className={cn('relative bg-bg', className)}>
+      <div className="mx-auto grid max-w-6xl gap-12 px-5 py-16 md:grid-cols-2 md:items-center md:py-24">
         <div>
-          {badge ? (
-            <p className="font-data text-xs font-semibold uppercase tracking-[0.2em] text-primary">
-              {badge}
-            </p>
+          {label ? (
+            <MarketingReveal immediate variant="up">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-accent">
+                {label}
+              </p>
+            </MarketingReveal>
           ) : null}
-          <h1 className="mt-3 font-display text-4xl font-black leading-tight text-foreground md:text-5xl">
-            {headline}
-          </h1>
-          <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
-            {description}
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Button variant="pill" size="lg" className="rounded-full" asChild>
-              <Link to={ctaTo}>{ctaLabel}</Link>
-            </Button>
-            {secondaryCtaLabel ? (
-              <Button variant="soft" size="lg" className="rounded-full" asChild>
-                <Link to={secondaryCtaTo}>{secondaryCtaLabel}</Link>
+          <MarketingReveal immediate variant="up" delayMs={80}>
+            <h1 className="mt-3 font-display text-4xl font-bold leading-tight text-foreground md:text-5xl">
+              {headline}
+            </h1>
+          </MarketingReveal>
+          <MarketingReveal immediate variant="up" delayMs={140}>
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-text2 md:text-lg">
+              {description}
+            </p>
+          </MarketingReveal>
+          <MarketingReveal immediate variant="up" delayMs={220}>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button
+                variant="pill"
+                size="lg"
+                className="h-14 w-full shrink-0 px-6 sm:w-auto"
+                asChild
+              >
+                <Link to={ctaTo}>{ctaLabel}</Link>
               </Button>
-            ) : null}
-          </div>
+              {showPlayStore ? (
+                <PlayStoreLink size="lg" className="w-full shrink-0 sm:w-auto" />
+              ) : null}
+            </div>
+          </MarketingReveal>
         </div>
-
-        {showMockups ? (
-          <div className="relative mx-auto h-[18rem] w-full max-w-md auth-mockup-stage md:h-[22rem]">
-            {AUTH_HERO_MOCKUPS.map((mockup) => (
-              <div key={mockup.imageSrc} className={cn(mockup.className, 'auth-mockup-shell')}>
-                <div className="auth-mockup-float">
-                  <img
-                    src={mockup.imageSrc}
-                    alt={mockup.alt}
-                    decoding="async"
-                    className="w-full rounded-2xl border border-white/60 object-cover shadow-xl ring-1 ring-black/5"
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : null}
       </div>
     </section>
   )

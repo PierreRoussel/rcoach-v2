@@ -35,7 +35,7 @@ export function PricingMarketingView() {
         ctaTo="/auth/register"
         secondaryCtaLabel="Rester en gratuit"
         secondaryCtaTo="/auth/register"
-        showMockups={false}
+        showPlayStore
       />
 
       <PricingTable />

@@ -3,10 +3,36 @@ import { LEGAL_BASE_URL } from '@/lib/legal/config'
 export const SITE_NAME = 'RCoach'
 export const SITE_URL = LEGAL_BASE_URL.replace(/\/$/, '')
 
+/** Package Android officiel — listing Play Store vérifié (com.rcoach.app). */
+export const ANDROID_PACKAGE_ID = 'com.rcoach.app'
+
+/** URL publique Google Play — ne pas inventer d’autre listing. */
+export const PLAY_STORE_URL = `https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE_ID}`
+
 export const SITE_DEFAULT_DESCRIPTION =
-  'Application de musculation et nutrition : suivez vos séances, macros, objectifs et progressez avec vos amis.'
+  'RCoach : carnet de musculation, suivi des macros et objectifs. Séances, nutrition et progression sur Android et le web — en français.'
 
 export const SITE_DEFAULT_OG_IMAGE = '/og-share-default.svg'
+
+/** Captures produit (kit Play Store) servies depuis public/marketing. */
+export const MARKETING_PHONE_SHOTS = [
+  {
+    src: '/marketing/phone-home.png',
+    alt: 'Écran d’accueil RCoach : séances du jour et progression',
+  },
+  {
+    src: '/marketing/phone-stats.png',
+    alt: 'Statistiques RCoach : volume et évolution des charges',
+  },
+  {
+    src: '/marketing/phone-overload.png',
+    alt: 'Suggestion de surcharge progressive pendant une séance',
+  },
+  {
+    src: '/marketing/phone-diet.png',
+    alt: 'Journal nutrition RCoach : calories et macros du jour',
+  },
+] as const
 
 export const MARKETING_HEADER_NAV = [
   { label: 'Fonctionnalités', to: '/fonctionnalites' as const },

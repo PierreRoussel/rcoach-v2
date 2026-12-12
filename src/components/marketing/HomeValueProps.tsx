@@ -1,36 +1,38 @@
+import { MarketingReveal } from '@/components/marketing/MarketingReveal'
+
 const VALUE_PROPS = [
   {
-    value: 'Gratuit',
-    label: 'Séances et nutrition de base',
+    title: 'Une app, pas trois',
+    label: 'Séances, macros et objectifs au même endroit.',
   },
   {
-    value: '3-en-1',
-    label: 'Entraînement, diète, objectifs',
+    title: 'Pensé pour la salle',
+    label: 'Dernière perf, repos, surcharge — sous le pouce.',
   },
   {
-    value: 'PWA',
-    label: 'Web et Android installable',
+    title: 'Gratuit pour démarrer',
+    label: 'Sans carte. Premium seulement si vous creusez.',
   },
   {
-    value: 'Premium',
-    label: 'Stats, historique et conseils nutrition',
+    title: 'Sur Android',
+    label: 'Google Play + Wear OS, même compte que le web.',
   },
 ] as const
 
 export function HomeValueProps() {
   return (
-    <section className="border-y border-border/60 bg-background">
-      <div className="mx-auto grid max-w-5xl grid-cols-2 gap-8 px-4 py-10 md:grid-cols-4 md:gap-6 md:py-12">
-        {VALUE_PROPS.map((item) => (
-          <div key={item.value} className="text-center">
-            <p className="font-display text-2xl font-black tracking-tight text-foreground md:text-[1.75rem]">
-              {item.value}
-            </p>
-            <p className="mt-1.5 text-xs leading-snug text-muted-foreground md:text-sm">
-              {item.label}
-            </p>
-          </div>
-        ))}
+    <section className="border-y border-line bg-bg" aria-label="Pourquoi RCoach">
+      <div className="mx-auto max-w-5xl px-5 py-14 md:py-16">
+        <div className="grid grid-cols-2 gap-x-8 gap-y-10 md:grid-cols-4 md:gap-8">
+          {VALUE_PROPS.map((item, index) => (
+            <MarketingReveal key={item.title} variant="up" delayMs={index * 70}>
+              <p className="font-display text-base font-bold tracking-tight text-foreground md:text-lg">
+                {item.title}
+              </p>
+              <p className="mt-2 text-sm leading-snug text-text2">{item.label}</p>
+            </MarketingReveal>
+          ))}
+        </div>
       </div>
     </section>
   )

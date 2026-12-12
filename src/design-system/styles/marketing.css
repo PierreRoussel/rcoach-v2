@@ -1,9 +1,487 @@
-/* Marketing landing polish — reuses motion tokens from motion.css */
+/* Marketing landing — reveals, phones 3D, démos HTML interactives. */
 
-.marketing-gradient-band {
-  background: linear-gradient(
-    135deg,
-    color-mix(in oklab, var(--primary) 8%, transparent),
-    color-mix(in oklab, var(--secondary) 10%, transparent)
-  );
+.mkt-reveal {
+  opacity: 0;
+  transition:
+    opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 780ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.mkt-reveal--up {
+  transform: translate3d(0, 36px, 0);
+}
+
+.mkt-reveal--left {
+  transform: translate3d(-28px, 18px, 0);
+}
+
+.mkt-reveal--right {
+  transform: translate3d(28px, 18px, 0);
+}
+
+.mkt-reveal--scale {
+  transform: translate3d(0, 24px, 0) scale(0.94);
+}
+
+.mkt-reveal--fade {
+  transform: none;
+}
+
+.mkt-reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+.marketing-phone-stage {
+  perspective: 1200px;
+  transform-style: preserve-3d;
+}
+
+.marketing-phone-shell {
+  transform-style: preserve-3d;
+  transform: rotateY(var(--mkt-ry, -10deg)) rotateX(var(--mkt-rx, 6deg));
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.marketing-phone-shell--flat {
+  --mkt-ry: 0deg;
+  --mkt-rx: 0deg;
+}
+
+.marketing-phone-shell--hero {
+  --mkt-ry: -12deg;
+  --mkt-rx: 8deg;
+}
+
+.marketing-phone-shell--left {
+  --mkt-ry: -14deg;
+  --mkt-rx: 5deg;
+}
+
+.marketing-phone-shell--mid {
+  --mkt-ry: 0deg;
+  --mkt-rx: 7deg;
+}
+
+.marketing-phone-shell--right {
+  --mkt-ry: 14deg;
+  --mkt-rx: 5deg;
+}
+
+.marketing-phone-shell.is-tilting {
+  transition: transform 80ms linear;
+}
+
+.marketing-phone-frame {
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--surface2);
+  box-shadow:
+    0 22px 48px color-mix(in srgb, var(--text) 20%, transparent),
+    0 1px 0 color-mix(in srgb, var(--line-strong) 40%, transparent);
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+.marketing-phone-frame--live {
+  aspect-ratio: 9 / 17.5;
+  background: #1e232c;
+}
+
+.marketing-phone-frame--shot {
+  background: #1e232c;
+}
+
+.marketing-phone-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: translateZ(1px);
+}
+
+.mkt-demo-screen {
+  height: 100%;
+  min-height: 100%;
+}
+
+.mkt-demo {
+  /* Tokens dark sports-candy (Obsidienne) — pas de violet générique. */
+  --mkt-demo-bg: #1e232c;
+  --mkt-demo-surface: #272d38;
+  --mkt-demo-surface2: #313846;
+  --mkt-demo-text: #f3efe8;
+  --mkt-demo-muted: #ccc8bf;
+  --mkt-demo-accent: #d8b26e;
+  --mkt-demo-cta-fg: #1e232c;
+  --mkt-demo-line: #404858;
+  --mkt-demo-line-strong: #8791a3;
+  --mkt-demo-sage: #8dbfa3;
+  --mkt-demo-flame: #e58f5f;
+  height: 100%;
+  background: var(--mkt-demo-bg);
+  color: var(--mkt-demo-text);
+  font-family: var(--font-family-body);
+}
+
+.mkt-demo-scroll {
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.mkt-demo-scroll::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.mkt-demo-top {
+  padding: 18px 16px 10px;
+  border-bottom: 1px solid var(--mkt-demo-line);
+}
+
+.mkt-demo-kicker {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--mkt-demo-accent);
+}
+
+.mkt-demo-title {
+  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.mkt-demo-body-base {
+  fill: #2f2a4a;
+}
+
+.mkt-demo-muscle {
+  cursor: pointer;
+  stroke: color-mix(in srgb, var(--mkt-demo-accent) 35%, transparent);
+  stroke-width: 1.2;
+  transition:
+    fill 220ms ease,
+    transform 180ms ease,
+    filter 180ms ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.mkt-demo-muscle:hover,
+.mkt-demo-muscle:focus-visible {
+  filter: brightness(1.12);
+  outline: none;
+}
+
+.mkt-demo-muscle.is-active {
+  transform: scale(1.04);
+}
+
+.mkt-demo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 999px;
+  background: var(--mkt-demo-surface);
+  padding: 8px 14px;
+  font-size: 12px;
+  color: var(--mkt-demo-muted);
+}
+
+.mkt-demo-chip strong {
+  color: var(--mkt-demo-accent);
+  font-weight: 700;
+}
+
+.mkt-demo-bar-wrap {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 140px;
+  justify-content: flex-end;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.mkt-demo-bar {
+  width: 100%;
+  max-width: 28px;
+  height: 0;
+  border-radius: 10px 10px 4px 4px;
+  background: color-mix(in srgb, var(--mkt-demo-accent) 75%, #fff 10%);
+  transition: height 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mkt-demo-bar.is-filled {
+  height: var(--mkt-bar, 40%);
+}
+
+.mkt-demo-bar-wrap.is-selected .mkt-demo-bar {
+  background: var(--mkt-demo-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mkt-demo-accent) 25%, transparent);
+}
+
+.mkt-demo-bar-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--mkt-demo-muted);
+}
+
+.mkt-demo-set {
+  display: grid;
+  grid-template-columns: 28px 1fr 20px;
+  align-items: center;
+  gap: 8px;
+  border-radius: 12px;
+  background: var(--mkt-demo-surface);
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 220ms ease;
+}
+
+.mkt-demo-set.is-done {
+  background: color-mix(in srgb, #397059 22%, var(--mkt-demo-surface));
+}
+
+.mkt-demo-set.is-pop {
+  transform: scale(1.03);
+}
+
+.mkt-demo-set-idx {
+  color: var(--mkt-demo-muted);
+  font-size: 11px;
+}
+
+.mkt-demo-set-status {
+  text-align: right;
+  color: var(--mkt-demo-accent);
+}
+
+.mkt-demo-overload {
+  border-radius: 16px;
+  background: var(--mkt-demo-surface2);
+  padding: 12px 14px;
+  transition:
+    transform 220ms ease,
+    background 220ms ease;
+}
+
+.mkt-demo-overload.is-flash {
+  transform: scale(1.02);
+  background: color-mix(in srgb, var(--mkt-demo-accent) 18%, var(--mkt-demo-surface2));
+}
+
+.mkt-demo-btn-cta,
+.mkt-demo-btn-tonal {
+  display: inline-flex;
+  height: 44px;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 22px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    opacity 120ms ease;
+}
+
+.mkt-demo-btn-cta {
+  background: var(--mkt-demo-accent);
+  color: var(--mkt-demo-cta-fg);
+}
+
+.mkt-demo-btn-tonal {
+  background: var(--mkt-demo-surface);
+  color: var(--mkt-demo-text);
+}
+
+.mkt-demo-btn-cta:active,
+.mkt-demo-btn-tonal:active {
+  transform: scale(0.97);
+}
+
+.mkt-demo-btn-cta:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.mkt-demo-set-row {
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 280ms ease,
+    box-shadow 280ms ease;
+}
+
+.mkt-demo-set-row.is-active {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--mkt-demo-accent) 70%, transparent);
+  background: color-mix(in srgb, var(--mkt-demo-surface) 85%, transparent);
+}
+
+.mkt-demo-set-row.is-done {
+  background: color-mix(in srgb, var(--mkt-demo-sage) 18%, var(--mkt-demo-surface));
+}
+
+.mkt-demo-set-row.is-pop {
+  animation: mkt-set-pop 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes mkt-set-pop {
+  0% {
+    transform: scale(1);
+  }
+
+  35% {
+    transform: scale(1.045);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+.mkt-demo-check {
+  transition: transform 200ms ease;
+}
+
+.mkt-demo-check.is-burst {
+  animation: mkt-check-burst 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes mkt-check-burst {
+  0% {
+    transform: scale(0.55);
+    filter: brightness(1.4);
+  }
+
+  45% {
+    transform: scale(1.18);
+  }
+
+  100% {
+    transform: scale(1);
+    filter: none;
+  }
+}
+
+.mkt-demo-leaving {
+  opacity: 0.35;
+  transform: scale(0.98);
+  transition:
+    opacity 260ms ease,
+    transform 260ms ease;
+}
+
+.mkt-demo-recap {
+  animation: mkt-recap-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  cursor: pointer;
+}
+
+.mkt-demo-trophy {
+  animation: mkt-trophy-pop 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mkt-demo-record {
+  animation: mkt-recap-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes mkt-recap-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mkt-trophy-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  55% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.marketing-sticky-convert {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 45;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  border-top: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .marketing-phone-shell:not(.is-interactive):hover {
+    transform: rotateY(0deg) rotateX(2deg) translate3d(0, -4px, 0) scale(1.02);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mkt-reveal,
+  .mkt-reveal--up,
+  .mkt-reveal--left,
+  .mkt-reveal--right,
+  .mkt-reveal--scale,
+  .mkt-reveal--fade {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .marketing-phone-shell,
+  .marketing-phone-shell--hero,
+  .marketing-phone-shell--left,
+  .marketing-phone-shell--mid,
+  .marketing-phone-shell--right,
+  .marketing-phone-shell--flat,
+  .marketing-phone-shell.is-tilting,
+  .marketing-phone-shell:hover {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .mkt-demo-bar,
+  .mkt-demo-muscle,
+  .mkt-demo-set,
+  .mkt-demo-overload {
+    transition: none !important;
+  }
+
+  .mkt-demo-bar.is-filled {
+    height: var(--mkt-bar, 40%) !important;
+  }
+
+  .marketing-phone-frame {
+    box-shadow: none;
+  }
 }
