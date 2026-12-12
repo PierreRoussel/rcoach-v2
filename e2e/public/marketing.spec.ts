@@ -20,4 +20,17 @@ test.describe('marketing landing', () => {
       fullPage: true,
     })
   })
+
+  test('interactive demos respond to taps', async ({ page }) => {
+    await page.goto('/')
+    await page.getByTestId('demo-validate-set').first().click()
+    await expect(page.getByTestId('demo-set-3').first()).toContainText('✓')
+
+    await page.locator('#demo').scrollIntoViewIfNeeded()
+    await page.getByRole('button', { name: /Pectoraux/i }).click()
+    await expect(page.getByTestId('demo-body-active')).toContainText('Pectoraux')
+
+    await page.getByRole('button', { name: /Semaine S6/i }).click()
+    await expect(page.getByTestId('demo-chart-pr')).toBeVisible()
+  })
 })

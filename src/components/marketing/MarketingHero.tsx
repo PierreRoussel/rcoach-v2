@@ -1,12 +1,12 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 
-import { MarketingPhone } from '@/components/marketing/MarketingPhone'
+import { DemoLogSet } from '@/components/marketing/demo/DemoLogSet'
+import { MarketingDevice } from '@/components/marketing/MarketingDevice'
 import { MarketingReveal } from '@/components/marketing/MarketingReveal'
 import { PlayStoreLink } from '@/components/marketing/PlayStoreLink'
 import { Button } from '@/components/ui/button'
 import { BrandLogo } from '@/design-system'
-import { MARKETING_PHONE_SHOTS } from '@/lib/seo/site'
 import { cn } from '@/lib/utils'
 
 type MarketingHeroProps = {
@@ -65,7 +65,6 @@ export function MarketingHero({
   const label = badge ?? eyebrow
 
   if (variant === 'product') {
-    const heroShot = MARKETING_PHONE_SHOTS[0]
     return (
       <section className={cn('relative bg-bg', className)}>
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:gap-16 md:py-24">
@@ -109,6 +108,9 @@ export function MarketingHero({
               <p className="mt-3 text-sm text-text3">
                 Gratuit pour démarrer · Sans carte · Même compte web & Android
               </p>
+              <p className="mt-2 text-sm font-semibold text-brand-accent">
+                À droite : validez une série — essayez le +2,5 kg
+              </p>
             </MarketingReveal>
           </div>
 
@@ -118,13 +120,9 @@ export function MarketingHero({
             delayMs={180}
             className="relative mx-auto w-full max-w-[280px] md:max-w-[320px]"
           >
-            <MarketingPhone
-              src={heroShot.src}
-              alt={heroShot.alt}
-              pose="hero"
-              priority
-              interactive
-            />
+            <MarketingDevice pose="hero" interactiveTilt label="Démo séance active RCoach">
+              <DemoLogSet />
+            </MarketingDevice>
           </MarketingReveal>
         </div>
       </section>

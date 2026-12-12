@@ -1,4 +1,4 @@
-/* Marketing landing — reveals au scroll + phones 3D (pas de float infini). */
+/* Marketing landing — reveals, phones 3D, démos HTML interactives. */
 
 .mkt-reveal {
   opacity: 0;
@@ -45,6 +45,11 @@
   will-change: transform;
 }
 
+.marketing-phone-shell--flat {
+  --mkt-ry: 0deg;
+  --mkt-rx: 0deg;
+}
+
 .marketing-phone-shell--hero {
   --mkt-ry: -12deg;
   --mkt-rx: 8deg;
@@ -80,11 +85,219 @@
   backface-visibility: hidden;
 }
 
+.marketing-phone-frame--live {
+  aspect-ratio: 9 / 17.5;
+  background: #18143a;
+}
+
 .marketing-phone-frame img {
   display: block;
   width: 100%;
   height: auto;
   transform: translateZ(1px);
+}
+
+.mkt-demo-screen {
+  height: 100%;
+  min-height: 100%;
+}
+
+.mkt-demo {
+  --mkt-demo-bg: #18143a;
+  --mkt-demo-surface: #221e45;
+  --mkt-demo-surface2: #2a2438;
+  --mkt-demo-text: #f2ecdf;
+  --mkt-demo-muted: #b7b0c7;
+  --mkt-demo-accent: #d8b26e;
+  --mkt-demo-line: #3a3458;
+  height: 100%;
+  background: var(--mkt-demo-bg);
+  color: var(--mkt-demo-text);
+  font-family: var(--font-family-body);
+}
+
+.mkt-demo-top {
+  padding: 18px 16px 10px;
+  border-bottom: 1px solid var(--mkt-demo-line);
+}
+
+.mkt-demo-kicker {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--mkt-demo-accent);
+}
+
+.mkt-demo-title {
+  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.mkt-demo-body-base {
+  fill: #2f2a4a;
+}
+
+.mkt-demo-muscle {
+  cursor: pointer;
+  stroke: color-mix(in srgb, var(--mkt-demo-accent) 35%, transparent);
+  stroke-width: 1.2;
+  transition:
+    fill 220ms ease,
+    transform 180ms ease,
+    filter 180ms ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.mkt-demo-muscle:hover,
+.mkt-demo-muscle:focus-visible {
+  filter: brightness(1.12);
+  outline: none;
+}
+
+.mkt-demo-muscle.is-active {
+  transform: scale(1.04);
+}
+
+.mkt-demo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 999px;
+  background: var(--mkt-demo-surface);
+  padding: 8px 14px;
+  font-size: 12px;
+  color: var(--mkt-demo-muted);
+}
+
+.mkt-demo-chip strong {
+  color: var(--mkt-demo-accent);
+  font-weight: 700;
+}
+
+.mkt-demo-bar-wrap {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 140px;
+  justify-content: flex-end;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.mkt-demo-bar {
+  width: 100%;
+  max-width: 28px;
+  height: 0;
+  border-radius: 10px 10px 4px 4px;
+  background: color-mix(in srgb, var(--mkt-demo-accent) 75%, #fff 10%);
+  transition: height 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mkt-demo-bar.is-filled {
+  height: var(--mkt-bar, 40%);
+}
+
+.mkt-demo-bar-wrap.is-selected .mkt-demo-bar {
+  background: var(--mkt-demo-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mkt-demo-accent) 25%, transparent);
+}
+
+.mkt-demo-bar-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--mkt-demo-muted);
+}
+
+.mkt-demo-set {
+  display: grid;
+  grid-template-columns: 28px 1fr 20px;
+  align-items: center;
+  gap: 8px;
+  border-radius: 12px;
+  background: var(--mkt-demo-surface);
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 220ms ease;
+}
+
+.mkt-demo-set.is-done {
+  background: color-mix(in srgb, #397059 22%, var(--mkt-demo-surface));
+}
+
+.mkt-demo-set.is-pop {
+  transform: scale(1.03);
+}
+
+.mkt-demo-set-idx {
+  color: var(--mkt-demo-muted);
+  font-size: 11px;
+}
+
+.mkt-demo-set-status {
+  text-align: right;
+  color: var(--mkt-demo-accent);
+}
+
+.mkt-demo-overload {
+  border-radius: 16px;
+  background: var(--mkt-demo-surface2);
+  padding: 12px 14px;
+  transition:
+    transform 220ms ease,
+    background 220ms ease;
+}
+
+.mkt-demo-overload.is-flash {
+  transform: scale(1.02);
+  background: color-mix(in srgb, var(--mkt-demo-accent) 18%, var(--mkt-demo-surface2));
+}
+
+.mkt-demo-btn-cta,
+.mkt-demo-btn-tonal {
+  display: inline-flex;
+  height: 44px;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 22px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    opacity 120ms ease;
+}
+
+.mkt-demo-btn-cta {
+  background: var(--mkt-demo-accent);
+  color: #1a1b1f;
+}
+
+.mkt-demo-btn-tonal {
+  background: var(--mkt-demo-surface);
+  color: var(--mkt-demo-text);
+}
+
+.mkt-demo-btn-cta:active,
+.mkt-demo-btn-tonal:active {
+  transform: scale(0.97);
+}
+
+.mkt-demo-btn-cta:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .marketing-sticky-convert {
@@ -121,10 +334,22 @@
   .marketing-phone-shell--left,
   .marketing-phone-shell--mid,
   .marketing-phone-shell--right,
+  .marketing-phone-shell--flat,
   .marketing-phone-shell.is-tilting,
   .marketing-phone-shell:hover {
     transform: none !important;
     transition: none !important;
+  }
+
+  .mkt-demo-bar,
+  .mkt-demo-muscle,
+  .mkt-demo-set,
+  .mkt-demo-overload {
+    transition: none !important;
+  }
+
+  .mkt-demo-bar.is-filled {
+    height: var(--mkt-bar, 40%) !important;
   }
 
   .marketing-phone-frame {
