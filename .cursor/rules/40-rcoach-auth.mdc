@@ -10,7 +10,9 @@ alwaysApply: false
 
 - Singleton `nhost` dans `AuthProvider.tsx` ; `useAuth()` partout
 - Persistance Android : `native-session-storage.ts` (localStorage + miroir Capacitor Preferences) — le WebView peut purger `localStorage` après quelques jours
-- Au boot natif : `hydrateFromNative()` puis `refreshSession()` ; au resume app : `refreshSession()` via `App.appStateChange`
+- Au boot natif : `hydrateFromNative()` puis re-`sessionStorage.set` (decodedToken) + `refreshSession()` ; au resume app : `refreshSession()` via `App.appStateChange`
+- **Gate cold start** : `waitForAuthBoot()` dans les guards (`requireAuth`, `redirectIfAuthenticated`, …) — les `beforeLoad` attendent la fin du boot AuthProvider avant JWT / redirect login (évite « Something went wrong! » TanStack)
+- `requireAuthenticatedUser` : échec session/JWT → redirect login ; autre erreur profil → soft-fail (pas d’error boundary)
 - Sync cross-onglets : `session-cross-tab-sync.ts` (événement `storage` + focus) car `sessionStorage.onChange` ne fire que dans l'onglet qui écrit
 - `AuthQuerySync` (dans `__root`) vide React Query + invalide le router au changement d'identité (login/logout/autre onglet)
 
