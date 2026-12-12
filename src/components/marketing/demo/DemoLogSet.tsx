@@ -28,7 +28,7 @@ const RECORDS = [
 ] as const
 
 /**
- * Démo fidèle au flux réel : séance active (surcharge + séries) → récap post-séance.
+ * Démo fidèle au flux réel : séance active → récap post-séance (sans CTA historique).
  */
 export function DemoLogSet() {
   const [phase, setPhase] = useState<Phase>('active')
@@ -36,6 +36,7 @@ export function DemoLogSet() {
   const [suggested, setSuggested] = useState(142.5)
   const [applied, setApplied] = useState(true)
   const [leaving, setLeaving] = useState(false)
+  const [popId, setPopId] = useState<number | null>(null)
 
   const doneCount = sets.filter((set) => set.done).length
   const pending = sets.find((set) => !set.done)
@@ -44,9 +45,7 @@ export function DemoLogSet() {
   function applySuggestion() {
     setApplied(true)
     setSets((prev) =>
-      prev.map((set) =>
-        set.done ? set : { ...set, weightKg: suggested, reps: 5 },
-      ),
+      prev.map((set) => (set.done ? set : { ...set, weightKg: suggested, reps: 5 })),
     )
   }
 
@@ -61,9 +60,11 @@ export function DemoLogSet() {
   }
 
   function validateSet(id: number) {
+    setPopId(id)
     setSets((prev) =>
       prev.map((set) => (set.id === id ? { ...set, done: true, weightKg: suggested } : set)),
     )
+    window.setTimeout(() => setPopId((current) => (current === id ? null : current)), 520)
   }
 
   function finishSession() {
@@ -81,15 +82,29 @@ export function DemoLogSet() {
     setSets(INITIAL_SETS)
     setSuggested(142.5)
     setApplied(true)
+    setPopId(null)
     setPhase('active')
   }
 
   if (phase === 'recap') {
     return (
-      <div className="mkt-demo mkt-demo-recap flex h-full flex-col" data-testid="demo-recap">
-        <div className="mkt-demo-recap-scroll flex flex-1 flex-col gap-3 overflow-y-auto px-3 pb-3 pt-4">
-          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-[color:var(--mkt-demo-surface)] text-[color:var(--mkt-demo-accent)]">
-            <Trophy className="size-6" strokeWidth={1.75} aria-hidden />
+      <div
+        className="mkt-demo mkt-demo-recap flex h-full flex-col"
+        data-testid="demo-recap"
+        onClick={replay}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            replay()
+          }
+        }}
+        role="button"
+        tabIndex={0}
+        aria-label="Récap séance — toucher pour rejouer"
+      >
+        <div className="mkt-demo-scroll flex flex-1 flex-col gap-3 px-3 pb-5 pt-5">
+          <div className="mkt-demo-trophy mx-auto flex size-14 items-center justify-center rounded-full bg-[color:var(--mkt-demo-surface)] text-[color:var(--mkt-demo-accent)]">
+            <Trophy className="size-7" strokeWidth={1.75} aria-hidden />
           </div>
           <div className="text-center">
             <p className="font-display text-xl font-bold text-[color:var(--mkt-demo-text)]">
@@ -127,7 +142,7 @@ export function DemoLogSet() {
           </div>
 
           <div className="flex items-start gap-2 rounded-[16px] bg-[color:var(--mkt-demo-surface)] px-3 py-2.5">
-            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl bg-[color:var(--mkt-demo-surface2)] text-[color:var(--mkt-demo-accent)]">
+            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl bg-[color:var(--mkt-demo-surface2)] text-[color:var(--mkt-demo-flame)]">
               <Flame className="size-3.5" strokeWidth={1.75} aria-hidden />
             </span>
             <p className="text-[11px] leading-snug text-[color:var(--mkt-demo-text)]">
@@ -145,10 +160,11 @@ export function DemoLogSet() {
               Nouveaux records
             </p>
             <ul className="space-y-1.5">
-              {RECORDS.map((record) => (
+              {RECORDS.map((record, index) => (
                 <li
                   key={`${record.name}-${record.kind}`}
-                  className="flex items-start justify-between gap-2 rounded-2xl bg-[color:var(--mkt-demo-surface)] px-2.5 py-2"
+                  className="mkt-demo-record flex items-start justify-between gap-2 rounded-2xl bg-[color:var(--mkt-demo-surface)] px-2.5 py-2"
+                  style={{ animationDelay: `${120 + index * 90}ms` }}
                 >
                   <div className="min-w-0">
                     <p className="truncate text-[12px] font-bold text-[color:var(--mkt-demo-text)]">
@@ -158,7 +174,7 @@ export function DemoLogSet() {
                       {record.detail}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-[color:var(--mkt-demo-accent)] px-2 py-0.5 text-[9px] font-bold text-[#1a1b1f]">
+                  <span className="shrink-0 rounded-full bg-[color:var(--mkt-demo-accent)] px-2 py-0.5 text-[9px] font-bold text-[color:var(--mkt-demo-cta-fg)]">
                     {record.kind}
                   </span>
                 </li>
@@ -166,27 +182,13 @@ export function DemoLogSet() {
             </ul>
           </div>
         </div>
-
-        <div className="border-t border-[color:var(--mkt-demo-line)] px-3 py-3">
-          <button
-            type="button"
-            className="mkt-demo-btn-cta"
-            onClick={replay}
-            data-testid="demo-recap-continue"
-          >
-            Voir l’historique
-          </button>
-        </div>
       </div>
     )
   }
 
   return (
     <div
-      className={cn(
-        'mkt-demo flex h-full flex-col',
-        leaving && 'mkt-demo-leaving',
-      )}
+      className={cn('mkt-demo flex h-full flex-col', leaving && 'mkt-demo-leaving')}
       data-testid="demo-active"
     >
       <header className="mkt-demo-top">
@@ -194,7 +196,7 @@ export function DemoLogSet() {
         <p className="mkt-demo-title">Haut du corps</p>
       </header>
 
-      <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-3 pb-3 pt-3">
+      <div className="mkt-demo-scroll flex flex-1 flex-col gap-3 px-3 pb-3 pt-3">
         <div className="rounded-[18px] bg-[color:var(--mkt-demo-surface)] p-3">
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -217,7 +219,7 @@ export function DemoLogSet() {
             <div className="mt-2 flex flex-wrap gap-1.5">
               <button
                 type="button"
-                className="rounded-full bg-[color:var(--mkt-demo-accent)] px-2.5 py-1.5 text-[10px] font-bold text-[#1a1b1f]"
+                className="rounded-full bg-[color:var(--mkt-demo-accent)] px-2.5 py-1.5 text-[10px] font-bold text-[color:var(--mkt-demo-cta-fg)]"
                 onClick={applySuggestion}
                 data-testid="demo-apply-overload"
               >
@@ -263,20 +265,24 @@ export function DemoLogSet() {
           </div>
           {sets.map((set) => {
             const isActive = set.id === activeId
+            const isPopping = popId === set.id
             return (
               <div
                 key={set.id}
                 className={cn(
-                  'grid grid-cols-[28px_1fr_1fr_40px] items-center gap-1 rounded-xl px-1 py-1.5 text-[11px]',
-                  set.done && 'bg-[color:color-mix(in_srgb,#397059_18%,var(--mkt-demo-surface))]',
-                  isActive && 'mkt-demo-set-active',
+                  'mkt-demo-set-row grid grid-cols-[28px_1fr_1fr_40px] items-center gap-1 rounded-xl px-1 py-1.5 text-[11px]',
+                  set.done && 'is-done',
+                  isActive && 'is-active',
+                  isPopping && 'is-pop',
                 )}
                 data-testid={`demo-set-${set.id}`}
               >
                 <span
                   className={cn(
                     'flex size-7 items-center justify-center rounded-full bg-[color:var(--mkt-demo-surface2)] text-[11px] font-bold',
-                    set.done ? 'text-[color:var(--mkt-demo-text)]' : 'text-[color:var(--mkt-demo-muted)]',
+                    set.done
+                      ? 'text-[color:var(--mkt-demo-text)]'
+                      : 'text-[color:var(--mkt-demo-muted)]',
                   )}
                 >
                   {set.id}
@@ -288,17 +294,22 @@ export function DemoLogSet() {
                   {formatWeightKg(set.weightKg)}×{set.reps}
                 </span>
                 {set.done ? (
-                  <span className="mx-auto flex size-8 items-center justify-center rounded-full bg-[color:#397059] text-[#f2ecdf]">
+                  <span
+                    className={cn(
+                      'mkt-demo-check mx-auto flex size-8 items-center justify-center rounded-full bg-[color:var(--mkt-demo-sage)] text-[color:var(--mkt-demo-bg)]',
+                      isPopping && 'is-burst',
+                    )}
+                  >
                     <Check className="size-4" strokeWidth={2.5} aria-hidden />
                   </span>
                 ) : (
                   <button
                     type="button"
                     className={cn(
-                      'mx-auto flex items-center justify-center rounded-full',
+                      'mx-auto flex items-center justify-center rounded-full transition-transform active:scale-90',
                       isActive
-                        ? 'size-9 bg-[color:var(--mkt-demo-accent)] text-[#1a1b1f]'
-                        : 'size-8 border-[1.5px] border-[color:var(--mkt-demo-muted)]',
+                        ? 'size-9 bg-[color:var(--mkt-demo-accent)] text-[color:var(--mkt-demo-cta-fg)]'
+                        : 'size-8 border-[1.5px] border-[color:var(--mkt-demo-line-strong)]',
                     )}
                     aria-label={`Valider la série ${set.id}`}
                     onClick={() => validateSet(set.id)}

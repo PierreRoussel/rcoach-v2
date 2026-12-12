@@ -21,21 +21,20 @@ test.describe('marketing landing', () => {
     })
   })
 
-  test('interactive demos respond to taps', async ({ page }) => {
+  test('hero demo validates set then shows recap without history CTA', async ({ page }) => {
     await page.goto('/')
 
     await page.getByTestId('demo-validate-set').first().click()
-    await expect(page.getByTestId('demo-set-2').first()).toBeVisible()
+    await expect(page.getByTestId('demo-set-2').first()).toHaveClass(/is-done/)
 
     await page.getByTestId('demo-finish-session').first().click()
-    await expect(page.getByTestId('demo-recap').first()).toBeVisible()
-    await expect(page.getByTestId('demo-recap').first()).toContainText('nouveaux records')
+    const recap = page.getByTestId('demo-recap').first()
+    await expect(recap).toBeVisible()
+    await expect(recap).toContainText('nouveaux records')
+    await expect(recap.getByRole('button', { name: /historique/i })).toHaveCount(0)
 
     await page.locator('#demo').scrollIntoViewIfNeeded()
-    await page.getByRole('button', { name: 'Pectoraux' }).click()
-    await expect(page.getByTestId('demo-body-active')).toContainText('Pectoraux')
-
-    await page.getByRole('button', { name: /Semaine S6/i }).click()
-    await expect(page.getByTestId('demo-chart-pr')).toBeVisible()
+    await expect(page.locator('#demo img[src="/marketing/phone-home.png"]')).toBeVisible()
+    await expect(page.locator('#demo img[src="/marketing/phone-stats.png"]')).toBeVisible()
   })
 })

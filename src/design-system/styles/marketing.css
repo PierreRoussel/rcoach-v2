@@ -87,7 +87,11 @@
 
 .marketing-phone-frame--live {
   aspect-ratio: 9 / 17.5;
-  background: #18143a;
+  background: #1e232c;
+}
+
+.marketing-phone-frame--shot {
+  background: #1e232c;
 }
 
 .marketing-phone-frame img {
@@ -103,17 +107,34 @@
 }
 
 .mkt-demo {
-  --mkt-demo-bg: #18143a;
-  --mkt-demo-surface: #221e45;
-  --mkt-demo-surface2: #2a2438;
-  --mkt-demo-text: #f2ecdf;
-  --mkt-demo-muted: #b7b0c7;
+  /* Tokens dark sports-candy (Obsidienne) — pas de violet générique. */
+  --mkt-demo-bg: #1e232c;
+  --mkt-demo-surface: #272d38;
+  --mkt-demo-surface2: #313846;
+  --mkt-demo-text: #f3efe8;
+  --mkt-demo-muted: #ccc8bf;
   --mkt-demo-accent: #d8b26e;
-  --mkt-demo-line: #3a3458;
+  --mkt-demo-cta-fg: #1e232c;
+  --mkt-demo-line: #404858;
+  --mkt-demo-line-strong: #8791a3;
+  --mkt-demo-sage: #8dbfa3;
+  --mkt-demo-flame: #e58f5f;
   height: 100%;
   background: var(--mkt-demo-bg);
   color: var(--mkt-demo-text);
   font-family: var(--font-family-body);
+}
+
+.mkt-demo-scroll {
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.mkt-demo-scroll::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .mkt-demo-top {
@@ -282,7 +303,7 @@
 
 .mkt-demo-btn-cta {
   background: var(--mkt-demo-accent);
-  color: #1a1b1f;
+  color: var(--mkt-demo-cta-fg);
 }
 
 .mkt-demo-btn-tonal {
@@ -300,10 +321,62 @@
   cursor: default;
 }
 
-.mkt-demo-set-active {
+.mkt-demo-set-row {
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 280ms ease,
+    box-shadow 280ms ease;
+}
+
+.mkt-demo-set-row.is-active {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--mkt-demo-accent) 70%, transparent);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--mkt-demo-surface) 80%, transparent);
+  background: color-mix(in srgb, var(--mkt-demo-surface) 85%, transparent);
+}
+
+.mkt-demo-set-row.is-done {
+  background: color-mix(in srgb, var(--mkt-demo-sage) 18%, var(--mkt-demo-surface));
+}
+
+.mkt-demo-set-row.is-pop {
+  animation: mkt-set-pop 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes mkt-set-pop {
+  0% {
+    transform: scale(1);
+  }
+
+  35% {
+    transform: scale(1.045);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+.mkt-demo-check {
+  transition: transform 200ms ease;
+}
+
+.mkt-demo-check.is-burst {
+  animation: mkt-check-burst 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes mkt-check-burst {
+  0% {
+    transform: scale(0.55);
+    filter: brightness(1.4);
+  }
+
+  45% {
+    transform: scale(1.18);
+  }
+
+  100% {
+    transform: scale(1);
+    filter: none;
+  }
 }
 
 .mkt-demo-leaving {
@@ -315,6 +388,15 @@
 }
 
 .mkt-demo-recap {
+  animation: mkt-recap-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  cursor: pointer;
+}
+
+.mkt-demo-trophy {
+  animation: mkt-trophy-pop 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mkt-demo-record {
   animation: mkt-recap-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -330,12 +412,21 @@
   }
 }
 
-.mkt-demo-heatmap-wrap .human-body-heatmap {
-  color: var(--mkt-demo-text);
-}
+@keyframes mkt-trophy-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
 
-.mkt-demo-light-stats {
-  /* Heatmap app tokens remain readable on Obsidienne phone shell. */
+  55% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .marketing-sticky-convert {

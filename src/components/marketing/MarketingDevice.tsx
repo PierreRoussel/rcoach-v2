@@ -4,16 +4,18 @@ import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { cn } from '@/lib/utils'
 
 type MarketingDeviceProps = {
-  children: ReactNode
+  children?: ReactNode
   className?: string
   pose?: 'hero' | 'left' | 'mid' | 'right' | 'flat'
   interactiveTilt?: boolean
   /** Accessible name for the fake device. */
   label: string
+  /** Capture marketing (section preuve) — sinon children HTML live. */
+  imageSrc?: string
 }
 
 /**
- * Coque téléphone marketing — contenu HTML interactif (pas une capture PNG).
+ * Coque téléphone marketing — HTML interactif (hero) ou capture produit.
  */
 export function MarketingDevice({
   children,
@@ -21,6 +23,7 @@ export function MarketingDevice({
   pose = 'flat',
   interactiveTilt = false,
   label,
+  imageSrc,
 }: MarketingDeviceProps) {
   const reducedMotion = usePrefersReducedMotion()
   const shellRef = useRef<HTMLDivElement | null>(null)
@@ -70,11 +73,18 @@ export function MarketingDevice({
         onPointerLeave={onPointerLeave}
       >
         <div
-          className="marketing-phone-frame marketing-phone-frame--live"
+          className={cn(
+            'marketing-phone-frame',
+            imageSrc ? 'marketing-phone-frame--shot' : 'marketing-phone-frame--live',
+          )}
           role="region"
           aria-label={label}
         >
-          <div className="mkt-demo-screen">{children}</div>
+          {imageSrc ? (
+            <img src={imageSrc} alt={label} width={390} height={844} loading="lazy" decoding="async" />
+          ) : (
+            <div className="mkt-demo-screen">{children}</div>
+          )}
         </div>
       </div>
     </div>
