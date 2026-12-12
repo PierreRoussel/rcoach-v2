@@ -19,7 +19,7 @@ export function MarketingFaq({ items, title = 'Questions fréquentes', id }: Mar
 
   return (
     <section id={id} className="mx-auto max-w-3xl scroll-mt-24 px-4 py-12">
-      <h2 className="text-center font-display text-3xl font-black">{title}</h2>
+      <h2 className="text-center font-display text-3xl font-bold text-foreground">{title}</h2>
       <Accordion type="single" collapsible className="mt-6">
         {items.map((item, index) => (
           <AccordionItem key={item.question} value={`faq-${index}`}>

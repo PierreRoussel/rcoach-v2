@@ -25,10 +25,12 @@ export function PageMeta({
 
   return (
     <Helmet>
+      <html lang="fr" />
       <title>{fullTitle}</title>
       <meta name="description" content={description} />
       <link rel="canonical" href={canonical} />
       {noIndex ? <meta name="robots" content="noindex, nofollow" /> : null}
+      <meta property="og:locale" content="fr_FR" />
       <meta property="og:type" content={ogType} />
       <meta property="og:site_name" content={SITE_NAME} />
       <meta property="og:title" content={fullTitle} />

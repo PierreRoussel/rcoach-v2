@@ -1,34 +1,32 @@
 const VALUE_PROPS = [
   {
-    value: 'Gratuit',
-    label: 'Séances et nutrition de base',
+    title: 'Séances',
+    label: 'Séries, charges, repos et rappel de la dernière perf',
   },
   {
-    value: '3-en-1',
-    label: 'Entraînement, diète, objectifs',
+    title: 'Nutrition',
+    label: 'Calories, macros et scan code-barres au quotidien',
   },
   {
-    value: 'PWA',
-    label: 'Web et Android installable',
+    title: 'Progression',
+    label: 'Suggestions de surcharge et historique des séances',
   },
   {
-    value: 'Premium',
-    label: 'Stats, historique et conseils nutrition',
+    title: 'Android',
+    label: 'App Google Play + companion Wear OS',
   },
 ] as const
 
 export function HomeValueProps() {
   return (
-    <section className="border-y border-border/60 bg-background">
-      <div className="mx-auto grid max-w-5xl grid-cols-2 gap-8 px-4 py-10 md:grid-cols-4 md:gap-6 md:py-12">
+    <section className="border-y border-line bg-bg" aria-label="Ce que fait RCoach">
+      <div className="mx-auto grid max-w-5xl grid-cols-2 gap-8 px-5 py-10 md:grid-cols-4 md:gap-6 md:py-12">
         {VALUE_PROPS.map((item) => (
-          <div key={item.value} className="text-center">
-            <p className="font-display text-2xl font-black tracking-tight text-foreground md:text-[1.75rem]">
-              {item.value}
+          <div key={item.title}>
+            <p className="font-display text-base font-bold tracking-tight text-foreground md:text-lg">
+              {item.title}
             </p>
-            <p className="mt-1.5 text-xs leading-snug text-muted-foreground md:text-sm">
-              {item.label}
-            </p>
+            <p className="mt-1.5 text-sm leading-snug text-text2">{item.label}</p>
           </div>
         ))}
       </div>

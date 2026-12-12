@@ -27,85 +27,85 @@ export type MarketingPageContent = {
 
 export const HOME_PAGE: MarketingPageContent = {
   path: '/',
-  title: 'Application musculation et nutrition',
+  title: 'Application musculation & nutrition',
   metaDescription:
-    'RCoach réunit séances de musculation, suivi nutrition, macros, objectifs et communauté. L’app sportive tout-en-un pour progresser sereinement.',
-  eyebrow: 'Sport & nutrition',
-  badge: 'Nouveau • Conseils nutrition Premium dans l’app',
-  headline: 'L’app sport & nutrition ',
-  headlineHighlight: 'qui transforme',
-  headlineAfter: ' vraiment.',
+    'RCoach, app française de musculation et nutrition : carnet de séances, macros, surcharge progressive et objectifs. Sur Google Play et le web.',
+  eyebrow: 'Musculation & nutrition',
+  badge: 'App Android · Google Play',
+  headline: 'Le carnet de musculation ',
+  headlineHighlight: 'qui suit aussi vos macros',
+  headlineAfter: '.',
   description:
-    'Suivi d’entraînement, nutrition et objectifs réunis dans une seule application. Planifiez vos séances, notez vos repas et progressez au quotidien avec RCoach.',
-  ctaLabel: 'Démarrer gratuitement',
+    'Notez vos séries et vos repas, gardez vos charges en tête, et voyez quand monter. Conçu pour la salle — en français, sans gadgets inutiles.',
+  ctaLabel: 'Créer un compte gratuit',
   features: [
     {
       id: 'sessions',
-      title: 'Séances guidées',
-      description: 'Chronomètre, séries, repos et records personnels en temps réel.',
+      title: 'Séances',
+      description: 'Séries, charges, repos et dernière perf sous la main.',
       imageSrc: '/onboarding/sessions.png',
     },
     {
       id: 'diet',
       title: 'Diète & macros',
-      description: 'Journal alimentaire, scan code-barres et suivi des apports quotidiens.',
+      description: 'Journal alimentaire, scan code-barres, calories du jour.',
       imageSrc: '/onboarding/diet.png',
     },
     {
       id: 'goals',
       title: 'Objectifs',
-      description: 'Poids cible, streaks et médailles pour rester constant.',
+      description: 'Poids cible, streaks et médailles pour rester régulier.',
       imageSrc: '/onboarding/goals.png',
     },
     {
       id: 'friends',
-      title: 'Communauté',
-      description: 'Streaks entre amis et encouragements pour garder la motivation.',
+      title: 'Amis',
+      description: 'Partagez des séances et gardez le rythme à plusieurs.',
     },
     {
       id: 'badges',
       title: 'Médailles',
-      description: 'Débloquez des accomplissements sur la discipline, le volume et les PR.',
+      description: 'Récompenses sur la discipline, le volume et les PR.',
     },
     {
       id: 'coach',
       title: 'Espace coach',
-      description: 'Pour les professionnels qui suivent leurs athlètes au quotidien.',
+      description: 'Pour les coachs qui suivent leurs athlètes au quotidien.',
     },
   ],
   faq: [
     {
       question: 'RCoach est-il gratuit ?',
       answer:
-        'Oui, l’essentiel est gratuit : séances, nutrition, streaks, médailles et suivi de base. Premium débloque stats avancées, historique illimité et coaching nutrition.',
+        'Oui : séances, nutrition, streaks, médailles et suivi de base sont gratuits. Premium débloque l’historique illimité, les stats avancées et les conseils nutrition.',
     },
     {
       question: 'Quelle différence entre gratuit et Premium ?',
       answer:
-        'Le gratuit couvre le suivi quotidien avec quelques limites (historique 4 semaines, 6 modèles, 1 programme). Premium lève ces plafonds et ajoute stats, projection objectif et conseils nutrition.',
+        'Le gratuit couvre le quotidien avec des plafonds (historique 4 semaines, 6 modèles, 1 programme). Premium les lève et ajoute stats, projection d’objectif et conseils nutrition.',
     },
     {
       question: 'RCoach convient-il aux débutants ?',
       answer:
-        'Oui. L’interface guide vos séances et votre alimentation sans jargon inutile, avec des objectifs progressifs.',
+        'Oui. Vous enregistrez vos séries et vos repas sans jargon. Les suggestions de charge et les objectifs viennent ensuite, quand vous en avez besoin.',
     },
     {
-      question: 'Puis-je utiliser RCoach sur Android ?',
+      question: 'Puis-je télécharger RCoach sur Android ?',
       answer:
-        'Oui, RCoach est une PWA installable sur Android et accessible depuis le navigateur sur ordinateur.',
+        'Oui. L’app native est sur Google Play (package com.rcoach.app). Vous pouvez aussi utiliser RCoach sur le web avec le même compte.',
     },
   ],
 }
 
 export const FEATURES_PAGE: MarketingPageContent = {
   path: '/fonctionnalites',
-  title: 'Fonctionnalités',
+  title: 'Fonctionnalités musculation & nutrition',
   metaDescription:
-    'Découvrez toutes les fonctionnalités RCoach : planning musculation, journal nutrition, stats, badges, amis et espace coach.',
-  eyebrow: 'Tout-en-un',
-  headline: 'Une app complète pour votre progression',
+    'Fonctionnalités RCoach : carnet de musculation, journal nutrition, stats, surcharge progressive, badges, amis et espace coach.',
+  eyebrow: 'Fonctionnalités',
+  headline: 'Tout pour suivre la salle et l’assiette',
   description:
-    'De la salle à l’assiette, RCoach centralise ce dont vous avez besoin pour performer et rester régulier — en gratuit ou en Premium.',
+    'Planning, séance active, macros, stats et objectifs — gratuit pour démarrer, Premium pour aller plus loin.',
   faq: [
     {
       question: 'Quelles fonctionnalités sont gratuites ?',
@@ -120,25 +120,25 @@ export const FEATURES_PAGE: MarketingPageContent = {
     {
       question: 'RCoach convient-il aux débutants ?',
       answer:
-        'Oui. L’interface guide vos séances et votre alimentation sans jargon inutile, avec des objectifs progressifs.',
+        'Oui. Vous enregistrez vos séries et vos repas sans jargon. Les suggestions de charge et les objectifs viennent ensuite.',
     },
     {
-      question: 'Puis-je utiliser RCoach sur Android ?',
+      question: 'Puis-je télécharger RCoach sur Android ?',
       answer:
-        'Oui, RCoach est une PWA installable sur Android et accessible depuis le navigateur sur ordinateur.',
+        'Oui. L’app est sur Google Play (com.rcoach.app), avec companion Wear OS. Le web reste disponible avec le même compte.',
     },
   ],
 }
 
 export const MUSCULATION_PAGE: MarketingPageContent = {
   path: '/application-musculation',
-  title: 'Application musculation',
+  title: 'Application musculation — carnet de séances',
   metaDescription:
-    'Application de suivi musculation : programmes, séries, charges, records personnels, volume et statistiques d’entraînement.',
+    'Application musculation RCoach : programmes, séries, charges, PR, volume, surcharge progressive et stats d’entraînement en français.',
   eyebrow: 'Musculation',
-  headline: 'Votre carnet d’entraînement intelligent',
+  headline: 'Votre carnet de salle, version sérieuse',
   description:
-    'Planifiez, enregistrez et analysez chaque séance. RCoach suit vos séries, votre volume et vos records pour progresser méthodiquement.',
+    'Planifiez la semaine, notez chaque série, gardez la dernière perf. RCoach suit volume et records pour monter les charges au bon moment.',
   features: [
     {
       id: 'planning',
@@ -183,13 +183,13 @@ export const MUSCULATION_PAGE: MarketingPageContent = {
 
 export const NUTRITION_PAGE: MarketingPageContent = {
   path: '/application-nutrition',
-  title: 'Application nutrition et macros',
+  title: 'Application nutrition sportive & macros',
   metaDescription:
-    'Application nutrition sportive : suivi des calories, macros, scan code-barres, journal alimentaire et conseils pour atteindre vos objectifs.',
+    'Nutrition sportive RCoach : calories, protéines, glucides, lipides, scan code-barres et journal alimentaire pour la musculation.',
   eyebrow: 'Nutrition',
-  headline: 'Mangez en accord avec vos objectifs',
+  headline: 'Macros et calories, sans usine à gaz',
   description:
-    'Suivez vos repas, vos macros et votre hydratation. RCoach simplifie le journal alimentaire au quotidien.',
+    'Journal des repas, scan code-barres et objectifs macros — pour coller à votre prise de masse ou sèche.',
   features: [
     {
       id: 'journal',
@@ -282,31 +282,32 @@ export const COACH_PAGE: MarketingPageContent = {
 
 export const PRICING_PAGE: MarketingPageContent = {
   path: '/tarifs',
-  title: 'Tarifs Premium',
+  title: 'Tarifs Premium musculation & nutrition',
   metaDescription:
-    'Tarifs RCoach Premium : essai gratuit, abonnement mensuel ou annuel. Comparez Gratuit et Premium pour la musculation et la nutrition.',
+    'Tarifs RCoach : gratuit pour démarrer, Premium avec essai. Historique illimité, stats et conseils nutrition pour la musculation.',
   eyebrow: 'Tarifs',
-  headline: 'Choisissez la formule adaptée',
+  headline: 'Gratuit pour entraîner, Premium pour analyser',
   description:
-    'Commencez gratuitement. Passez Premium quand vous voulez débloquer stats avancées, historique illimité et coaching nutrition.',
+    'Commencez sans carte. Passez Premium quand vous voulez l’historique long, les stats et les conseils nutrition.',
   faq: [
     {
       question: 'Y a-t-il un essai Premium ?',
-      answer: 'Oui, jusqu’à 14 jours d’essai selon l’offre en cours au moment de l’abonnement.',
+      answer: 'Oui, jusqu’à 14 jours d’essai selon l’offre en cours au moment de l’abonnement (web ou Google Play).',
     },
     {
       question: 'Puis-je annuler à tout moment ?',
-      answer: 'Oui, la gestion de l’abonnement se fait depuis votre profil ou la plateforme de paiement.',
+      answer:
+        'Oui. Sur le web, depuis votre profil. Sur Android, depuis Google Play → Abonnements.',
     },
     {
       question: 'Que garde-t-on en restant gratuit ?',
       answer:
-        'Séances, journal nutrition, macros, scan, streaks, médailles, amis — seules les limites (historique, modèles, programmes, conseils) restent en place.',
+        'Séances, journal nutrition, macros, scan, streaks, médailles, amis — seules les limites (historique, modèles, programmes, conseils) restent.',
     },
     {
       question: 'Premium vaut-il le coup si je débute ?',
       answer:
-        'Commencez gratuitement. Premium devient pertinent quand vous voulez un historique long, des stats détaillées et un accompagnement nutrition.',
+        'Commencez gratuitement. Premium devient utile quand vous voulez un historique long, des stats détaillées et un suivi nutrition plus poussé.',
     },
   ],
 }
@@ -315,9 +316,9 @@ export const BLOG_INDEX_PAGE = {
   path: '/blog',
   title: 'Blog musculation & nutrition',
   metaDescription:
-    'Conseils musculation, nutrition sportive, macros et entraînement : le blog RCoach pour progresser avec méthode.',
+    'Articles musculation et nutrition sportive : charges, macros, récupération et régularité — le blog RCoach.',
   eyebrow: 'Blog',
-  headline: 'Conseils pour progresser',
+  headline: 'Notes de salle et d’assiette',
   description:
-    'Guides pratiques sur la musculation, la nutrition et la régularité pour tirer le meilleur de RCoach.',
+    'Guides concrets sur la musculation, les macros et la régularité, pour mieux utiliser RCoach.',
 }

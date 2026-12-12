@@ -7,6 +7,7 @@ import { MarketingCta } from '@/components/marketing/MarketingCta'
 import { MarketingFaq } from '@/components/marketing/MarketingFaq'
 import { MarketingHero } from '@/components/marketing/MarketingHero'
 import { MarketingSectionHeader } from '@/components/marketing/MarketingSectionHeader'
+import { ProductScreensSection } from '@/components/marketing/ProductScreensSection'
 import { HOME_PAGE } from '@/content/marketing/pages'
 import { PAGE_FEATURE_IDS, getFeaturesByIds } from '@/content/marketing/features-catalog'
 import { PageMeta } from '@/lib/seo/PageMeta'
@@ -27,35 +28,35 @@ export function HomeMarketingView() {
       <JsonLdScript data={jsonLd} />
 
       <MarketingHero
-        variant="centered"
+        variant="product"
         badge={page.badge}
         headline={page.headline}
         headlineHighlight={page.headlineHighlight}
         headlineAfter={page.headlineAfter}
         description={page.description}
-        ctaLabel={page.ctaLabel ?? 'Démarrer gratuitement'}
+        ctaLabel={page.ctaLabel ?? 'Créer un compte'}
         ctaTo="/auth/register"
-        secondaryCtaLabel="Voir la démo"
-        secondaryCtaTo="/fonctionnalites"
       />
 
       <HomeValueProps />
 
+      <ProductScreensSection />
+
       <FeatureSpotlightSection
-        eyebrow="Piliers"
-        title="Musculation, nutrition et motivation réunis"
-        description="Les trois piliers de RCoach pour structurer votre semaine sportive sans multiplier les applications."
+        eyebrow="Entraînement & diète"
+        title="Musculation et nutrition dans la même app"
+        description="Un carnet de séance sérieux, un journal alimentaire simple, et des objectifs qui restent visibles."
         featureIds={PAGE_FEATURE_IDS.home}
         linkTo="/fonctionnalites"
-        linkLabel="Explorer toutes les fonctionnalités"
+        linkLabel="Voir toutes les fonctionnalités"
       />
 
-      <section className="bg-muted/20 py-12">
-        <div className="mx-auto max-w-6xl px-4">
+      <section className="bg-bg py-12">
+        <div className="mx-auto max-w-6xl px-5">
           <MarketingSectionHeader
             eyebrow="Premium"
-            title="Passez à la vitesse supérieure"
-            description="Historique illimité, stats avancées, conseils nutrition et coaching dynamique — tout ce qui accélère une progression sérieuse."
+            title="Quand l’historique et les stats comptent"
+            description="Historique illimité, stats détaillées, suggestions de charge et conseils nutrition — pour ceux qui s’entraînent chaque semaine."
             align="center"
             className="mb-8"
           />

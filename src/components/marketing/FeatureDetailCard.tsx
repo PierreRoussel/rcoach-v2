@@ -16,7 +16,7 @@ export function FeatureDetailCard({
   return (
     <article
       className={cn(
-        'flex h-full flex-col rounded-2xl border border-border bg-card p-5 shadow-sm',
+        'flex h-full flex-col rounded-[20px] bg-surface p-5',
         variant === 'compact' && 'p-4',
         className,
       )}
@@ -25,7 +25,7 @@ export function FeatureDetailCard({
         <img
           src={feature.imageSrc}
           alt=""
-          className="mb-4 h-32 w-full rounded-xl border border-border/60 object-cover object-top"
+          className="mb-4 h-32 w-full rounded-xl bg-surface2 object-cover object-top"
           loading="lazy"
         />
       ) : null}
@@ -34,8 +34,8 @@ export function FeatureDetailCard({
         <FeatureTierPill tier={feature.tier} />
       </div>
 
-      <h3 className="font-display text-lg font-black leading-tight">{feature.title}</h3>
-      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+      <h3 className="font-display text-base font-bold leading-tight text-foreground">{feature.title}</h3>
+      <p className="mt-2 text-sm leading-relaxed text-text2">
         {variant === 'compact' ? feature.description : feature.longDescription}
       </p>
 

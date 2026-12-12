@@ -26,17 +26,15 @@ export function MarketingSectionHeader({
       )}
     >
       {eyebrow ? (
-        <p className="font-data text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-accent">
           {eyebrow}
         </p>
       ) : null}
-      <h2 className="mt-2 font-display text-3xl font-black tracking-tight text-foreground md:text-4xl">
+      <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-foreground md:text-4xl">
         {title}
       </h2>
       {description ? (
-        <p className="mt-3 text-base leading-relaxed text-muted-foreground md:text-lg">
-          {description}
-        </p>
+        <p className="mt-3 text-base leading-relaxed text-text2 md:text-lg">{description}</p>
       ) : null}
     </div>
   )

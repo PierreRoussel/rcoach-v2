@@ -51,10 +51,10 @@ export function ThematicMarketingView({
         eyebrow={page.eyebrow}
         headline={page.headline}
         description={page.description}
-        ctaLabel={page.ctaLabel ?? 'Démarrer gratuitement'}
+        ctaLabel={page.ctaLabel ?? 'Créer un compte gratuit'}
         secondaryCtaLabel="Voir toutes les fonctionnalités"
         secondaryCtaTo="/fonctionnalites"
-        showMockups={heroVariant === 'split'}
+        showPlayStore
       />
 
       <FeatureSpotlightSection

@@ -2,11 +2,12 @@ import { Link } from '@tanstack/react-router'
 import { ArrowRight, Menu, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
+import { PlayStoreLink } from '@/components/marketing/PlayStoreLink'
 import { Button } from '@/components/ui/button'
 import { BrandLogo } from '@/design-system'
 import { LegalLinksRow } from '@/components/legal/LegalLinksRow'
 import { useAuth } from '@/lib/nhost/AuthProvider'
-import { MARKETING_HEADER_NAV, MARKETING_NAV } from '@/lib/seo/site'
+import { MARKETING_HEADER_NAV, MARKETING_NAV, PLAY_STORE_URL } from '@/lib/seo/site'
 import { cn } from '@/lib/utils'
 
 type MarketingShellProps = {
@@ -143,9 +144,11 @@ export function MarketingShell({ children, className }: MarketingShellProps) {
             <div>
               <BrandLogo />
               <p className="mt-3 max-w-sm text-sm text-muted-foreground">
-                L’application qui réunit musculation, nutrition et motivation pour les sportifs
-                ambitieux.
+                Carnet de musculation, macros et objectifs — sur Android et le web.
               </p>
+              <div className="mt-4">
+                <PlayStoreLink />
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-6 text-sm md:grid-cols-3">
               <div>
@@ -192,6 +195,16 @@ export function MarketingShell({ children, className }: MarketingShellProps) {
                     <Link to="/about" className="hover:text-foreground">
                       À propos
                     </Link>
+                  </li>
+                  <li>
+                    <a
+                      href={PLAY_STORE_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:text-foreground"
+                    >
+                      Google Play
+                    </a>
                   </li>
                 </ul>
               </div>

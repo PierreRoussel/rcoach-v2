@@ -1,4 +1,10 @@
-import { SITE_DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL, absoluteUrl } from '@/lib/seo/site'
+import {
+  PLAY_STORE_URL,
+  SITE_DEFAULT_DESCRIPTION,
+  SITE_NAME,
+  SITE_URL,
+  absoluteUrl,
+} from '@/lib/seo/site'
 
 export function softwareApplicationJsonLd() {
   return {
@@ -7,6 +13,7 @@ export function softwareApplicationJsonLd() {
     name: SITE_NAME,
     applicationCategory: 'HealthApplication',
     operatingSystem: 'Web, Android',
+    installUrl: PLAY_STORE_URL,
     offers: {
       '@type': 'Offer',
       price: '0',
@@ -14,6 +21,7 @@ export function softwareApplicationJsonLd() {
     },
     description: SITE_DEFAULT_DESCRIPTION,
     url: SITE_URL,
+    image: absoluteUrl('/logo.png'),
   }
 }
 
