@@ -36,8 +36,8 @@ export const HOME_PAGE: MarketingPageContent = {
   headlineHighlight: 'qui suit aussi vos macros',
   headlineAfter: '.',
   description:
-    'Notez vos séries et vos repas, gardez vos charges en tête, et voyez quand monter. Conçu pour la salle — en français, sans gadgets inutiles.',
-  ctaLabel: 'Créer un compte gratuit',
+    'Séries, charges, macros : tout sous la main en salle. Gratuit pour démarrer — en français, sans gadgets inutiles.',
+  ctaLabel: 'Commencer gratuitement',
   features: [
     {
       id: 'sessions',

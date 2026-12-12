@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { ArrowRight, Menu, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
+import { MarketingStickyConvert } from '@/components/marketing/MarketingStickyConvert'
 import { PlayStoreLink } from '@/components/marketing/PlayStoreLink'
 import { Button } from '@/components/ui/button'
 import { BrandLogo } from '@/design-system'
@@ -138,7 +139,9 @@ export function MarketingShell({ children, className }: MarketingShellProps) {
 
       <main>{children}</main>
 
-      <footer className="mt-16 border-t border-border/70 bg-muted/30">
+      <MarketingStickyConvert />
+
+      <footer className="mt-10 border-t border-border/70 bg-muted/30 pb-24 md:pb-0">
         <div className="mx-auto max-w-6xl px-4 py-10">
           <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
             <div>

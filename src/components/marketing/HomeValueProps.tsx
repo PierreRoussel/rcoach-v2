@@ -1,43 +1,39 @@
-import { AnimateIn, StaggerGroup } from '@/design-system'
+import { MarketingReveal } from '@/components/marketing/MarketingReveal'
 
 const VALUE_PROPS = [
   {
-    title: 'Séances',
-    label: 'Séries, charges, repos et rappel de la dernière perf',
+    title: 'Une app, pas trois',
+    label: 'Séances, macros et objectifs au même endroit.',
   },
   {
-    title: 'Nutrition',
-    label: 'Calories, macros et scan code-barres au quotidien',
+    title: 'Pensé pour la salle',
+    label: 'Dernière perf, repos, surcharge — sous le pouce.',
   },
   {
-    title: 'Progression',
-    label: 'Suggestions de surcharge et historique des séances',
+    title: 'Gratuit pour démarrer',
+    label: 'Sans carte. Premium seulement si vous creusez.',
   },
   {
-    title: 'Android',
-    label: 'App Google Play + companion Wear OS',
+    title: 'Sur Android',
+    label: 'Google Play + Wear OS, même compte que le web.',
   },
 ] as const
 
 export function HomeValueProps() {
   return (
-    <section className="border-y border-line bg-bg" aria-label="Ce que fait RCoach">
-      <AnimateIn className="mx-auto max-w-5xl px-5 py-14 md:py-16">
-        <StaggerGroup
-          baseDelay={40}
-          staggerMs={70}
-          className="grid grid-cols-2 gap-x-8 gap-y-10 md:grid-cols-4 md:gap-8"
-        >
-          {VALUE_PROPS.map((item) => (
-            <div key={item.title}>
+    <section className="border-y border-line bg-bg" aria-label="Pourquoi RCoach">
+      <div className="mx-auto max-w-5xl px-5 py-14 md:py-16">
+        <div className="grid grid-cols-2 gap-x-8 gap-y-10 md:grid-cols-4 md:gap-8">
+          {VALUE_PROPS.map((item, index) => (
+            <MarketingReveal key={item.title} variant="up" delayMs={index * 70}>
               <p className="font-display text-base font-bold tracking-tight text-foreground md:text-lg">
                 {item.title}
               </p>
               <p className="mt-2 text-sm leading-snug text-text2">{item.label}</p>
-            </div>
+            </MarketingReveal>
           ))}
-        </StaggerGroup>
-      </AnimateIn>
+        </div>
+      </div>
     </section>
   )
 }
