@@ -109,7 +109,7 @@ export function MarketingHero({
                 Gratuit pour démarrer · Sans carte · Même compte web & Android
               </p>
               <p className="mt-2 text-sm font-semibold text-brand-accent">
-                À droite : validez une série — essayez le +2,5 kg
+                À droite : terminez la séance pour voir le récap records
               </p>
             </MarketingReveal>
           </div>

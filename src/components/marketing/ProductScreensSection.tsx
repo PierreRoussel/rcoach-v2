@@ -14,25 +14,25 @@ const DEMOS = [
   {
     id: 'body',
     pose: 'left' as const,
-    title: 'Touchez un muscle',
-    caption: 'La carte chauffe — voyez ce que vous avez vraiment travaillé.',
+    title: 'Carte musculaire réelle',
+    caption: 'La heatmap Stats de l’app — tapez un muscle pour la chauffer.',
     label: 'Démo carte musculaire',
     Screen: DemoBodyMap,
   },
   {
     id: 'chart',
     pose: 'mid' as const,
-    title: 'Voyez le volume monter',
-    caption: 'Barres animées : tapez une semaine pour booster la courbe.',
+    title: 'Volume comme dans Stats',
+    caption: 'KPIs + barres hebdo : le même langage visuel que l’app.',
     label: 'Démo progression volume',
     Screen: DemoChart,
   },
   {
     id: 'set',
     pose: 'right' as const,
-    title: 'Validez une série',
-    caption: 'Bump +2,5 kg puis validez — le geste de surcharge progressive.',
-    label: 'Démo validation de série',
+    title: 'Séance → récap records',
+    caption: 'Terminez la séance : écran de récompense avec PR et tonnage.',
+    label: 'Démo séance et récap',
     Screen: DemoLogSet,
   },
 ] as const
@@ -44,8 +44,8 @@ export function ProductScreensSection({ className }: ProductScreensSectionProps)
         <MarketingReveal variant="up">
           <MarketingSectionHeader
             eyebrow="Essayez"
-            title="Cliquez dans l’app — pas une capture"
-            description="Trois gestes réels : heatmap, courbe de volume, validation de série avec surcharge."
+            title="Les vrais écrans, en HTML"
+            description="Stats, séance active et récap post-séance — même structure que dans RCoach, cliquable ici."
             className="mb-12 md:mb-14"
           />
         </MarketingReveal>

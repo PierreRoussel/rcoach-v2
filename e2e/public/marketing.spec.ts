@@ -23,11 +23,16 @@ test.describe('marketing landing', () => {
 
   test('interactive demos respond to taps', async ({ page }) => {
     await page.goto('/')
+
     await page.getByTestId('demo-validate-set').first().click()
-    await expect(page.getByTestId('demo-set-3').first()).toContainText('✓')
+    await expect(page.getByTestId('demo-set-2').first()).toBeVisible()
+
+    await page.getByTestId('demo-finish-session').first().click()
+    await expect(page.getByTestId('demo-recap').first()).toBeVisible()
+    await expect(page.getByTestId('demo-recap').first()).toContainText('nouveaux records')
 
     await page.locator('#demo').scrollIntoViewIfNeeded()
-    await page.getByRole('button', { name: /Pectoraux/i }).click()
+    await page.getByRole('button', { name: 'Pectoraux' }).click()
     await expect(page.getByTestId('demo-body-active')).toContainText('Pectoraux')
 
     await page.getByRole('button', { name: /Semaine S6/i }).click()
