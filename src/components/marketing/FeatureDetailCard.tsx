@@ -16,7 +16,7 @@ export function FeatureDetailCard({
   return (
     <article
       className={cn(
-        'flex h-full flex-col rounded-[20px] bg-surface p-5',
+        'flex h-full flex-col rounded-[20px] bg-surface p-5 transition-transform duration-200 hover:-translate-y-1 motion-reduce:transform-none motion-reduce:transition-none',
         variant === 'compact' && 'p-4',
         className,
       )}

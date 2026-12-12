@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 
 import { PlayStoreLink } from '@/components/marketing/PlayStoreLink'
 import { Button } from '@/components/ui/button'
+import { AnimateIn } from '@/design-system'
 
 type MarketingCtaProps = {
   title?: string
@@ -19,17 +20,26 @@ export function MarketingCta({
   showPlayStore = true,
 }: MarketingCtaProps) {
   return (
-    <section className="mx-auto max-w-6xl px-5 py-12">
-      <div className="rounded-[20px] bg-surface2 px-6 py-10 text-center md:px-10">
-        <h2 className="font-display text-3xl font-bold text-foreground md:text-4xl">{title}</h2>
-        <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-text2">{description}</p>
-        <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <Button variant="pill" size="lg" className="h-14 px-6" asChild>
-            <Link to={ctaTo}>{ctaLabel}</Link>
-          </Button>
-          {showPlayStore ? <PlayStoreLink size="lg" /> : null}
+    <section className="mx-auto max-w-6xl px-5 py-16 md:py-20">
+      <AnimateIn>
+        <div className="rounded-[20px] bg-surface2 px-6 py-12 text-center md:px-10 md:py-14">
+          <h2 className="font-display text-3xl font-bold text-foreground md:text-4xl">{title}</h2>
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-text2">{description}</p>
+          <div className="mt-8 flex w-full flex-col items-stretch justify-center gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center">
+            <Button
+              variant="pill"
+              size="lg"
+              className="h-14 w-full shrink-0 px-6 sm:w-auto"
+              asChild
+            >
+              <Link to={ctaTo}>{ctaLabel}</Link>
+            </Button>
+            {showPlayStore ? (
+              <PlayStoreLink size="lg" className="w-full shrink-0 sm:w-auto" />
+            ) : null}
+          </div>
         </div>
-      </div>
+      </AnimateIn>
     </section>
   )
 }

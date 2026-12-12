@@ -1,1 +1,107 @@
-/* Marketing landing — keep surfaces flat (Obsidienne / Crème), no decorative gradients. */
+/* Marketing landing — Obsidienne / Crème, motion léger (respecte reduced-motion). */
+
+@keyframes marketing-phone-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotateY(-8deg) rotateX(4deg);
+  }
+
+  50% {
+    transform: translate3d(0, -10px, 0) rotateY(-6deg) rotateX(3deg);
+  }
+}
+
+@keyframes marketing-phone-float-alt {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotateY(7deg) rotateX(3deg);
+  }
+
+  50% {
+    transform: translate3d(0, -8px, 0) rotateY(5deg) rotateX(2deg);
+  }
+}
+
+@keyframes marketing-phone-float-center {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotateY(-2deg) rotateX(5deg);
+  }
+
+  50% {
+    transform: translate3d(0, -12px, 0) rotateY(2deg) rotateX(4deg);
+  }
+}
+
+.marketing-phone-stage {
+  perspective: 1100px;
+  transform-style: preserve-3d;
+}
+
+.marketing-phone-shell {
+  transform-style: preserve-3d;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.marketing-phone-shell--hero {
+  animation: marketing-phone-float-center 6.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.marketing-phone-shell--left {
+  animation: marketing-phone-float 7s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.marketing-phone-shell--mid {
+  animation: marketing-phone-float-center 6.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation-delay: 0.35s;
+}
+
+.marketing-phone-shell--right {
+  animation: marketing-phone-float-alt 7.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation-delay: 0.7s;
+}
+
+.marketing-phone-frame {
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--surface2);
+  box-shadow:
+    0 18px 40px color-mix(in srgb, var(--text) 18%, transparent),
+    0 2px 0 color-mix(in srgb, var(--line-strong) 35%, transparent);
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+.marketing-phone-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: translateZ(1px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .marketing-phone-shell:hover {
+    animation-play-state: paused;
+    transform: translate3d(0, -6px, 0) rotateY(0deg) rotateX(2deg) scale(1.02);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marketing-phone-shell,
+  .marketing-phone-shell--hero,
+  .marketing-phone-shell--left,
+  .marketing-phone-shell--mid,
+  .marketing-phone-shell--right {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .marketing-phone-shell:hover {
+    transform: none !important;
+  }
+
+  .marketing-phone-frame {
+    box-shadow: none;
+  }
+}

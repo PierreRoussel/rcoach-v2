@@ -18,8 +18,8 @@ export function PlayStoreLink({ className, size = 'default' }: PlayStoreLinkProp
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        'inline-flex items-center justify-center gap-2.5 rounded-[28px] bg-foreground text-background transition-[transform,opacity] duration-120 hover:opacity-90 active:scale-[0.97]',
-        size === 'lg' ? 'h-14 px-5 text-sm font-bold' : 'h-12 px-4 text-sm font-semibold',
+        'inline-flex shrink-0 items-center justify-center gap-2.5 rounded-[28px] bg-foreground text-background transition-[transform,opacity] duration-120 hover:opacity-90 active:scale-[0.97]',
+        size === 'lg' ? 'h-14 min-w-[11.5rem] px-5 text-sm font-bold' : 'h-12 min-w-[10.5rem] px-4 text-sm font-semibold',
         className,
       )}
       aria-label="Télécharger RCoach sur Google Play"

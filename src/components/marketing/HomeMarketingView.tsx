@@ -1,8 +1,8 @@
-import { JsonLdScript } from '@/components/marketing/JsonLdScript'
 import { FeatureDetailCard } from '@/components/marketing/FeatureDetailCard'
 import { FeatureSpotlightSection } from '@/components/marketing/FeatureSpotlightSection'
 import { FreePremiumOverview } from '@/components/marketing/FreePremiumOverview'
 import { HomeValueProps } from '@/components/marketing/HomeValueProps'
+import { JsonLdScript } from '@/components/marketing/JsonLdScript'
 import { MarketingCta } from '@/components/marketing/MarketingCta'
 import { MarketingFaq } from '@/components/marketing/MarketingFaq'
 import { MarketingHero } from '@/components/marketing/MarketingHero'
@@ -10,6 +10,7 @@ import { MarketingSectionHeader } from '@/components/marketing/MarketingSectionH
 import { ProductScreensSection } from '@/components/marketing/ProductScreensSection'
 import { HOME_PAGE } from '@/content/marketing/pages'
 import { PAGE_FEATURE_IDS, getFeaturesByIds } from '@/content/marketing/features-catalog'
+import { AnimateIn, StaggerGroup } from '@/design-system'
 import { PageMeta } from '@/lib/seo/PageMeta'
 import { faqPageJsonLd, organizationJsonLd, softwareApplicationJsonLd } from '@/lib/seo/json-ld'
 
@@ -51,20 +52,26 @@ export function HomeMarketingView() {
         linkLabel="Voir toutes les fonctionnalités"
       />
 
-      <section className="bg-bg py-12">
+      <section className="bg-bg py-16 md:py-24">
         <div className="mx-auto max-w-6xl px-5">
-          <MarketingSectionHeader
-            eyebrow="Premium"
-            title="Quand l’historique et les stats comptent"
-            description="Historique illimité, stats détaillées, suggestions de charge et conseils nutrition — pour ceux qui s’entraînent chaque semaine."
-            align="center"
-            className="mb-8"
-          />
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <AnimateIn>
+            <MarketingSectionHeader
+              eyebrow="Premium"
+              title="Quand l’historique et les stats comptent"
+              description="Historique illimité, stats détaillées, suggestions de charge et conseils nutrition — pour ceux qui s’entraînent chaque semaine."
+              align="center"
+              className="mb-12"
+            />
+          </AnimateIn>
+          <StaggerGroup
+            baseDelay={80}
+            staggerMs={70}
+            className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+          >
             {premiumHighlights.map((feature) => (
               <FeatureDetailCard key={feature.id} feature={feature} variant="compact" />
             ))}
-          </div>
+          </StaggerGroup>
         </div>
       </section>
 
