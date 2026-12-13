@@ -14,6 +14,9 @@ export const PROGRAM_DURATION_PRESETS: Record<
 
 export const WEEKDAY_LABELS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] as const
 
+/** Cap the two-pane builder so library + calendar stay readable on wide screens. */
+export const PROGRAM_BUILDER_MAX_WIDTH_CLASS = 'mx-auto w-full max-w-5xl'
+
 export type ProgramSessionSlotInput = {
   weekIndex: number
   dayOfWeek: number

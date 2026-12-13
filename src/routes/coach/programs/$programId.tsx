@@ -23,6 +23,7 @@ import {
   useRemoveProgramExercise,
 } from '@/hooks/useCoach'
 import { useCreateCoachPrescriptionFromProgramDay } from '@/hooks/useCoachPrescription'
+import { PROGRAM_BUILDER_MAX_WIDTH_CLASS } from '@/lib/coach/program-builder'
 import {
   useAssignProgramSession,
   useRemoveProgramSession,
@@ -34,6 +35,7 @@ import {
 } from '@/hooks/useCatalogSessionTemplates'
 import { useWorkoutTemplates } from '@/hooks/useWorkoutTemplates'
 import type { Exercise } from '@/lib/graphql/operations'
+import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/coach/programs/$programId')({
   validateSearch: (search: Record<string, unknown>): { editTemplate?: string } => {
@@ -123,7 +125,7 @@ function ProgramDetailPage() {
     }))
 
     return (
-      <div className="space-y-4">
+      <div className={cn(PROGRAM_BUILDER_MAX_WIDTH_CLASS, 'space-y-4')}>
         <Button variant="ghost" size="sm" asChild>
           <Link to="/coach/programs">
             <ArrowLeft className="size-4" />

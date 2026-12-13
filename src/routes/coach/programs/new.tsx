@@ -13,6 +13,7 @@ import { useCoachClients } from '@/hooks/useCoach'
 import { useCreateCoachProgram } from '@/hooks/useCoachPrograms'
 import { useWorkoutTemplates } from '@/hooks/useWorkoutTemplates'
 import {
+  PROGRAM_BUILDER_MAX_WIDTH_CLASS,
   PROGRAM_DURATION_PRESETS,
   resolveDurationWeeks,
   type ProgramDurationPresetId,
@@ -25,6 +26,7 @@ import {
 import { GET_WORKOUT_TEMPLATE } from '@/lib/graphql/operations'
 import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/coach/programs/new')({
   validateSearch: (search: Record<string, unknown>): { editTemplate?: string } => {
@@ -167,7 +169,7 @@ function CoachProgramWizardPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className={cn(PROGRAM_BUILDER_MAX_WIDTH_CLASS, 'space-y-4')}>
       <Button variant="ghost" size="sm" asChild>
         <Link to="/coach/programs">
           <ArrowLeft className="size-4" />

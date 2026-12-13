@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  PROGRAM_BUILDER_MAX_WIDTH_CLASS,
   buildProgramSessionDots,
   filterProgramLibraryTemplates,
   formatProgramSessionTime,
@@ -150,5 +151,11 @@ describe('programLibraryFilterLabel', () => {
     expect(programLibraryFilterLabel('program', 'Force 12 sem')).toBe('Force 12 sem')
     expect(programLibraryFilterLabel('all')).toBe('Toutes')
     expect(programLibraryFilterLabel('catalog')).toBe('Catalogue RCoach')
+  })
+})
+
+describe('PROGRAM_BUILDER_MAX_WIDTH_CLASS', () => {
+  it('centers a 5xl cap for the two-pane builder', () => {
+    expect(PROGRAM_BUILDER_MAX_WIDTH_CLASS).toBe('mx-auto w-full max-w-5xl')
   })
 })
