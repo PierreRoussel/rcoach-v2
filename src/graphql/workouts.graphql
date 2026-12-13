@@ -188,6 +188,7 @@ query GetSharedTemplateByToken($token: uuid!) {
     workout_template_exercises(order_by: { sort_order: asc }) {
       id
       sort_order
+      exercise_id
       superset_id
       default_rest_seconds
       target_reps
@@ -246,6 +247,7 @@ query ListMyWorkoutTemplates {
     workout_template_exercises(order_by: { sort_order: asc }) {
       id
       sort_order
+      exercise_id
       superset_id
       target_reps
       target_weight_kg
@@ -282,6 +284,7 @@ query GetWorkoutTemplate($id: uuid!) {
     workout_template_exercises(order_by: { sort_order: asc }) {
       id
       sort_order
+      exercise_id
       superset_id
       target_reps
       target_weight_kg
@@ -358,16 +361,6 @@ mutation InsertWorkoutTemplateExercises(
     returning {
       id
       sort_order
-      exercise {
-        id
-        name
-      }
-      workout_template_sets {
-        set_index
-        weight_kg
-        reps
-        rest_seconds
-      }
     }
   }
 }

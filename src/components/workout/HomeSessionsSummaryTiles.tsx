@@ -47,8 +47,12 @@ function formatOccurrenceSchedule(date: string, timeLocal: string | null) {
 }
 
 function buildExercisePreview(workout: WorkoutSummary) {
-  const visible = workout.workout_exercises.slice(0, MAX_VISIBLE_EXERCISES)
-  const hiddenCount = workout.workout_exercises.length - visible.length
+  const withExercise = workout.workout_exercises.filter(
+    (entry): entry is typeof entry & { exercise: NonNullable<typeof entry.exercise> } =>
+      entry.exercise != null,
+  )
+  const visible = withExercise.slice(0, MAX_VISIBLE_EXERCISES)
+  const hiddenCount = withExercise.length - visible.length
 
   return {
     entries: visible.map((entry) => ({

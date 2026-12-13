@@ -72,10 +72,13 @@ export function WorkoutDetailContent({
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="font-display font-black">
-                    <DisplayExercise exercise={entry.exercise} className="font-display font-black" />
+                    <DisplayExercise
+                      exercise={entry.exercise}
+                      className="font-display font-black"
+                    />
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {entry.exercise.muscle_group ?? '—'}
+                    {entry.exercise?.muscle_group ?? '—'}
                   </p>
                 </div>
                 <Pill tone="secondary">

@@ -88,7 +88,11 @@ export function WorkoutDetailMenu({
   async function handleSaveAsTemplate(name: string) {
     setError(null)
     try {
-      const template = await createTemplate.mutateAsync({ workout, name })
+      const template = await createTemplate.mutateAsync({
+        workout,
+        name,
+        linkSourceWorkout: !isSharedView,
+      })
       setSaveDialogOpen(false)
       await waitForDialogClose()
       await navigate({

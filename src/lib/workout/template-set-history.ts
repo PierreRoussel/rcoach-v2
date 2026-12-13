@@ -116,8 +116,8 @@ export function buildExerciseSetHistoryFromWorkouts(
 
   for (const workout of sortedWorkouts) {
     for (const entry of workout.workout_exercises) {
-      const exerciseId = entry.exercise.id
-      if (!pending.has(exerciseId)) {
+      const exerciseId = entry.exercise?.id
+      if (!exerciseId || !pending.has(exerciseId)) {
         continue
       }
 

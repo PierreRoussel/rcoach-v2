@@ -47,6 +47,17 @@ select_permissions:
               _eq: true
           - created_by:
               _eq: X-Hasura-User-Id
+          # After importing a shared séance/modèle, lines may reference the
+          # sharer's private custom exercises — allow reading those catalog
+          # rows when they appear on the importer's own workouts/templates.
+          - workout_template_exercises:
+              template:
+                user_id:
+                  _eq: X-Hasura-User-Id
+          - workout_exercises:
+              workout:
+                user_id:
+                  _eq: X-Hasura-User-Id
   - role: public
     permission:
       columns:

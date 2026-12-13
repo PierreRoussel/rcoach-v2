@@ -39,8 +39,11 @@ export function useLastTemplateSetHistory(
         }>(nhost, GET_LAST_TEMPLATE_WORKOUT, { userId: userId!, templateId })
 
         const templateExerciseIds =
-          data.workout_templates_by_pk?.workout_template_exercises.map(
-            (entry) => entry.exercise.id,
+          data.workout_templates_by_pk?.workout_template_exercises.flatMap(
+            (entry) => {
+              const id = entry.exercise?.id
+              return id ? [id] : []
+            },
           ) ?? []
 
         const lastWorkout = pickLastMatchingWorkout(

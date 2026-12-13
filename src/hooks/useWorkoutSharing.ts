@@ -103,10 +103,13 @@ export function useCreateTemplateFromWorkout() {
       workout,
       name,
       defaultRestSeconds = DEFAULT_GLOBAL_REST_SECONDS,
+      /** When false (shared séance import), do not link source_workout_id to another user's row. */
+      linkSourceWorkout = true,
     }: {
       workout: WorkoutDetail | WorkoutSummary
       name: string
       defaultRestSeconds?: number
+      linkSourceWorkout?: boolean
     }) => {
       const exercises = workoutToTemplateExercises(workout, defaultRestSeconds)
 
@@ -117,7 +120,7 @@ export function useCreateTemplateFromWorkout() {
       const template = await insertWorkoutTemplateWithFallbacks(nhost, {
         name,
         defaultRestSeconds,
-        sourceWorkoutId: workout.id,
+        sourceWorkoutId: linkSourceWorkout ? workout.id : null,
       })
 
       try {
