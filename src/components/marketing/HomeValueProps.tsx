@@ -3,7 +3,7 @@ import { MarketingReveal } from '@/components/marketing/MarketingReveal'
 const VALUE_PROPS = [
   {
     title: 'Une app, pas trois',
-    label: 'Séances, macros et objectifs au même endroit.',
+    label: 'Séances, macros et objectif poids au même endroit.',
   },
   {
     title: 'Pensé pour la salle',
@@ -11,7 +11,7 @@ const VALUE_PROPS = [
   },
   {
     title: 'Gratuit pour démarrer',
-    label: 'Sans carte. Premium seulement si vous creusez.',
+    label: 'Macros, poids, séances — sans carte. Premium si besoin.',
   },
   {
     title: 'Sur Android',

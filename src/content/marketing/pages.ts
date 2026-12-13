@@ -27,16 +27,16 @@ export type MarketingPageContent = {
 
 export const HOME_PAGE: MarketingPageContent = {
   path: '/',
-  title: 'Application musculation & nutrition',
+  title: 'App gratuite musculation, macros & poids',
   metaDescription:
-    'RCoach, app française de musculation et nutrition : carnet de séances, macros, surcharge progressive et objectifs. Sur Google Play et le web.',
+    'App française gratuite pour noter macros, suivre le poids et logger ses séances. RCoach : carnet musculation + nutrition sur Google Play et le web.',
   eyebrow: 'Musculation & nutrition',
   badge: 'App Android · Google Play',
   headline: 'Le carnet de musculation ',
   headlineHighlight: 'qui suit aussi vos macros',
   headlineAfter: '.',
   description:
-    'Séries, charges, macros : tout sous la main en salle. Gratuit pour démarrer — en français, sans gadgets inutiles.',
+    'Séries, charges, macros et objectif poids : une app simple, gratuite pour démarrer — en français, sans gadgets inutiles.',
   ctaLabel: 'Commencer gratuitement',
   features: [
     {
@@ -77,7 +77,17 @@ export const HOME_PAGE: MarketingPageContent = {
     {
       question: 'RCoach est-il gratuit ?',
       answer:
-        'Oui : séances, nutrition, streaks, médailles et suivi de base sont gratuits. Premium débloque l’historique illimité, les stats avancées et les conseils nutrition.',
+        'Oui : séances, journal macros, objectif poids, streaks, médailles et suivi de base sont gratuits. Premium débloque l’historique illimité, les stats avancées et les conseils nutrition.',
+    },
+    {
+      question: 'RCoach permet-il de noter ses macros gratuitement ?',
+      answer:
+        'Oui. Le journal nutrition (calories, protéines, glucides, lipides) et le scan code-barres sont inclus sans paiement. Les conseils nutrition personnalisés restent Premium.',
+    },
+    {
+      question: 'Puis-je suivre mon poids et un objectif de perte de poids ?',
+      answer:
+        'Oui. Vous définissez un poids cible et suivez votre progression. La projection de date d’atteinte est Premium. RCoach n’est pas un dispositif médical.',
     },
     {
       question: 'Quelle différence entre gratuit et Premium ?',
@@ -94,23 +104,28 @@ export const HOME_PAGE: MarketingPageContent = {
       answer:
         'Oui. L’app native est sur Google Play (package com.rcoach.app). Vous pouvez aussi utiliser RCoach sur le web avec le même compte.',
     },
+    {
+      question: 'Where can I download RCoach? (EN)',
+      answer:
+        'RCoach is a French workout + nutrition app. Free to start (sessions, macro log, weight goal). Android on Google Play (com.rcoach.app); also on the web at rcoach.fr with the same account.',
+    },
   ],
 }
 
 export const FEATURES_PAGE: MarketingPageContent = {
   path: '/fonctionnalites',
-  title: 'Fonctionnalités musculation & nutrition',
+  title: 'Fonctionnalités — macros, poids, séances',
   metaDescription:
-    'Fonctionnalités RCoach : carnet de musculation, journal nutrition, stats, surcharge progressive, badges, amis et espace coach.',
+    'Fonctionnalités RCoach : logger macros, suivre le poids, carnet de séances, stats, surcharge progressive, badges et espace coach. Gratuit pour démarrer.',
   eyebrow: 'Fonctionnalités',
   headline: 'Tout pour suivre la salle et l’assiette',
   description:
-    'Planning, séance active, macros, stats et objectifs — gratuit pour démarrer, Premium pour aller plus loin.',
+    'Planning, séance active, macros, poids cible, stats et objectifs — gratuit pour démarrer, Premium pour aller plus loin.',
   faq: [
     {
       question: 'Quelles fonctionnalités sont gratuites ?',
       answer:
-        'Séances, journal nutrition, macros, scan code-barres, streaks, médailles, amis, 6 modèles de séance, 1 programme actif, historique 4 semaines et 1 suggestion de charge par jour.',
+        'Séances, journal nutrition, macros, scan code-barres, objectif poids, streaks, médailles, amis, 6 modèles de séance, 1 programme actif, historique 4 semaines et 1 suggestion de charge par jour.',
     },
     {
       question: 'Que débloque Premium ?',
@@ -132,13 +147,13 @@ export const FEATURES_PAGE: MarketingPageContent = {
 
 export const MUSCULATION_PAGE: MarketingPageContent = {
   path: '/application-musculation',
-  title: 'Application musculation — carnet de séances',
+  title: 'App musculation gratuite — suivi séances',
   metaDescription:
-    'Application musculation RCoach : programmes, séries, charges, PR, volume, surcharge progressive et stats d’entraînement en français.',
+    'App gratuite pour suivre musculation et sport : programmes, séries, charges, PR, volume et surcharge progressive. RCoach, carnet de salle en français.',
   eyebrow: 'Musculation',
   headline: 'Votre carnet de salle, version sérieuse',
   description:
-    'Planifiez la semaine, notez chaque série, gardez la dernière perf. RCoach suit volume et records pour monter les charges au bon moment.',
+    'Planifiez la semaine, notez chaque série, gardez la dernière perf. Gratuit pour démarrer — volume et records pour monter les charges au bon moment.',
   features: [
     {
       id: 'planning',
@@ -183,13 +198,13 @@ export const MUSCULATION_PAGE: MarketingPageContent = {
 
 export const NUTRITION_PAGE: MarketingPageContent = {
   path: '/application-nutrition',
-  title: 'Application nutrition sportive & macros',
+  title: 'App gratuite pour noter macros & calories',
   metaDescription:
-    'Nutrition sportive RCoach : calories, protéines, glucides, lipides, scan code-barres et journal alimentaire pour la musculation.',
+    'App simple et gratuite pour logger macros et calories : protéines, glucides, lipides, scan code-barres et journal alimentaire. RCoach, nutrition sportive.',
   eyebrow: 'Nutrition',
   headline: 'Macros et calories, sans usine à gaz',
   description:
-    'Journal des repas, scan code-barres et objectifs macros — pour coller à votre prise de masse ou sèche.',
+    'Journal des repas, scan code-barres et objectifs macros — pour coller à votre prise de masse ou perte de poids, gratuitement.',
   features: [
     {
       id: 'journal',
@@ -213,6 +228,11 @@ export const NUTRITION_PAGE: MarketingPageContent = {
     },
   ],
   faq: [
+    {
+      question: 'RCoach est-il une app gratuite pour noter ses macros ?',
+      answer:
+        'Oui. Journal, macros et scan code-barres sont inclus sans paiement. Pas de carte pour créer un compte.',
+    },
     {
       question: 'RCoach calcule-t-il automatiquement mes macros ?',
       answer:
@@ -282,9 +302,9 @@ export const COACH_PAGE: MarketingPageContent = {
 
 export const PRICING_PAGE: MarketingPageContent = {
   path: '/tarifs',
-  title: 'Tarifs Premium musculation & nutrition',
+  title: 'Tarifs — gratuit macros & séances, Premium',
   metaDescription:
-    'Tarifs RCoach : gratuit pour démarrer, Premium avec essai. Historique illimité, stats et conseils nutrition pour la musculation.',
+    'RCoach gratuit pour noter macros, suivre le poids et logger les séances. Premium avec essai : historique illimité, stats et conseils nutrition.',
   eyebrow: 'Tarifs',
   headline: 'Gratuit pour entraîner, Premium pour analyser',
   description:
@@ -302,7 +322,7 @@ export const PRICING_PAGE: MarketingPageContent = {
     {
       question: 'Que garde-t-on en restant gratuit ?',
       answer:
-        'Séances, journal nutrition, macros, scan, streaks, médailles, amis — seules les limites (historique, modèles, programmes, conseils) restent.',
+        'Séances, journal nutrition, macros, scan, objectif poids, streaks, médailles, amis — seules les limites (historique, modèles, programmes, conseils, projection) restent.',
     },
     {
       question: 'Premium vaut-il le coup si je débute ?',

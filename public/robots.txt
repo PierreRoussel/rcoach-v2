@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
 
+# Machine-readable product summary for answer engines
+# https://rcoach.fr/llms.txt
+
 Sitemap: https://rcoach.fr/sitemap.xml

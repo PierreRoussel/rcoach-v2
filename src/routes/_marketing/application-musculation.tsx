@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { ThematicMarketingView } from '@/components/marketing/ThematicMarketingView'
+import { AEO_HOWTOS } from '@/content/marketing/aeo'
 import { MUSCULATION_PAGE } from '@/content/marketing/pages'
 import { PAGE_FEATURE_GROUPS } from '@/content/marketing/features-catalog'
 
@@ -9,6 +10,8 @@ export const Route = createFileRoute('/_marketing/application-musculation')({
 })
 
 function MusculationPage() {
+  const workoutHowTo = AEO_HOWTOS.filter((item) => item.id === 'log-workout')
+
   return (
     <ThematicMarketingView
       page={MUSCULATION_PAGE}
@@ -18,6 +21,8 @@ function MusculationPage() {
       primarySectionDescription="Du planning à la séance active, en passant par les records et la bibliothèque d’exercices."
       premiumSectionTitle="Premium musculation : sans limites"
       premiumSectionDescription="Historique illimité, stats avancées, modèles et programmes sans plafond, suggestions de charge illimitées."
+      howTos={workoutHowTo}
+      keywords="app musculation gratuite, suivi séances, carnet de salle, logger sport, RCoach"
     />
   )
 }

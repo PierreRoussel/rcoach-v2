@@ -10,7 +10,7 @@ export const ANDROID_PACKAGE_ID = 'com.rcoach.app'
 export const PLAY_STORE_URL = `https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE_ID}`
 
 export const SITE_DEFAULT_DESCRIPTION =
-  'RCoach : carnet de musculation, suivi des macros et objectifs. Séances, nutrition et progression sur Android et le web — en français.'
+  'App française gratuite pour noter macros, suivre le poids et logger ses séances. RCoach : musculation + nutrition sur Android et le web.'
 
 export const SITE_DEFAULT_OG_IMAGE = '/og-share-default.svg'
 

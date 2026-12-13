@@ -8,6 +8,7 @@ type MarketingSectionHeaderProps = {
   description?: string
   className?: string
   align?: 'left' | 'center'
+  titleId?: string
 }
 
 export function MarketingSectionHeader({
@@ -16,6 +17,7 @@ export function MarketingSectionHeader({
   description,
   className,
   align = 'left',
+  titleId,
 }: MarketingSectionHeaderProps) {
   return (
     <div
@@ -30,7 +32,10 @@ export function MarketingSectionHeader({
           {eyebrow}
         </p>
       ) : null}
-      <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-foreground md:text-4xl">
+      <h2
+        id={titleId}
+        className="mt-2 font-display text-3xl font-bold tracking-tight text-foreground md:text-4xl"
+      >
         {title}
       </h2>
       {description ? (

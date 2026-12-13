@@ -147,7 +147,7 @@ export function MarketingShell({ children, className }: MarketingShellProps) {
             <div>
               <BrandLogo />
               <p className="mt-3 max-w-sm text-sm text-muted-foreground">
-                Carnet de musculation, macros et objectifs — sur Android et le web.
+                App gratuite pour macros, poids et séances — sur Android et le web.
               </p>
               <div className="mt-4">
                 <PlayStoreLink />

@@ -1,3 +1,4 @@
+import { AeoUseCasesSection } from '@/components/marketing/AeoUseCasesSection'
 import { FreePremiumOverview } from '@/components/marketing/FreePremiumOverview'
 import { HomeValueProps } from '@/components/marketing/HomeValueProps'
 import { JsonLdScript } from '@/components/marketing/JsonLdScript'
@@ -5,12 +6,22 @@ import { MarketingCta } from '@/components/marketing/MarketingCta'
 import { MarketingFaq } from '@/components/marketing/MarketingFaq'
 import { MarketingHero } from '@/components/marketing/MarketingHero'
 import { ProductScreensSection } from '@/components/marketing/ProductScreensSection'
+import { SimpleTrackerComparison } from '@/components/marketing/SimpleTrackerComparison'
+import { AEO_HOWTOS } from '@/content/marketing/aeo'
 import { HOME_PAGE } from '@/content/marketing/pages'
 import { PageMeta } from '@/lib/seo/PageMeta'
-import { faqPageJsonLd, organizationJsonLd, softwareApplicationJsonLd } from '@/lib/seo/json-ld'
+import {
+  faqPageJsonLd,
+  howToJsonLd,
+  organizationJsonLd,
+  softwareApplicationJsonLd,
+} from '@/lib/seo/json-ld'
+
+const HOME_AEO_KEYWORDS =
+  'app gratuite macros, noter calories, suivi poids, objectif perte de poids, carnet musculation, suivi séances, RCoach'
 
 /**
- * Parcours conversion court : promesse → preuve → décision tarif → objections → CTA.
+ * Parcours conversion court : promesse → intents AEO → preuve → comparaison → tarif → FAQ → CTA.
  * Catalogue features complet reste sur /fonctionnalites.
  */
 export function HomeMarketingView() {
@@ -18,12 +29,18 @@ export function HomeMarketingView() {
   const jsonLd = [
     softwareApplicationJsonLd(),
     organizationJsonLd(),
+    ...AEO_HOWTOS.map(howToJsonLd),
     ...(page.faq?.length ? [faqPageJsonLd(page.faq)] : []),
   ]
 
   return (
     <>
-      <PageMeta title={page.title} description={page.metaDescription} path={page.path} />
+      <PageMeta
+        title={page.title}
+        description={page.metaDescription}
+        path={page.path}
+        keywords={HOME_AEO_KEYWORDS}
+      />
       <JsonLdScript data={jsonLd} />
 
       <MarketingHero
@@ -39,7 +56,11 @@ export function HomeMarketingView() {
 
       <HomeValueProps />
 
+      <AeoUseCasesSection />
+
       <ProductScreensSection />
+
+      <SimpleTrackerComparison />
 
       <FreePremiumOverview />
 

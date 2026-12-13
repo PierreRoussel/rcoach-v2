@@ -16,9 +16,28 @@ test.describe('marketing landing', () => {
 
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
+    await expect(
+      page.getByRole('heading', { name: /macros, poids et séances/i }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: /tracker « simple et gratuit »/i }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: /noter ses macros gratuitement/i }),
+    ).toBeVisible()
+
     await expect(page).toHaveScreenshot('marketing-home.png', {
       fullPage: true,
     })
+  })
+
+  test('serves llms.txt for answer engines', async ({ request }) => {
+    const response = await request.get('/llms.txt')
+    expect(response.ok()).toBeTruthy()
+    const body = await response.text()
+    expect(body).toContain('com.rcoach.app')
+    expect(body.toLowerCase()).toMatch(/macro/)
+    expect(body).toContain('https://play.google.com/store/apps/details?id=com.rcoach.app')
   })
 
   test('hero demo validates set then shows recap without history CTA', async ({ page }) => {

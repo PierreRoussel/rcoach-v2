@@ -25,7 +25,12 @@ export function FeaturesMarketingView() {
 
   return (
     <>
-      <PageMeta title={page.title} description={page.metaDescription} path={page.path} />
+      <PageMeta
+        title={page.title}
+        description={page.metaDescription}
+        path={page.path}
+        keywords="fonctionnalités RCoach, macros, suivi poids, carnet musculation, gratuit"
+      />
       <JsonLdScript data={jsonLd} />
 
       <MarketingHero

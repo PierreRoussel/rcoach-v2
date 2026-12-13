@@ -1,4 +1,5 @@
 import type { MarketingPageContent } from '@/content/marketing/pages'
+import type { AeoHowTo } from '@/content/marketing/aeo'
 import { JsonLdScript } from '@/components/marketing/JsonLdScript'
 import { FeatureDetailCard } from '@/components/marketing/FeatureDetailCard'
 import { FeatureSpotlightSection } from '@/components/marketing/FeatureSpotlightSection'
@@ -9,7 +10,12 @@ import { MarketingHero } from '@/components/marketing/MarketingHero'
 import { MarketingSectionHeader } from '@/components/marketing/MarketingSectionHeader'
 import { getFeaturesByIds } from '@/content/marketing/features-catalog'
 import { PageMeta } from '@/lib/seo/PageMeta'
-import { faqPageJsonLd, organizationJsonLd, softwareApplicationJsonLd } from '@/lib/seo/json-ld'
+import {
+  faqPageJsonLd,
+  howToJsonLd,
+  organizationJsonLd,
+  softwareApplicationJsonLd,
+} from '@/lib/seo/json-ld'
 
 type ThematicMarketingViewProps = {
   page: MarketingPageContent
@@ -21,6 +27,8 @@ type ThematicMarketingViewProps = {
   primarySectionDescription?: string
   showFreePremium?: boolean
   heroVariant?: 'centered' | 'split'
+  howTos?: readonly AeoHowTo[]
+  keywords?: string
 }
 
 export function ThematicMarketingView({
@@ -33,17 +41,25 @@ export function ThematicMarketingView({
   primarySectionDescription,
   showFreePremium = true,
   heroVariant = 'split',
+  howTos = [],
+  keywords,
 }: ThematicMarketingViewProps) {
   const premiumFeatures = getFeaturesByIds([...premiumFeatureIds])
   const jsonLd = [
     softwareApplicationJsonLd(),
     organizationJsonLd(),
+    ...howTos.map(howToJsonLd),
     ...(page.faq?.length ? [faqPageJsonLd(page.faq)] : []),
   ]
 
   return (
     <>
-      <PageMeta title={page.title} description={page.metaDescription} path={page.path} />
+      <PageMeta
+        title={page.title}
+        description={page.metaDescription}
+        path={page.path}
+        keywords={keywords}
+      />
       <JsonLdScript data={jsonLd} />
 
       <MarketingHero

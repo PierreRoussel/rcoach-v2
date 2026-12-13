@@ -4,6 +4,7 @@ const STATIC_ASSET_EXCLUDES = [
   '/assets/*',
   '/sitemap.xml',
   '/robots.txt',
+  '/llms.txt',
   '/favicon-16x16.png',
   '/favicon-32x32.png',
   '/apple-touch-icon.png',

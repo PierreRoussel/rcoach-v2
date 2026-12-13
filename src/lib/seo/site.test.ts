@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { AEO_HOWTOS } from '@/content/marketing/aeo'
+
 import {
   ANDROID_PACKAGE_ID,
   PLAY_STORE_URL,
@@ -7,7 +9,7 @@ import {
   SITE_NAME,
   absoluteUrl,
 } from './site'
-import { softwareApplicationJsonLd } from './json-ld'
+import { howToJsonLd, softwareApplicationJsonLd } from './json-ld'
 
 describe('seo site constants', () => {
   it('points Play Store to the production Android package', () => {
@@ -17,23 +19,45 @@ describe('seo site constants', () => {
     )
   })
 
-  it('keeps a French musculation-oriented default description', () => {
+  it('keeps a French AEO-oriented default description', () => {
     expect(SITE_NAME).toBe('RCoach')
-    expect(SITE_DEFAULT_DESCRIPTION.toLowerCase()).toMatch(/musculation|macros|séances/)
+    expect(SITE_DEFAULT_DESCRIPTION.toLowerCase()).toMatch(/macros/)
+    expect(SITE_DEFAULT_DESCRIPTION.toLowerCase()).toMatch(/poids|séances|gratuit/)
   })
 
   it('builds absolute URLs from site origin', () => {
     expect(absoluteUrl('/marketing/phone-home.png')).toMatch(
       /\/marketing\/phone-home\.png$/,
     )
+    expect(absoluteUrl('/llms.txt')).toMatch(/\/llms\.txt$/)
   })
 })
 
 describe('softwareApplicationJsonLd', () => {
-  it('exposes Play Store install URL for Android', () => {
+  it('exposes Play Store install URL and free offer for answer engines', () => {
     const json = softwareApplicationJsonLd()
     expect(json.installUrl).toBe(PLAY_STORE_URL)
+    expect(json.downloadUrl).toBe(PLAY_STORE_URL)
     expect(json.operatingSystem).toMatch(/Android/)
     expect(json.name).toBe(SITE_NAME)
+    expect(json.offers.price).toBe('0')
+    expect(json.featureList.length).toBeGreaterThan(3)
+    expect(json.sameAs).toContain(PLAY_STORE_URL)
+  })
+})
+
+describe('howToJsonLd', () => {
+  it('maps AEO HowTo steps to schema.org HowTo', () => {
+    const howto = AEO_HOWTOS[0]
+    const json = howToJsonLd(howto)
+    expect(json['@type']).toBe('HowTo')
+    expect(json.name).toBe(howto.name)
+    expect(json.step).toHaveLength(howto.steps.length)
+    expect(json.step[0]).toMatchObject({
+      '@type': 'HowToStep',
+      position: 1,
+      name: howto.steps[0].name,
+      text: howto.steps[0].text,
+    })
   })
 })

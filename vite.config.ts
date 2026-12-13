@@ -86,7 +86,7 @@ export default defineConfig(({ mode }) => {
         // Main bundle exceeds Workbox default precache limit (2 MiB).
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/sitemap\.xml$/, /^\/robots\.txt$/],
+        navigateFallbackDenylist: [/^\/sitemap\.xml$/, /^\/robots\.txt$/, /^\/llms\.txt$/],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/.*\.graphql\..*\.nhost\.run\/v1$/,

@@ -9,6 +9,8 @@ type PageMetaProps = {
   ogImage?: string
   ogType?: 'website' | 'article'
   noIndex?: boolean
+  /** Mots-clés FR ciblés AEO (macros, poids, séances) — optionnel. */
+  keywords?: string
 }
 
 export function PageMeta({
@@ -18,6 +20,7 @@ export function PageMeta({
   ogImage = SITE_DEFAULT_OG_IMAGE,
   ogType = 'website',
   noIndex = false,
+  keywords,
 }: PageMetaProps) {
   const canonical = absoluteUrl(path)
   const fullTitle = title.includes(SITE_NAME) ? title : `${title} — ${SITE_NAME}`
@@ -28,9 +31,12 @@ export function PageMeta({
       <html lang="fr" />
       <title>{fullTitle}</title>
       <meta name="description" content={description} />
+      {keywords ? <meta name="keywords" content={keywords} /> : null}
       <link rel="canonical" href={canonical} />
+      <link rel="alternate" type="text/plain" href={absoluteUrl('/llms.txt')} title="llms.txt" />
       {noIndex ? <meta name="robots" content="noindex, nofollow" /> : null}
       <meta property="og:locale" content="fr_FR" />
+      <meta property="og:locale:alternate" content="en_US" />
       <meta property="og:type" content={ogType} />
       <meta property="og:site_name" content={SITE_NAME} />
       <meta property="og:title" content={fullTitle} />

@@ -1,3 +1,4 @@
+import type { AeoHowTo } from '@/content/marketing/aeo'
 import {
   PLAY_STORE_URL,
   SITE_DEFAULT_DESCRIPTION,
@@ -6,22 +7,40 @@ import {
   absoluteUrl,
 } from '@/lib/seo/site'
 
+const SOFTWARE_FEATURE_LIST = [
+  'Carnet de musculation (séries, charges, repos)',
+  'Journal nutrition et macros (calories, protéines, glucides, lipides)',
+  'Scan code-barres Open Food Facts',
+  'Objectif de poids et suivi de progression',
+  'Planning et modèles de séance',
+  'Streaks et médailles',
+  'Application Android et web en français',
+]
+
 export function softwareApplicationJsonLd() {
   return {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
     name: SITE_NAME,
+    alternateName: ['rCoach', 'R Coach'],
     applicationCategory: 'HealthApplication',
+    applicationSubCategory: 'FitnessApplication',
     operatingSystem: 'Web, Android',
+    inLanguage: ['fr', 'en'],
     installUrl: PLAY_STORE_URL,
+    downloadUrl: PLAY_STORE_URL,
+    url: SITE_URL,
+    image: absoluteUrl('/logo.png'),
+    description: SITE_DEFAULT_DESCRIPTION,
+    featureList: SOFTWARE_FEATURE_LIST,
     offers: {
       '@type': 'Offer',
       price: '0',
       priceCurrency: 'EUR',
+      description:
+        'Gratuit pour démarrer (séances, macros, objectif poids). Premium optionnel.',
     },
-    description: SITE_DEFAULT_DESCRIPTION,
-    url: SITE_URL,
-    image: absoluteUrl('/logo.png'),
+    sameAs: [PLAY_STORE_URL],
   }
 }
 
@@ -32,6 +51,8 @@ export function organizationJsonLd() {
     name: SITE_NAME,
     url: SITE_URL,
     logo: absoluteUrl('/logo.png'),
+    sameAs: [PLAY_STORE_URL],
+    description: SITE_DEFAULT_DESCRIPTION,
   }
 }
 
@@ -46,6 +67,22 @@ export function faqPageJsonLd(items: Array<{ question: string; answer: string }>
         '@type': 'Answer',
         text: item.answer,
       },
+    })),
+  }
+}
+
+export function howToJsonLd(howto: AeoHowTo) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'HowTo',
+    name: howto.name,
+    description: howto.description,
+    inLanguage: 'fr',
+    step: howto.steps.map((step, index) => ({
+      '@type': 'HowToStep',
+      position: index + 1,
+      name: step.name,
+      text: step.text,
     })),
   }
 }
