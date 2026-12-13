@@ -2,16 +2,16 @@ import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import type { ComponentType } from 'react'
 
-export type BlogCategory = 'nutrition' | 'musculation' | 'coaching' | 'general'
+import { blogContentManifest } from '@/lib/seo/blog-content.manifest'
+import type { BlogHeading } from '@/lib/seo/blog-headings'
+import {
+  parseBlogPostMeta,
+  type BlogPostMetaParsed,
+} from '@/lib/seo/blog-meta'
 
-export type BlogPostMeta = {
-  title: string
-  description: string
-  publishedAt: string
-  category: BlogCategory
-  tags: string[]
-  coverImage?: string
-}
+export type BlogCategory = BlogPostMetaParsed['category']
+
+export type BlogPostMeta = BlogPostMetaParsed
 
 export type BlogPostModule = {
   default: ComponentType
@@ -20,10 +20,12 @@ export type BlogPostModule = {
 
 export type BlogPostSummary = BlogPostMeta & {
   slug: string
+  readingMinutes: number
 }
 
 export type BlogPost = BlogPostSummary & {
   Content: ComponentType
+  headings: BlogHeading[]
 }
 
 const blogModules = import.meta.glob<BlogPostModule>('../../content/blog/*.mdx', {
@@ -38,13 +40,30 @@ function slugFromPath(path: string): string {
   return match[1]
 }
 
+function manifestForSlug(slug: string): { readingMinutes: number; headings: BlogHeading[] } {
+  const entry = blogContentManifest[slug]
+  if (!entry) {
+    throw new Error(`Missing blog content manifest entry for slug: ${slug}`)
+  }
+  return entry
+}
+
+export function getBlogHeadingsForSlug(slug: string): BlogHeading[] {
+  return manifestForSlug(slug).headings
+}
+
 export function getAllBlogPosts(): BlogPost[] {
   return Object.entries(blogModules)
     .map(([path, module]) => {
       const slug = slugFromPath(path)
+      const meta = parseBlogPostMeta(module.meta, slug)
+      const { headings, readingMinutes: manifestMinutes } = manifestForSlug(slug)
+      const readingMinutes = meta.readingMinutes ?? manifestMinutes
       return {
         slug,
-        ...module.meta,
+        ...meta,
+        readingMinutes,
+        headings,
         Content: module.default,
       }
     })
@@ -52,7 +71,12 @@ export function getAllBlogPosts(): BlogPost[] {
 }
 
 export function getBlogPostSummaries(): BlogPostSummary[] {
-  return getAllBlogPosts().map(({ Content: _Content, ...summary }) => summary)
+  return getAllBlogPosts().map((post) => {
+    const { Content: _content, headings: _headings, ...summary } = post
+    void _content
+    void _headings
+    return summary
+  })
 }
 
 export function getBlogPostBySlug(slug: string): BlogPost | null {
@@ -78,4 +102,8 @@ export function getBlogCategoryLabel(category: BlogCategory): string {
 
 export function formatBlogDate(isoDate: string): string {
   return format(new Date(isoDate), 'd MMMM yyyy', { locale: fr })
+}
+
+export function formatBlogReadingTime(minutes: number): string {
+  return `${minutes} min de lecture`
 }

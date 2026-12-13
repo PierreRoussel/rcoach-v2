@@ -22,7 +22,12 @@ export default defineConfig(({ mode }) => {
         : './src/routeTree.gen.ts',
       routeFileIgnorePattern: isAndroidShell ? ANDROID_SHELL_ROUTE_IGNORE_PATTERN : undefined,
     }),
-    { enforce: 'pre', ...mdx() },
+    {
+      enforce: 'pre',
+      ...mdx({
+        providerImportSource: path.resolve(__dirname, './src/mdx-components.tsx'),
+      }),
+    },
     react({ include: /\.(mdx|js|jsx|ts|tsx)$/ }),
     tailwindcss(),
     ...(isAndroidShell ? [] : [seoDevServerPlugin()]),

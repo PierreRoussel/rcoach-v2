@@ -16,7 +16,7 @@ export const Route = createFileRoute('/_marketing/blog/$slug')({
 
 function BlogArticlePage() {
   const post = Route.useLoaderData()
-  const { Content, ...summary } = post
+  const { Content } = post
 
-  return <BlogArticleLayout post={summary} Content={Content} />
+  return <BlogArticleLayout post={post} Content={Content} />
 }

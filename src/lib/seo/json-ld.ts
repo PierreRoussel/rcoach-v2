@@ -117,6 +117,22 @@ export function blogPostingJsonLd(input: {
   }
 }
 
+export function blogIndexItemListJsonLd(
+  posts: Array<{ slug: string; title: string; coverImage?: string }>,
+) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    itemListElement: posts.map((post, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      url: absoluteUrl(`/blog/${post.slug}`),
+      name: post.title,
+      ...(post.coverImage ? { image: absoluteUrl(post.coverImage) } : {}),
+    })),
+  }
+}
+
 export function breadcrumbJsonLd(items: Array<{ name: string; path: string }>) {
   return {
     '@context': 'https://schema.org',

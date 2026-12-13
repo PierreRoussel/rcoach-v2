@@ -6,7 +6,7 @@ import { MarketingHero } from '@/components/marketing/MarketingHero'
 import { BLOG_INDEX_PAGE } from '@/content/marketing/pages'
 import { PageMeta } from '@/lib/seo/PageMeta'
 import { getBlogPostSummaries } from '@/lib/seo/blog'
-import { organizationJsonLd } from '@/lib/seo/json-ld'
+import { blogIndexItemListJsonLd, organizationJsonLd } from '@/lib/seo/json-ld'
 
 export const Route = createFileRoute('/_marketing/blog/')({
   component: BlogIndexPage,
@@ -23,7 +23,7 @@ function BlogIndexPage() {
         description={BLOG_INDEX_PAGE.metaDescription}
         path={BLOG_INDEX_PAGE.path}
       />
-      <JsonLdScript data={organizationJsonLd()} />
+      <JsonLdScript data={[organizationJsonLd(), blogIndexItemListJsonLd(posts)]} />
 
       <MarketingHero
         eyebrow={BLOG_INDEX_PAGE.eyebrow}
