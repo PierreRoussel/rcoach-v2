@@ -43,6 +43,7 @@ export const MARKETING_HEADER_NAV = [
 
 export const MARKETING_NAV = [
   { label: 'Fonctionnalités', to: '/fonctionnalites' },
+  { label: 'Exercices', to: '/exercices' },
   { label: 'Musculation', to: '/application-musculation' },
   { label: 'Nutrition', to: '/application-nutrition' },
   { label: 'Coachs', to: '/pour-les-coachs' },

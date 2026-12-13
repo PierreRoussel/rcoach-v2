@@ -117,6 +117,47 @@ export function blogPostingJsonLd(input: {
   }
 }
 
+export function itemListJsonLd(input: {
+  name: string
+  description: string
+  path: string
+  items: Array<{ name: string; path: string }>
+}) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: input.name,
+    description: input.description,
+    url: absoluteUrl(input.path),
+    itemListElement: input.items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      url: absoluteUrl(item.path),
+    })),
+  }
+}
+
+export function exercisePlanJsonLd(input: {
+  name: string
+  description: string
+  path: string
+  muscle: string
+  equipment?: string
+  image?: string
+}) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ExercisePlan',
+    name: input.name,
+    description: input.description,
+    url: absoluteUrl(input.path),
+    exerciseType: input.muscle,
+    ...(input.equipment ? { equipment: input.equipment } : {}),
+    ...(input.image ? { image: input.image } : {}),
+  }
+}
+
 export function breadcrumbJsonLd(items: Array<{ name: string; path: string }>) {
   return {
     '@context': 'https://schema.org',

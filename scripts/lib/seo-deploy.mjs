@@ -34,8 +34,22 @@ export function buildSitemapXml(siteUrl) {
   const baseUrl = siteUrl.replace(/\/$/, '')
   const urls = listPublicPrerenderPaths().map((pathname) => {
     const loc = pathname === '/' ? baseUrl : `${baseUrl}${pathname}`
-    const changefreq = pathname.startsWith('/blog/') ? 'monthly' : pathname === '/' ? 'weekly' : 'monthly'
-    const priority = pathname === '/' ? '1.0' : pathname.startsWith('/blog') ? '0.7' : '0.8'
+    const changefreq = pathname.startsWith('/blog/')
+      ? 'monthly'
+      : pathname === '/'
+        ? 'weekly'
+        : pathname.startsWith('/exercices')
+          ? 'weekly'
+          : 'monthly'
+    const priority = pathname === '/'
+      ? '1.0'
+      : pathname === '/exercices'
+        ? '0.85'
+        : pathname.startsWith('/exercices/')
+          ? '0.75'
+          : pathname.startsWith('/blog')
+            ? '0.7'
+            : '0.8'
 
     return `  <url>
     <loc>${xmlEscape(loc)}</loc>
