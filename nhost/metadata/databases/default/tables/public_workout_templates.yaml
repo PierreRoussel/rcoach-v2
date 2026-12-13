@@ -20,6 +20,13 @@ array_relationships:
         table:
           name: scheduled_sessions
           schema: public
+  - name: catalog_session_templates
+    using:
+      foreign_key_constraint_on:
+        column: source_workout_template_id
+        table:
+          name: catalog_session_templates
+          schema: public
 select_permissions:
   - role: user
     permission:
@@ -37,8 +44,12 @@ select_permissions:
         - emom_interval_seconds
         - emom_total_minutes
       filter:
-        user_id:
-          _eq: X-Hasura-User-Id
+        _or:
+          - user_id:
+              _eq: X-Hasura-User-Id
+          - catalog_session_templates:
+              is_published:
+                _eq: true
   - role: public
     permission:
       columns:
@@ -50,8 +61,12 @@ select_permissions:
         - emom_interval_seconds
         - emom_total_minutes
       filter:
-        share_token:
-          _is_null: false
+        _or:
+          - share_token:
+              _is_null: false
+          - catalog_session_templates:
+              is_published:
+                _eq: true
 insert_permissions:
   - role: user
     permission:

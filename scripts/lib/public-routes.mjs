@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { listCatalogSessionPrerenderPaths } from './catalog-session-slugs.mjs'
 import {
   EXERCISE_CATALOG_GROUP_PATHS,
   fetchExerciseCatalogPrerenderPaths,
@@ -41,6 +42,7 @@ export const MARKETING_STATIC_PATHS = [
   '/legal/terms',
   '/legal/cgv',
   '/legal/mentions-legales',
+  '/modeles-seance',
 ]
 
 export function listExerciseCatalogStaticPaths() {
@@ -53,11 +55,19 @@ export function listPublicPrerenderPaths() {
     ...MARKETING_STATIC_PATHS,
     ...listExerciseCatalogStaticPaths(),
     ...blogPaths,
+    ...listCatalogSessionPrerenderPaths(),
   ]
 }
 
 export async function listPublicPrerenderPathsAsync() {
   const catalogPaths = await fetchExerciseCatalogPrerenderPaths()
   const blogPaths = listBlogSlugs().map((slug) => `/blog/${slug}`)
-  return [...new Set([...MARKETING_STATIC_PATHS, ...catalogPaths, ...blogPaths])]
+  return [
+    ...new Set([
+      ...MARKETING_STATIC_PATHS,
+      ...catalogPaths,
+      ...blogPaths,
+      ...listCatalogSessionPrerenderPaths(),
+    ]),
+  ]
 }
