@@ -25,6 +25,7 @@ export const MARKETING_STATIC_PATHS = [
   '/outils/dej',
   '/outils/img',
   '/application-musculation',
+  '/generateur-entrainement',
   '/application-nutrition',
   '/pour-les-coachs',
   '/tarifs',

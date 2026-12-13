@@ -19,7 +19,7 @@ describe('AEO content', () => {
   })
 
   it('keeps HowTo steps actionable and non-empty', () => {
-    expect(AEO_HOWTOS).toHaveLength(3)
+    expect(AEO_HOWTOS).toHaveLength(4)
     for (const howto of AEO_HOWTOS) {
       expect(howto.steps.length).toBeGreaterThanOrEqual(3)
       for (const step of howto.steps) {
