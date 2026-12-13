@@ -1,0 +1,133 @@
+import type { WorkoutTemplate } from '@/lib/graphql/operations'
+import type {
+  TemplateDraft,
+  TemplateExerciseDraft,
+  TemplateSetType,
+} from '@/hooks/useWorkoutTemplates'
+import { normalizeSessionMode } from '@/lib/workout/session-mode'
+
+function normalizeSetType(value: string | null | undefined): TemplateSetType {
+  if (value === 'warmup' || value === 'failure') {
+    return value
+  }
+  return 'normal'
+}
+
+export type ProgramTemplateSnapshot = {
+  version: 1
+  templateId: string
+  name: string
+  defaultRestSeconds: number
+  sessionMode: string
+  emomIntervalSeconds: number | null
+  emomTotalMinutes: number | null
+  capturedAt: string
+  exercises: Array<{
+    exerciseId: string
+    exerciseName: string
+    muscleGroup: string | null
+    equipment: string | null
+    sets: Array<{
+      setType: string
+      weightKg: number | null
+      reps: number | null
+      restSeconds: number
+      durationSeconds: number | null
+      targetRpe: number | null
+    }>
+  }>
+}
+
+export function buildProgramTemplateSnapshot(
+  template: WorkoutTemplate,
+): ProgramTemplateSnapshot {
+  const defaultRestSeconds = template.default_rest_seconds ?? 90
+
+  return {
+    version: 1,
+    templateId: template.id,
+    name: template.name,
+    defaultRestSeconds,
+    sessionMode: normalizeSessionMode(template.session_mode),
+    emomIntervalSeconds: template.emom_interval_seconds ?? null,
+    emomTotalMinutes: template.emom_total_minutes ?? null,
+    capturedAt: new Date().toISOString(),
+    exercises: template.workout_template_exercises.flatMap((line) => {
+      const exerciseId = line.exercise?.id ?? line.exercise_id ?? null
+      if (!exerciseId) {
+        return []
+      }
+
+      const exerciseDefaultRest = line.default_rest_seconds ?? defaultRestSeconds
+
+      return [
+        {
+          exerciseId,
+          exerciseName: line.exercise?.name ?? 'Exercice',
+          muscleGroup: line.exercise?.muscle_group ?? null,
+          equipment: line.equipment ?? line.exercise?.equipment ?? null,
+          sets: (line.workout_template_sets ?? []).map((set) => ({
+            setType: normalizeSetType(set.set_type),
+            weightKg: set.weight_kg,
+            reps: set.reps,
+            restSeconds: set.rest_seconds ?? exerciseDefaultRest,
+            durationSeconds: set.duration_seconds ?? null,
+            targetRpe: set.target_rpe ?? null,
+          })),
+        },
+      ]
+    }),
+  }
+}
+
+export function parseProgramTemplateSnapshot(
+  value: unknown,
+): ProgramTemplateSnapshot | null {
+  if (!value || typeof value !== 'object') {
+    return null
+  }
+
+  const record = value as Partial<ProgramTemplateSnapshot>
+  if (record.version !== 1 || !record.templateId || !record.name) {
+    return null
+  }
+
+  if (!Array.isArray(record.exercises)) {
+    return null
+  }
+
+  return record as ProgramTemplateSnapshot
+}
+
+export function snapshotToTemplateDraft(
+  snapshot: ProgramTemplateSnapshot,
+): TemplateDraft {
+  const exercises: TemplateExerciseDraft[] = snapshot.exercises.map((line) => ({
+    exerciseId: line.exerciseId,
+    exerciseName: line.exerciseName,
+    muscleGroup: line.muscleGroup,
+    equipment: line.equipment,
+    supersetId: null,
+    defaultRestSeconds: snapshot.defaultRestSeconds,
+    sets: line.sets.map((set, setIndex) => ({
+      setIndex,
+      setType:
+        set.setType === 'warmup' || set.setType === 'failure'
+          ? set.setType
+          : 'normal',
+      weightKg: set.weightKg,
+      reps: set.reps,
+      durationSeconds: set.durationSeconds,
+      restSeconds: set.restSeconds,
+      usesGlobalRest: set.restSeconds === snapshot.defaultRestSeconds,
+      targetRpe: set.targetRpe,
+    })),
+  }))
+
+  return {
+    sessionMode: normalizeSessionMode(snapshot.sessionMode),
+    emomIntervalSeconds: snapshot.emomIntervalSeconds ?? 60,
+    emomTotalMinutes: snapshot.emomTotalMinutes ?? 12,
+    exercises,
+  }
+}

@@ -275,6 +275,7 @@ export function TemplateExerciseSetsEditor({
           {columnLabels.map((label) => (
             <span key={label}>{label}</span>
           ))}
+          {includeRpeInHistory ? <span>RPE cible</span> : null}
           <span>repos</span>
         </div>
         {exercise.sets.map((set, index) => (
@@ -326,6 +327,25 @@ export function TemplateExerciseSetsEditor({
                     handleFieldBlur(index, field as PropagateField, value)
                   }
                 />
+                {includeRpeInHistory ? (
+                  <Input
+                    type="number"
+                    inputMode="decimal"
+                    step="0.5"
+                    min={6}
+                    max={10}
+                    placeholder="—"
+                    value={set.targetRpe ?? ''}
+                    onChange={(event) => {
+                      const raw = event.target.value.trim()
+                      updateSet(index, {
+                        targetRpe: raw === '' ? null : Number.parseFloat(raw),
+                      })
+                    }}
+                    className="h-9 min-w-0 flex-1 basis-0 px-2 text-center text-sm font-data"
+                    aria-label={`RPE cible série ${index + 1}`}
+                  />
+                ) : null}
                 <Input
                   type="number"
                   inputMode="numeric"

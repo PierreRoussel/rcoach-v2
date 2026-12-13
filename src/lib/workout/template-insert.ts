@@ -17,6 +17,7 @@ export function buildTemplateExerciseInsertObjects(
       durationSeconds?: number | null
       restSeconds: number
       usesGlobalRest: boolean
+      targetRpe?: number | null
     }>
   }>,
   options?: {
@@ -28,6 +29,7 @@ export function buildTemplateExerciseInsertObjects(
     includeSetType?: boolean
     includeEquipment?: boolean
     includeTrackingMode?: boolean
+    includeTargetRpe?: boolean
   },
 ) {
   const includeSupersetId = options?.includeSupersetId ?? false
@@ -38,6 +40,7 @@ export function buildTemplateExerciseInsertObjects(
   const includeSetType = options?.includeSetType ?? false
   const includeEquipment = options?.includeEquipment ?? false
   const includeTrackingMode = options?.includeTrackingMode ?? false
+  const includeTargetRpe = options?.includeTargetRpe ?? false
 
   return exercises.map((exercise, sortOrder) => {
     const setRows = exercise.sets.map((set) => {
@@ -56,6 +59,10 @@ export function buildTemplateExerciseInsertObjects(
 
       if (includeSetType) {
         row.set_type = set.setType ?? 'normal'
+      }
+
+      if (includeTargetRpe && set.targetRpe != null) {
+        row.target_rpe = set.targetRpe
       }
 
       return row

@@ -34,6 +34,7 @@ export type TemplateSetDraft = {
   durationSeconds?: number | null
   restSeconds: number
   usesGlobalRest: boolean
+  targetRpe?: number | null
 }
 
 export type TemplateExerciseDraft = {
@@ -145,6 +146,7 @@ export function templateToDraft(template: WorkoutTemplate): TemplateDraft {
             durationSeconds: set.duration_seconds ?? null,
             restSeconds: set.rest_seconds,
             usesGlobalRest: set.rest_seconds === exerciseDefaultRestSeconds,
+            targetRpe: set.target_rpe ?? null,
           })),
         },
       ]

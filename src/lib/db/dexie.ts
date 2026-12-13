@@ -72,6 +72,8 @@ export type ActiveWorkoutDraft = {
   emom?: ActiveEmomDraft
   defaultRestSeconds?: number
   sourceTemplateId?: string | null
+  coachProgramId?: string | null
+  programSessionId?: string | null
   sourceTemplateExerciseLineup?: Array<{
     exerciseId: string
     exerciseName: string

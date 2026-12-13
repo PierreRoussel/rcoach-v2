@@ -69,6 +69,8 @@ export type ActiveEmomState = EmomTimerState
 
 export type StartWorkoutOptions = {
   sessionMode?: SessionMode
+  coachProgramId?: string | null
+  programSessionId?: string | null
   emom?: {
     intervalSeconds: number
     totalMinutes: number
@@ -162,6 +164,8 @@ type PersistableState = Pick<
   | 'defaultRestSeconds'
   | 'sourceTemplateId'
   | 'sourceTemplateExerciseLineup'
+  | 'coachProgramId'
+  | 'programSessionId'
   | 'exercises'
   | 'activeStepIndex'
   | 'lastCompletedStep'
@@ -175,6 +179,8 @@ type ActiveWorkoutState = {
   defaultRestSeconds: number
   sourceTemplateId: string | null
   sourceTemplateExerciseLineup: TemplateExerciseLineSnapshot[] | null
+  coachProgramId: string | null
+  programSessionId: string | null
   exercises: ActiveExerciseEntry[]
   activeStepIndex: number
   lastCompletedStep: CircuitStep | null
@@ -321,9 +327,14 @@ async function applyExerciseSetsChange(
 
 async function persistDraft(
   get: () => ActiveWorkoutState,
-  state: Omit<PersistableState, 'sourceTemplateId' | 'sourceTemplateExerciseLineup'> & {
+  state: Omit<
+    PersistableState,
+    'sourceTemplateId' | 'sourceTemplateExerciseLineup' | 'coachProgramId' | 'programSessionId'
+  > & {
     sourceTemplateId?: string | null
     sourceTemplateExerciseLineup?: TemplateExerciseLineSnapshot[] | null
+    coachProgramId?: string | null
+    programSessionId?: string | null
   },
 ) {
   if (!state.startedAt) {
@@ -338,6 +349,14 @@ async function persistDraft(
     state.sourceTemplateExerciseLineup !== undefined
       ? state.sourceTemplateExerciseLineup
       : get().sourceTemplateExerciseLineup
+  const coachProgramId =
+    state.coachProgramId !== undefined
+      ? state.coachProgramId
+      : get().coachProgramId
+  const programSessionId =
+    state.programSessionId !== undefined
+      ? state.programSessionId
+      : get().programSessionId
 
   await db.activeDraft.put({
     id: 'current',
@@ -348,6 +367,8 @@ async function persistDraft(
     defaultRestSeconds: state.defaultRestSeconds,
     sourceTemplateId,
     sourceTemplateExerciseLineup,
+    coachProgramId,
+    programSessionId,
     activeStepIndex: state.activeStepIndex,
     lastCompletedStep: state.lastCompletedStep,
     exercises: state.exercises,
@@ -451,6 +472,8 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
   defaultRestSeconds: 90,
   sourceTemplateId: null,
   sourceTemplateExerciseLineup: null,
+  coachProgramId: null,
+  programSessionId: null,
   exercises: [],
   activeStepIndex: 0,
   lastCompletedStep: null,
@@ -506,6 +529,8 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       defaultRestSeconds: draft.defaultRestSeconds ?? 90,
       sourceTemplateId: draft.sourceTemplateId ?? null,
       sourceTemplateExerciseLineup: draft.sourceTemplateExerciseLineup ?? null,
+      coachProgramId: draft.coachProgramId ?? null,
+      programSessionId: draft.programSessionId ?? null,
       exercises,
       activeStepIndex,
       lastCompletedStep,
@@ -534,6 +559,8 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       defaultRestSeconds: 90,
       sourceTemplateId: null,
       sourceTemplateExerciseLineup: null,
+      coachProgramId: null,
+      programSessionId: null,
       exercises: [],
       activeStepIndex: 0,
       lastCompletedStep: null,
@@ -547,6 +574,8 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       defaultRestSeconds: 90,
       sourceTemplateId: null,
       sourceTemplateExerciseLineup: null,
+      coachProgramId: null,
+      programSessionId: null,
       exercises: [],
       activeStepIndex: 0,
       lastCompletedStep: null,
@@ -562,6 +591,8 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
   ) => {
     const startedAt = new Date().toISOString()
     const { sessionMode, emom } = resolveStartWorkoutState(options)
+    const coachProgramId = options?.coachProgramId ?? null
+    const programSessionId = options?.programSessionId ?? null
     const { activeStepIndex, lastCompletedStep } = syncAfterExerciseStructureChange(exercises)
     const sourceTemplateExerciseLineup = sourceTemplateId
       ? snapshotExerciseLineup(exercises)
@@ -575,6 +606,8 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       defaultRestSeconds,
       sourceTemplateId,
       sourceTemplateExerciseLineup,
+      coachProgramId,
+      programSessionId,
       exercises,
       activeStepIndex,
       lastCompletedStep,
@@ -588,6 +621,8 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       defaultRestSeconds,
       sourceTemplateId,
       sourceTemplateExerciseLineup,
+      coachProgramId,
+      programSessionId,
       exercises,
       activeStepIndex,
       lastCompletedStep,
@@ -1467,6 +1502,8 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       defaultRestSeconds,
       sourceTemplateId,
       sourceTemplateExerciseLineup,
+      coachProgramId,
+      programSessionId,
     } = get()
     if (!startedAt) {
       return null
@@ -1481,6 +1518,8 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       defaultRestSeconds,
       sourceTemplateId,
       sourceTemplateExerciseLineup,
+      coachProgramId,
+      programSessionId,
       exercises,
     }
 
@@ -1493,6 +1532,8 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       defaultRestSeconds: 90,
       sourceTemplateId: null,
       sourceTemplateExerciseLineup: null,
+      coachProgramId: null,
+      programSessionId: null,
       exercises: [],
       activeStepIndex: 0,
       lastCompletedStep: null,
@@ -1512,6 +1553,8 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       defaultRestSeconds: 90,
       sourceTemplateId: null,
       sourceTemplateExerciseLineup: null,
+      coachProgramId: null,
+      programSessionId: null,
       exercises: [],
       activeStepIndex: 0,
       lastCompletedStep: null,

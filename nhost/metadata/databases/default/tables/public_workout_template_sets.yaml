@@ -17,6 +17,7 @@ select_permissions:
         - rest_seconds
         - set_type
         - duration_seconds
+        - target_rpe
       filter:
         template_exercise:
           template:
@@ -37,6 +38,7 @@ select_permissions:
         - rest_seconds
         - set_type
         - duration_seconds
+        - target_rpe
       filter:
         template_exercise:
           template:
@@ -62,6 +64,7 @@ insert_permissions:
         - rest_seconds
         - set_type
         - duration_seconds
+        - target_rpe
 update_permissions:
   - role: user
     permission:
@@ -72,6 +75,7 @@ update_permissions:
         - rest_seconds
         - set_type
         - duration_seconds
+        - target_rpe
       filter:
         template_exercise:
           template:

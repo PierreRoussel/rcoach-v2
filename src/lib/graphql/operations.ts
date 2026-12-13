@@ -102,6 +102,7 @@ export type WorkoutTemplateSet = {
   rest_seconds: number
   set_type?: string
   duration_seconds?: number | null
+  target_rpe?: number | null
 }
 
 export type WorkoutTemplateExercise = {
@@ -965,13 +966,29 @@ export type ProgramDay = {
   }>
 }
 
+export type ProgramSession = {
+  id: string
+  week_index: number
+  day_of_week: number
+  workout_template_id: string
+  sort_order: number
+  template_snapshot: unknown
+  workout_template?: { id: string; name: string } | null
+}
+
 export type Program = {
   id: string
   name: string
   description: string | null
   is_template: boolean
   created_at: string
+  athlete_id?: string | null
+  duration_weeks?: number | null
+  start_date?: string | null
+  status?: string | null
+  athlete?: { id: string; display_name: string } | null
   program_days: ProgramDay[]
+  program_sessions?: ProgramSession[]
 }
 
 export type ClientWorkout = {
@@ -1037,7 +1054,22 @@ export const LIST_MY_PROGRAMS = `
       name
       description
       is_template
+      athlete_id
+      duration_weeks
+      start_date
+      status
       created_at
+      athlete {
+        id
+        display_name
+      }
+      program_sessions(order_by: [{ week_index: asc }, { day_of_week: asc }]) {
+        id
+        week_index
+        day_of_week
+        workout_template_id
+        sort_order
+      }
       program_days(order_by: { sort_order: asc }) {
         id
         name
@@ -1070,7 +1102,27 @@ export const GET_PROGRAM = `
       name
       description
       is_template
+      athlete_id
+      duration_weeks
+      start_date
+      status
       created_at
+      athlete {
+        id
+        display_name
+      }
+      program_sessions(order_by: [{ week_index: asc }, { day_of_week: asc }, { sort_order: asc }]) {
+        id
+        week_index
+        day_of_week
+        workout_template_id
+        sort_order
+        template_snapshot
+        workout_template {
+          id
+          name
+        }
+      }
       program_days(order_by: { sort_order: asc }) {
         id
         name
@@ -1147,6 +1199,91 @@ export const DELETE_PROGRAM_EXERCISE = `
   mutation DeleteProgramExercise($id: uuid!) {
     delete_program_exercises_by_pk(id: $id) {
       id
+    }
+  }
+`
+
+export const LIST_ASSIGNED_COACH_PROGRAMS = `
+  query ListAssignedCoachPrograms {
+    programs(
+      where: {
+        is_template: { _eq: false }
+        status: { _in: ["draft", "active"] }
+      }
+      order_by: { start_date: asc_nulls_last, created_at: desc }
+    ) {
+      id
+      name
+      duration_weeks
+      start_date
+      status
+      coach_id
+      program_sessions(order_by: [{ week_index: asc }, { day_of_week: asc }]) {
+        id
+        week_index
+        day_of_week
+        workout_template_id
+        sort_order
+        template_snapshot
+        workout_template {
+          id
+          name
+        }
+      }
+    }
+  }
+`
+
+export const INSERT_PROGRAM_SESSION_ONE = `
+  mutation InsertProgramSessionOne($object: program_sessions_insert_input!) {
+    insert_program_sessions_one(object: $object) {
+      id
+      week_index
+      day_of_week
+      sort_order
+    }
+  }
+`
+
+export const INSERT_PROGRAM_SESSIONS = `
+  mutation InsertProgramSessions($objects: [program_sessions_insert_input!]!) {
+    insert_program_sessions(objects: $objects) {
+      returning {
+        id
+        week_index
+        day_of_week
+      }
+    }
+  }
+`
+
+export const DELETE_PROGRAM_SESSION = `
+  mutation DeleteProgramSession($id: uuid!) {
+    delete_program_sessions_by_pk(id: $id) {
+      id
+    }
+  }
+`
+
+export const LIST_PROGRAM_WORKOUTS = `
+  query ListProgramWorkouts($programId: uuid!) {
+    workouts(
+      where: { coach_program_id: { _eq: $programId } }
+      order_by: { started_at: asc }
+    ) {
+      id
+      program_session_id
+      started_at
+      workout_exercises {
+        exercise {
+          muscle_group
+        }
+        sets {
+          weight_kg
+          reps
+          set_type
+        }
+      }
     }
   }
 `
@@ -1321,6 +1458,7 @@ export const GET_SHARED_TEMPLATE_BY_TOKEN = `
           rest_seconds
           set_type
           duration_seconds
+          target_rpe
         }
       }
     }
@@ -1398,6 +1536,7 @@ export const LIST_MY_WORKOUT_TEMPLATES = `
           rest_seconds
           set_type
           duration_seconds
+          target_rpe
         }
       }
     }
