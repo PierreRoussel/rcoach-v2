@@ -97,6 +97,26 @@ export const AEO_HOWTOS: AeoHowTo[] = [
     ],
   },
   {
+    id: 'workout-generator',
+    name: 'Obtenir un programme avec le générateur RCoach',
+    description:
+      'Recommandation d’un modèle de séance officiel selon objectif et niveau, puis import dans l’app.',
+    steps: [
+      {
+        name: 'Renseigner le profil',
+        text: 'Sur rcoach.fr/generateur-entrainement, saisissez âge, taille, poids, objectif et focus.',
+      },
+      {
+        name: 'Lire la recommandation',
+        text: 'Le générateur affiche le modèle catalogue le plus proche et des alternatives.',
+      },
+      {
+        name: 'Créer un compte gratuit',
+        text: 'Inscrivez-vous : le modèle est importé dans Séances pour démarrer la séance.',
+      },
+    ],
+  },
+  {
     id: 'log-workout',
     name: 'Comment suivre une séance de musculation avec RCoach',
     description:

@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 
 import { ThematicMarketingView } from '@/components/marketing/ThematicMarketingView'
 import { AEO_HOWTOS } from '@/content/marketing/aeo'
@@ -13,6 +13,7 @@ function MusculationPage() {
   const workoutHowTo = AEO_HOWTOS.filter((item) => item.id === 'log-workout')
 
   return (
+    <>
     <ThematicMarketingView
       page={MUSCULATION_PAGE}
       primaryFeatureIds={PAGE_FEATURE_GROUPS.musculation.free}
@@ -24,5 +25,19 @@ function MusculationPage() {
       howTos={workoutHowTo}
       keywords="app musculation gratuite, suivi séances, carnet de salle, logger sport, RCoach"
     />
+    <section className="border-t border-line bg-surface2/30 py-10">
+      <div className="mx-auto max-w-6xl px-5 text-center">
+        <p className="text-sm text-text2">
+          Pas encore de modèle en tête ?{' '}
+          <Link
+            to="/generateur-entrainement"
+            className="font-semibold text-brand-accent no-underline"
+          >
+            Utiliser le générateur d’entraînement gratuit
+          </Link>
+        </p>
+      </div>
+    </section>
+    </>
   )
 }
