@@ -2,6 +2,7 @@ import { Check } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { ActiveSetOptionsDrawer } from '@/components/workout/ActiveSetOptionsDrawer'
+import { CoachExerciseDrawer } from '@/components/workout/CoachExerciseDrawer'
 import { ExerciseDetailDrawer } from '@/components/workout/ExerciseDetailDrawer'
 import { ExerciseOverloadHint } from '@/components/workout/ExerciseOverloadHint'
 import { ExerciseReorderDrawer } from '@/components/workout/ExerciseReorderDrawer'
@@ -153,6 +154,7 @@ export function ActiveWorkoutCircuit({
     null,
   )
   const [detailExercise, setDetailExercise] = useState<ActiveExerciseEntry | null>(null)
+  const [coachExercise, setCoachExercise] = useState<ActiveExerciseEntry | null>(null)
   const [setOptions, setSetOptions] = useState<{
     exerciseIndex: number
     setIndex: number
@@ -333,6 +335,7 @@ export function ActiveWorkoutCircuit({
             variant="inline"
             rowState={rowState}
             value={set.rpe}
+            ghostTargetRpe={set.targetRpe}
             disabled={isCompleted}
             onChange={(rpe) =>
               onUpdateSet(exerciseIndex, setIndex, { rpe })
@@ -414,6 +417,12 @@ export function ActiveWorkoutCircuit({
         showDeleteButton={false}
         appearance="workout"
         onAddWarmupSet={handleAddWarmupSet}
+        onOpenCoachOverlay={(index) => {
+          const exercise = exercises[index]
+          if (exercise) {
+            setCoachExercise(exercise)
+          }
+        }}
         renderBelowTitle={(index) => {
           const exercise = exercises[index]
           if (!exercise) {
@@ -551,6 +560,16 @@ export function ActiveWorkoutCircuit({
           }
         }}
         exercise={detailExercise}
+      />
+
+      <CoachExerciseDrawer
+        open={coachExercise != null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setCoachExercise(null)
+          }
+        }}
+        exercise={coachExercise}
       />
 
       <ExerciseReorderDrawer

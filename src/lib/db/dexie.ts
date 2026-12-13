@@ -34,6 +34,7 @@ export type ActiveSetDraft = {
   durationSeconds?: number | null
   distanceKm?: number | null
   rpe?: number | null
+  targetRpe?: number | null
   completedAt: string | null
 }
 
@@ -49,6 +50,12 @@ export type ActiveExerciseDraft = {
   targetReps?: number | null
   targetWeightKg?: number | null
   defaultRestSeconds?: number
+  coachOverlay?: {
+    prescriptionExerciseId?: string | null
+    coachComment?: string | null
+    illustrationFileId?: string | null
+    illustrationSource?: 'catalog_demo' | 'catalog_poster' | 'coach_upload' | null
+  }
   sets: ActiveSetDraft[]
 }
 
@@ -79,6 +86,7 @@ export type ActiveWorkoutDraft = {
     exerciseName: string
     exerciseNameFr?: string | null
   }> | null
+  coachPrescriptionId?: string | null
   activeStepIndex?: number
   lastCompletedStep?: {
     exerciseIndex: number

@@ -1288,6 +1288,140 @@ export const LIST_PROGRAM_WORKOUTS = `
   }
 `
 
+export const GET_COACH_PRESCRIPTION = `
+  query GetCoachPrescription($id: uuid!) {
+    coach_prescriptions_by_pk(id: $id) {
+      id
+      coach_id
+      athlete_id
+      workout_template_id
+      program_day_id
+      title
+      starts_on
+      duration_weeks
+      created_at
+      updated_at
+      coach {
+        id
+        display_name
+      }
+      athlete {
+        id
+        display_name
+      }
+      coach_prescription_exercises(order_by: { sort_order: asc }) {
+        id
+        sort_order
+        exercise_id
+        template_exercise_id
+        coach_comment
+        illustration_file_id
+        illustration_source
+        exercise {
+          id
+          name
+          name_fr
+          muscle_group
+          equipment
+          tracking_mode
+          demo_file_id
+          demo_poster_file_id
+        }
+        coach_prescription_sets(order_by: { set_index: asc }) {
+          id
+          set_index
+          weight_kg
+          reps
+          rest_seconds
+          set_type
+          target_rpe
+        }
+      }
+    }
+  }
+`
+
+export const LIST_COACH_PRESCRIPTIONS_FOR_COACH = `
+  query ListCoachPrescriptionsForCoach($limit: Int = 50) {
+    coach_prescriptions(
+      order_by: { updated_at: desc }
+      limit: $limit
+    ) {
+      id
+      title
+      athlete_id
+      updated_at
+      athlete {
+        id
+        display_name
+      }
+    }
+  }
+`
+
+export const LIST_MY_ASSIGNED_COACH_PRESCRIPTIONS = `
+  query ListMyAssignedCoachPrescriptions($limit: Int = 50) {
+    coach_prescriptions(
+      where: { athlete_id: { _eq: $athleteId } }
+      order_by: { updated_at: desc }
+      limit: $limit
+    ) {
+      id
+      title
+      updated_at
+      coach {
+        id
+        display_name
+      }
+    }
+  }
+`
+
+export const INSERT_COACH_PRESCRIPTION = `
+  mutation InsertCoachPrescription($object: coach_prescriptions_insert_input!) {
+    insert_coach_prescriptions_one(object: $object) {
+      id
+      title
+    }
+  }
+`
+
+export const UPDATE_COACH_PRESCRIPTION_META = `
+  mutation UpdateCoachPrescriptionMeta($id: uuid!, $changes: coach_prescriptions_set_input!) {
+    update_coach_prescriptions_by_pk(pk_columns: { id: $id }, _set: $changes) {
+      id
+      title
+      updated_at
+    }
+  }
+`
+
+export const UPDATE_COACH_PRESCRIPTION_EXERCISE = `
+  mutation UpdateCoachPrescriptionExercise(
+    $id: uuid!
+    $changes: coach_prescription_exercises_set_input!
+  ) {
+    update_coach_prescription_exercises_by_pk(pk_columns: { id: $id }, _set: $changes) {
+      id
+      coach_comment
+      illustration_file_id
+      illustration_source
+    }
+  }
+`
+
+export const UPDATE_COACH_PRESCRIPTION_SET = `
+  mutation UpdateCoachPrescriptionSet(
+    $id: uuid!
+    $changes: coach_prescription_sets_set_input!
+  ) {
+    update_coach_prescription_sets_by_pk(pk_columns: { id: $id }, _set: $changes) {
+      id
+      target_rpe
+    }
+  }
+`
+
 export const LIST_CLIENT_WORKOUTS = `
   query ListClientWorkouts($limit: Int = 50) {
     workouts(

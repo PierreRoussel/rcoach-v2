@@ -93,6 +93,7 @@
     "@radix-ui/react-tooltip": "^1.1.8",
     "@rcoach/capacitor-health-connect": "file:packages/capacitor-health-connect",
     "@rcoach/capacitor-wear-bridge": "file:packages/capacitor-wear-bridge",
+    "@react-pdf/renderer": "^4.9.2",
     "@tanstack/react-query": "^5.90.21",
     "@tanstack/react-router": "^1.163.2",
     "@tanstack/router-plugin": "^1.163.2",
