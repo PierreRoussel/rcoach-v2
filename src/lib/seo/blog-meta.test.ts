@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  estimateReadingMinutesFromMdx,
+  parseBlogPostMeta,
+} from '@/lib/seo/blog-meta'
+import { extractMdxH2Headings } from '@/lib/seo/blog-headings'
+
+const SAMPLE_META = {
+  title: 'Test article',
+  description: 'Description utile pour le SEO du blog.',
+  publishedAt: '2026-07-01',
+  category: 'nutrition',
+  tags: ['macros'],
+  coverImage: '/blog/covers/test.webp',
+  relatedSlugs: ['autre-article'],
+}
+
+describe('parseBlogPostMeta', () => {
+  it('accepts extended frontmatter fields', () => {
+    const parsed = parseBlogPostMeta(SAMPLE_META, 'test')
+    expect(parsed.coverImage).toBe('/blog/covers/test.webp')
+    expect(parsed.relatedSlugs).toEqual(['autre-article'])
+  })
+
+  it('rejects invalid category', () => {
+    expect(() =>
+      parseBlogPostMeta({ ...SAMPLE_META, category: 'invalid' }, 'bad'),
+    ).toThrow(/Invalid blog meta/)
+  })
+})
+
+describe('blog MDX helpers', () => {
+  it('extracts H2 headings with stable ids', () => {
+    const source = `export const meta = { title: 'x', description: 'y', publishedAt: '2026-01-01', category: 'general', tags: [] }
+
+## Pourquoi les macros comptent
+
+## Par où commencer
+`
+    const headings = extractMdxH2Headings(source)
+    expect(headings).toHaveLength(2)
+    expect(headings[0]?.id).toBe('pourquoi-les-macros-comptent')
+  })
+
+  it('estimates reading time from body words', () => {
+    const words = Array.from({ length: 400 }, () => 'mot').join(' ')
+    const source = `export const meta = {}
+
+${words}`
+    expect(estimateReadingMinutesFromMdx(source)).toBe(2)
+  })
+})

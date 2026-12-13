@@ -10,7 +10,21 @@ type BlogCardProps = {
 
 export function BlogCard({ post }: BlogCardProps) {
   return (
-    <article className="rounded-2xl border border-border bg-card p-5 shadow-sm transition hover:shadow-md">
+    <article className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition hover:shadow-md">
+      {post.coverImage ? (
+        <Link to="/blog/$slug" params={{ slug: post.slug }} className="block">
+          <img
+            src={post.coverImage}
+            alt=""
+            width={1200}
+            height={630}
+            loading="lazy"
+            decoding="async"
+            className="aspect-video w-full object-cover"
+          />
+        </Link>
+      ) : null}
+      <div className="p-5">
       <div className="flex flex-wrap items-center gap-2">
         <Pill tone="secondary" className="text-[10px]">
           {getBlogCategoryLabel(post.category)}
@@ -24,7 +38,7 @@ export function BlogCard({ post }: BlogCardProps) {
           {post.title}
         </Link>
       </h3>
-      <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">{post.description}</p>
+      <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{post.description}</p>
       <Link
         to="/blog/$slug"
         params={{ slug: post.slug }}
@@ -32,6 +46,7 @@ export function BlogCard({ post }: BlogCardProps) {
       >
         Lire l’article
       </Link>
+      </div>
     </article>
   )
 }

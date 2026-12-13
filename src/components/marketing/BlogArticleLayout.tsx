@@ -1,27 +1,30 @@
 import { Link } from '@tanstack/react-router'
 import type { ComponentType } from 'react'
 
+import { BlogTableOfContents } from '@/components/marketing/BlogTableOfContents'
 import { JsonLdScript } from '@/components/marketing/JsonLdScript'
 import { MarketingCta } from '@/components/marketing/MarketingCta'
-import { PageMeta } from '@/lib/seo/PageMeta'
-import type { BlogPostSummary } from '@/lib/seo/blog'
-import { formatBlogDate, getBlogCategoryLabel } from '@/lib/seo/blog'
-import { blogPostingJsonLd, breadcrumbJsonLd } from '@/lib/seo/json-ld'
 import { Pill } from '@/design-system'
+import { PageMeta } from '@/lib/seo/PageMeta'
+import type { BlogPost } from '@/lib/seo/blog'
+import { formatBlogDate, formatBlogReadingTime, getBlogCategoryLabel } from '@/lib/seo/blog'
+import { blogPostingJsonLd, breadcrumbJsonLd } from '@/lib/seo/json-ld'
 
 type BlogArticleLayoutProps = {
-  post: BlogPostSummary
+  post: BlogPost
   Content: ComponentType
 }
 
 export function BlogArticleLayout({ post, Content }: BlogArticleLayoutProps) {
+  const { slug, coverImage, headings, readingMinutes, tags } = post
+
   return (
     <article className="mx-auto max-w-3xl px-4 py-10">
       <PageMeta
         title={post.title}
         description={post.description}
-        path={`/blog/${post.slug}`}
-        ogImage={post.coverImage}
+        path={`/blog/${slug}`}
+        ogImage={coverImage}
         ogType="article"
       />
       <JsonLdScript
@@ -30,7 +33,7 @@ export function BlogArticleLayout({ post, Content }: BlogArticleLayoutProps) {
           breadcrumbJsonLd([
             { name: 'Accueil', path: '/' },
             { name: 'Blog', path: '/blog' },
-            { name: post.title, path: `/blog/${post.slug}` },
+            { name: post.title, path: `/blog/${slug}` },
           ]),
         ]}
       />
@@ -45,18 +48,34 @@ export function BlogArticleLayout({ post, Content }: BlogArticleLayoutProps) {
           <time className="text-sm text-muted-foreground" dateTime={post.publishedAt}>
             {formatBlogDate(post.publishedAt)}
           </time>
+          <span className="text-sm text-muted-foreground" aria-label="Durée de lecture">
+            · {formatBlogReadingTime(readingMinutes)}
+          </span>
         </div>
         <h1 className="mt-4 font-display text-4xl font-black leading-tight">{post.title}</h1>
         <p className="mt-3 text-lg text-muted-foreground">{post.description}</p>
+        {coverImage ? (
+          <img
+            src={coverImage}
+            alt=""
+            width={1200}
+            height={630}
+            className="mt-6 aspect-video w-full rounded-2xl object-cover"
+          />
+        ) : null}
       </header>
+
+      <div className="mt-8">
+        <BlogTableOfContents headings={headings} />
+      </div>
 
       <div className="prose prose-neutral mt-8 max-w-none dark:prose-invert prose-headings:font-display prose-headings:font-black prose-a:text-primary">
         <Content />
       </div>
 
-      {post.tags.length > 0 ? (
+      {tags.length > 0 ? (
         <div className="mt-8 flex flex-wrap gap-2">
-          {post.tags.map((tag) => (
+          {tags.map((tag) => (
             <Pill key={tag} tone="secondary" className="text-[10px]">
               #{tag}
             </Pill>

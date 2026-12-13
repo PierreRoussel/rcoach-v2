@@ -21,6 +21,7 @@
     "codegen": "graphql-codegen --config codegen.ts",
     "verify:graphql": "node scripts/verify-graphql-schema.mjs",
     "verify:routes": "npm run build && node scripts/verify-routes.mjs",
+    "sync:blog-content": "node scripts/sync-blog-content-manifest.mjs",
     "filter:off-france": "node scripts/filter-off-france-jsonl.mjs",
     "filter:off-france:fast": "node scripts/filter-off-france-jsonl-fast.mjs",
     "filter:off-france:csv": "node scripts/filter-off-france-csv.mjs",
