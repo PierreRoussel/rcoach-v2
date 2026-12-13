@@ -440,6 +440,8 @@ function ActiveWorkoutPage() {
           startedAt: draft.startedAt,
           sessionMode: draft.sessionMode ?? 'circuit',
           workoutTemplateId: draft.sourceTemplateId,
+          coachProgramId: draft.coachProgramId,
+          programSessionId: draft.programSessionId,
           exercises: validatedExercises.map((exercise) => ({
             exerciseId: exercise.exerciseId,
             equipment: exercise.equipment,

@@ -5,6 +5,9 @@ object_relationships:
   - name: coach
     using:
       foreign_key_constraint_on: coach_id
+  - name: athlete
+    using:
+      foreign_key_constraint_on: athlete_id
 array_relationships:
   - name: program_days
     using:
@@ -12,6 +15,13 @@ array_relationships:
         column: program_id
         table:
           name: program_days
+          schema: public
+  - name: program_sessions
+    using:
+      foreign_key_constraint_on:
+        column: program_id
+        table:
+          name: program_sessions
           schema: public
 select_permissions:
   - role: user
@@ -21,11 +31,18 @@ select_permissions:
         - name
         - description
         - coach_id
+        - athlete_id
+        - duration_weeks
+        - start_date
+        - status
         - is_template
         - created_at
       filter:
-        coach_id:
-          _eq: X-Hasura-User-Id
+        _or:
+          - coach_id:
+              _eq: X-Hasura-User-Id
+          - athlete_id:
+              _eq: X-Hasura-User-Id
 insert_permissions:
   - role: user
     permission:
@@ -38,6 +55,10 @@ insert_permissions:
         - name
         - description
         - is_template
+        - athlete_id
+        - duration_weeks
+        - start_date
+        - status
 update_permissions:
   - role: user
     permission:
@@ -45,6 +66,10 @@ update_permissions:
         - name
         - description
         - is_template
+        - athlete_id
+        - duration_weeks
+        - start_date
+        - status
       filter:
         coach_id:
           _eq: X-Hasura-User-Id

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
-import { ArrowLeft, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, BarChart3, Plus, Trash2 } from 'lucide-react'
 
 import { ExercisePicker } from '@/components/workout/ExercisePicker'
 import { Button } from '@/components/ui/button'
@@ -15,12 +15,18 @@ import {
 import { Input } from '@/components/ui/input'
 import { PageHeader, Pill } from '@/design-system'
 import { DisplayExercise } from '@/components/workout/DisplayExerciseName'
+import { ProgramWeekCalendar } from '@/components/coach/ProgramWeekCalendar'
 import {
   useAddProgramDay,
   useAddProgramExercise,
   useProgram,
   useRemoveProgramExercise,
 } from '@/hooks/useCoach'
+import {
+  useAssignProgramSession,
+  useRemoveProgramSession,
+} from '@/hooks/useCoachPrograms'
+import { useWorkoutTemplates } from '@/hooks/useWorkoutTemplates'
 import type { Exercise } from '@/lib/graphql/operations'
 
 export const Route = createFileRoute('/coach/programs/$programId')({
@@ -33,8 +39,12 @@ function ProgramDetailPage() {
   const addDay = useAddProgramDay()
   const addExercise = useAddProgramExercise()
   const removeExercise = useRemoveProgramExercise()
+  const { data: templates = [] } = useWorkoutTemplates()
+  const assignSession = useAssignProgramSession()
+  const removeProgramSession = useRemoveProgramSession()
   const [dayName, setDayName] = useState('')
   const [activeDayId, setActiveDayId] = useState<string | null>(null)
+  const [busySlot, setBusySlot] = useState<string | null>(null)
 
   const activeDay =
     program?.program_days.find((day) => day.id === activeDayId) ??
@@ -78,6 +88,73 @@ function ProgramDetailPage() {
       <p className="text-sm text-destructive">
         {error instanceof Error ? error.message : 'Programme introuvable.'}
       </p>
+    )
+  }
+
+  if (!program.is_template) {
+    const durationWeeks = program.duration_weeks ?? 1
+    const sessions = (program.program_sessions ?? []).map((session) => ({
+      id: session.id,
+      week_index: session.week_index,
+      day_of_week: session.day_of_week,
+      workout_template_id: session.workout_template_id,
+      sort_order: session.sort_order,
+      template_snapshot: session.template_snapshot,
+    }))
+
+    return (
+      <div className="space-y-4">
+        <Button variant="ghost" size="sm" asChild>
+          <Link to="/coach/programs">
+            <ArrowLeft className="size-4" />
+            Programmes
+          </Link>
+        </Button>
+
+        <PageHeader
+          eyebrow="Programme client"
+          title={program.name}
+          description={
+            program.athlete?.display_name
+              ? `Assigné à ${program.athlete.display_name}`
+              : 'Programme multi-semaines'
+          }
+        />
+
+        <Button variant="soft" asChild>
+          <Link
+            to="/coach/programs/$programId/analytics"
+            params={{ programId: program.id }}
+          >
+            <BarChart3 className="size-4" />
+            Analytics
+          </Link>
+        </Button>
+
+        <ProgramWeekCalendar
+          durationWeeks={durationWeeks}
+          sessions={sessions}
+          templates={templates}
+          busySlot={busySlot}
+          onAssign={(weekIndex, dayOfWeek, templateId) => {
+            setBusySlot(`${weekIndex}-${dayOfWeek}`)
+            void assignSession
+              .mutateAsync({
+                programId: program.id,
+                weekIndex,
+                dayOfWeek,
+                workoutTemplateId: templateId,
+              })
+              .finally(() => setBusySlot(null))
+          }}
+          onRemove={(sessionId) => {
+            void removeProgramSession.mutateAsync({
+              programId: program.id,
+              sessionId,
+            })
+          }}
+        />
+      </div>
     )
   }
 

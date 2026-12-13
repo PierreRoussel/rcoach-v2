@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
-import { CalendarDays, Plus } from 'lucide-react'
+import { CalendarDays, Plus, Sparkles } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -59,8 +59,27 @@ function CoachProgramsPage() {
       <PageHeader
         eyebrow="Coach"
         title="Programmes"
-        description="Créez des templates de séances avec jours et exercices cibles."
+        description="Templates jour/exercice ou programmes multi-semaines assignés à un client."
       />
+
+      <Card className="rounded-2xl border-border">
+        <CardHeader>
+          <CardTitle className="font-display font-black">
+            Programme client (multi-semaines)
+          </CardTitle>
+          <CardDescription>
+            Assemblez des modèles de séance sur 1 à 6 mois et assignez un athlète.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button variant="pill" asChild>
+            <Link to="/coach/programs/new">
+              <Sparkles className="size-4" />
+              Créer un programme assigné
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
 
       <Card className="rounded-2xl border-border">
         <CardHeader>
@@ -132,12 +151,17 @@ function CoachProgramsPage() {
                 <p className="font-display font-black">{program.name}</p>
                 <p className="text-sm text-muted-foreground">
                   {program.description ?? 'Sans description'}
+                  {program.athlete?.display_name
+                    ? ` · ${program.athlete.display_name}`
+                    : ''}
                 </p>
               </div>
               <div className="flex items-center gap-2">
                 <Pill tone="primary">
                   <CalendarDays className="size-3" />
-                  {program.program_days.length} jour(s)
+                  {program.is_template
+                    ? `${program.program_days.length} jour(s)`
+                    : `${program.program_sessions?.length ?? 0} séance(s)`}
                 </Pill>
               </div>
             </Link>

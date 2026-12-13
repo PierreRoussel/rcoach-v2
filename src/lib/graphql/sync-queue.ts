@@ -47,6 +47,8 @@ export async function syncWorkoutDraft(
     startedAt: string
     sessionMode?: string
     workoutTemplateId?: string | null
+    coachProgramId?: string | null
+    programSessionId?: string | null
     exercises: Array<{
       exerciseId: string
       equipment?: string | null
@@ -69,6 +71,8 @@ export async function syncWorkoutDraft(
     ended_at: endedAt,
     session_mode: draft.sessionMode ?? 'circuit',
     workout_template_id: draft.workoutTemplateId ?? null,
+    coach_program_id: draft.coachProgramId ?? null,
+    program_session_id: draft.programSessionId ?? null,
     workout_exercises: {
       data: draft.exercises.map((exercise, sortOrder) => ({
         sort_order: sortOrder,

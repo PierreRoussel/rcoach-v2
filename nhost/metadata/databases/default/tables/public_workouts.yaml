@@ -11,6 +11,12 @@ object_relationships:
   - name: workout_template
     using:
       foreign_key_constraint_on: workout_template_id
+  - name: coach_program
+    using:
+      foreign_key_constraint_on: coach_program_id
+  - name: program_session
+    using:
+      foreign_key_constraint_on: program_session_id
 array_relationships:
   - name: workout_exercises
     using:
@@ -35,6 +41,8 @@ select_permissions:
         - share_token
         - created_at
         - session_mode
+        - coach_program_id
+        - program_session_id
       filter:
         _or:
           - user_id:
@@ -85,12 +93,16 @@ insert_permissions:
         - ended_at
         - notes
         - session_mode
+        - coach_program_id
+        - program_session_id
 update_permissions:
   - role: user
     permission:
       columns:
         - program_day_id
         - workout_template_id
+        - coach_program_id
+        - program_session_id
         - title
         - started_at
         - ended_at
