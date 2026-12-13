@@ -33,6 +33,7 @@ import { Route as AppOnboardingRouteImport } from './routes/app/onboarding'
 import { Route as AppImportRouteImport } from './routes/app/import'
 import { Route as MarketingTarifsRouteImport } from './routes/_marketing/tarifs'
 import { Route as MarketingPourLesCoachsRouteImport } from './routes/_marketing/pour-les-coachs'
+import { Route as MarketingGenerateurEntrainementRouteImport } from './routes/_marketing/generateur-entrainement'
 import { Route as MarketingFonctionnalitesRouteImport } from './routes/_marketing/fonctionnalites'
 import { Route as MarketingApplicationNutritionRouteImport } from './routes/_marketing/application-nutrition'
 import { Route as MarketingApplicationMusculationRouteImport } from './routes/_marketing/application-musculation'
@@ -192,6 +193,12 @@ const MarketingPourLesCoachsRoute = MarketingPourLesCoachsRouteImport.update({
   path: '/pour-les-coachs',
   getParentRoute: () => MarketingRouteRoute,
 } as any)
+const MarketingGenerateurEntrainementRoute =
+  MarketingGenerateurEntrainementRouteImport.update({
+    id: '/generateur-entrainement',
+    path: '/generateur-entrainement',
+    getParentRoute: () => MarketingRouteRoute,
+  } as any)
 const MarketingFonctionnalitesRoute =
   MarketingFonctionnalitesRouteImport.update({
     id: '/fonctionnalites',
@@ -406,6 +413,7 @@ export interface FileRoutesByFullPath {
   '/application-musculation': typeof MarketingApplicationMusculationRoute
   '/application-nutrition': typeof MarketingApplicationNutritionRoute
   '/fonctionnalites': typeof MarketingFonctionnalitesRoute
+  '/generateur-entrainement': typeof MarketingGenerateurEntrainementRoute
   '/pour-les-coachs': typeof MarketingPourLesCoachsRoute
   '/tarifs': typeof MarketingTarifsRoute
   '/app/import': typeof AppImportRoute
@@ -465,6 +473,7 @@ export interface FileRoutesByTo {
   '/application-musculation': typeof MarketingApplicationMusculationRoute
   '/application-nutrition': typeof MarketingApplicationNutritionRoute
   '/fonctionnalites': typeof MarketingFonctionnalitesRoute
+  '/generateur-entrainement': typeof MarketingGenerateurEntrainementRoute
   '/pour-les-coachs': typeof MarketingPourLesCoachsRoute
   '/tarifs': typeof MarketingTarifsRoute
   '/app/import': typeof AppImportRoute
@@ -531,6 +540,7 @@ export interface FileRoutesById {
   '/_marketing/application-musculation': typeof MarketingApplicationMusculationRoute
   '/_marketing/application-nutrition': typeof MarketingApplicationNutritionRoute
   '/_marketing/fonctionnalites': typeof MarketingFonctionnalitesRoute
+  '/_marketing/generateur-entrainement': typeof MarketingGenerateurEntrainementRoute
   '/_marketing/pour-les-coachs': typeof MarketingPourLesCoachsRoute
   '/_marketing/tarifs': typeof MarketingTarifsRoute
   '/app/import': typeof AppImportRoute
@@ -598,6 +608,7 @@ export interface FileRouteTypes {
     | '/application-musculation'
     | '/application-nutrition'
     | '/fonctionnalites'
+    | '/generateur-entrainement'
     | '/pour-les-coachs'
     | '/tarifs'
     | '/app/import'
@@ -657,6 +668,7 @@ export interface FileRouteTypes {
     | '/application-musculation'
     | '/application-nutrition'
     | '/fonctionnalites'
+    | '/generateur-entrainement'
     | '/pour-les-coachs'
     | '/tarifs'
     | '/app/import'
@@ -722,6 +734,7 @@ export interface FileRouteTypes {
     | '/_marketing/application-musculation'
     | '/_marketing/application-nutrition'
     | '/_marketing/fonctionnalites'
+    | '/_marketing/generateur-entrainement'
     | '/_marketing/pour-les-coachs'
     | '/_marketing/tarifs'
     | '/app/import'
@@ -965,6 +978,13 @@ declare module '@tanstack/react-router' {
       path: '/pour-les-coachs'
       fullPath: '/pour-les-coachs'
       preLoaderRoute: typeof MarketingPourLesCoachsRouteImport
+      parentRoute: typeof MarketingRouteRoute
+    }
+    '/_marketing/generateur-entrainement': {
+      id: '/_marketing/generateur-entrainement'
+      path: '/generateur-entrainement'
+      fullPath: '/generateur-entrainement'
+      preLoaderRoute: typeof MarketingGenerateurEntrainementRouteImport
       parentRoute: typeof MarketingRouteRoute
     }
     '/_marketing/fonctionnalites': {
@@ -1247,6 +1267,7 @@ interface MarketingRouteRouteChildren {
   MarketingApplicationMusculationRoute: typeof MarketingApplicationMusculationRoute
   MarketingApplicationNutritionRoute: typeof MarketingApplicationNutritionRoute
   MarketingFonctionnalitesRoute: typeof MarketingFonctionnalitesRoute
+  MarketingGenerateurEntrainementRoute: typeof MarketingGenerateurEntrainementRoute
   MarketingPourLesCoachsRoute: typeof MarketingPourLesCoachsRoute
   MarketingTarifsRoute: typeof MarketingTarifsRoute
   MarketingIndexRoute: typeof MarketingIndexRoute
@@ -1258,6 +1279,7 @@ const MarketingRouteRouteChildren: MarketingRouteRouteChildren = {
   MarketingApplicationMusculationRoute: MarketingApplicationMusculationRoute,
   MarketingApplicationNutritionRoute: MarketingApplicationNutritionRoute,
   MarketingFonctionnalitesRoute: MarketingFonctionnalitesRoute,
+  MarketingGenerateurEntrainementRoute: MarketingGenerateurEntrainementRoute,
   MarketingPourLesCoachsRoute: MarketingPourLesCoachsRoute,
   MarketingTarifsRoute: MarketingTarifsRoute,
   MarketingIndexRoute: MarketingIndexRoute,

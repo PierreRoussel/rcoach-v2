@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "templates": [
+    {
+      "catalogSlug": "full-body-debutant-45",
+      "titleFr": "Full body débutant · 45 min",
+      "summaryMuscles": "Corps entier — squat, poussée, tirage",
+      "durationMinutes": 45,
+      "goals": ["remise_forme", "maintien"],
+      "focus": ["full_body"],
+      "level": "debutant",
+      "weight": 100,
+      "sortOrder": 10
+    },
+    {
+      "catalogSlug": "remise-forme-full-body-40",
+      "titleFr": "Remise en forme · full body",
+      "summaryMuscles": "Cardio-muscu léger, mouvements fondamentaux",
+      "durationMinutes": 40,
+      "goals": ["remise_forme"],
+      "focus": ["full_body"],
+      "level": "debutant",
+      "weight": 95,
+      "sortOrder": 12
+    },
+    {
+      "catalogSlug": "full-body-intermediaire-50",
+      "titleFr": "Full body intermédiaire · 50 min",
+      "summaryMuscles": "Volume modéré, haut et bas",
+      "durationMinutes": 50,
+      "goals": ["prise_masse", "maintien"],
+      "focus": ["full_body"],
+      "level": "intermediaire",
+      "weight": 100,
+      "sortOrder": 20
+    },
+    {
+      "catalogSlug": "seche-full-body-inter-45",
+      "titleFr": "Sèche · full body dense",
+      "summaryMuscles": "Compound, repos courts",
+      "durationMinutes": 45,
+      "goals": ["seche"],
+      "focus": ["full_body"],
+      "level": "intermediaire",
+      "weight": 110,
+      "sortOrder": 22
+    },
+    {
+      "catalogSlug": "full-body-avance-55",
+      "titleFr": "Full body avancé · 55 min",
+      "summaryMuscles": "Intensité élevée, priorités composés",
+      "durationMinutes": 55,
+      "goals": ["seche", "prise_masse"],
+      "focus": ["full_body"],
+      "level": "avance",
+      "weight": 100,
+      "sortOrder": 30
+    },
+    {
+      "catalogSlug": "haut-du-corps-debutant-40",
+      "titleFr": "Haut du corps débutant",
+      "summaryMuscles": "Pecs, dos, épaules, bras",
+      "durationMinutes": 40,
+      "goals": ["remise_forme", "maintien"],
+      "focus": ["haut"],
+      "level": "debutant",
+      "weight": 90,
+      "sortOrder": 40
+    },
+    {
+      "catalogSlug": "haut-du-corps-intermediaire-45",
+      "titleFr": "Haut du corps · prise de masse",
+      "summaryMuscles": "Poussées et tirages, volume pecs/dos",
+      "durationMinutes": 45,
+      "goals": ["prise_masse", "seche"],
+      "focus": ["haut"],
+      "level": "intermediaire",
+      "weight": 100,
+      "sortOrder": 42
+    },
+    {
+      "catalogSlug": "bas-du-corps-debutant-40",
+      "titleFr": "Bas du corps débutant",
+      "summaryMuscles": "Jambes et fessiers, technique",
+      "durationMinutes": 40,
+      "goals": ["remise_forme", "maintien"],
+      "focus": ["bas"],
+      "level": "debutant",
+      "weight": 90,
+      "sortOrder": 50
+    },
+    {
+      "catalogSlug": "bas-du-corps-intermediaire-45",
+      "titleFr": "Bas du corps · force",
+      "summaryMuscles": "Squat, hip hinge, mollets",
+      "durationMinutes": 45,
+      "goals": ["prise_masse"],
+      "focus": ["bas"],
+      "level": "intermediaire",
+      "weight": 100,
+      "sortOrder": 52
+    },
+    {
+      "catalogSlug": "pectoraux-debutant-35",
+      "titleFr": "Focus pectoraux débutant",
+      "summaryMuscles": "Pecs, triceps, deltoïdes antérieurs",
+      "durationMinutes": 35,
+      "goals": ["prise_masse", "remise_forme"],
+      "focus": ["pectoraux"],
+      "level": "debutant",
+      "weight": 85,
+      "sortOrder": 60
+    },
+    {
+      "catalogSlug": "pectoraux-intermediaire-40",
+      "titleFr": "Focus pectoraux · volume",
+      "summaryMuscles": "Inclinaisons, écartés, dips assistés",
+      "durationMinutes": 40,
+      "goals": ["prise_masse"],
+      "focus": ["pectoraux"],
+      "level": "intermediaire",
+      "weight": 95,
+      "sortOrder": 62
+    },
+    {
+      "catalogSlug": "maintien-haut-inter-40",
+      "titleFr": "Maintien · haut du corps",
+      "summaryMuscles": "Entretien pecs, dos, épaules",
+      "durationMinutes": 40,
+      "goals": ["maintien"],
+      "focus": ["haut"],
+      "level": "intermediaire",
+      "weight": 80,
+      "sortOrder": 70
+    }
+  ]
+}

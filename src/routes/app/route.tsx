@@ -1,6 +1,7 @@
 import { createFileRoute, Link, Outlet, useRouterState } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
+import { CatalogImportToastEffect } from '@/components/app/CatalogImportToastEffect'
 import { GoalCoachingProvider } from '@/components/goals/GoalCoachingProvider'
 import { NutritionStreakGamificationProvider } from '@/components/nutrition/NutritionStreakGamificationProvider'
 import { SubscriptionLifecycleProvider } from '@/components/subscription/SubscriptionLifecycleProvider'
@@ -113,6 +114,7 @@ function AppLayout() {
                 isHome && 'pt-5',
               )}
             >
+              {isSessions ? <CatalogImportToastEffect /> : null}
               <Outlet />
             </main>
 

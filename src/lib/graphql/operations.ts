@@ -680,6 +680,15 @@ export const COMPLETE_MY_ONBOARDING = `
   }
 `
 
+/** Catalogue modèles officiels (spec session-templates) — optionnel tant que non déployé. */
+export const IMPORT_CATALOG_TEMPLATE = `
+  mutation ImportCatalogTemplate($slug: String!) {
+    import_catalog_template(slug: $slug) {
+      template_id
+    }
+  }
+`
+
 /** Fallback when onboarding_completed_at migration is not deployed yet. */
 export const GET_MY_PROFILE_ONBOARDING_LEGACY = `
   query GetMyProfileOnboardingLegacy($userId: uuid!) {
