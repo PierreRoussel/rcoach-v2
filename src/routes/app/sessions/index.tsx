@@ -25,6 +25,7 @@ import {
   SessionNameDialog,
   type SessionNameDialogSessionConfig,
 } from '@/components/workout/SessionNameDialog'
+import { CoachPrescriptionsPanel } from '@/components/workout/CoachPrescriptionsPanel'
 import { TemplateCatalogList } from '@/components/workout/TemplateCatalogList'
 import { WorkoutSessionConflictDialog } from '@/components/workout/WorkoutSessionConflictDialog'
 import { Pill } from '@/design-system'
@@ -490,6 +491,7 @@ function CatalogTab() {
               </Button>
             </div>
           ) : null}
+          <CoachPrescriptionsPanel className="rounded-[20px] p-5" />
           {templates && templates.length > 0 ? (
             <TemplateCatalogList
               templates={templates}

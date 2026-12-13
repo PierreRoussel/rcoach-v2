@@ -162,6 +162,7 @@ type PersistableState = Pick<
   | 'defaultRestSeconds'
   | 'sourceTemplateId'
   | 'sourceTemplateExerciseLineup'
+  | 'coachPrescriptionId'
   | 'exercises'
   | 'activeStepIndex'
   | 'lastCompletedStep'
@@ -175,6 +176,7 @@ type ActiveWorkoutState = {
   defaultRestSeconds: number
   sourceTemplateId: string | null
   sourceTemplateExerciseLineup: TemplateExerciseLineSnapshot[] | null
+  coachPrescriptionId: string | null
   exercises: ActiveExerciseEntry[]
   activeStepIndex: number
   lastCompletedStep: CircuitStep | null
@@ -194,6 +196,13 @@ type ActiveWorkoutState = {
     exercises: ActiveExerciseEntry[],
     defaultRestSeconds?: number,
     sourceTemplateId?: string | null,
+    options?: StartWorkoutOptions,
+  ) => Promise<void>
+  startWorkoutFromPrescription: (
+    title: string,
+    exercises: ActiveExerciseEntry[],
+    coachPrescriptionId: string,
+    defaultRestSeconds?: number,
     options?: StartWorkoutOptions,
   ) => Promise<void>
   addExercise: (exercise: {
@@ -321,9 +330,13 @@ async function applyExerciseSetsChange(
 
 async function persistDraft(
   get: () => ActiveWorkoutState,
-  state: Omit<PersistableState, 'sourceTemplateId' | 'sourceTemplateExerciseLineup'> & {
+  state: Omit<
+    PersistableState,
+    'sourceTemplateId' | 'sourceTemplateExerciseLineup' | 'coachPrescriptionId'
+  > & {
     sourceTemplateId?: string | null
     sourceTemplateExerciseLineup?: TemplateExerciseLineSnapshot[] | null
+    coachPrescriptionId?: string | null
   },
 ) {
   if (!state.startedAt) {
@@ -338,6 +351,10 @@ async function persistDraft(
     state.sourceTemplateExerciseLineup !== undefined
       ? state.sourceTemplateExerciseLineup
       : get().sourceTemplateExerciseLineup
+  const coachPrescriptionId =
+    state.coachPrescriptionId !== undefined
+      ? state.coachPrescriptionId
+      : get().coachPrescriptionId
 
   await db.activeDraft.put({
     id: 'current',
@@ -348,6 +365,7 @@ async function persistDraft(
     defaultRestSeconds: state.defaultRestSeconds,
     sourceTemplateId,
     sourceTemplateExerciseLineup,
+    coachPrescriptionId,
     activeStepIndex: state.activeStepIndex,
     lastCompletedStep: state.lastCompletedStep,
     exercises: state.exercises,
@@ -451,6 +469,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
   defaultRestSeconds: 90,
   sourceTemplateId: null,
   sourceTemplateExerciseLineup: null,
+  coachPrescriptionId: null,
   exercises: [],
   activeStepIndex: 0,
   lastCompletedStep: null,
@@ -506,6 +525,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       defaultRestSeconds: draft.defaultRestSeconds ?? 90,
       sourceTemplateId: draft.sourceTemplateId ?? null,
       sourceTemplateExerciseLineup: draft.sourceTemplateExerciseLineup ?? null,
+      coachPrescriptionId: draft.coachPrescriptionId ?? null,
       exercises,
       activeStepIndex,
       lastCompletedStep,
@@ -534,6 +554,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       defaultRestSeconds: 90,
       sourceTemplateId: null,
       sourceTemplateExerciseLineup: null,
+      coachPrescriptionId: null,
       exercises: [],
       activeStepIndex: 0,
       lastCompletedStep: null,
@@ -547,6 +568,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       defaultRestSeconds: 90,
       sourceTemplateId: null,
       sourceTemplateExerciseLineup: null,
+      coachPrescriptionId: null,
       exercises: [],
       activeStepIndex: 0,
       lastCompletedStep: null,
@@ -575,6 +597,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       defaultRestSeconds,
       sourceTemplateId,
       sourceTemplateExerciseLineup,
+      coachPrescriptionId: null,
       exercises,
       activeStepIndex,
       lastCompletedStep,
@@ -588,6 +611,48 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       defaultRestSeconds,
       sourceTemplateId,
       sourceTemplateExerciseLineup,
+      coachPrescriptionId: null,
+      exercises,
+      activeStepIndex,
+      lastCompletedStep,
+    })
+  },
+
+  startWorkoutFromPrescription: async (
+    title,
+    exercises,
+    coachPrescriptionId,
+    defaultRestSeconds = 90,
+    options,
+  ) => {
+    const startedAt = new Date().toISOString()
+    const { sessionMode, emom } = resolveStartWorkoutState(options)
+    const { activeStepIndex, lastCompletedStep } =
+      syncAfterExerciseStructureChange(exercises)
+
+    set({
+      title,
+      startedAt,
+      sessionMode,
+      emom,
+      defaultRestSeconds,
+      sourceTemplateId: null,
+      sourceTemplateExerciseLineup: null,
+      coachPrescriptionId,
+      exercises,
+      activeStepIndex,
+      lastCompletedStep,
+      ...IDLE_TIMER_STATE,
+    })
+    await persistDraft(get, {
+      title,
+      startedAt,
+      sessionMode,
+      emom,
+      defaultRestSeconds,
+      sourceTemplateId: null,
+      sourceTemplateExerciseLineup: null,
+      coachPrescriptionId,
       exercises,
       activeStepIndex,
       lastCompletedStep,
@@ -1481,6 +1546,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       defaultRestSeconds,
       sourceTemplateId,
       sourceTemplateExerciseLineup,
+      coachPrescriptionId: get().coachPrescriptionId,
       exercises,
     }
 
@@ -1493,6 +1559,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       defaultRestSeconds: 90,
       sourceTemplateId: null,
       sourceTemplateExerciseLineup: null,
+      coachPrescriptionId: null,
       exercises: [],
       activeStepIndex: 0,
       lastCompletedStep: null,
@@ -1512,6 +1579,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       defaultRestSeconds: 90,
       sourceTemplateId: null,
       sourceTemplateExerciseLineup: null,
+      coachPrescriptionId: null,
       exercises: [],
       activeStepIndex: 0,
       lastCompletedStep: null,
