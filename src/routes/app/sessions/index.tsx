@@ -4,6 +4,7 @@ import { CalendarDays, Play, Plus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { AthleteGreetingHeader } from '@/components/app/AthleteGreetingHeader'
+import { PrescribedCoachPrograms } from '@/components/athlete/PrescribedCoachPrograms'
 import { CatalogTemplatesSection } from '@/components/sessions/CatalogTemplatesSection'
 import { SwipeableTabPanels, useTabPanelActive } from '@/components/sessions/SwipeableTabPanels'
 import { StatsDashboard } from '@/components/stats/StatsDashboard'
@@ -424,6 +425,7 @@ function CatalogTab() {
           Démarrer une séance
         </Link>
       </Button>
+      <PrescribedCoachPrograms />
       <Card className="p-5">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">

@@ -27,6 +27,7 @@ type TemplateInsertOptions = {
   includeDurationSeconds?: boolean
   includeEquipment?: boolean
   includeTrackingMode?: boolean
+  includeTargetRpe?: boolean
 }
 
 const FULL_TEMPLATE_INSERT_OPTIONS: TemplateInsertOptions = {
@@ -39,6 +40,7 @@ const FULL_TEMPLATE_INSERT_OPTIONS: TemplateInsertOptions = {
   includeDurationSeconds: true,
   includeEquipment: true,
   includeTrackingMode: true,
+  includeTargetRpe: true,
 }
 
 function buildExerciseRows(
@@ -102,6 +104,7 @@ function buildSetRows(
     rest_seconds: number
     set_type?: string
     duration_seconds?: number | null
+    target_rpe?: number | null
   }> = []
 
   for (let sortOrder = 0; sortOrder < exercises.length; sortOrder += 1) {
@@ -135,6 +138,10 @@ function buildSetRows(
 
       if (options?.includeDurationSeconds && set.durationSeconds != null) {
         row.duration_seconds = set.durationSeconds
+      }
+
+      if (options?.includeTargetRpe && set.targetRpe != null) {
+        row.target_rpe = set.targetRpe
       }
 
       rows.push(row)
