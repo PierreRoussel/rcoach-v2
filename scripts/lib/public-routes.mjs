@@ -20,6 +20,10 @@ export function listBlogSlugs() {
 export const MARKETING_STATIC_PATHS = [
   '/',
   '/fonctionnalites',
+  '/outils',
+  '/outils/bmr',
+  '/outils/dej',
+  '/outils/img',
   '/application-musculation',
   '/application-nutrition',
   '/pour-les-coachs',

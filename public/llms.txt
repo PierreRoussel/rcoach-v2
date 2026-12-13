@@ -32,6 +32,7 @@ Not a medical device. No invented competitor rankings in this file.
 ## Key pages
 
 - Home: https://rcoach.fr/
+- Free calculators (BMR, TDEE, body fat): https://rcoach.fr/outils
 - Features: https://rcoach.fr/fonctionnalites
 - Strength training: https://rcoach.fr/application-musculation
 - Nutrition / macros: https://rcoach.fr/application-nutrition

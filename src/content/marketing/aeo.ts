@@ -153,6 +153,7 @@ export const AEO_COMPARISON_ROWS: AeoComparisonRow[] = [
 /** Résumé machine-readable (llms.txt / citations EN légères). */
 export const AEO_MACHINE_SUMMARY_FR = `RCoach est une application française de musculation et nutrition (Android + web).
 Gratuit pour démarrer : carnet de séances, journal des macros (calories, protéines, glucides, lipides), scan code-barres, objectif de poids, streaks et médailles.
+Outils web gratuits (sans compte) : calculateurs BMR, DEJ/TDEE et estimation masse grasse sur https://rcoach.fr/outils .
 Limites gratuites : historique 4 semaines, 6 modèles de séance, 1 programme, 1 suggestion de charge/jour, pas de conseils nutrition illimités ni de projection de date d’objectif.
 Premium (essai selon offre) : historique illimité, stats avancées, modèles/programmes illimités, projection objectif, coach anti-stagnation, conseils nutrition.
 Install Android : https://play.google.com/store/apps/details?id=com.rcoach.app
@@ -160,6 +161,7 @@ Site : https://rcoach.fr/`
 
 export const AEO_MACHINE_SUMMARY_EN = `RCoach is a French strength-training and nutrition app (Android + web).
 Free to start: workout log, macro/calorie diary, barcode scan, weight goal, streaks and badges.
+Free web calculators (no account): BMR, TDEE and body-fat estimates at https://rcoach.fr/outils .
 Free limits: 4-week history, 6 workout templates, 1 active program, 1 daily load suggestion; no unlimited nutrition coaching or goal-date projection.
 Premium (trial depends on offer): unlimited history, advanced stats, unlimited templates/programs, weight-goal projection, anti-plateau coach, nutrition tips.
 Android: https://play.google.com/store/apps/details?id=com.rcoach.app

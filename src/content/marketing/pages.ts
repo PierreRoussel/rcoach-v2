@@ -252,6 +252,11 @@ export const NUTRITION_PAGE: MarketingPageContent = {
       question: 'Puis-je scanner des produits du commerce ?',
       answer: 'Oui, le scan code-barres est inclus dans l’offre gratuite via Open Food Facts.',
     },
+    {
+      question: 'Existe-t-il un calculateur TDEE ou BMR sans compte ?',
+      answer:
+        'Oui : les outils gratuits sur rcoach.fr/outils estiment BMR, DEJ (TDEE) et masse grasse dans le navigateur. Dans l’app, le même calcul sert à fixer vos objectifs macros une fois connecté.',
+    },
   ],
 }
 

@@ -43,6 +43,7 @@ export const MARKETING_HEADER_NAV = [
 
 export const MARKETING_NAV = [
   { label: 'Fonctionnalités', to: '/fonctionnalites' },
+  { label: 'Outils', to: '/outils' },
   { label: 'Musculation', to: '/application-musculation' },
   { label: 'Nutrition', to: '/application-nutrition' },
   { label: 'Coachs', to: '/pour-les-coachs' },
@@ -53,6 +54,10 @@ export const MARKETING_NAV = [
 export const MARKETING_STATIC_PATHS = [
   '/',
   '/fonctionnalites',
+  '/outils',
+  '/outils/bmr',
+  '/outils/dej',
+  '/outils/img',
   '/application-musculation',
   '/application-nutrition',
   '/pour-les-coachs',
