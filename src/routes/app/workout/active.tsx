@@ -100,6 +100,7 @@ import {
   resolveDailyOverloadExerciseId,
 } from '@/lib/subscription/overload-advice-quota'
 import { buildExerciseSetHistoryFromWorkouts } from '@/lib/workout/template-set-history'
+import { activeExercisesHaveCoachTargetRpe } from '@/lib/coach/prescription-overlay'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 import {
   buildWorkoutCelebrations,
@@ -159,7 +160,6 @@ function ActiveWorkoutPage() {
   const { data: streakWorkouts = [] } = useWorkoutStreakDates()
   const { data: scheduledResult } = useScheduledSessions()
   const scheduledSessions = scheduledResult?.sessions ?? []
-  const rpeEnabled = profile?.rpe_enabled ?? false
   const {
     title,
     startedAt,
@@ -196,6 +196,7 @@ function ActiveWorkoutPage() {
       emom: state.emom,
       sourceTemplateId: state.sourceTemplateId,
       sourceTemplateExerciseLineup: state.sourceTemplateExerciseLineup,
+      coachPrescriptionId: state.coachPrescriptionId,
       exercises: state.exercises,
       lastCompletedStep: state.lastCompletedStep,
       hydrate: state.hydrate,
@@ -219,6 +220,13 @@ function ActiveWorkoutPage() {
       cancelWorkout: state.cancelWorkout,
     })),
   )
+  const coachPrescriptionId = useActiveWorkoutStore(
+    (state) => state.coachPrescriptionId,
+  )
+  const rpeEnabled =
+    (profile?.rpe_enabled ?? false) ||
+    (Boolean(coachPrescriptionId) &&
+      activeExercisesHaveCoachTargetRpe(activeExercises))
 
   useApplyExercisePickerNavigationState()
 

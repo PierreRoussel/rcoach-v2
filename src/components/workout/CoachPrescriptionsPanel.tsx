@@ -1,0 +1,91 @@
+import { useNavigate } from '@tanstack/react-router'
+import { Play } from 'lucide-react'
+
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Pill } from '@/design-system'
+import {
+  useAthleteCoachPrescriptions,
+  useCoachPrescription,
+} from '@/hooks/useCoachPrescription'
+import { coachPrescriptionToActiveExercises } from '@/lib/coach/prescription-to-active'
+import { useActiveWorkoutStore } from '@/lib/workout/active-store'
+
+type CoachPrescriptionsPanelProps = {
+  className?: string
+}
+
+function CoachPrescriptionStartButton({ prescriptionId }: { prescriptionId: string }) {
+  const navigate = useNavigate()
+  const { data: prescription } = useCoachPrescription(prescriptionId)
+  const startFromPrescription = useActiveWorkoutStore(
+    (state) => state.startWorkoutFromPrescription,
+  )
+
+  async function handleStart() {
+    if (!prescription) {
+      return
+    }
+
+    const exercises = coachPrescriptionToActiveExercises(prescription)
+    await startFromPrescription(
+      prescription.title,
+      exercises,
+      prescription.id,
+      90,
+    )
+    await navigate({ to: '/app/workout/active' })
+  }
+
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="define"
+      disabled={!prescription}
+      onClick={() => void handleStart()}
+    >
+      <Play className="size-4" />
+      Démarrer
+    </Button>
+  )
+}
+
+export function CoachPrescriptionsPanel({ className }: CoachPrescriptionsPanelProps) {
+  const { data: prescriptions = [], isLoading, error } = useAthleteCoachPrescriptions()
+
+  if (isLoading) {
+    return null
+  }
+
+  if (error || prescriptions.length === 0) {
+    return null
+  }
+
+  return (
+    <Card className={className ?? 'rounded-[20px] p-5'}>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 className="text-base font-bold">Coach</h2>
+        <Pill tone="accent">Prescriptions</Pill>
+      </div>
+      <ul className="space-y-3">
+        {prescriptions.map((item) => (
+          <li
+            key={item.id}
+            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-surface2 p-3"
+          >
+            <div>
+              <p className="text-sm font-bold">{item.title}</p>
+              <p className="text-xs text-text2">
+                {item.coach?.display_name
+                  ? `Par ${item.coach.display_name}`
+                  : 'Séance coach'}
+              </p>
+            </div>
+            <CoachPrescriptionStartButton prescriptionId={item.id} />
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}

@@ -16,6 +16,7 @@ import { ExerciseEquipmentChips } from '@/components/workout/ExerciseEquipmentCh
 import { SupersetMembershipDrawer } from '@/components/workout/SupersetMembershipDrawer'
 import { EmomGroupDrawer } from '@/components/workout/EmomGroupDrawer'
 import { Pill } from '@/design-system'
+import { hasCoachExerciseOverlay } from '@/lib/coach/prescription-overlay'
 import { useAllExercises } from '@/hooks/useExercises'
 import { Button } from '@/components/ui/button'
 import {
@@ -124,6 +125,7 @@ type SortableExerciseListProps = {
   /** `workout` : habillage maquette séance active (cartes surface, supersets avec filet). */
   appearance?: 'default' | 'workout'
   onAddWarmupSet?: (index: number) => void
+  onOpenCoachOverlay?: (index: number) => void
 }
 
 function ExerciseActionsMenu({
@@ -300,10 +302,12 @@ function SortableExerciseItem({
   appearance = 'default',
   supersetLabel,
   onAddWarmupSet,
+  onOpenCoachOverlay,
 }: {
   appearance?: 'default' | 'workout'
   supersetLabel?: string
   onAddWarmupSet?: (index: number) => void
+  onOpenCoachOverlay?: (index: number) => void
   exercise: ActiveExerciseEntry
   index: number
   exercises: ActiveExerciseEntry[]
@@ -408,6 +412,18 @@ function SortableExerciseItem({
             <span className="inline-flex items-center rounded-xl bg-sage/15 px-2.5 py-1 text-xs font-semibold text-sage">
               Terminé
             </span>
+          ) : null}
+          {hasCoachExerciseOverlay(exercise) && onOpenCoachOverlay ? (
+            <button
+              type="button"
+              aria-label="Consignes du coach"
+              onClick={(event) => {
+                event.stopPropagation()
+                onOpenCoachOverlay(index)
+              }}
+            >
+              <Pill tone="accent">COACH</Pill>
+            </button>
           ) : null}
           {supersetBadge != null ? (
             <span className="inline-flex items-center rounded-xl bg-surface2 px-2.5 py-1 text-xs font-semibold text-text2">
@@ -779,6 +795,7 @@ export function SortableExerciseList({
   pickerTemplateId,
   appearance = 'default',
   onAddWarmupSet,
+  onOpenCoachOverlay,
 }: SortableExerciseListProps) {
   const navigate = useNavigate()
   const sensors = useSortableSensors()
@@ -869,6 +886,7 @@ export function SortableExerciseList({
         renderSetsContent={renderSetsContent}
         renderBelowTitle={renderBelowTitle}
         renderCollapsedSummary={renderCollapsedSummary}
+        onOpenCoachOverlay={onOpenCoachOverlay}
         equipmentOptions={equipmentOptionsFor(entry)}
         onSwapEquipment={
           onSwapEquipment

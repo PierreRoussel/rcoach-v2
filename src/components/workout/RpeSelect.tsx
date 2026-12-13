@@ -18,6 +18,7 @@ export { RPE_VALUES, type RpeValue } from '@/lib/workout/rpe-values'
 
 type RpeSelectProps = {
   value: number | null | undefined
+  ghostTargetRpe?: number | null
   disabled?: boolean
   variant?: 'default' | 'inline'
   rowState?: SetRowState
@@ -26,6 +27,7 @@ type RpeSelectProps = {
 
 export function RpeSelect({
   value,
+  ghostTargetRpe,
   disabled,
   variant = 'default',
   rowState = 'todo',
@@ -33,8 +35,12 @@ export function RpeSelect({
 }: RpeSelectProps) {
   const selectedValue = isRpeValue(value) ? String(value) : undefined
   const isInline = variant === 'inline'
+  const ghostLabel =
+    ghostTargetRpe != null && !Number.isNaN(ghostTargetRpe)
+      ? formatRpeDisplay(ghostTargetRpe)
+      : null
 
-  return (
+  const selectControl = (
     <Select
       value={selectedValue}
       disabled={disabled}
@@ -43,7 +49,7 @@ export function RpeSelect({
       <SelectTrigger
         size="sm"
         className={cn(
-          'shrink-0 justify-center font-data tabular-nums [&>svg]:hidden',
+          'relative shrink-0 justify-center font-data tabular-nums [&>svg]:hidden',
           isInline
             ? cn(
                 inlineSetFieldClass(rowState),
@@ -63,5 +69,21 @@ export function RpeSelect({
         ))}
       </SelectContent>
     </Select>
+  )
+
+  if (!ghostLabel) {
+    return selectControl
+  }
+
+  return (
+    <div className="relative shrink-0">
+      <span
+        className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center font-data text-[13px] font-bold tabular-nums text-sage/50"
+        aria-hidden
+      >
+        {ghostLabel}
+      </span>
+      <div className="relative z-10">{selectControl}</div>
+    </div>
   )
 }

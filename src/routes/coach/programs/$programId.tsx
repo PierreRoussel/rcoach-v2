@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { ArrowLeft, BarChart3, Plus, Trash2 } from 'lucide-react'
 
@@ -22,6 +22,7 @@ import {
   useProgram,
   useRemoveProgramExercise,
 } from '@/hooks/useCoach'
+import { useCreateCoachPrescriptionFromProgramDay } from '@/hooks/useCoachPrescription'
 import {
   useAssignProgramSession,
   useRemoveProgramSession,
@@ -35,7 +36,9 @@ export const Route = createFileRoute('/coach/programs/$programId')({
 
 function ProgramDetailPage() {
   const { programId } = Route.useParams()
+  const navigate = useNavigate()
   const { data: program, isLoading, error } = useProgram(programId)
+  const createPrescription = useCreateCoachPrescriptionFromProgramDay()
   const addDay = useAddProgramDay()
   const addExercise = useAddProgramExercise()
   const removeExercise = useRemoveProgramExercise()
@@ -226,15 +229,41 @@ function ProgramDetailPage() {
                   Exercices, séries cibles et notes pour ce jour.
                 </CardDescription>
               </div>
-              <ExercisePicker
-                context="program"
-                programId={program.id}
-                programDayId={activeDay.id}
-                returnTo={{
-                  to: '/coach/programs/$programId',
-                  params: { programId: program.id },
-                }}
-              />
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="soft"
+                  size="sm"
+                  disabled={
+                    createPrescription.isPending ||
+                    activeDay.program_exercises.length === 0
+                  }
+                  onClick={() => {
+                    void (async () => {
+                      const created = await createPrescription.mutateAsync({
+                        program: program!,
+                        programDayId: activeDay.id,
+                        title: `${program.name} — ${activeDay.name}`,
+                      })
+                      await navigate({
+                        to: '/coach/prescriptions/$prescriptionId',
+                        params: { prescriptionId: created.id },
+                      })
+                    })()
+                  }}
+                >
+                  Préparer séance
+                </Button>
+                <ExercisePicker
+                  context="program"
+                  programId={program.id}
+                  programDayId={activeDay.id}
+                  returnTo={{
+                    to: '/coach/programs/$programId',
+                    params: { programId: program.id },
+                  }}
+                />
+              </div>
             </div>
           </CardHeader>
           <CardContent className="space-y-3">

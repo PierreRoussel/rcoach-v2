@@ -1,0 +1,73 @@
+table:
+  name: coach_prescription_sets
+  schema: public
+object_relationships:
+  - name: prescription_exercise
+    using:
+      foreign_key_constraint_on: prescription_exercise_id
+select_permissions:
+  - role: user
+    permission:
+      columns:
+        - id
+        - prescription_exercise_id
+        - set_index
+        - weight_kg
+        - reps
+        - rest_seconds
+        - set_type
+        - target_rpe
+      filter:
+        _or:
+          - prescription_exercise:
+              prescription:
+                coach_id:
+                  _eq: X-Hasura-User-Id
+          - prescription_exercise:
+              prescription:
+                athlete_id:
+                  _eq: X-Hasura-User-Id
+insert_permissions:
+  - role: user
+    permission:
+      check:
+        prescription_exercise:
+          prescription:
+            coach_id:
+              _eq: X-Hasura-User-Id
+      columns:
+        - prescription_exercise_id
+        - set_index
+        - weight_kg
+        - reps
+        - rest_seconds
+        - set_type
+        - target_rpe
+update_permissions:
+  - role: user
+    permission:
+      columns:
+        - set_index
+        - weight_kg
+        - reps
+        - rest_seconds
+        - set_type
+        - target_rpe
+      filter:
+        prescription_exercise:
+          prescription:
+            coach_id:
+              _eq: X-Hasura-User-Id
+      check:
+        prescription_exercise:
+          prescription:
+            coach_id:
+              _eq: X-Hasura-User-Id
+delete_permissions:
+  - role: user
+    permission:
+      filter:
+        prescription_exercise:
+          prescription:
+            coach_id:
+              _eq: X-Hasura-User-Id

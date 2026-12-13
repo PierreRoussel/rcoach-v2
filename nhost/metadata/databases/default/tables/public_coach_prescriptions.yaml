@@ -1,0 +1,82 @@
+table:
+  name: coach_prescriptions
+  schema: public
+object_relationships:
+  - name: coach
+    using:
+      foreign_key_constraint_on: coach_id
+  - name: athlete
+    using:
+      foreign_key_constraint_on: athlete_id
+  - name: workout_template
+    using:
+      foreign_key_constraint_on: workout_template_id
+  - name: program_day
+    using:
+      foreign_key_constraint_on: program_day_id
+array_relationships:
+  - name: coach_prescription_exercises
+    using:
+      foreign_key_constraint_on:
+        column: prescription_id
+        table:
+          name: coach_prescription_exercises
+          schema: public
+select_permissions:
+  - role: user
+    permission:
+      columns:
+        - id
+        - coach_id
+        - athlete_id
+        - workout_template_id
+        - program_day_id
+        - title
+        - starts_on
+        - duration_weeks
+        - created_at
+        - updated_at
+      filter:
+        _or:
+          - coach_id:
+              _eq: X-Hasura-User-Id
+          - athlete_id:
+              _eq: X-Hasura-User-Id
+insert_permissions:
+  - role: user
+    permission:
+      check:
+        coach_id:
+          _eq: X-Hasura-User-Id
+      set:
+        coach_id: x-hasura-User-Id
+      columns:
+        - athlete_id
+        - workout_template_id
+        - program_day_id
+        - title
+        - starts_on
+        - duration_weeks
+update_permissions:
+  - role: user
+    permission:
+      columns:
+        - athlete_id
+        - workout_template_id
+        - program_day_id
+        - title
+        - starts_on
+        - duration_weeks
+        - updated_at
+      filter:
+        coach_id:
+          _eq: X-Hasura-User-Id
+      check:
+        coach_id:
+          _eq: X-Hasura-User-Id
+delete_permissions:
+  - role: user
+    permission:
+      filter:
+        coach_id:
+          _eq: X-Hasura-User-Id
