@@ -26,6 +26,11 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    env: {
+      ...process.env,
+      VITE_NHOST_SUBDOMAIN: process.env.VITE_NHOST_SUBDOMAIN ?? 'e2e-nhost',
+      VITE_NHOST_REGION: process.env.VITE_NHOST_REGION ?? 'eu-central-1',
+    },
   },
   projects: [
     {

@@ -45,6 +45,7 @@ describe('AEO content', () => {
       expect(summary).toContain('com.rcoach.app')
       expect(summary.toLowerCase()).toMatch(/macro/)
       expect(summary.toLowerCase()).toMatch(/gratuit|free/)
+      expect(summary).toContain('/exercices')
     }
   })
 

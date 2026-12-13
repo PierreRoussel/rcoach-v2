@@ -2,6 +2,11 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import {
+  EXERCISE_CATALOG_GROUP_PATHS,
+  fetchExerciseCatalogPrerenderPaths,
+} from './exercise-catalog-paths.mjs'
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const blogDir = path.resolve(__dirname, '../../src/content/blog')
 
@@ -38,7 +43,21 @@ export const MARKETING_STATIC_PATHS = [
   '/legal/mentions-legales',
 ]
 
+export function listExerciseCatalogStaticPaths() {
+  return ['/exercices', ...EXERCISE_CATALOG_GROUP_PATHS]
+}
+
 export function listPublicPrerenderPaths() {
   const blogPaths = listBlogSlugs().map((slug) => `/blog/${slug}`)
-  return [...MARKETING_STATIC_PATHS, ...blogPaths]
+  return [
+    ...MARKETING_STATIC_PATHS,
+    ...listExerciseCatalogStaticPaths(),
+    ...blogPaths,
+  ]
+}
+
+export async function listPublicPrerenderPathsAsync() {
+  const catalogPaths = await fetchExerciseCatalogPrerenderPaths()
+  const blogPaths = listBlogSlugs().map((slug) => `/blog/${slug}`)
+  return [...new Set([...MARKETING_STATIC_PATHS, ...catalogPaths, ...blogPaths])]
 }

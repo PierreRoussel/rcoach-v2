@@ -3,6 +3,7 @@ import { useCallback, useLayoutEffect, useRef } from 'react'
 import { HumanBodySvg } from '@/components/stats/human-body/HumanBodySvg'
 import {
   applyHumanBodyIntensities,
+  bindHumanBodyRegionClick,
   regionFill,
 } from '@/components/stats/human-body/muscle-region-map'
 import '@/components/stats/human-body/human-body.css'
@@ -15,6 +16,8 @@ type HumanBodyHeatmapProps = {
   showLegend?: boolean
   showSideLabels?: boolean
   legendVariant?: 'stats' | 'exercise'
+  selectedIntensityKey?: string | null
+  onIntensityKeyClick?: (intensityKey: string) => void
 }
 
 export function HumanBodyHeatmap({
@@ -24,6 +27,8 @@ export function HumanBodyHeatmap({
   showLegend = true,
   showSideLabels = true,
   legendVariant = 'stats',
+  selectedIntensityKey = null,
+  onIntensityKeyClick,
 }: HumanBodyHeatmapProps) {
   const fullSvgRef = useRef<SVGSVGElement>(null)
 
@@ -31,17 +36,27 @@ export function HumanBodyHeatmap({
     (node: SVGSVGElement | null) => {
       fullSvgRef.current = node
       if (node) {
-        applyHumanBodyIntensities(node, intensities)
+        applyHumanBodyIntensities(node, intensities, { selectedIntensityKey })
       }
     },
-    [intensities],
+    [intensities, selectedIntensityKey],
   )
 
   useLayoutEffect(() => {
     if (fullSvgRef.current) {
-      applyHumanBodyIntensities(fullSvgRef.current, intensities)
+      applyHumanBodyIntensities(fullSvgRef.current, intensities, {
+        selectedIntensityKey,
+      })
     }
-  }, [intensities, showSideLabels])
+  }, [intensities, selectedIntensityKey, showSideLabels])
+
+  useLayoutEffect(() => {
+    if (!fullSvgRef.current || !onIntensityKeyClick) {
+      return undefined
+    }
+
+    return bindHumanBodyRegionClick(fullSvgRef.current, onIntensityKeyClick)
+  }, [onIntensityKeyClick, intensities, selectedIntensityKey])
 
   const panelClassName = cn(
     'rounded-[20px] bg-surface2',

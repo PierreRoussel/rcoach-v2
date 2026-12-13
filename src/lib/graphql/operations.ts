@@ -738,6 +738,27 @@ export const LIST_PUBLIC_EXERCISES = `
   }
 `
 
+/** Catalogue marketing anonyme (RPC filtrée — rôle public). */
+export const LIST_PUBLIC_EXERCISES_CATALOG = `
+  query ListPublicExercisesCatalog(
+    $muscleGroup: String
+    $exerciseId: uuid
+    $limit: Int
+    $offset: Int
+  ) {
+    list_public_exercises(
+      args: {
+        p_muscle_group: $muscleGroup
+        p_exercise_id: $exerciseId
+        p_limit: $limit
+        p_offset: $offset
+      }
+    ) {
+      value
+    }
+  }
+`
+
 export const LIST_ALL_EXERCISES = `
   query ListAllExercises {
     exercises(order_by: { name: asc }) {

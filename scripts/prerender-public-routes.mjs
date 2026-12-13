@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 import { chromium } from 'playwright'
 
-import { listPublicPrerenderPaths } from './lib/public-routes.mjs'
+import { listPublicPrerenderPathsAsync } from './lib/public-routes.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const distDir = path.resolve(__dirname, '../dist')
@@ -90,7 +90,7 @@ async function main() {
     throw new Error('dist/ not found. Run vite build first.')
   }
 
-  const routes = listPublicPrerenderPaths()
+  const routes = await listPublicPrerenderPathsAsync()
   let preview = null
   let startedPreview = false
 

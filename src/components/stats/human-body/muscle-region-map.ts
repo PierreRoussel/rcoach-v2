@@ -41,9 +41,42 @@ export function regionFill(intensity: number) {
   return `color-mix(in srgb, var(--brand-accent) ${Math.round(alpha * 100)}%, var(--surface2))`
 }
 
+export function bindHumanBodyRegionClick(
+  svg: SVGSVGElement,
+  onIntensityKeyClick: (intensityKey: string) => void,
+): () => void {
+  const groups = svg.querySelectorAll<SVGGElement>('.muscle')
+  const handlers: Array<{ group: SVGGElement; listener: () => void }> = []
+
+  groups.forEach((group) => {
+    const muscleId = group.id
+    if (!muscleId || muscleId.startsWith('Group_')) {
+      return
+    }
+
+    const intensityKey = SVG_MUSCLE_TO_INTENSITY_KEY[muscleId]
+    if (!intensityKey) {
+      return
+    }
+
+    group.classList.add('human-body-muscle--interactive')
+    const listener = () => onIntensityKeyClick(intensityKey)
+    group.addEventListener('click', listener)
+    handlers.push({ group, listener })
+  })
+
+  return () => {
+    for (const { group, listener } of handlers) {
+      group.removeEventListener('click', listener)
+      group.classList.remove('human-body-muscle--interactive')
+    }
+  }
+}
+
 export function applyHumanBodyIntensities(
   svg: SVGSVGElement,
   intensities: Record<string, number>,
+  options?: { selectedIntensityKey?: string | null },
 ) {
   const groups = svg.querySelectorAll<SVGGElement>('.muscle')
 
@@ -54,7 +87,13 @@ export function applyHumanBodyIntensities(
     }
 
     const intensityKey = SVG_MUSCLE_TO_INTENSITY_KEY[muscleId]
-    const intensity = intensityKey ? (intensities[intensityKey] ?? 0) : 0
+    const baseIntensity = intensityKey ? (intensities[intensityKey] ?? 0) : 0
+    const intensity =
+      intensityKey &&
+      options?.selectedIntensityKey &&
+      intensityKey === options.selectedIntensityKey
+        ? Math.max(baseIntensity, 1)
+        : baseIntensity
     const fill = intensity > 0 ? regionFill(intensity) : 'transparent'
     const label = SVG_MUSCLE_LABELS[muscleId] ?? muscleId
     const percent = Math.round(intensity * 100)
