@@ -20,6 +20,8 @@ type MarketingHeroProps = {
   ctaTo?: string
   secondaryCtaLabel?: string
   secondaryCtaTo?: string
+  /** Overrides label/to when the CTA target depends on auth (e.g. cockpit). */
+  secondaryCtaSlot?: React.ReactNode
   variant?: 'split' | 'centered' | 'product'
   showMockups?: boolean
   showPlayStore?: boolean
@@ -58,6 +60,7 @@ export function MarketingHero({
   ctaTo = '/auth/register',
   secondaryCtaLabel,
   secondaryCtaTo = '/fonctionnalites',
+  secondaryCtaSlot,
   variant = 'split',
   showPlayStore = false,
   className,
@@ -167,19 +170,20 @@ export function MarketingHero({
               {showPlayStore ? (
                 <PlayStoreLink size="lg" className="w-full shrink-0 sm:w-auto" />
               ) : null}
-              {secondaryCtaLabel ? (
-                <Button
-                  variant="soft"
-                  size="lg"
-                  className="h-14 w-full shrink-0 px-5 sm:w-auto"
-                  asChild
-                >
-                  <Link to={secondaryCtaTo}>
-                    {secondaryCtaLabel}
-                    <ArrowRight className="size-4" aria-hidden />
-                  </Link>
-                </Button>
-              ) : null}
+              {secondaryCtaSlot ??
+                (secondaryCtaLabel ? (
+                  <Button
+                    variant="soft"
+                    size="lg"
+                    className="h-14 w-full shrink-0 px-5 sm:w-auto"
+                    asChild
+                  >
+                    <Link to={secondaryCtaTo}>
+                      {secondaryCtaLabel}
+                      <ArrowRight className="size-4" aria-hidden />
+                    </Link>
+                  </Button>
+                ) : null)}
             </div>
           </MarketingReveal>
         </div>

@@ -29,6 +29,7 @@ type ThematicMarketingViewProps = {
   heroVariant?: 'centered' | 'split'
   howTos?: readonly AeoHowTo[]
   keywords?: string
+  heroSecondaryCtaSlot?: React.ReactNode
 }
 
 export function ThematicMarketingView({
@@ -43,6 +44,7 @@ export function ThematicMarketingView({
   heroVariant = 'split',
   howTos = [],
   keywords,
+  heroSecondaryCtaSlot,
 }: ThematicMarketingViewProps) {
   const premiumFeatures = getFeaturesByIds([...premiumFeatureIds])
   const jsonLd = [
@@ -68,8 +70,9 @@ export function ThematicMarketingView({
         headline={page.headline}
         description={page.description}
         ctaLabel={page.ctaLabel ?? 'Créer un compte gratuit'}
-        secondaryCtaLabel="Voir toutes les fonctionnalités"
+        secondaryCtaLabel={heroSecondaryCtaSlot ? undefined : 'Voir toutes les fonctionnalités'}
         secondaryCtaTo="/fonctionnalites"
+        secondaryCtaSlot={heroSecondaryCtaSlot}
         showPlayStore
       />
 

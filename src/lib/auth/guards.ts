@@ -7,6 +7,7 @@ import {
   loadMyProfileCached,
   markProfileEnsuredForUser,
 } from '@/lib/auth/guard-profile'
+import { resolveSafePostAuthReturnPath } from '@/lib/auth/post-auth-redirect'
 import { isAuthSessionFailure } from '@/lib/auth/session-failure'
 import { ensureUserProfile } from '@/lib/onboarding/ensure-user-profile'
 import { isAdminProfile } from '@/lib/profile/roles'
@@ -53,10 +54,19 @@ export async function requireAuthenticatedUser() {
 }
 
 export async function redirectIfAuthenticated() {
+  await redirectIfAuthenticatedWithReturn(undefined)
+}
+
+export async function redirectIfAuthenticatedWithReturn(returnTo?: string) {
   await waitForAuthBoot()
-  if (nhost.getUserSession()) {
-    throw redirect({ to: '/app' })
+  if (!nhost.getUserSession()) {
+    return
   }
+
+  const fallback = await resolveDefaultAuthenticatedPath()
+  throw redirect({
+    to: resolveSafePostAuthReturnPath(returnTo, fallback),
+  })
 }
 
 export async function resolveDefaultAuthenticatedPath(): Promise<'/app' | '/app/onboarding'> {

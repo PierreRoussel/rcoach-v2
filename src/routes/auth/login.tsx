@@ -9,12 +9,17 @@ import { Button } from '@/components/ui/button'
 import { FormField, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { redirectIfAuthenticated, resolveDefaultAuthenticatedPath, ensureAuthenticatedProfile } from '@/lib/auth/guards'
+import { resolveSafePostAuthReturnPath } from '@/lib/auth/post-auth-redirect'
+import {
+  ensureAuthenticatedProfile,
+  redirectIfAuthenticatedWithReturn,
+  resolveDefaultAuthenticatedPath,
+} from '@/lib/auth/guards'
 import { mapAuthError } from '@/lib/auth/auth-errors'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 
 export const Route = createFileRoute('/auth/login')({
-  beforeLoad: redirectIfAuthenticated,
+  beforeLoad: ({ search }) => redirectIfAuthenticatedWithReturn(search.returnTo),
   validateSearch: z.object({
     passwordUpdated: z.string().optional(),
     returnTo: z.string().optional(),
@@ -50,10 +55,10 @@ function LoginPage() {
       }
 
       await ensureAuthenticatedProfile()
-      const destination =
-        search.returnTo?.startsWith('/') && !search.returnTo.startsWith('//')
-          ? search.returnTo
-          : await resolveDefaultAuthenticatedPath()
+      const destination = resolveSafePostAuthReturnPath(
+        search.returnTo,
+        await resolveDefaultAuthenticatedPath(),
+      )
       await navigate({ to: destination })
     } catch (error) {
       setError(mapAuthError(error, 'Connexion impossible. Vérifiez vos identifiants.'))
@@ -68,7 +73,11 @@ function LoginPage() {
       footer={
         <p className="text-center text-sm text-text2">
           Pas de compte ?{' '}
-          <Link className="font-semibold text-brand-accent no-underline" to="/auth/register">
+          <Link
+            className="font-semibold text-brand-accent no-underline"
+            to="/auth/register"
+            search={search.returnTo ? { returnTo: search.returnTo } : undefined}
+          >
             Créer un compte
           </Link>
         </p>
