@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { ArrowRight, Menu, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
+import { CoachCockpitEntryLink } from '@/components/marketing/CoachCockpitEntryLink'
 import { MarketingStickyConvert } from '@/components/marketing/MarketingStickyConvert'
 import { PlayStoreLink } from '@/components/marketing/PlayStoreLink'
 import { Button } from '@/components/ui/button'
@@ -69,6 +70,9 @@ export function MarketingShell({ children, className }: MarketingShellProps) {
                 {item.label}
               </Link>
             ))}
+            <CoachCockpitEntryLink
+              linkClassName="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            />
           </nav>
 
           <div className="hidden items-center justify-self-end md:flex">
@@ -110,6 +114,10 @@ export function MarketingShell({ children, className }: MarketingShellProps) {
                   {item.label}
                 </Link>
               ))}
+              <CoachCockpitEntryLink
+                linkClassName="rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted/60"
+                onNavigate={() => setMobileOpen(false)}
+              />
             </nav>
             <div className="mt-4 flex flex-col gap-2">
               {isAuthenticated ? (
@@ -183,6 +191,14 @@ export function MarketingShell({ children, className }: MarketingShellProps) {
                     <Link to="/app" className="hover:text-foreground">
                       Application
                     </Link>
+                  </li>
+                  <li>
+                    <CoachCockpitEntryLink
+                      linkClassName="hover:text-foreground"
+                      variant="nav"
+                    >
+                      Espace coach
+                    </CoachCockpitEntryLink>
                   </li>
                 </ul>
               </div>

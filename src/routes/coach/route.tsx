@@ -6,6 +6,7 @@ import { requireAuthenticatedUser } from '@/lib/auth/guards'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { isAdminProfile, isCoachProfile } from '@/lib/profile/roles'
 import { useMyProfile } from '@/hooks/useProfile'
+import { PageMeta } from '@/lib/seo/PageMeta'
 import { createSectionNotFoundRedirect } from '@/lib/router/section-not-found-redirect'
 
 export const Route = createFileRoute('/coach')({
@@ -32,6 +33,12 @@ function CoachLayout() {
 
   return (
     <div className="min-h-svh bg-background md:grid md:grid-cols-[260px_1fr]">
+      <PageMeta
+        title="Espace coach"
+        description="Espace privé Coach ERP RCoach."
+        path="/coach"
+        noIndex
+      />
       <aside className="hidden border-r border-sidebar-border bg-sidebar p-5 md:block">
         <BrandLogo />
         <p className="mt-6 mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
