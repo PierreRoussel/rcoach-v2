@@ -10,7 +10,7 @@ export const termsDocument: LegalDocument = {
       id: 'objet',
       title: '1. Objet',
       paragraphs: [
-        `Les présentes CGU régissent l’accès et l’utilisation de l’application ${LEGAL_PUBLISHER_NAME} (web, PWA et Android).`,
+        `Les présentes CGU régissent l’accès et l’utilisation de l’application ${LEGAL_PUBLISHER_NAME} (web, PWA, Android et iOS).`,
         `En créant un compte, vous acceptez ces conditions.`,
       ],
     },

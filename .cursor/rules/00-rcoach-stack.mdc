@@ -58,7 +58,7 @@ PWA coach/athlète (FR) : **React 19 + Vite 8 + TanStack Router/Query + Nhost (A
 | @rcoach/capacitor-health-connect | workspace | Health Connect |
 | @rcoach/capacitor-wear-bridge | workspace | Wear OS |
 
-Web et Android partagent le même bundle Vite (`webDir: dist`). Pas de support iOS aujourd'hui.
+Web, Android et iOS partagent le même bundle Vite (`webDir: dist`). iOS : projet Capacitor `ios/` — archive / TestFlight **uniquement sur un Mac** (voir docs App Store).
 
 ## Hébergement
 

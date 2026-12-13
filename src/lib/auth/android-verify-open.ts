@@ -46,3 +46,11 @@ export function buildAndroidVerifyIntentUrl({
 export function isAndroidUserAgent(userAgent: string) {
   return /Android/i.test(userAgent)
 }
+
+export function isIosUserAgent(userAgent: string) {
+  return /iPhone|iPad|iPod/i.test(userAgent)
+}
+
+export function isNativeStoreUserAgent(userAgent: string) {
+  return isAndroidUserAgent(userAgent) || isIosUserAgent(userAgent)
+}

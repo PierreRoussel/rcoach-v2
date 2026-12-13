@@ -18,6 +18,18 @@ describe('resolveBillingChannel', () => {
     expect(resolveBillingChannel()).toBe('play')
   })
 
+  it('uses App Store IAP on native iOS (never Stripe in-app)', async () => {
+    vi.doMock('@capacitor/core', () => ({
+      Capacitor: {
+        isNativePlatform: () => true,
+        getPlatform: () => 'ios',
+      },
+    }))
+
+    const { resolveBillingChannel } = await import('./billing-channel')
+    expect(resolveBillingChannel()).toBe('apple')
+  })
+
   it('uses Stripe on web', async () => {
     vi.stubGlobal('window', {})
     vi.doMock('@capacitor/core', () => ({

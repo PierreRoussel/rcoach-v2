@@ -2,7 +2,7 @@ import { graphqlAdminRequest } from '../_exercise/hasura.ts'
 
 export type BillingPeriod = 'monthly' | 'annual'
 
-export type SubscriptionProvider = 'none' | 'play' | 'stripe'
+export type SubscriptionProvider = 'none' | 'play' | 'stripe' | 'apple'
 
 export type SubscriptionRow = {
   id: string

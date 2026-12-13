@@ -1,0 +1,14 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "REPLACE_APPLE_TEAM_ID.com.rcoach.app",
+        "paths": ["/auth/verify", "/auth/verify/*", "/app/*"]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": ["REPLACE_APPLE_TEAM_ID.com.rcoach.app"]
+  }
+}

@@ -21,7 +21,7 @@ export type SubscriptionStatus = 'active' | 'trialing' | 'canceled' | 'past_due'
 
 export type BillingPeriod = 'monthly' | 'annual'
 
-export type SubscriptionProvider = 'none' | 'play' | 'stripe' | 'revenuecat'
+export type SubscriptionProvider = 'none' | 'play' | 'stripe' | 'apple' | 'revenuecat'
 
 export type Subscription = {
   id: string

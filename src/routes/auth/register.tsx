@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { z } from 'zod'
 
 import { AuthMobileShell } from '@/components/auth/AuthMobileShell'
-import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton'
+import { SocialSignInButtons } from '@/components/auth/SocialSignInButtons'
 import { RegisterLegalConsentField } from '@/components/auth/RegisterLegalConsentField'
 import { PasswordField } from '@/components/auth/PasswordField'
 import { SignupCheckEmailPanel } from '@/components/auth/SignupCheckEmailPanel'
@@ -157,7 +157,7 @@ function RegisterPage() {
         </p>
       }
     >
-      <GoogleSignInButton />
+      <SocialSignInButtons />
       <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
         <FormField>
           <Label htmlFor="displayName" className="text-[13px] font-semibold">

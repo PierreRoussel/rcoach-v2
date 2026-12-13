@@ -5,7 +5,7 @@ import { z } from 'zod'
 
 import { AuthMobileShell } from '@/components/auth/AuthMobileShell'
 import { OpenAndroidVerifyAppPanel } from '@/components/auth/OpenAndroidVerifyAppPanel'
-import { isAndroidUserAgent } from '@/lib/auth/android-verify-open'
+import { isNativeStoreUserAgent } from '@/lib/auth/android-verify-open'
 import {
   establishSessionFromRefreshToken,
   readRefreshTokenFromUrl,
@@ -40,7 +40,7 @@ function VerifyPage() {
     const oauthError = search.error
     if (oauthError) {
       setStatus('error')
-      setError(search.errorDescription ?? 'La connexion Google a échoué.')
+      setError(search.errorDescription ?? 'La connexion a échoué.')
       return
     }
 
@@ -113,13 +113,13 @@ function VerifyPage() {
       } catch (verifyError) {
         handledRef.current = null
 
-        const onAndroidBrowser =
+        const onNativeBrowser =
           !Capacitor.isNativePlatform() &&
           typeof navigator !== 'undefined' &&
-          isAndroidUserAgent(navigator.userAgent)
+          isNativeStoreUserAgent(navigator.userAgent)
 
-        // Legacy / OAuth PKCE mishap: code without verifier on Android → open the app.
-        if (code && isPkceSessionMissingError(verifyError) && onAndroidBrowser) {
+        // Legacy / OAuth PKCE mishap: code without verifier on Android/iOS mail → open the app.
+        if (code && isPkceSessionMissingError(verifyError) && onNativeBrowser) {
           setStatus('open-android-app')
           setError(null)
           return

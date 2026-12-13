@@ -3,7 +3,7 @@
 // - Android téléphone + Wear : icône adaptative, monochrome (Android 13+), PNG mipmap de repli
 // - Web / PWA : favicon SVG + PNG, apple-touch-icon, icônes PWA any + maskable, logo in-app
 // Usage : npm run generate:brand-assets
-import { mkdir, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
@@ -15,6 +15,8 @@ const ANDROID_RES = [
   path.join(ROOT, 'android/app/src/main/res'),
   path.join(ROOT, 'android/wear/src/main/res'),
 ]
+const IOS_APPICON = path.join(ROOT, 'ios/App/App/Assets.xcassets/AppIcon.appiconset')
+const IOS_SPLASH = path.join(ROOT, 'ios/App/App/Assets.xcassets/Splash.imageset')
 
 const COLORS = {
   bg: '#1E232C', // Obsidienne
@@ -197,6 +199,7 @@ async function main() {
   const page = await browser.newPage()
 
   for (const res of ANDROID_RES) await writeAndroid(page, res)
+  await writeIos(page)
 
   const visible = (size, radius = 0) => svg({ crop: CROP.visible, size, background: COLORS.bg, radius })
   const pngs = [
@@ -215,7 +218,27 @@ async function main() {
   for (const [out, markup, size] of pngs) await render(page, markup, out, size)
 
   await browser.close()
-  console.log('Icônes générées (Android, Wear, web/PWA, sources).')
+  console.log('Icônes générées (Android, Wear, iOS, web/PWA, sources).')
+}
+
+async function writeIos(page) {
+  await mkdir(IOS_APPICON, { recursive: true })
+  await mkdir(IOS_SPLASH, { recursive: true })
+  await render(
+    page,
+    svg({ crop: CROP.visible, size: 1024, background: COLORS.bg }),
+    path.join(IOS_APPICON, 'AppIcon-512@2x.png'),
+    1024,
+  )
+
+  const splashSize = 2732
+  const splashMarkup = `<svg xmlns="http://www.w3.org/2000/svg" width="${splashSize}" height="${splashSize}" viewBox="0 0 ${splashSize} ${splashSize}">
+  <rect width="100%" height="100%" fill="${COLORS.bg}"/>
+</svg>`
+  const splashPath = path.join(IOS_SPLASH, 'splash-2732x2732.png')
+  await render(page, splashMarkup, splashPath, splashSize)
+  await copyFile(splashPath, path.join(IOS_SPLASH, 'splash-2732x2732-1.png'))
+  await copyFile(splashPath, path.join(IOS_SPLASH, 'splash-2732x2732-2.png'))
 }
 
 main().catch((err) => {

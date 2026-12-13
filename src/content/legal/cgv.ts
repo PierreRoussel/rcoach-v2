@@ -20,6 +20,7 @@ export const cgvDocument: LegalDocument = {
       title: '2. Souscription',
       paragraphs: [
         `Sur Android : paiement via Google Play selon les conditions Google.`,
+        `Sur iOS : paiement via In-App Purchase App Store selon les conditions Apple. Un nouvel abonnement digital ne peut pas être souscrit via Stripe dans l’app iOS.`,
         `Sur le web : paiement via Stripe selon les conditions Stripe.`,
         `La souscription prend effet après confirmation du paiement ou activation de l’essai.`,
       ],
@@ -30,13 +31,14 @@ export const cgvDocument: LegalDocument = {
       paragraphs: [
         `Pour les contrats conclus à distance, vous disposez d’un délai de 14 jours à compter de la souscription, sauf renonciation expresse lors de l’accès immédiat au service numérique.`,
         `Pour les achats via Google Play, les remboursements suivent la politique Google Play.`,
+        `Pour les achats via l’App Store, les remboursements suivent la politique Apple.`,
       ],
     },
     {
       id: 'resiliation',
       title: '4. Résiliation',
       paragraphs: [
-        `Vous pouvez annuler à tout moment depuis l’application ou la plateforme de paiement (Google Play / Stripe).`,
+        `Vous pouvez annuler à tout moment depuis l’application ou la plateforme de paiement (Google Play / App Store / Stripe).`,
         `L’accès Premium reste actif jusqu’à la fin de la période en cours, sauf indication contraire.`,
       ],
     },

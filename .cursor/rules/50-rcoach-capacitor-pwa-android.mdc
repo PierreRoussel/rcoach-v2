@@ -14,8 +14,9 @@ alwaysApply: false
 
 ## Capacitor 8
 
-- `androidScheme: 'https'` → origine app `https://localhost`
-- Build : `npm run build:android` (= vite build + cap sync + patch AGP 8.2.2)
+- `androidScheme: 'https'` / `iosScheme: 'https'` → origine app `https://localhost`
+- Build Android : `npm run build:android` (= vite build + cap sync + patch AGP)
+- Build iOS (sync Xcode, **compile sur un Mac**) : `npm run build:ios`
 
 ## Guards plateforme
 
@@ -23,13 +24,16 @@ alwaysApply: false
 import { Capacitor } from '@capacitor/core'
 
 if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
-  // Health Connect, Wear, ML Kit barcode…
+  // Health Connect, Wear…
+}
+if (Capacitor.getPlatform() === 'ios') {
+  // Sign in with Apple, App Store IAP — jamais Stripe Checkout in-app
 }
 ```
 
 - Bridges : import dynamique du plugin (`health-connect-bridge.ts`, `wear-bridge.ts`)
 - Web : no-op ou overlay PWA (ex. `PwaBarcodeScannerOverlay` vs `NativeBarcodeScannerOverlay`)
-- **Pas de support iOS** sauf demande explicite
+- iOS : projet `ios/` + IAP (`apple`) + SIWA. Health Connect / Wear restent Android-only. HealthKit = travail Mac restant.
 
 ## APIs externes
 

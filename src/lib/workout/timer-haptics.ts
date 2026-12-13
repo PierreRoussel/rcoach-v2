@@ -8,8 +8,8 @@ export const HAPTIC_COMPLETE_PATTERN = [50, 40, 50] as const
 /** Soft tick (EMOM countdown / rest 3-2-1). */
 export const HAPTIC_SOFT_TICK_MS = 35
 
-function isAndroidNative() {
-  return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android'
+function isNativeHaptics() {
+  return Capacitor.isNativePlatform()
 }
 
 function vibrateWeb(pattern: number | readonly number[]) {
@@ -33,12 +33,12 @@ async function vibrateNativeSequence(pattern: readonly number[]) {
 }
 
 /**
- * Phone/web haptic. Native Android → `@capacitor/haptics` (dyn).
+ * Phone/web haptic. Native (Android + iOS) → `@capacitor/haptics` (dyn).
  * Web / failure → `navigator.vibrate` if present, else no-op.
  */
 export async function vibrate(pattern: number | readonly number[]) {
   try {
-    if (isAndroidNative()) {
+    if (isNativeHaptics()) {
       const sequence = typeof pattern === 'number' ? [pattern] : pattern
       await vibrateNativeSequence(sequence)
       return

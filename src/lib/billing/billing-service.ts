@@ -3,6 +3,11 @@ import type { NhostClient } from '@nhost/nhost-js'
 import { createStripeCheckoutSession, createStripePortalSession } from '@/lib/billing/billing-api'
 import { resolveBillingChannel } from '@/lib/billing/billing-channel'
 import {
+  openAppleSubscriptionManagement,
+  purchaseAppleSubscription,
+  restoreApplePurchases,
+} from '@/lib/billing/apple-billing'
+import {
   openPlaySubscriptionManagement,
   purchasePlaySubscription,
   restorePlayPurchases,
@@ -38,6 +43,11 @@ export async function purchasePremium(
     return
   }
 
+  if (channel === 'apple') {
+    await purchaseAppleSubscription(accessToken, billingPeriod)
+    return
+  }
+
   if (channel === 'stripe') {
     const { successUrl, cancelUrl } = buildCheckoutUrls(billingPeriod)
     const checkoutUrl = await createStripeCheckoutSession(
@@ -62,6 +72,11 @@ export async function restorePremiumPurchases(nhost: NhostClient): Promise<void>
     return
   }
 
+  if (channel === 'apple') {
+    await restoreApplePurchases(accessToken)
+    return
+  }
+
   if (channel === 'stripe') {
     const portalUrl = await createStripePortalSession(
       accessToken,
@@ -76,10 +91,15 @@ export async function restorePremiumPurchases(nhost: NhostClient): Promise<void>
 
 export async function openSubscriptionManagement(
   nhost: NhostClient,
-  provider: 'play' | 'stripe' | 'none',
+  provider: 'play' | 'stripe' | 'apple' | 'none',
 ): Promise<void> {
   if (provider === 'play') {
     openPlaySubscriptionManagement()
+    return
+  }
+
+  if (provider === 'apple') {
+    openAppleSubscriptionManagement()
     return
   }
 

@@ -5,68 +5,7 @@ import {
   readPlayProductIds,
 } from '@/lib/billing/product-ids'
 import { verifyPlayPurchase } from '@/lib/billing/billing-api'
-
-type CdvStore = {
-  ready(): Promise<void>
-  register(product: CdvProductDefinition): void
-  initialize(platforms: CdvPlatform[]): Promise<void>
-  get(productId: string, platform: CdvPlatform): CdvProduct | undefined
-  order(offer: CdvOffer): Promise<void>
-  update(): Promise<void>
-  when(): CdvStoreWhen
-  error(callback: (error: unknown) => void): void
-}
-
-type CdvProduct = {
-  id: string
-  offers: CdvOffer[]
-  getOffer(platform?: CdvPlatform): CdvOffer | undefined
-}
-
-type CdvOffer = {
-  id: string
-  pricingPhases?: Array<{ price?: string }>
-}
-
-type CdvProductDefinition = {
-  id: string
-  type: string
-  platform: CdvPlatform
-}
-
-type CdvPlatform = 'google_play'
-type CdvTransaction = {
-  products: Array<{ id: string }>
-  purchaseId?: string
-  transactionId?: string
-  nativePurchase?: {
-    purchaseToken?: string
-  }
-  finish(): Promise<void>
-  verify(): Promise<void>
-}
-
-type CdvReceipt = {
-  finish(): Promise<void>
-}
-
-type CdvStoreWhen = {
-  productUpdated(callback: (product: CdvProduct) => void): CdvStoreWhen
-  approved(callback: (transaction: CdvTransaction) => void): CdvStoreWhen
-  verified(callback: (receipt: CdvReceipt) => void): CdvStoreWhen
-}
-
-type CdvPurchaseNamespace = {
-  Platform: { GOOGLE_PLAY: CdvPlatform }
-  ProductType: { PAID_SUBSCRIPTION: string }
-  store: CdvStore
-}
-
-declare global {
-  interface Window {
-    CdvPurchase?: CdvPurchaseNamespace
-  }
-}
+import { getCdvPurchase, type CdvStore } from '@/lib/billing/cdv-purchase'
 
 let storeInitPromise: Promise<CdvStore> | null = null
 let pendingAccessToken: string | null = null
@@ -76,15 +15,6 @@ let pendingVerification:
       reject: (error: Error) => void
     }
   | null = null
-
-function getCdvPurchase(): CdvPurchaseNamespace {
-  const cdv = window.CdvPurchase
-  if (!cdv?.store) {
-    throw new Error('Google Play Billing indisponible sur cet appareil.')
-  }
-
-  return cdv
-}
 
 function settlePendingVerification(error?: Error) {
   if (!pendingVerification) {
@@ -123,7 +53,7 @@ function waitForPurchaseVerification(timeoutMs = 120_000): Promise<void> {
 async function getInitializedStore(): Promise<CdvStore> {
   if (!storeInitPromise) {
     storeInitPromise = (async () => {
-      const cdv = getCdvPurchase()
+      const cdv = getCdvPurchase('Google Play Billing indisponible sur cet appareil.')
       const store = cdv.store
       const productIds = readPlayProductIds()
 
@@ -186,7 +116,7 @@ export async function purchasePlaySubscription(
 ): Promise<void> {
   pendingAccessToken = accessToken
   const store = await getInitializedStore()
-  const cdv = getCdvPurchase()
+  const cdv = getCdvPurchase('Google Play Billing indisponible sur cet appareil.')
   const productId = playProductIdForBillingPeriod(billingPeriod)
   const product = store.get(productId, cdv.Platform.GOOGLE_PLAY)
   const offer = product?.getOffer(cdv.Platform.GOOGLE_PLAY)

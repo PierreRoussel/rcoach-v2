@@ -90,7 +90,7 @@ export function useSubscriptionSummary() {
     trialConsumedAt,
   })
   const provider = subscription?.provider ?? 'none'
-  const isBillingManaged = provider === 'play' || provider === 'stripe'
+  const isBillingManaged = provider === 'play' || provider === 'stripe' || provider === 'apple'
 
   return {
     ...query,
@@ -251,7 +251,7 @@ export function useOpenSubscriptionManagement() {
   const { nhost } = useAuth()
 
   return useMutation({
-    mutationFn: async (provider: 'play' | 'stripe') => {
+    mutationFn: async (provider: 'play' | 'stripe' | 'apple') => {
       await openSubscriptionManagement(nhost, provider)
     },
   })

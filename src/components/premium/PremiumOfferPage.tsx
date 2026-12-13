@@ -81,7 +81,7 @@ export function PremiumOfferPage() {
     try {
       await purchasePremium.mutateAsync({ billingPeriod })
       trackEvent('paywall_conversion', { billingPeriod, status: 'purchase_started' })
-      if (billingChannel === 'play') {
+      if (billingChannel === 'play' || billingChannel === 'apple') {
         setCelebrationVariant('paid')
         setShowCelebration(true)
       }
@@ -219,9 +219,17 @@ export function PremiumOfferPage() {
               onClick={() => void handleSubscribe()}
             >
               {purchasePremium.isPending
-                ? 'Redirection vers le paiement...'
+                ? billingChannel === 'stripe'
+                  ? 'Redirection vers le paiement...'
+                  : 'Achat en cours...'
                 : billingReady
-                  ? `M’abonner (${billingChannel === 'play' ? 'Google Play' : 'carte bancaire'})`
+                  ? `M’abonner (${
+                      billingChannel === 'play'
+                        ? 'Google Play'
+                        : billingChannel === 'apple'
+                          ? 'App Store'
+                          : 'carte bancaire'
+                    })`
                   : 'Achat indisponible sur cette plateforme'}
             </Button>
 

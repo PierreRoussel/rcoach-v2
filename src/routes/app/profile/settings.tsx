@@ -13,7 +13,7 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { PageHeader } from '@/design-system'
-import { isGoogleOnlyAccount, useMyAuthProviders } from '@/hooks/useAuthProviders'
+import { isSocialOnlyAccount, useMyAuthProviders } from '@/hooks/useAuthProviders'
 import { useMyProfile } from '@/hooks/useProfile'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 
@@ -26,7 +26,7 @@ function AccountSettingsPage() {
   const { data: profile, isLoading, error } = useMyProfile()
   const { data: providerIds } = useMyAuthProviders()
   const email = user?.email ?? ''
-  const googleOnly = isGoogleOnlyAccount(providerIds)
+  const socialOnly = isSocialOnlyAccount(providerIds)
 
   return (
     <div className="space-y-4 pb-8">
@@ -63,15 +63,15 @@ function AccountSettingsPage() {
         <CardHeader>
           <CardTitle className="text-base">Compte</CardTitle>
           <CardDescription className="text-sm">
-            {googleOnly
-              ? 'Vous vous connectez via Google.'
+            {socialOnly
+              ? 'Vous vous connectez via Google ou Apple.'
               : 'Modifiez votre mot de passe en confirmant votre mot de passe actuel.'}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {googleOnly ? (
+          {socialOnly ? (
             <p className="text-sm text-text2">
-              La gestion du mot de passe se fait depuis votre compte Google.
+              La gestion du mot de passe se fait depuis votre compte Google ou Apple.
             </p>
           ) : email ? (
             <ChangePasswordForm email={email} />

@@ -17,7 +17,7 @@ export const legalNoticeDocument: LegalDocument = {
       paragraphs: [
         `Nom : RCoach`,
         `Version : ${APP_VERSION}`,
-        `Plateformes : web, PWA, Android (Google Play).`,
+        `Plateformes : web, PWA, Android (Google Play), iOS (App Store).`,
       ],
     },
     {

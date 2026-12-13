@@ -50,27 +50,43 @@ export function buildOAuthRedirectUrl() {
   return `${resolveOAuthRedirectOrigin()}/auth/verify`
 }
 
-export async function startGoogleSignIn(nhost: NhostClient) {
+export type OAuthProviderId = 'google' | 'apple'
+
+export async function startOAuthProviderSignIn(
+  nhost: NhostClient,
+  provider: OAuthProviderId,
+) {
   const codeChallenge = await storePkceChallenge()
-  return nhost.auth.signInProviderURL('google', {
+  return nhost.auth.signInProviderURL(provider, {
     redirectTo: buildOAuthRedirectUrl(),
     codeChallenge,
   })
 }
 
-export async function redirectToGoogleSignIn(nhost: NhostClient) {
+export async function startGoogleSignIn(nhost: NhostClient) {
+  return startOAuthProviderSignIn(nhost, 'google')
+}
+
+export async function startAppleSignIn(nhost: NhostClient) {
+  return startOAuthProviderSignIn(nhost, 'apple')
+}
+
+export async function redirectToOAuthProvider(
+  nhost: NhostClient,
+  provider: OAuthProviderId,
+) {
   const redirectTo = buildOAuthRedirectUrl()
-  const url = await startGoogleSignIn(nhost)
+  const url = await startOAuthProviderSignIn(nhost, provider)
 
   if (!url.startsWith('http')) {
     throw new Error(
-      'Configuration Nhost invalide (VITE_NHOST_SUBDOMAIN / VITE_NHOST_REGION). Rebuild l’APK avec .env.local.',
+      'Configuration Nhost invalide (VITE_NHOST_SUBDOMAIN / VITE_NHOST_REGION). Rebuild l’app native avec .env.local.',
     )
   }
 
   if (import.meta.env.DEV) {
     console.info(
-      `[OAuth] redirectTo=${redirectTo} — add this exact URL in Nhost Dashboard → Authentication → URL Configuration → Allowed redirect URLs`,
+      `[OAuth] provider=${provider} redirectTo=${redirectTo} — add this exact URL in Nhost Dashboard → Authentication → URL Configuration → Allowed redirect URLs`,
     )
   }
 
@@ -81,14 +97,23 @@ export async function redirectToGoogleSignIn(nhost: NhostClient) {
       const detail = error instanceof Error ? error.message : String(error)
       throw new Error(
         detail.includes('not implemented')
-          ? 'Plugin navigateur indisponible. Réinstallez l’app depuis le Play Store (version 2+).'
+          ? 'Plugin navigateur indisponible. Réinstallez l’app depuis le store (version 2+).'
           : `Impossible d’ouvrir le navigateur OAuth (${detail}).`,
+        { cause: error },
       )
     }
     return
   }
 
   window.location.href = url
+}
+
+export async function redirectToGoogleSignIn(nhost: NhostClient) {
+  return redirectToOAuthProvider(nhost, 'google')
+}
+
+export async function redirectToAppleSignIn(nhost: NhostClient) {
+  return redirectToOAuthProvider(nhost, 'apple')
 }
 
 export async function exchangeAuthCode(nhost: NhostClient, code: string) {

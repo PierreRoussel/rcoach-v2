@@ -50,3 +50,15 @@ export async function verifyPlayPurchase(
 ): Promise<void> {
   await postNhostFunction<{ ok: true }>(accessToken, 'play-verify-purchase', input)
 }
+
+export async function verifyApplePurchase(
+  accessToken: string,
+  input: {
+    productId: string
+    transactionId?: string
+    receiptData?: string
+    signedTransactionInfo?: string
+  },
+): Promise<void> {
+  await postNhostFunction<{ ok: true }>(accessToken, 'apple-verify-purchase', input)
+}

@@ -4,6 +4,8 @@ import {
   buildAndroidVerifyCustomSchemeUrl,
   buildAndroidVerifyIntentUrl,
   isAndroidUserAgent,
+  isIosUserAgent,
+  isNativeStoreUserAgent,
   RCOACH_ANDROID_PACKAGE,
 } from './android-verify-open'
 
@@ -26,5 +28,13 @@ describe('android-verify-open', () => {
   it('detects Android user agents', () => {
     expect(isAndroidUserAgent('Mozilla/5.0 (Linux; Android 14; Pixel 8)')).toBe(true)
     expect(isAndroidUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)')).toBe(false)
+  })
+
+  it('detects iOS user agents for Universal Link fallback', () => {
+    expect(isIosUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)')).toBe(true)
+    expect(isNativeStoreUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)')).toBe(
+      true,
+    )
+    expect(isIosUserAgent('Mozilla/5.0 (Linux; Android 14; Pixel 8)')).toBe(false)
   })
 })

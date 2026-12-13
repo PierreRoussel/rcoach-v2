@@ -74,6 +74,14 @@ describe('timer-haptics', () => {
     expect(hapticsVibrate).toHaveBeenCalledTimes(2)
   })
 
+  it('ios native uses Capacitor Haptics sequence', async () => {
+    capacitorState.isNative = true
+    capacitorState.platform = 'ios'
+    await vibrate([50, 40, 50])
+    expect(hapticsVibrate).toHaveBeenCalledWith({ duration: 50 })
+    expect(hapticsVibrate).toHaveBeenCalledTimes(2)
+  })
+
   it('notifyRestComplete plays beep + complete pattern', async () => {
     notifyRestComplete()
     expect(playRestCompleteBeep).toHaveBeenCalledTimes(1)

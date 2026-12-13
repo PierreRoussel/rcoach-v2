@@ -146,7 +146,7 @@ function SubscriptionManagementPage() {
 
   async function handleUpdatePayment() {
     setMessage(null)
-    if (provider !== 'play' && provider !== 'stripe') {
+    if (provider !== 'play' && provider !== 'stripe' && provider !== 'apple') {
       setMessage('Aucun moyen de paiement associé à ce compte.')
       return
     }
@@ -241,7 +241,13 @@ function SubscriptionManagementPage() {
             ) : null}
             {provider !== 'none' ? (
               <Pill tone="default">
-                {provider === 'play' ? 'Google Play' : provider === 'stripe' ? 'Stripe' : provider}
+                {provider === 'play'
+                  ? 'Google Play'
+                  : provider === 'stripe'
+                    ? 'Stripe'
+                    : provider === 'apple'
+                      ? 'App Store'
+                      : provider}
               </Pill>
             ) : null}
           </div>
@@ -290,7 +296,7 @@ function SubscriptionManagementPage() {
           <CardHeader>
             <CardTitle className="text-base">Outils développeur</CardTitle>
             <CardDescription className="text-sm">
-              Paiements via Google Play (Android) ou Stripe (PWA). Essai gratuit pour tester Premium.
+              Paiements via Google Play (Android), App Store (iOS) ou Stripe (PWA). Essai gratuit pour tester Premium.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">

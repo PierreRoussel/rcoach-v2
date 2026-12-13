@@ -67,7 +67,7 @@ export function CancelSubscriptionFlow({
     setError(null)
 
     try {
-      if (isBillingManaged && (provider === 'play' || provider === 'stripe')) {
+      if (isBillingManaged && (provider === 'play' || provider === 'stripe' || provider === 'apple')) {
         if (withFeedback && (reason || comment.trim())) {
           await submitFeedback.mutateAsync({
             reason,
@@ -93,7 +93,7 @@ export function CancelSubscriptionFlow({
       onCanceled?.()
     } catch (caughtError) {
       if (isManagedByBillingProviderError(caughtError)) {
-        setError('Cet abonnement est géré par Google Play ou Stripe. Utilisez le portail de paiement.')
+        setError('Cet abonnement est géré par Google Play, l’App Store ou Stripe. Utilisez le portail de paiement.')
         return
       }
 

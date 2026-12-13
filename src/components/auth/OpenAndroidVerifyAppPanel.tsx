@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button'
 import {
   buildAndroidVerifyCustomSchemeUrl,
   buildAndroidVerifyIntentUrl,
+  isAndroidUserAgent,
 } from '@/lib/auth/android-verify-open'
 
 type OpenAndroidVerifyAppPanelProps = {
@@ -12,6 +13,8 @@ type OpenAndroidVerifyAppPanelProps = {
 export function OpenAndroidVerifyAppPanel({ code, flow }: OpenAndroidVerifyAppPanelProps) {
   const customSchemeUrl = buildAndroidVerifyCustomSchemeUrl({ code, flow })
   const intentUrl = buildAndroidVerifyIntentUrl({ code, flow })
+  const showAndroidIntent =
+    typeof navigator !== 'undefined' && isAndroidUserAgent(navigator.userAgent)
 
   return (
     <div className="flex flex-col gap-4 text-center" role="status">
@@ -22,9 +25,11 @@ export function OpenAndroidVerifyAppPanel({ code, flow }: OpenAndroidVerifyAppPa
       <Button variant="pill" className="w-full" asChild>
         <a href={customSchemeUrl}>Ouvrir dans RCoach</a>
       </Button>
-      <Button variant="tonal" className="w-full" asChild>
-        <a href={intentUrl}>Réessayer l’ouverture</a>
-      </Button>
+      {showAndroidIntent ? (
+        <Button variant="tonal" className="w-full" asChild>
+          <a href={intentUrl}>Réessayer l’ouverture</a>
+        </Button>
+      ) : null}
     </div>
   )
 }
