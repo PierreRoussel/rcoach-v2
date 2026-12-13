@@ -2,6 +2,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { listCatalogSessionPrerenderPaths } from './catalog-session-slugs.mjs'
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const blogDir = path.resolve(__dirname, '../../src/content/blog')
 
@@ -31,9 +33,10 @@ export const MARKETING_STATIC_PATHS = [
   '/legal/terms',
   '/legal/cgv',
   '/legal/mentions-legales',
+  '/modeles-seance',
 ]
 
 export function listPublicPrerenderPaths() {
   const blogPaths = listBlogSlugs().map((slug) => `/blog/${slug}`)
-  return [...MARKETING_STATIC_PATHS, ...blogPaths]
+  return [...MARKETING_STATIC_PATHS, ...blogPaths, ...listCatalogSessionPrerenderPaths()]
 }

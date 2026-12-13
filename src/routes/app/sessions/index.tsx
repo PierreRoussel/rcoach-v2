@@ -4,6 +4,7 @@ import { CalendarDays, Play, Plus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { AthleteGreetingHeader } from '@/components/app/AthleteGreetingHeader'
+import { CatalogTemplatesSection } from '@/components/sessions/CatalogTemplatesSection'
 import { SwipeableTabPanels, useTabPanelActive } from '@/components/sessions/SwipeableTabPanels'
 import { StatsDashboard } from '@/components/stats/StatsDashboard'
 import { Button } from '@/components/ui/button'
@@ -437,6 +438,7 @@ function CatalogTab() {
           </Button>
         </div>
       </Card>
+      <CatalogTemplatesSection />
       <Card className="gap-0 overflow-hidden">
         <div className="flex items-center justify-between gap-4 p-5">
           <div className="min-w-0">

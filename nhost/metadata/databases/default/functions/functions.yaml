@@ -9,3 +9,4 @@
 - "!include public_admin_support_requests.yaml"
 - "!include public_record_legal_consent.yaml"
 - "!include public_delete_my_account.yaml"
+- "!include public_import_catalog_template.yaml"

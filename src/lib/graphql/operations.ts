@@ -3347,3 +3347,120 @@ export const LIST_MY_AGENT_ACCESS_TOKENS = `
   }
 `
 
+export type CatalogSessionTemplate = {
+  id: string
+  slug: string
+  title_fr: string
+  description_fr: string | null
+  level: string
+  duration_minutes: number | null
+  goal_tags: string[]
+  sort_order: number
+  source_workout_template_id: string
+  source_workout_template?: {
+    workout_template_exercises?: Array<{
+      exercise?: { muscle_group?: string | null } | null
+    }>
+  } | null
+}
+
+export type CatalogSessionTemplateDetail = CatalogSessionTemplate & {
+  source_workout_template: WorkoutTemplate
+}
+
+export const LIST_PUBLISHED_CATALOG_SESSION_TEMPLATES = `
+  query ListPublishedCatalogSessionTemplates {
+    catalog_session_templates(
+      where: { is_published: { _eq: true } }
+      order_by: [{ sort_order: asc }, { title_fr: asc }]
+    ) {
+      id
+      slug
+      title_fr
+      description_fr
+      level
+      duration_minutes
+      goal_tags
+      sort_order
+      source_workout_template_id
+      source_workout_template {
+        workout_template_exercises(order_by: { sort_order: asc }) {
+          exercise {
+            muscle_group
+          }
+        }
+      }
+    }
+  }
+`
+
+export const GET_CATALOG_SESSION_TEMPLATE_BY_SLUG = `
+  query GetCatalogSessionTemplateBySlug($slug: String!) {
+    catalog_session_templates(
+      where: { slug: { _eq: $slug }, is_published: { _eq: true } }
+      limit: 1
+    ) {
+      id
+      slug
+      title_fr
+      description_fr
+      level
+      duration_minutes
+      goal_tags
+      sort_order
+      source_workout_template_id
+      source_workout_template {
+        id
+        name
+        default_rest_seconds
+        session_mode
+        emom_interval_seconds
+        emom_total_minutes
+        workout_template_exercises(order_by: { sort_order: asc }) {
+          id
+          sort_order
+          exercise_id
+          superset_id
+          default_rest_seconds
+          target_reps
+          target_weight_kg
+          emom_group_id
+          equipment
+          tracking_mode
+          exercise {
+            id
+            name
+            name_fr
+            muscle_group
+            equipment
+          }
+          workout_template_sets(order_by: { set_index: asc }) {
+            set_index
+            weight_kg
+            reps
+            rest_seconds
+            set_type
+            duration_seconds
+          }
+        }
+      }
+    }
+  }
+`
+
+export const IMPORT_CATALOG_SESSION_TEMPLATE = `
+  mutation ImportCatalogSessionTemplate($slug: String!) {
+    import_catalog_template(args: { p_slug: $slug }) {
+      id
+      name
+      folder_name
+      created_at
+      updated_at
+      default_rest_seconds
+      session_mode
+      emom_interval_seconds
+      emom_total_minutes
+    }
+  }
+`
+

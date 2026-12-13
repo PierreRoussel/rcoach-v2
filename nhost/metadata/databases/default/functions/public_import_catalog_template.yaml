@@ -1,0 +1,7 @@
+function:
+  name: import_catalog_template
+  schema: public
+configuration:
+  exposed_as: mutation
+permissions:
+  - role: user

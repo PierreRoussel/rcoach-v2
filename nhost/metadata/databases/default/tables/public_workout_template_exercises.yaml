@@ -33,8 +33,12 @@ select_permissions:
         - tracking_mode
       filter:
         template:
-          user_id:
-            _eq: X-Hasura-User-Id
+          _or:
+            - user_id:
+                _eq: X-Hasura-User-Id
+            - catalog_session_templates:
+                is_published:
+                  _eq: true
   - role: public
     permission:
       columns:
@@ -51,8 +55,12 @@ select_permissions:
         - tracking_mode
       filter:
         template:
-          share_token:
-            _is_null: false
+          _or:
+            - share_token:
+                _is_null: false
+            - catalog_session_templates:
+                is_published:
+                  _eq: true
 insert_permissions:
   - role: user
     permission:
