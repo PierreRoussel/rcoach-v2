@@ -60,6 +60,7 @@ export const MARKETING_STATIC_PATHS = [
   '/outils/dej',
   '/outils/img',
   '/exercices',
+  '/modeles-seance',
   '/application-musculation',
   '/application-nutrition',
   '/pour-les-coachs',

@@ -1,0 +1,110 @@
+import type { NhostClient } from '@nhost/nhost-js'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+import { fetchPublishedCatalogSessionTemplates } from '@/lib/catalog/fetch-catalog-session-templates'
+import { getCatalogSessionTemplateViewFromManifest } from '@/lib/catalog/session-templates'
+import {
+  DEFAULT_GLOBAL_REST_SECONDS,
+  templateToDraft,
+} from '@/hooks/useWorkoutTemplates'
+import {
+  DELETE_WORKOUT_TEMPLATE,
+  GET_CATALOG_SESSION_TEMPLATE_BY_SLUG,
+  IMPORT_CATALOG_SESSION_TEMPLATE,
+  type CatalogSessionTemplateDetail,
+  type WorkoutTemplate,
+} from '@/lib/graphql/operations'
+import { insertTemplateExercises } from '@/lib/workout/insert-template-exercises'
+import { insertWorkoutTemplateWithFallbacks } from '@/lib/workout/insert-workout-template'
+import { toTemplateDeployError } from '@/lib/graphql/schema-errors'
+import { graphqlRequest } from '@/lib/graphql/request'
+import { isGraphqlMissingFieldError } from '@/lib/graphql/schema-errors'
+import { useAuth } from '@/lib/nhost/AuthProvider'
+
+const catalogListKey = ['catalog-session-templates'] as const
+
+export function useCatalogSessionTemplates() {
+  const { nhost, isAuthenticated } = useAuth()
+
+  return useQuery({
+    queryKey: catalogListKey,
+    enabled: isAuthenticated,
+    queryFn: () => fetchPublishedCatalogSessionTemplates(nhost),
+  })
+}
+
+async function importCatalogTemplateClientCopy(
+  nhost: NhostClient,
+  slug: string,
+): Promise<WorkoutTemplate> {
+  const detail = await graphqlRequest<{
+    catalog_session_templates: CatalogSessionTemplateDetail[]
+  }>(nhost, GET_CATALOG_SESSION_TEMPLATE_BY_SLUG, { slug })
+
+  const row = detail.catalog_session_templates[0]
+  const source = row?.source_workout_template
+
+  if (!source) {
+    const manifest = getCatalogSessionTemplateViewFromManifest(slug)
+    if (manifest) {
+      throw new Error(
+        'Catalogue officiel non déployé sur le backend. Réessayez après le déploiement Nhost.',
+      )
+    }
+    throw new Error('Modèle officiel introuvable.')
+  }
+
+  const draft = templateToDraft(source)
+  const defaultRestSeconds = source.default_rest_seconds ?? DEFAULT_GLOBAL_REST_SECONDS
+
+  if (draft.exercises.length === 0) {
+    throw new Error('Ce modèle ne contient aucun exercice à importer.')
+  }
+
+  const created = await insertWorkoutTemplateWithFallbacks(nhost, {
+    name: row.title_fr,
+    defaultRestSeconds,
+    sessionMode: draft.sessionMode,
+    emomIntervalSeconds: draft.emomIntervalSeconds,
+    emomTotalMinutes: draft.emomTotalMinutes,
+  })
+
+  try {
+    await insertTemplateExercises(nhost, created.id, draft.exercises, defaultRestSeconds)
+  } catch (error) {
+    await graphqlRequest(nhost, DELETE_WORKOUT_TEMPLATE, { id: created.id }).catch(() => undefined)
+    throw toTemplateDeployError(error)
+  }
+
+  return created
+}
+
+export function useImportCatalogSessionTemplate() {
+  const { nhost } = useAuth()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (slug: string) => {
+      try {
+        const data = await graphqlRequest<{
+          import_catalog_template: WorkoutTemplate
+        }>(nhost, IMPORT_CATALOG_SESSION_TEMPLATE, { slug })
+
+        if (!data.import_catalog_template?.id) {
+          throw new Error("Impossible d'ajouter le modèle.")
+        }
+
+        return data.import_catalog_template
+      } catch (error) {
+        if (!isGraphqlMissingFieldError(error, 'import_catalog_template')) {
+          throw error
+        }
+
+        return importCatalogTemplateClientCopy(nhost, slug)
+      }
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['workout-templates'] })
+    },
+  })
+}

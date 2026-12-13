@@ -174,6 +174,42 @@ export function exercisePlanJsonLd(input: {
   }
 }
 
+export function catalogExercisePlanJsonLd(input: {
+  title: string
+  description: string
+  slug: string
+  durationMinutes: number | null
+  exercises: string[]
+}) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ExercisePlan',
+    name: input.title,
+    description: input.description,
+    url: absoluteUrl(`/modeles-seance/${input.slug}`),
+    inLanguage: 'fr',
+    ...(input.durationMinutes
+      ? {
+          timeRequired: `PT${input.durationMinutes}M`,
+        }
+      : {}),
+    activityDuration: input.durationMinutes
+      ? `PT${input.durationMinutes}M`
+      : undefined,
+    category: 'Musculation',
+    exerciseCourse: input.exercises.map((name) => ({
+      '@type': 'ExerciseAction',
+      name,
+      exerciseType: 'StrengthTraining',
+    })),
+    provider: {
+      '@type': 'SportsActivityLocation',
+      name: SITE_NAME,
+      url: SITE_URL,
+    },
+  }
+}
+
 export function breadcrumbJsonLd(items: Array<{ name: string; path: string }>) {
   return {
     '@context': 'https://schema.org',

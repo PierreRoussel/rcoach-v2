@@ -54,6 +54,7 @@ import { Route as AppFriendsIndexRouteImport } from './routes/app/friends/index'
 import { Route as AppExercisesIndexRouteImport } from './routes/app/exercises/index'
 import { Route as AppDietIndexRouteImport } from './routes/app/diet/index'
 import { Route as MarketingOutilsIndexRouteImport } from './routes/_marketing/outils/index'
+import { Route as MarketingModelesSeanceIndexRouteImport } from './routes/_marketing/modeles-seance/index'
 import { Route as MarketingExercicesIndexRouteImport } from './routes/_marketing/exercices/index'
 import { Route as MarketingBlogIndexRouteImport } from './routes/_marketing/blog/index'
 import { Route as ShareWorkoutShareTokenRouteImport } from './routes/share/workout/$shareToken'
@@ -74,6 +75,7 @@ import { Route as AppDietAddRouteImport } from './routes/app/diet/add'
 import { Route as MarketingOutilsImgRouteImport } from './routes/_marketing/outils/img'
 import { Route as MarketingOutilsDejRouteImport } from './routes/_marketing/outils/dej'
 import { Route as MarketingOutilsBmrRouteImport } from './routes/_marketing/outils/bmr'
+import { Route as MarketingModelesSeanceSlugRouteImport } from './routes/_marketing/modeles-seance/$slug'
 import { Route as MarketingBlogSlugRouteImport } from './routes/_marketing/blog/$slug'
 import { Route as MarketingExercicesGroupIndexRouteImport } from './routes/_marketing/exercices/$group/index'
 import { Route as AppStatsExercisesExerciseIdRouteImport } from './routes/app/stats/exercises/$exerciseId'
@@ -310,6 +312,12 @@ const MarketingOutilsIndexRoute = MarketingOutilsIndexRouteImport.update({
   path: '/outils/',
   getParentRoute: () => MarketingRouteRoute,
 } as any)
+const MarketingModelesSeanceIndexRoute =
+  MarketingModelesSeanceIndexRouteImport.update({
+    id: '/modeles-seance/',
+    path: '/modeles-seance/',
+    getParentRoute: () => MarketingRouteRoute,
+  } as any)
 const MarketingExercicesIndexRoute = MarketingExercicesIndexRouteImport.update({
   id: '/exercices/',
   path: '/exercices/',
@@ -410,6 +418,12 @@ const MarketingOutilsBmrRoute = MarketingOutilsBmrRouteImport.update({
   path: '/outils/bmr',
   getParentRoute: () => MarketingRouteRoute,
 } as any)
+const MarketingModelesSeanceSlugRoute =
+  MarketingModelesSeanceSlugRouteImport.update({
+    id: '/modeles-seance/$slug',
+    path: '/modeles-seance/$slug',
+    getParentRoute: () => MarketingRouteRoute,
+  } as any)
 const MarketingBlogSlugRoute = MarketingBlogSlugRouteImport.update({
   id: '/blog/$slug',
   path: '/blog/$slug',
@@ -475,6 +489,7 @@ export interface FileRoutesByFullPath {
   '/app/': typeof AppIndexRoute
   '/coach/': typeof CoachIndexRoute
   '/blog/$slug': typeof MarketingBlogSlugRoute
+  '/modeles-seance/$slug': typeof MarketingModelesSeanceSlugRoute
   '/outils/bmr': typeof MarketingOutilsBmrRoute
   '/outils/dej': typeof MarketingOutilsDejRoute
   '/outils/img': typeof MarketingOutilsImgRoute
@@ -495,6 +510,7 @@ export interface FileRoutesByFullPath {
   '/share/workout/$shareToken': typeof ShareWorkoutShareTokenRoute
   '/blog/': typeof MarketingBlogIndexRoute
   '/exercices/': typeof MarketingExercicesIndexRoute
+  '/modeles-seance/': typeof MarketingModelesSeanceIndexRoute
   '/outils/': typeof MarketingOutilsIndexRoute
   '/app/diet/': typeof AppDietIndexRoute
   '/app/exercises/': typeof AppExercisesIndexRoute
@@ -543,6 +559,7 @@ export interface FileRoutesByTo {
   '/app': typeof AppIndexRoute
   '/coach': typeof CoachIndexRoute
   '/blog/$slug': typeof MarketingBlogSlugRoute
+  '/modeles-seance/$slug': typeof MarketingModelesSeanceSlugRoute
   '/outils/bmr': typeof MarketingOutilsBmrRoute
   '/outils/dej': typeof MarketingOutilsDejRoute
   '/outils/img': typeof MarketingOutilsImgRoute
@@ -563,6 +580,7 @@ export interface FileRoutesByTo {
   '/share/workout/$shareToken': typeof ShareWorkoutShareTokenRoute
   '/blog': typeof MarketingBlogIndexRoute
   '/exercices': typeof MarketingExercicesIndexRoute
+  '/modeles-seance': typeof MarketingModelesSeanceIndexRoute
   '/outils': typeof MarketingOutilsIndexRoute
   '/app/diet': typeof AppDietIndexRoute
   '/app/exercises': typeof AppExercisesIndexRoute
@@ -617,6 +635,7 @@ export interface FileRoutesById {
   '/app/': typeof AppIndexRoute
   '/coach/': typeof CoachIndexRoute
   '/_marketing/blog/$slug': typeof MarketingBlogSlugRoute
+  '/_marketing/modeles-seance/$slug': typeof MarketingModelesSeanceSlugRoute
   '/_marketing/outils/bmr': typeof MarketingOutilsBmrRoute
   '/_marketing/outils/dej': typeof MarketingOutilsDejRoute
   '/_marketing/outils/img': typeof MarketingOutilsImgRoute
@@ -637,6 +656,7 @@ export interface FileRoutesById {
   '/share/workout/$shareToken': typeof ShareWorkoutShareTokenRoute
   '/_marketing/blog/': typeof MarketingBlogIndexRoute
   '/_marketing/exercices/': typeof MarketingExercicesIndexRoute
+  '/_marketing/modeles-seance/': typeof MarketingModelesSeanceIndexRoute
   '/_marketing/outils/': typeof MarketingOutilsIndexRoute
   '/app/diet/': typeof AppDietIndexRoute
   '/app/exercises/': typeof AppExercisesIndexRoute
@@ -691,6 +711,7 @@ export interface FileRouteTypes {
     | '/app/'
     | '/coach/'
     | '/blog/$slug'
+    | '/modeles-seance/$slug'
     | '/outils/bmr'
     | '/outils/dej'
     | '/outils/img'
@@ -711,6 +732,7 @@ export interface FileRouteTypes {
     | '/share/workout/$shareToken'
     | '/blog/'
     | '/exercices/'
+    | '/modeles-seance/'
     | '/outils/'
     | '/app/diet/'
     | '/app/exercises/'
@@ -759,6 +781,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/coach'
     | '/blog/$slug'
+    | '/modeles-seance/$slug'
     | '/outils/bmr'
     | '/outils/dej'
     | '/outils/img'
@@ -779,6 +802,7 @@ export interface FileRouteTypes {
     | '/share/workout/$shareToken'
     | '/blog'
     | '/exercices'
+    | '/modeles-seance'
     | '/outils'
     | '/app/diet'
     | '/app/exercises'
@@ -832,6 +856,7 @@ export interface FileRouteTypes {
     | '/app/'
     | '/coach/'
     | '/_marketing/blog/$slug'
+    | '/_marketing/modeles-seance/$slug'
     | '/_marketing/outils/bmr'
     | '/_marketing/outils/dej'
     | '/_marketing/outils/img'
@@ -852,6 +877,7 @@ export interface FileRouteTypes {
     | '/share/workout/$shareToken'
     | '/_marketing/blog/'
     | '/_marketing/exercices/'
+    | '/_marketing/modeles-seance/'
     | '/_marketing/outils/'
     | '/app/diet/'
     | '/app/exercises/'
@@ -1213,6 +1239,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MarketingOutilsIndexRouteImport
       parentRoute: typeof MarketingRouteRoute
     }
+    '/_marketing/modeles-seance/': {
+      id: '/_marketing/modeles-seance/'
+      path: '/modeles-seance'
+      fullPath: '/modeles-seance/'
+      preLoaderRoute: typeof MarketingModelesSeanceIndexRouteImport
+      parentRoute: typeof MarketingRouteRoute
+    }
     '/_marketing/exercices/': {
       id: '/_marketing/exercices/'
       path: '/exercices'
@@ -1353,6 +1386,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MarketingOutilsBmrRouteImport
       parentRoute: typeof MarketingRouteRoute
     }
+    '/_marketing/modeles-seance/$slug': {
+      id: '/_marketing/modeles-seance/$slug'
+      path: '/modeles-seance/$slug'
+      fullPath: '/modeles-seance/$slug'
+      preLoaderRoute: typeof MarketingModelesSeanceSlugRouteImport
+      parentRoute: typeof MarketingRouteRoute
+    }
     '/_marketing/blog/$slug': {
       id: '/_marketing/blog/$slug'
       path: '/blog/$slug'
@@ -1407,11 +1447,13 @@ interface MarketingRouteRouteChildren {
   MarketingTarifsRoute: typeof MarketingTarifsRoute
   MarketingIndexRoute: typeof MarketingIndexRoute
   MarketingBlogSlugRoute: typeof MarketingBlogSlugRoute
+  MarketingModelesSeanceSlugRoute: typeof MarketingModelesSeanceSlugRoute
   MarketingOutilsBmrRoute: typeof MarketingOutilsBmrRoute
   MarketingOutilsDejRoute: typeof MarketingOutilsDejRoute
   MarketingOutilsImgRoute: typeof MarketingOutilsImgRoute
   MarketingBlogIndexRoute: typeof MarketingBlogIndexRoute
   MarketingExercicesIndexRoute: typeof MarketingExercicesIndexRoute
+  MarketingModelesSeanceIndexRoute: typeof MarketingModelesSeanceIndexRoute
   MarketingOutilsIndexRoute: typeof MarketingOutilsIndexRoute
   MarketingExercicesGroupSlugRoute: typeof MarketingExercicesGroupSlugRoute
   MarketingExercicesGroupIndexRoute: typeof MarketingExercicesGroupIndexRoute
@@ -1426,11 +1468,13 @@ const MarketingRouteRouteChildren: MarketingRouteRouteChildren = {
   MarketingTarifsRoute: MarketingTarifsRoute,
   MarketingIndexRoute: MarketingIndexRoute,
   MarketingBlogSlugRoute: MarketingBlogSlugRoute,
+  MarketingModelesSeanceSlugRoute: MarketingModelesSeanceSlugRoute,
   MarketingOutilsBmrRoute: MarketingOutilsBmrRoute,
   MarketingOutilsDejRoute: MarketingOutilsDejRoute,
   MarketingOutilsImgRoute: MarketingOutilsImgRoute,
   MarketingBlogIndexRoute: MarketingBlogIndexRoute,
   MarketingExercicesIndexRoute: MarketingExercicesIndexRoute,
+  MarketingModelesSeanceIndexRoute: MarketingModelesSeanceIndexRoute,
   MarketingOutilsIndexRoute: MarketingOutilsIndexRoute,
   MarketingExercicesGroupSlugRoute: MarketingExercicesGroupSlugRoute,
   MarketingExercicesGroupIndexRoute: MarketingExercicesGroupIndexRoute,
