@@ -76,4 +76,4 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.list_public_exercises(text, uuid, integer, integer) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.list_public_exercises(text, uuid, integer, integer) TO anon, authenticated;
+-- GraphQL access: Hasura roles public/user (metadata). No postgres GRANT to anon/authenticated.
