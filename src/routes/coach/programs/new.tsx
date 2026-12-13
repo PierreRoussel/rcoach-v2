@@ -2,12 +2,13 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 
-import { ProgramWeekCalendar } from '@/components/coach/ProgramWeekCalendar'
+import { ProgramBuilderWorkspace } from '@/components/coach/ProgramBuilderWorkspace'
 import { Button } from '@/components/ui/button'
 import { FeedbackMessage } from '@/components/ui/feedback-message'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { PageHeader, Pill } from '@/design-system'
+import { useCatalogSessionTemplates, useImportCatalogSessionTemplate } from '@/hooks/useCatalogSessionTemplates'
 import { useCoachClients } from '@/hooks/useCoach'
 import { useCreateCoachProgram } from '@/hooks/useCoachPrograms'
 import { useWorkoutTemplates } from '@/hooks/useWorkoutTemplates'
@@ -15,6 +16,7 @@ import {
   PROGRAM_DURATION_PRESETS,
   resolveDurationWeeks,
   type ProgramDurationPresetId,
+  type ProgramSessionRecord,
 } from '@/lib/coach/program-builder'
 import {
   buildProgramTemplateSnapshot,
@@ -25,23 +27,26 @@ import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equi
 import { useAuth } from '@/lib/nhost/AuthProvider'
 
 export const Route = createFileRoute('/coach/programs/new')({
+  validateSearch: (search: Record<string, unknown>): { editTemplate?: string } => {
+    const editTemplate =
+      typeof search.editTemplate === 'string' ? search.editTemplate : undefined
+    return editTemplate ? { editTemplate } : {}
+  },
   component: CoachProgramWizardPage,
 })
 
-type LocalProgramSession = {
-  id: string
-  week_index: number
-  day_of_week: number
-  workout_template_id: string
-  sort_order: number
+type LocalProgramSession = ProgramSessionRecord & {
   template_snapshot: ProgramTemplateSnapshot
 }
 
 function CoachProgramWizardPage() {
   const navigate = useNavigate()
+  const { editTemplate } = Route.useSearch()
   const { nhost } = useAuth()
   const { data: clients } = useCoachClients()
   const { data: templates = [] } = useWorkoutTemplates()
+  const { data: catalogItems = [] } = useCatalogSessionTemplates()
+  const importCatalog = useImportCatalogSessionTemplate()
   const createProgram = useCreateCoachProgram()
 
   const activeClients = useMemo(
@@ -55,7 +60,7 @@ function CoachProgramWizardPage() {
   const [customWeeks, setCustomWeeks] = useState('8')
   const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [localSessions, setLocalSessions] = useState<LocalProgramSession[]>([])
-  const [busySlot, setBusySlot] = useState<string | null>(null)
+  const [catalogBusySlug, setCatalogBusySlug] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const durationWeeks = resolveDurationWeeks(
@@ -63,21 +68,24 @@ function CoachProgramWizardPage() {
     preset === 'custom' ? Number.parseInt(customWeeks, 10) : undefined,
   )
 
+  async function snapshotTemplate(templateId: string) {
+    const templateData = await graphqlRequestWithLineEquipmentFallback<{
+      workout_templates_by_pk: Parameters<typeof buildProgramTemplateSnapshot>[0] | null
+    }>(nhost, GET_WORKOUT_TEMPLATE, { id: templateId })
+
+    const template = templateData.workout_templates_by_pk
+    if (!template) {
+      throw new Error('Modèle introuvable.')
+    }
+
+    return buildProgramTemplateSnapshot(template)
+  }
+
   async function handleAssign(weekIndex: number, dayOfWeek: number, templateId: string) {
     setError(null)
-    setBusySlot(`${weekIndex}-${dayOfWeek}`)
 
     try {
-      const templateData = await graphqlRequestWithLineEquipmentFallback<{
-        workout_templates_by_pk: Parameters<typeof buildProgramTemplateSnapshot>[0] | null
-      }>(nhost, GET_WORKOUT_TEMPLATE, { id: templateId })
-
-      const template = templateData.workout_templates_by_pk
-      if (!template) {
-        throw new Error('Modèle introuvable.')
-      }
-
-      const snapshot = buildProgramTemplateSnapshot(template)
+      const snapshot = await snapshotTemplate(templateId)
       const sortOrder = localSessions.filter(
         (session) =>
           session.week_index === weekIndex && session.day_of_week === dayOfWeek,
@@ -92,6 +100,7 @@ function CoachProgramWizardPage() {
           workout_template_id: templateId,
           sort_order: sortOrder,
           template_snapshot: snapshot,
+          time_local: null,
         },
       ])
     } catch (assignError) {
@@ -100,13 +109,17 @@ function CoachProgramWizardPage() {
           ? assignError.message
           : 'Impossible d’ajouter la séance.',
       )
-    } finally {
-      setBusySlot(null)
     }
   }
 
-  function handleRemove(sessionId: string) {
-    setLocalSessions((current) => current.filter((session) => session.id !== sessionId))
+  async function handleImportCatalog(slug: string) {
+    setCatalogBusySlug(slug)
+    try {
+      const created = await importCatalog.mutateAsync(slug)
+      return created.id
+    } finally {
+      setCatalogBusySlug(null)
+    }
   }
 
   async function handlePublish() {
@@ -135,12 +148,14 @@ function CoachProgramWizardPage() {
           workoutTemplateId: session.workout_template_id,
           sortOrder: session.sort_order,
           templateSnapshot: session.template_snapshot,
+          timeLocal: session.time_local,
         })),
       })
 
       await navigate({
         to: '/coach/programs/$programId',
         params: { programId: program.id },
+        search: {},
       })
     } catch (publishError) {
       setError(
@@ -163,7 +178,7 @@ function CoachProgramWizardPage() {
       <PageHeader
         eyebrow="Coach"
         title="Nouveau programme"
-        description="Assignez des modèles de séance sur plusieurs semaines."
+        description="Bibliothèque à gauche, calendrier à droite — comme le planning athlète."
       />
 
       <div className="space-y-4 rounded-[20px] bg-surface p-5">
@@ -205,6 +220,7 @@ function CoachProgramWizardPage() {
                 type="button"
                 variant={preset === id ? 'pill' : 'soft'}
                 size="sm"
+                className="w-auto"
                 onClick={() => setPreset(id)}
               >
                 {PROGRAM_DURATION_PRESETS[id].label}
@@ -214,6 +230,7 @@ function CoachProgramWizardPage() {
               type="button"
               variant={preset === 'custom' ? 'pill' : 'soft'}
               size="sm"
+              className="w-auto"
               onClick={() => setPreset('custom')}
             >
               Personnalisée
@@ -244,15 +261,31 @@ function CoachProgramWizardPage() {
         </div>
       </div>
 
-      <ProgramWeekCalendar
+      <ProgramBuilderWorkspace
+        programName={name.trim() || 'Programme'}
+        startDate={startDate}
         durationWeeks={durationWeeks}
         sessions={localSessions}
         templates={templates}
-        onAssign={(weekIndex, dayOfWeek, templateId) => {
-          void handleAssign(weekIndex, dayOfWeek, templateId)
+        catalogItems={catalogItems}
+        pickerReturnTo={{
+          to: '/coach/programs/new',
+          search: editTemplate ? { editTemplate } : undefined,
         }}
-        onRemove={handleRemove}
-        busySlot={busySlot}
+        initialEditTemplateId={editTemplate}
+        catalogBusySlug={catalogBusySlug}
+        onAssign={handleAssign}
+        onRemove={(sessionId) => {
+          setLocalSessions((current) => current.filter((session) => session.id !== sessionId))
+        }}
+        onChangeTime={(sessionId, timeLocal) => {
+          setLocalSessions((current) =>
+            current.map((session) =>
+              session.id === sessionId ? { ...session, time_local: timeLocal } : session,
+            ),
+          )
+        }}
+        onImportCatalog={handleImportCatalog}
       />
 
       <Button

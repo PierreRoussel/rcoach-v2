@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Play, Save } from 'lucide-react'
 
@@ -42,6 +42,7 @@ import { useMyProfile } from '@/hooks/useProfile'
 import { useAllExercises } from '@/hooks/useExercises'
 import { resolveCatalogExerciseForEquipment } from '@/lib/workout/exercise-instance-key'
 import type { Exercise } from '@/lib/graphql/operations'
+import type { ExercisePickerReturnTo } from '@/lib/workout/exercise-picker-session'
 import type { ActiveExerciseEntry } from '@/lib/workout/active-store'
 import {
   replaceTemplateExercise,
@@ -67,6 +68,10 @@ export type TemplateEditorSessionConfig = {
   emomTotalMinutes: number
 }
 
+export type TemplateEditorFormHandle = {
+  save: () => Promise<boolean>
+}
+
 type TemplateEditorFormProps = {
   templateId?: string
   shareToken?: string | null
@@ -77,6 +82,8 @@ type TemplateEditorFormProps = {
   initialEmomIntervalSeconds?: number
   initialEmomTotalMinutes?: number
   isSaving?: boolean
+  hidePrimaryActions?: boolean
+  pickerReturnTo?: ExercisePickerReturnTo
   onSave: (
     name: string,
     exercises: TemplateExerciseDraft[],
@@ -91,7 +98,11 @@ type TemplateEditorFormProps = {
   ) => Promise<void>
 }
 
-export function TemplateEditorForm({
+export const TemplateEditorForm = forwardRef<
+  TemplateEditorFormHandle,
+  TemplateEditorFormProps
+>(function TemplateEditorForm(
+  {
   templateId,
   shareToken = null,
   initialName = '',
@@ -101,9 +112,13 @@ export function TemplateEditorForm({
   initialEmomIntervalSeconds = DEFAULT_EMOM_INTERVAL_SECONDS,
   initialEmomTotalMinutes = 12,
   isSaving = false,
+  hidePrimaryActions = false,
+  pickerReturnTo,
   onSave,
   onStart,
-}: TemplateEditorFormProps) {
+},
+  ref,
+) {
   const navigate = useNavigate()
   const { data: exerciseCatalog = [] } = useAllExercises()
   const { data: profile } = useMyProfile()
@@ -400,7 +415,7 @@ export function TemplateEditorForm({
     const trimmedName = name.trim()
     if (!trimmedName) {
       setError('Indiquez un nom pour la séance.')
-      return
+      return false
     }
 
     try {
@@ -409,14 +424,20 @@ export function TemplateEditorForm({
         forgetTemplateEditorExercises(templateId)
       }
       setMessage('Séance sauvegardée.')
+      return true
     } catch (saveError) {
       setError(
         saveError instanceof Error
           ? saveError.message
           : 'Impossible de sauvegarder la séance.',
       )
+      return false
     }
   }
+
+  useImperativeHandle(ref, () => ({
+    save: handleSave,
+  }))
 
   async function handleStart() {
     if (!onStart) {
@@ -503,6 +524,7 @@ export function TemplateEditorForm({
             </div>
           </div>
         ) : null}
+        {hidePrimaryActions ? null : (
         <div className="grid gap-2">
           <Button
             variant="pill"
@@ -523,6 +545,7 @@ export function TemplateEditorForm({
             </Button>
           ) : null}
         </div>
+        )}
       </div>
 
       <section className="space-y-3">
@@ -539,10 +562,12 @@ export function TemplateEditorForm({
             mode="add"
             context="template"
             templateId={templateId}
-            returnTo={{
-              to: '/app/sessions/$templateId',
-              params: templateId ? { templateId } : undefined,
-            }}
+            returnTo={
+              pickerReturnTo ?? {
+                to: '/app/sessions/$templateId',
+                params: templateId ? { templateId } : undefined,
+              }
+            }
           />
         </div>
 
@@ -566,10 +591,12 @@ export function TemplateEditorForm({
           onOpenReorder={() => setReorderOpen(true)}
           onAddSet={isEmom ? undefined : handleAddSet}
           pickerContext="template"
-          pickerReturnTo={{
-            to: '/app/sessions/$templateId',
-            params: templateId ? { templateId } : undefined,
-          }}
+          pickerReturnTo={
+            pickerReturnTo ?? {
+              to: '/app/sessions/$templateId',
+              params: templateId ? { templateId } : undefined,
+            }
+          }
           pickerTemplateId={templateId}
           onViewDetails={(index) => {
             const exercise = activeEntries[index]
@@ -729,7 +756,7 @@ export function TemplateEditorForm({
                   mode: 'replace',
                   replaceIndex,
                   context: 'template',
-                  returnTo: {
+                  returnTo: pickerReturnTo ?? {
                     to: '/app/sessions/$templateId',
                     params: templateId ? { templateId } : undefined,
                   },
@@ -769,4 +796,4 @@ export function TemplateEditorForm({
       ) : null}
     </div>
   )
-}
+})

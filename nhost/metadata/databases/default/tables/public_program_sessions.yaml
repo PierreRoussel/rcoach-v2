@@ -19,6 +19,7 @@ select_permissions:
         - workout_template_id
         - sort_order
         - template_snapshot
+        - time_local
         - created_at
       filter:
         _or:
@@ -42,6 +43,7 @@ insert_permissions:
         - workout_template_id
         - sort_order
         - template_snapshot
+        - time_local
 update_permissions:
   - role: user
     permission:
@@ -51,6 +53,7 @@ update_permissions:
         - workout_template_id
         - sort_order
         - template_snapshot
+        - time_local
       filter:
         program:
           coach_id:

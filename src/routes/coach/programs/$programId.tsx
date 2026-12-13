@@ -15,7 +15,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { PageHeader, Pill } from '@/design-system'
 import { DisplayExercise } from '@/components/workout/DisplayExerciseName'
-import { ProgramWeekCalendar } from '@/components/coach/ProgramWeekCalendar'
+import { ProgramBuilderWorkspace } from '@/components/coach/ProgramBuilderWorkspace'
 import {
   useAddProgramDay,
   useAddProgramExercise,
@@ -26,16 +26,27 @@ import { useCreateCoachPrescriptionFromProgramDay } from '@/hooks/useCoachPrescr
 import {
   useAssignProgramSession,
   useRemoveProgramSession,
+  useUpdateProgramSession,
 } from '@/hooks/useCoachPrograms'
+import {
+  useCatalogSessionTemplates,
+  useImportCatalogSessionTemplate,
+} from '@/hooks/useCatalogSessionTemplates'
 import { useWorkoutTemplates } from '@/hooks/useWorkoutTemplates'
 import type { Exercise } from '@/lib/graphql/operations'
 
 export const Route = createFileRoute('/coach/programs/$programId')({
+  validateSearch: (search: Record<string, unknown>): { editTemplate?: string } => {
+    const editTemplate =
+      typeof search.editTemplate === 'string' ? search.editTemplate : undefined
+    return editTemplate ? { editTemplate } : {}
+  },
   component: ProgramDetailPage,
 })
 
 function ProgramDetailPage() {
   const { programId } = Route.useParams()
+  const { editTemplate } = Route.useSearch()
   const navigate = useNavigate()
   const { data: program, isLoading, error } = useProgram(programId)
   const createPrescription = useCreateCoachPrescriptionFromProgramDay()
@@ -43,11 +54,14 @@ function ProgramDetailPage() {
   const addExercise = useAddProgramExercise()
   const removeExercise = useRemoveProgramExercise()
   const { data: templates = [] } = useWorkoutTemplates()
+  const { data: catalogItems = [] } = useCatalogSessionTemplates()
+  const importCatalog = useImportCatalogSessionTemplate()
   const assignSession = useAssignProgramSession()
+  const updateProgramSession = useUpdateProgramSession()
   const removeProgramSession = useRemoveProgramSession()
   const [dayName, setDayName] = useState('')
   const [activeDayId, setActiveDayId] = useState<string | null>(null)
-  const [busySlot, setBusySlot] = useState<string | null>(null)
+  const [catalogBusySlug, setCatalogBusySlug] = useState<string | null>(null)
 
   const activeDay =
     program?.program_days.find((day) => day.id === activeDayId) ??
@@ -96,6 +110,8 @@ function ProgramDetailPage() {
 
   if (!program.is_template) {
     const durationWeeks = program.duration_weeks ?? 1
+    const startDate =
+      program.start_date ?? new Date().toISOString().slice(0, 10)
     const sessions = (program.program_sessions ?? []).map((session) => ({
       id: session.id,
       week_index: session.week_index,
@@ -103,6 +119,7 @@ function ProgramDetailPage() {
       workout_template_id: session.workout_template_id,
       sort_order: session.sort_order,
       template_snapshot: session.template_snapshot,
+      time_local: session.time_local,
     }))
 
     return (
@@ -128,33 +145,56 @@ function ProgramDetailPage() {
           <Link
             to="/coach/programs/$programId/analytics"
             params={{ programId: program.id }}
+            search={{}}
           >
             <BarChart3 className="size-4" />
             Analytics
           </Link>
         </Button>
 
-        <ProgramWeekCalendar
+        <ProgramBuilderWorkspace
+          programName={program.name}
+          startDate={startDate}
           durationWeeks={durationWeeks}
           sessions={sessions}
           templates={templates}
-          busySlot={busySlot}
-          onAssign={(weekIndex, dayOfWeek, templateId) => {
-            setBusySlot(`${weekIndex}-${dayOfWeek}`)
-            void assignSession
-              .mutateAsync({
-                programId: program.id,
-                weekIndex,
-                dayOfWeek,
-                workoutTemplateId: templateId,
-              })
-              .finally(() => setBusySlot(null))
+          catalogItems={catalogItems}
+          pickerReturnTo={{
+            to: '/coach/programs/$programId',
+            params: { programId: program.id },
+            search: editTemplate ? { editTemplate } : undefined,
           }}
+          initialEditTemplateId={editTemplate}
+          catalogBusySlug={catalogBusySlug}
+          onAssign={(weekIndex, dayOfWeek, templateId) =>
+            assignSession.mutateAsync({
+              programId: program.id,
+              weekIndex,
+              dayOfWeek,
+              workoutTemplateId: templateId,
+            })
+          }
           onRemove={(sessionId) => {
             void removeProgramSession.mutateAsync({
               programId: program.id,
               sessionId,
             })
+          }}
+          onChangeTime={(sessionId, timeLocal) =>
+            updateProgramSession.mutateAsync({
+              programId: program.id,
+              sessionId,
+              changes: { time_local: timeLocal },
+            })
+          }
+          onImportCatalog={async (slug) => {
+            setCatalogBusySlug(slug)
+            try {
+              const created = await importCatalog.mutateAsync(slug)
+              return created.id
+            } finally {
+              setCatalogBusySlug(null)
+            }
           }}
         />
       </div>
