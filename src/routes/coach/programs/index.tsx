@@ -73,7 +73,7 @@ function CoachProgramsPage() {
         </CardHeader>
         <CardContent>
           <Button variant="pill" asChild>
-            <Link to="/coach/programs/new">
+            <Link to="/coach/programs/new" search={{}}>
               <Sparkles className="size-4" />
               Créer un programme assigné
             </Link>
@@ -145,6 +145,7 @@ function CoachProgramsPage() {
               key={program.id}
               to="/coach/programs/$programId"
               params={{ programId: program.id }}
+              search={{}}
               className="flex items-center justify-between gap-3 rounded-xl border border-border p-4 transition-colors hover:bg-soft-accent/40"
             >
               <div>

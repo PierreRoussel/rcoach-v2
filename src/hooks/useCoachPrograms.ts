@@ -12,12 +12,23 @@ import {
   LIST_ASSIGNED_COACH_PROGRAMS,
   LIST_PROGRAM_WORKOUTS,
   UPDATE_PROGRAM,
+  UPDATE_PROGRAM_SESSION,
   type Program,
   type ProgramSession,
 } from '@/lib/graphql/operations'
 import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import { graphqlRequest } from '@/lib/graphql/request'
+import {
+  isGraphqlMissingFieldError,
+  stripNullishFields,
+} from '@/lib/graphql/schema-errors'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+
+function omitTimeLocal<T extends { time_local?: unknown }>(object: T): Omit<T, 'time_local'> {
+  const next = { ...object }
+  delete next.time_local
+  return next
+}
 
 export function useAssignedCoachPrograms() {
   const { nhost, isAuthenticated, user } = useAuth()
@@ -94,16 +105,32 @@ export function useCreateCoachProgram() {
       const program = programData.insert_programs_one
 
       if (input.sessions.length > 0) {
-        await graphqlRequest(nhost, INSERT_PROGRAM_SESSIONS, {
-          objects: input.sessions.map((session) => ({
-            program_id: program.id,
-            week_index: session.weekIndex,
-            day_of_week: session.dayOfWeek,
-            workout_template_id: session.workoutTemplateId,
-            sort_order: session.sortOrder ?? 0,
-            template_snapshot: session.templateSnapshot,
-          })),
-        })
+        const objects = input.sessions.map((session) =>
+          stripNullishFields(
+            {
+              program_id: program.id,
+              week_index: session.weekIndex,
+              day_of_week: session.dayOfWeek,
+              workout_template_id: session.workoutTemplateId,
+              sort_order: session.sortOrder ?? 0,
+              template_snapshot: session.templateSnapshot,
+              time_local: session.timeLocal ?? null,
+            },
+            ['time_local'],
+          ),
+        )
+
+        try {
+          await graphqlRequest(nhost, INSERT_PROGRAM_SESSIONS, { objects })
+        } catch (error) {
+          if (!isGraphqlMissingFieldError(error, 'time_local')) {
+            throw error
+          }
+
+          await graphqlRequest(nhost, INSERT_PROGRAM_SESSIONS, {
+            objects: objects.map((object) => omitTimeLocal(object)),
+          })
+        }
       }
 
       return program
@@ -126,12 +153,14 @@ export function useAssignProgramSession() {
       dayOfWeek,
       workoutTemplateId,
       sortOrder = 0,
+      timeLocal = null,
     }: {
       programId: string
       weekIndex: number
       dayOfWeek: number
       workoutTemplateId: string
       sortOrder?: number
+      timeLocal?: string | null
     }) => {
       const templateData = await graphqlRequestWithLineEquipmentFallback<{
         workout_templates_by_pk: Parameters<typeof buildProgramTemplateSnapshot>[0] | null
@@ -143,21 +172,89 @@ export function useAssignProgramSession() {
       }
 
       const snapshot = buildProgramTemplateSnapshot(template)
-
-      const data = await graphqlRequest<{
-        insert_program_sessions_one: ProgramSession
-      }>(nhost, INSERT_PROGRAM_SESSION_ONE, {
-        object: {
+      const object = stripNullishFields(
+        {
           program_id: programId,
           week_index: weekIndex,
           day_of_week: dayOfWeek,
           workout_template_id: workoutTemplateId,
           sort_order: sortOrder,
           template_snapshot: snapshot,
+          time_local: timeLocal,
         },
-      })
+        ['time_local'],
+      )
 
-      return data.insert_program_sessions_one
+      try {
+        const data = await graphqlRequest<{
+          insert_program_sessions_one: ProgramSession
+        }>(nhost, INSERT_PROGRAM_SESSION_ONE, { object })
+        return data.insert_program_sessions_one
+      } catch (error) {
+        if (!isGraphqlMissingFieldError(error, 'time_local')) {
+          throw error
+        }
+
+        const data = await graphqlRequest<{
+          insert_program_sessions_one: ProgramSession
+        }>(nhost, INSERT_PROGRAM_SESSION_ONE, { object: omitTimeLocal(object) })
+        return data.insert_program_sessions_one
+      }
+    },
+    onSuccess: async (_data, variables) => {
+      await queryClient.invalidateQueries({
+        queryKey: ['coach', 'programs', variables.programId],
+      })
+    },
+  })
+}
+
+export function useUpdateProgramSession() {
+  const { nhost } = useAuth()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async ({
+      sessionId,
+      changes,
+    }: {
+      programId: string
+      sessionId: string
+      changes: {
+        time_local?: string | null
+        template_snapshot?: unknown
+        workout_template_id?: string
+      }
+    }) => {
+      try {
+        const data = await graphqlRequest<{
+          update_program_sessions_by_pk: ProgramSession
+        }>(nhost, UPDATE_PROGRAM_SESSION, {
+          id: sessionId,
+          changes,
+        })
+        return data.update_program_sessions_by_pk
+      } catch (error) {
+        if (
+          changes.time_local === undefined ||
+          !isGraphqlMissingFieldError(error, 'time_local')
+        ) {
+          throw error
+        }
+
+        const rest = omitTimeLocal(changes)
+        if (Object.keys(rest).length === 0) {
+          return null
+        }
+
+        const data = await graphqlRequest<{
+          update_program_sessions_by_pk: ProgramSession
+        }>(nhost, UPDATE_PROGRAM_SESSION, {
+          id: sessionId,
+          changes: rest,
+        })
+        return data.update_program_sessions_by_pk
+      }
     },
     onSuccess: async (_data, variables) => {
       await queryClient.invalidateQueries({
@@ -173,7 +270,6 @@ export function useRemoveProgramSession() {
 
   return useMutation({
     mutationFn: async ({
-      programId: _programId,
       sessionId,
     }: {
       programId: string

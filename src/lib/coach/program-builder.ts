@@ -20,6 +20,7 @@ export type ProgramSessionSlotInput = {
   workoutTemplateId: string
   sortOrder?: number
   templateSnapshot: ProgramTemplateSnapshot
+  timeLocal?: string | null
 }
 
 export type ProgramSessionRecord = {
@@ -29,6 +30,7 @@ export type ProgramSessionRecord = {
   workout_template_id: string
   sort_order: number
   template_snapshot: unknown
+  time_local?: string | null
 }
 
 export function resolveDurationWeeks(
@@ -97,4 +99,223 @@ export function groupSessionsByWeek(
   }
 
   return map
+}
+
+export type ProgramLibraryFilter = 'all' | 'program' | 'catalog'
+
+export const PROGRAM_LIBRARY_FILTERS: Array<{
+  id: ProgramLibraryFilter
+  label: string
+}> = [
+  { id: 'all', label: 'Toutes' },
+  { id: 'program', label: 'Programme' },
+  { id: 'catalog', label: 'Catalogue RCoach' },
+]
+
+export type ProgramSessionColorToken =
+  | 'sage'
+  | 'accent'
+  | 'brand'
+  | 'carb'
+  | 'prot'
+  | 'fat'
+  | 'flame'
+
+export const PROGRAM_SESSION_COLOR_TOKENS = [
+  'sage',
+  'accent',
+  'brand',
+  'carb',
+  'prot',
+  'fat',
+  'flame',
+] as const satisfies readonly ProgramSessionColorToken[]
+
+export const PROGRAM_SESSION_DOT_CLASS: Record<ProgramSessionColorToken, string> =
+  {
+    sage: 'size-2 rounded-full bg-sage',
+    accent: 'size-2 rounded-full bg-accent-fill',
+    brand: 'size-2 rounded-full bg-brand-accent',
+    carb: 'size-2 rounded-full bg-carb',
+    prot: 'size-2 rounded-full bg-prot',
+    fat: 'size-2 rounded-full bg-fat',
+    flame: 'size-2 rounded-full bg-flame',
+  }
+
+export type ProgramLibraryTemplate = {
+  id: string
+  name: string
+}
+
+export function programLibraryFilterLabel(
+  filter: ProgramLibraryFilter,
+  programName?: string | null,
+): string {
+  if (filter === 'program') {
+    const trimmed = programName?.trim()
+    return trimmed || 'Programme'
+  }
+
+  return PROGRAM_LIBRARY_FILTERS.find((item) => item.id === filter)?.label ?? filter
+}
+
+export function sessionColorToken(templateId: string): ProgramSessionColorToken {
+  let hash = 0
+  for (let index = 0; index < templateId.length; index += 1) {
+    hash = (hash * 31 + templateId.charCodeAt(index)) >>> 0
+  }
+
+  return PROGRAM_SESSION_COLOR_TOKENS[hash % PROGRAM_SESSION_COLOR_TOKENS.length]!
+}
+
+export function programRangeMonday(startDateIso: string): Date | null {
+  const start = new Date(`${startDateIso}T12:00:00`)
+  if (Number.isNaN(start.getTime())) {
+    return null
+  }
+
+  const mondayOffset = (start.getDay() + 6) % 7
+  const monday = new Date(start)
+  monday.setDate(start.getDate() - mondayOffset)
+  monday.setHours(12, 0, 0, 0)
+  return monday
+}
+
+export function sessionSlotFromDate(
+  startDateIso: string,
+  date: Date,
+): { weekIndex: number; dayOfWeek: number } | null {
+  const monday = programRangeMonday(startDateIso)
+  if (!monday) {
+    return null
+  }
+
+  const day = new Date(date)
+  day.setHours(12, 0, 0, 0)
+  const diffDays = Math.round((day.getTime() - monday.getTime()) / 86_400_000)
+  if (diffDays < 0) {
+    return null
+  }
+
+  return {
+    weekIndex: Math.floor(diffDays / 7),
+    dayOfWeek: diffDays % 7,
+  }
+}
+
+export function isDateInProgramRange(
+  startDateIso: string,
+  durationWeeks: number,
+  date: Date,
+): boolean {
+  const slot = sessionSlotFromDate(startDateIso, date)
+  if (!slot) {
+    return false
+  }
+
+  return slot.weekIndex < Math.max(1, durationWeeks)
+}
+
+export function formatProgramSessionTime(
+  timeLocal: string | null | undefined,
+): string | null {
+  if (!timeLocal) {
+    return null
+  }
+
+  const match = timeLocal.trim().match(/^(\d{1,2}):(\d{2})/)
+  if (!match) {
+    return null
+  }
+
+  return `${match[1]!.padStart(2, '0')}:${match[2]}`
+}
+
+export function toProgramSessionTimeInput(
+  timeLocal: string | null | undefined,
+): string {
+  return formatProgramSessionTime(timeLocal) ?? ''
+}
+
+export function filterProgramLibraryTemplates<T extends ProgramLibraryTemplate>(
+  templates: T[],
+  filter: ProgramLibraryFilter,
+  assignedTemplateIds: Iterable<string>,
+): T[] {
+  if (filter === 'catalog') {
+    return []
+  }
+
+  if (filter === 'all') {
+    return templates
+  }
+
+  const assigned = new Set(assignedTemplateIds)
+  return templates.filter((template) => assigned.has(template.id))
+}
+
+export function sessionsOnDate(
+  sessions: ProgramSessionRecord[],
+  startDateIso: string | null | undefined,
+  date: Date,
+): ProgramSessionRecord[] {
+  if (!startDateIso) {
+    return []
+  }
+
+  const slot = sessionSlotFromDate(startDateIso, date)
+  if (!slot) {
+    return []
+  }
+
+  return sessions
+    .filter(
+      (session) =>
+        session.week_index === slot.weekIndex &&
+        session.day_of_week === slot.dayOfWeek,
+    )
+    .sort((a, b) => a.sort_order - b.sort_order)
+}
+
+export type ProgramCalendarDot = {
+  token: ProgramSessionColorToken
+  label: string
+}
+
+export function buildProgramSessionDots(
+  sessions: ProgramSessionRecord[],
+  startDateIso: string | null | undefined,
+  titleForSession: (session: ProgramSessionRecord) => string = sessionTitle,
+): Map<string, ProgramCalendarDot[]> {
+  const dots = new Map<string, ProgramCalendarDot[]>()
+  if (!startDateIso) {
+    return dots
+  }
+
+  for (const session of sessions) {
+    const date = scheduledDateForSession(
+      startDateIso,
+      session.week_index,
+      session.day_of_week,
+    )
+    if (!date) {
+      continue
+    }
+
+    const key = [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, '0'),
+      String(date.getDate()).padStart(2, '0'),
+    ].join('-')
+    const list = dots.get(key) ?? []
+    if (list.length < 3) {
+      list.push({
+        token: sessionColorToken(session.workout_template_id),
+        label: titleForSession(session),
+      })
+    }
+    dots.set(key, list)
+  }
+
+  return dots
 }

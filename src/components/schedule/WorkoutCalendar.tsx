@@ -17,6 +17,7 @@ import {
   type CalendarMarkers,
   type DayMarker,
 } from '@/lib/schedule/calendar-markers'
+import type { ProgramCalendarDot } from '@/lib/coach/program-builder'
 import { cn } from '@/lib/utils'
 
 type MonthTransition = 'forward' | 'backward'
@@ -69,6 +70,8 @@ export type WorkoutCalendarProps = {
   onMonthChange?: (month: Date) => void
   className?: string
   streak?: number
+  sessionDots?: Map<string, ProgramCalendarDot[]>
+  showLegend?: boolean
 }
 
 function CalendarLegend({ showNutrition = false }: { showNutrition?: boolean }) {
@@ -123,6 +126,8 @@ export function WorkoutCalendar({
   onMonthChange,
   className,
   streak,
+  sessionDots,
+  showLegend,
 }: WorkoutCalendarProps) {
   const [internalSelected, setInternalSelected] = useState<Date | undefined>(
     onSelect ? selected : (selected ?? new Date()),
@@ -210,8 +215,9 @@ export function WorkoutCalendar({
         nutritionDays,
         showNutrition,
         compact: mode === 'compact',
+        sessionDots,
       }),
-    [markers, nutritionDays, showNutrition, mode],
+    [markers, nutritionDays, showNutrition, mode, sessionDots],
   )
 
   function handleSelect(date: Date | undefined) {
@@ -327,7 +333,9 @@ export function WorkoutCalendar({
           </div>
         </div>
 
-        {mode === 'full' ? <CalendarLegend showNutrition={showNutrition} /> : null}
+        {mode === 'full' && (showLegend ?? true) ? (
+          <CalendarLegend showNutrition={showNutrition} />
+        ) : null}
       </section>
     </div>
   )

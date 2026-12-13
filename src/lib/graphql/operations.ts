@@ -973,6 +973,7 @@ export type ProgramSession = {
   workout_template_id: string
   sort_order: number
   template_snapshot: unknown
+  time_local?: string | null
   workout_template?: { id: string; name: string } | null
 }
 
@@ -1069,6 +1070,7 @@ export const LIST_MY_PROGRAMS = `
         day_of_week
         workout_template_id
         sort_order
+        time_local
       }
       program_days(order_by: { sort_order: asc }) {
         id
@@ -1118,6 +1120,7 @@ export const GET_PROGRAM = `
         workout_template_id
         sort_order
         template_snapshot
+        time_local
         workout_template {
           id
           name
@@ -1225,6 +1228,7 @@ export const LIST_ASSIGNED_COACH_PROGRAMS = `
         workout_template_id
         sort_order
         template_snapshot
+        time_local
         workout_template {
           id
           name
@@ -1241,6 +1245,7 @@ export const INSERT_PROGRAM_SESSION_ONE = `
       week_index
       day_of_week
       sort_order
+      time_local
     }
   }
 `
@@ -1252,7 +1257,20 @@ export const INSERT_PROGRAM_SESSIONS = `
         id
         week_index
         day_of_week
+        time_local
       }
+    }
+  }
+`
+
+export const UPDATE_PROGRAM_SESSION = `
+  mutation UpdateProgramSession($id: uuid!, $changes: program_sessions_set_input!) {
+    update_program_sessions_by_pk(pk_columns: { id: $id }, _set: $changes) {
+      id
+      week_index
+      day_of_week
+      time_local
+      template_snapshot
     }
   }
 `

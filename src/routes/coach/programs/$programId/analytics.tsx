@@ -71,7 +71,7 @@ function ProgramAnalyticsPage() {
   return (
     <div className="space-y-4">
       <Button variant="ghost" size="sm" asChild>
-        <Link to="/coach/programs/$programId" params={{ programId }}>
+        <Link to="/coach/programs/$programId" params={{ programId }} search={{}}>
           <ArrowLeft className="size-4" />
           {program.name}
         </Link>

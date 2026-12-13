@@ -5,6 +5,10 @@ import type { DayButtonProps, DayProps, WeekdayProps } from 'react-day-picker'
 
 import type { NutritionDayAggregate } from '@/lib/nutrition/streak'
 import {
+  PROGRAM_SESSION_DOT_CLASS,
+  type ProgramCalendarDot,
+} from '@/lib/coach/program-builder'
+import {
   type CalendarMarkers,
   type DayMarkerKind,
 } from '@/lib/schedule/calendar-markers'
@@ -62,8 +66,10 @@ export function buildPlanningDayAriaLabel(options: {
   nutrition?: NutritionDayAggregate
   showNutrition?: boolean
   sportKind: DayMarkerKind | null
+  sessionDots?: ProgramCalendarDot[]
 }) {
-  const { date, outside, today, nutrition, showNutrition, sportKind } = options
+  const { date, outside, today, nutrition, showNutrition, sportKind, sessionDots } =
+    options
 
   if (outside) {
     return String(date.getDate())
@@ -79,7 +85,9 @@ export function buildPlanningDayAriaLabel(options: {
     )
   }
 
-  if (sportKind === 'done') {
+  if (sessionDots && sessionDots.length > 0) {
+    parts.push(sessionDots.map((dot) => dot.label).join(', '))
+  } else if (sportKind === 'done') {
     parts.push('séance faite')
   } else if (sportKind === 'planned') {
     parts.push('séance prévue')
@@ -121,12 +129,14 @@ export function PlanningCalendarDayButton({
   nutritionDays,
   showNutrition = false,
   compact: _compact = false,
+  sessionDots,
   ...props
 }: DayButtonProps & {
   markers: CalendarMarkers
   nutritionDays?: Map<string, NutritionDayAggregate>
   showNutrition?: boolean
   compact?: boolean
+  sessionDots?: Map<string, ProgramCalendarDot[]>
 }) {
   const ref = React.useRef<HTMLButtonElement>(null)
   const dateKey = format(day.date, 'yyyy-MM-dd')
@@ -135,6 +145,7 @@ export function PlanningCalendarDayButton({
     : modifiers.planned
       ? 'planned'
       : null
+  const daySessionDots = sessionDots?.get(dateKey) ?? []
   const nutrition = nutritionDays?.get(dateKey)
   const isToday = Boolean(modifiers.today)
   const isSelected = Boolean(modifiers.selected) && !isToday
@@ -166,6 +177,7 @@ export function PlanningCalendarDayButton({
     nutrition,
     showNutrition,
     sportKind,
+    sessionDots: daySessionDots,
   })
 
   const showTonalPlate = isToday || isSelected
@@ -197,8 +209,21 @@ export function PlanningCalendarDayButton({
       >
         {children}
       </span>
-      <span className={SPORT_SLOT} aria-hidden>
-        {showSportMarker ? (
+      <span
+        className={cn(
+          SPORT_SLOT,
+          daySessionDots.length > 1 && 'w-auto min-w-2 gap-0.5',
+        )}
+        aria-hidden
+      >
+        {daySessionDots.length > 0 && !modifiers.outside ? (
+          daySessionDots.map((dot, index) => (
+            <span
+              key={`${dot.label}-${index}`}
+              className={PROGRAM_SESSION_DOT_CLASS[dot.token]}
+            />
+          ))
+        ) : showSportMarker ? (
           <SportDayMarker kind={sportKind} />
         ) : (
           <span className="block h-2" />
@@ -227,6 +252,7 @@ export function createPlanningCalendarComponents(options: {
   nutritionDays?: Map<string, NutritionDayAggregate>
   showNutrition?: boolean
   compact?: boolean
+  sessionDots?: Map<string, ProgramCalendarDot[]>
 }) {
   return {
     Day: PlanningCalendarDay,
