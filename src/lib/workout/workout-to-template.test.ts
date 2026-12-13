@@ -89,4 +89,32 @@ describe('workoutToTemplateExercises', () => {
       },
     ])
   })
+
+  it('skips workout lines whose exercise relation is hidden (null)', () => {
+    const rebuilt = workoutToTemplateExercises(
+      {
+        ...makeWorkout(),
+        workout_exercises: [
+          {
+            id: 'we-hidden',
+            exercise: null,
+            sets: [
+              {
+                set_index: 0,
+                weight_kg: 50,
+                reps: 5,
+                set_type: 'normal',
+                rpe: null,
+              },
+            ],
+          },
+          makeWorkout().workout_exercises[0]!,
+        ],
+      },
+      90,
+    )
+
+    expect(rebuilt).toHaveLength(1)
+    expect(rebuilt[0]?.exerciseId).toBe('ex-1')
+  })
 })

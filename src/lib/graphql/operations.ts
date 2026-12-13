@@ -107,6 +107,7 @@ export type WorkoutTemplateSet = {
 export type WorkoutTemplateExercise = {
   id: string
   sort_order: number
+  exercise_id?: string | null
   equipment?: string | null
   tracking_mode?: string | null
   superset_id?: number | null
@@ -114,7 +115,8 @@ export type WorkoutTemplateExercise = {
   target_reps?: number | null
   target_weight_kg?: number | null
   emom_group_id?: number | null
-  exercise: Exercise
+  /** Null when Hasura hides a private catalog exercise the user cannot select. */
+  exercise: Exercise | null
   workout_template_sets: WorkoutTemplateSet[]
 }
 
@@ -1267,6 +1269,7 @@ export const GET_SHARED_TEMPLATE_BY_TOKEN = `
       workout_template_exercises(order_by: { sort_order: asc }) {
         id
         sort_order
+        exercise_id
         superset_id
         default_rest_seconds
         target_reps
@@ -1342,6 +1345,7 @@ export const LIST_MY_WORKOUT_TEMPLATES = `
       workout_template_exercises(order_by: { sort_order: asc }) {
         id
         sort_order
+        exercise_id
         superset_id
         default_rest_seconds
         target_reps
@@ -1386,6 +1390,7 @@ export const GET_WORKOUT_TEMPLATE = `
       workout_template_exercises(order_by: { sort_order: asc }) {
         id
         sort_order
+        exercise_id
         superset_id
         default_rest_seconds
         target_reps
@@ -1495,16 +1500,6 @@ export const INSERT_WORKOUT_TEMPLATE_EXERCISES = `
       returning {
         id
         sort_order
-        exercise {
-          id
-          name
-        }
-        workout_template_sets {
-          set_index
-          weight_kg
-          reps
-          rest_seconds
-        }
       }
     }
   }

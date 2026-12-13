@@ -23,7 +23,11 @@ export function TemplatePreviewContent({ template }: TemplatePreviewContentProps
         <Card key={entry.id}>
           <CardHeader className="pb-2">
             <CardTitle className="text-base">
-              <DisplayExercise exercise={entry.exercise} />
+              {entry.exercise ? (
+                <DisplayExercise exercise={entry.exercise} />
+              ) : (
+                'Exercice'
+              )}
             </CardTitle>
             <CardDescription>
               {isEmom

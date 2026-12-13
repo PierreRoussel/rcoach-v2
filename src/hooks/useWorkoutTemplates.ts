@@ -114,33 +114,40 @@ export function templateToDraft(template: WorkoutTemplate): TemplateDraft {
     emomIntervalSeconds:
       template.emom_interval_seconds ?? DEFAULT_EMOM_INTERVAL_SECONDS,
     emomTotalMinutes: template.emom_total_minutes ?? 12,
-    exercises: template.workout_template_exercises.map((entry) => {
+    exercises: template.workout_template_exercises.flatMap((entry) => {
+      const exerciseId = entry.exercise?.id ?? entry.exercise_id ?? null
+      if (!exerciseId) {
+        return []
+      }
+
       const exerciseDefaultRestSeconds =
         entry.default_rest_seconds ?? templateDefaultRestSeconds
 
-      return {
-        exerciseId: entry.exercise.id,
-        exerciseName: entry.exercise.name,
-        exerciseNameFr: entry.exercise.name_fr ?? null,
-        muscleGroup: entry.exercise.muscle_group,
-        equipment: entry.equipment ?? entry.exercise.equipment,
-        trackingMode:
-          entry.tracking_mode ?? entry.exercise.tracking_mode ?? null,
-        supersetId: entry.superset_id ?? null,
-        emomGroupId: entry.emom_group_id ?? null,
-        targetReps: entry.target_reps ?? null,
-        targetWeightKg: entry.target_weight_kg ?? null,
-        defaultRestSeconds: exerciseDefaultRestSeconds,
-        sets: (entry.workout_template_sets ?? []).map((set) => ({
-          setIndex: set.set_index,
-          setType: normalizeTemplateSetType(set.set_type),
-          weightKg: set.weight_kg,
-          reps: set.reps,
-          durationSeconds: set.duration_seconds ?? null,
-          restSeconds: set.rest_seconds,
-          usesGlobalRest: set.rest_seconds === exerciseDefaultRestSeconds,
-        })),
-      }
+      return [
+        {
+          exerciseId,
+          exerciseName: entry.exercise?.name ?? 'Exercice',
+          exerciseNameFr: entry.exercise?.name_fr ?? null,
+          muscleGroup: entry.exercise?.muscle_group ?? null,
+          equipment: entry.equipment ?? entry.exercise?.equipment ?? null,
+          trackingMode:
+            entry.tracking_mode ?? entry.exercise?.tracking_mode ?? null,
+          supersetId: entry.superset_id ?? null,
+          emomGroupId: entry.emom_group_id ?? null,
+          targetReps: entry.target_reps ?? null,
+          targetWeightKg: entry.target_weight_kg ?? null,
+          defaultRestSeconds: exerciseDefaultRestSeconds,
+          sets: (entry.workout_template_sets ?? []).map((set) => ({
+            setIndex: set.set_index,
+            setType: normalizeTemplateSetType(set.set_type),
+            weightKg: set.weight_kg,
+            reps: set.reps,
+            durationSeconds: set.duration_seconds ?? null,
+            restSeconds: set.rest_seconds,
+            usesGlobalRest: set.rest_seconds === exerciseDefaultRestSeconds,
+          })),
+        },
+      ]
     }),
   }
 }

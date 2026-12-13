@@ -29,10 +29,19 @@ function EditSessionTemplatePage() {
     (state) => state.startWorkoutFromTemplate,
   )
 
-  const initial = useMemo(
-    () => (template ? templateToDraft(template) : null),
-    [template],
-  )
+  const initial = useMemo(() => {
+    if (!template) {
+      return null
+    }
+
+    try {
+      return templateToDraft(template)
+    } catch {
+      // Defensive: never let a draft mapping throw into TanStack's default
+      // "Something went wrong!" on /app/sessions/$templateId after a share import.
+      return null
+    }
+  }, [template])
 
   async function handleSave(
     name: string,
