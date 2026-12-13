@@ -1,0 +1,267 @@
+/* eslint-disable */
+// Fichier généré par scripts/sync-blog-content-manifest.mjs — ne pas éditer à la main.
+import type { BlogHeading } from '@/lib/seo/blog-headings'
+
+export type BlogContentManifestEntry = {
+  readingMinutes: number
+  headings: BlogHeading[]
+}
+
+export const blogContentManifest: Record<string, BlogContentManifestEntry> = {
+  "comment-suivre-ses-macros": {
+    "readingMinutes": 2,
+    "headings": [
+      {
+        "id": "pourquoi-les-macros-comptent-plus-que-les-calories-seules",
+        "title": "Pourquoi les macros comptent plus que les calories seules"
+      },
+      {
+        "id": "par-ou-commencer",
+        "title": "Par où commencer"
+      },
+      {
+        "id": "l-interet-d-un-journal-alimentaire",
+        "title": "L’intérêt d’un journal alimentaire"
+      },
+      {
+        "id": "conseils-pour-tenir-dans-la-duree",
+        "title": "Conseils pour tenir dans la durée"
+      },
+      {
+        "id": "pour-aller-plus-loin",
+        "title": "Pour aller plus loin"
+      }
+    ]
+  },
+  "conseils-nutrition-prise-de-masse": {
+    "readingMinutes": 1,
+    "headings": [
+      {
+        "id": "les-piliers",
+        "title": "Les piliers"
+      },
+      {
+        "id": "erreurs-classiques",
+        "title": "Erreurs classiques"
+      },
+      {
+        "id": "pour-aller-plus-loin",
+        "title": "Pour aller plus loin"
+      }
+    ]
+  },
+  "espace-coach-suivi-clients": {
+    "readingMinutes": 1,
+    "headings": [
+      {
+        "id": "ce-qu-un-espace-coach-doit-offrir",
+        "title": "Ce qu’un espace coach doit offrir"
+      },
+      {
+        "id": "gagner-du-temps-sans-perdre-la-qualite",
+        "title": "Gagner du temps sans perdre la qualité"
+      },
+      {
+        "id": "rcoach-cote-professionnel",
+        "title": "RCoach côté professionnel"
+      },
+      {
+        "id": "pour-aller-plus-loin",
+        "title": "Pour aller plus loin"
+      }
+    ]
+  },
+  "journal-alimentaire-sportif": {
+    "readingMinutes": 1,
+    "headings": [
+      {
+        "id": "ce-qu-un-bon-journal-doit-contenir",
+        "title": "Ce qu’un bon journal doit contenir"
+      },
+      {
+        "id": "quand-le-remplir",
+        "title": "Quand le remplir"
+      },
+      {
+        "id": "erreurs-frequentes",
+        "title": "Erreurs fréquentes"
+      },
+      {
+        "id": "comment-rcoach-vous-aide",
+        "title": "Comment RCoach vous aide"
+      },
+      {
+        "id": "pour-aller-plus-loin",
+        "title": "Pour aller plus loin"
+      }
+    ]
+  },
+  "macros-seche-performance": {
+    "readingMinutes": 1,
+    "headings": [
+      {
+        "id": "principes-cles",
+        "title": "Principes clés"
+      },
+      {
+        "id": "signaux-d-alerte",
+        "title": "Signaux d’alerte"
+      },
+      {
+        "id": "suivi-quotidien",
+        "title": "Suivi quotidien"
+      },
+      {
+        "id": "pour-aller-plus-loin",
+        "title": "Pour aller plus loin"
+      }
+    ]
+  },
+  "objectif-poids-methode-progressive": {
+    "readingMinutes": 1,
+    "headings": [
+      {
+        "id": "fixer-un-objectif-realiste",
+        "title": "Fixer un objectif réaliste"
+      },
+      {
+        "id": "mesurer-au-dela-de-la-balance",
+        "title": "Mesurer au-delà de la balance"
+      },
+      {
+        "id": "ajuster-sans-paniquer",
+        "title": "Ajuster sans paniquer"
+      },
+      {
+        "id": "pour-aller-plus-loin",
+        "title": "Pour aller plus loin"
+      }
+    ]
+  },
+  "programme-musculation-debutant": {
+    "readingMinutes": 1,
+    "headings": [
+      {
+        "id": "frequence-recommandee",
+        "title": "Fréquence recommandée"
+      },
+      {
+        "id": "exercices-prioritaires",
+        "title": "Exercices prioritaires"
+      },
+      {
+        "id": "progression-simple",
+        "title": "Progression simple"
+      },
+      {
+        "id": "pour-aller-plus-loin",
+        "title": "Pour aller plus loin"
+      }
+    ]
+  },
+  "records-personnels-musculation": {
+    "readingMinutes": 1,
+    "headings": [
+      {
+        "id": "types-de-pr-utiles",
+        "title": "Types de PR utiles"
+      },
+      {
+        "id": "comment-les-utiliser-sans-vous-blesser",
+        "title": "Comment les utiliser sans vous blesser"
+      },
+      {
+        "id": "celebrer-pour-rester-engage",
+        "title": "Célébrer pour rester engagé"
+      },
+      {
+        "id": "pour-aller-plus-loin",
+        "title": "Pour aller plus loin"
+      }
+    ]
+  },
+  "scan-code-barres-nutrition": {
+    "readingMinutes": 1,
+    "headings": [
+      {
+        "id": "pourquoi-le-scan-change-la-donne",
+        "title": "Pourquoi le scan change la donne"
+      },
+      {
+        "id": "bonnes-pratiques",
+        "title": "Bonnes pratiques"
+      },
+      {
+        "id": "limites-a-connaitre",
+        "title": "Limites à connaître"
+      },
+      {
+        "id": "pour-aller-plus-loin",
+        "title": "Pour aller plus loin"
+      }
+    ]
+  },
+  "streak-entrainement-motivation": {
+    "readingMinutes": 1,
+    "headings": [
+      {
+        "id": "streak-musculation-vs-nutrition",
+        "title": "Streak musculation vs nutrition"
+      },
+      {
+        "id": "eviter-l-effet-piege",
+        "title": "Éviter l’effet piège"
+      },
+      {
+        "id": "la-force-du-social",
+        "title": "La force du social"
+      },
+      {
+        "id": "pour-aller-plus-loin",
+        "title": "Pour aller plus loin"
+      }
+    ]
+  },
+  "suivre-ses-series-musculation": {
+    "readingMinutes": 1,
+    "headings": [
+      {
+        "id": "les-variables-essentielles",
+        "title": "Les variables essentielles"
+      },
+      {
+        "id": "pourquoi-la-memoire-ne-suffit-pas",
+        "title": "Pourquoi la mémoire ne suffit pas"
+      },
+      {
+        "id": "exploiter-l-historique",
+        "title": "Exploiter l’historique"
+      },
+      {
+        "id": "pour-aller-plus-loin",
+        "title": "Pour aller plus loin"
+      }
+    ]
+  },
+  "volume-entrainement-musculation": {
+    "readingMinutes": 1,
+    "headings": [
+      {
+        "id": "trouver-votre-zone-productive",
+        "title": "Trouver votre zone productive"
+      },
+      {
+        "id": "signaux-de-volume-excessif",
+        "title": "Signaux de volume excessif"
+      },
+      {
+        "id": "suivre-le-volume-dans-le-temps",
+        "title": "Suivre le volume dans le temps"
+      },
+      {
+        "id": "pour-aller-plus-loin",
+        "title": "Pour aller plus loin"
+      }
+    ]
+  }
+} as const

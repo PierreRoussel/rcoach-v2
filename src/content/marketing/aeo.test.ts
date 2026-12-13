@@ -7,6 +7,7 @@ import {
   AEO_MACHINE_SUMMARY_FR,
   AEO_USE_CASES,
 } from './aeo'
+import { buildBlogLlmsLines } from './blog-aeo'
 
 describe('AEO content', () => {
   it('covers macros, weight goal and workout intents', () => {
@@ -56,5 +57,16 @@ describe('AEO content', () => {
     expect(llms.toLowerCase()).toMatch(/macro/)
     expect(llms.toLowerCase()).toMatch(/weight|poids/)
     expect(llms).toContain('rcoach.fr')
+  })
+
+  it('lists every blog article in llms.txt', async () => {
+    const { readFile } = await import('node:fs/promises')
+    const { resolve } = await import('node:path')
+    const llms = await readFile(resolve(process.cwd(), 'public/llms.txt'), 'utf8')
+    const lines = buildBlogLlmsLines()
+    expect(lines.length).toBeGreaterThanOrEqual(10)
+    for (const line of lines) {
+      expect(llms).toContain(line)
+    }
   })
 })
