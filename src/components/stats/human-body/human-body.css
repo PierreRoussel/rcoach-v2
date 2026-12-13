@@ -83,6 +83,10 @@
   fill-opacity: 0.82;
 }
 
+.human-body-heatmap .human-body-muscle--interactive {
+  cursor: pointer;
+}
+
 .human-body-heatmap .muscle:hover path {
   stroke: color-mix(in srgb, var(--foreground) 25%, transparent);
   stroke-width: 0.6;

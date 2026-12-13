@@ -1,0 +1,72 @@
+import { test, expect } from '@playwright/test'
+
+import { prepareStablePage } from '../helpers/stable'
+
+const MOCK_CATALOG = {
+  list_public_exercises: {
+    value: [
+      {
+        id: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+        name: 'Bench Press',
+        nameFr: 'Développé couché',
+        muscleGroup: 'chest',
+        equipment: 'barbell',
+        descriptionFr: 'Exercice de base pour les pectoraux.',
+        coachingCues: {
+          setup: 'Scapulas serrées, pieds au sol.',
+          execution: 'Descendre la barre au milieu de la poitrine.',
+        },
+        demoFileId: null,
+        demoPosterFileId: null,
+        contentStatus: 'ready',
+      },
+    ],
+  },
+}
+
+test.describe('exercise catalog SEO', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route('**/*graphql*/v1', async (route) => {
+      const body = route.request().postDataJSON() as { query?: string }
+      if (body.query?.includes('list_public_exercises')) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: MOCK_CATALOG }),
+        })
+        return
+      }
+
+      await route.continue()
+    })
+  })
+
+  test('hub screenshot and list', async ({ page }) => {
+    await page.goto('/exercices')
+    await prepareStablePage(page)
+
+    await expect(page).toHaveTitle(/Bibliothèque d’exercices/i)
+    await expect(page.getByTestId('exercise-catalog-list')).toBeVisible()
+    await expect(page.getByRole('link', { name: /Développé couché/i })).toBeVisible()
+
+    await expect(page).toHaveScreenshot('exercise-catalog-hub.png', {
+      fullPage: true,
+    })
+  })
+
+  test('exercise detail meta and content', async ({ page }) => {
+    await page.goto('/exercices/pectoraux/developpe-couche')
+    await prepareStablePage(page)
+
+    await expect(page).toHaveTitle(/Développé couché/i)
+    await expect(page.getByTestId('exercise-catalog-detail')).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: /Développé couché/i })).toBeVisible()
+    await expect(page.getByText(/Scapulas serrées/i)).toBeVisible()
+
+    const canonical = page.locator('link[rel="canonical"][href*="exercices"]')
+    await expect(canonical).toHaveAttribute(
+      'href',
+      /exercices\/pectoraux\/developpe-couche\/?$/,
+    )
+  })
+})

@@ -1,0 +1,8 @@
+function:
+  name: list_public_exercises
+  schema: public
+configuration:
+  exposed_as: query
+permissions:
+  - role: public
+  - role: user
