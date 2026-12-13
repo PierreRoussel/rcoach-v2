@@ -290,7 +290,7 @@ export const COACH_PAGE: MarketingPageContent = {
     {
       question: 'Comment accéder à l’espace coach ?',
       answer:
-        'Créez un compte puis contactez le support pour activer le rôle coach sur votre profil.',
+        'Connectez-vous puis ouvrez le cockpit coach. Passez votre profil en rôle coach ou both dans les paramètres pour débloquer clients et programmes.',
     },
     {
       question: 'Puis-je suivre la nutrition de mes clients ?',

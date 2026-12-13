@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
+import { CoachCockpitEntryLink } from '@/components/marketing/CoachCockpitEntryLink'
 import { ThematicMarketingView } from '@/components/marketing/ThematicMarketingView'
 import { COACH_PAGE } from '@/content/marketing/pages'
 import { PAGE_FEATURE_IDS } from '@/content/marketing/features-catalog'
@@ -17,6 +18,15 @@ function CoachMarketingPage() {
       primarySectionDescription="Clients, programmes et analytics — les données que vos athlètes saisissent dans RCoach, centralisées pour vous."
       showFreePremium={false}
       heroVariant="centered"
+      heroSecondaryCtaSlot={
+        <CoachCockpitEntryLink
+          variant="button"
+          buttonVariant="soft"
+          showArrow
+        >
+          Accéder au cockpit
+        </CoachCockpitEntryLink>
+      }
     />
   )
 }

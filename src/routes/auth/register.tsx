@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
+import { z } from 'zod'
 
 import { AuthMobileShell } from '@/components/auth/AuthMobileShell'
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton'
@@ -13,20 +14,29 @@ import { Label } from '@/components/ui/label'
 import { buildEmailVerificationRedirectUrl } from '@/lib/auth/pkce-flow'
 import { mapAuthError } from '@/lib/auth/auth-errors'
 import { clearAuthSession } from '@/lib/auth/clear-auth-session'
-import { redirectIfAuthenticated, resolveDefaultAuthenticatedPath, ensureAuthenticatedProfile } from '@/lib/auth/guards'
+import { resolveSafePostAuthReturnPath } from '@/lib/auth/post-auth-redirect'
+import {
+  ensureAuthenticatedProfile,
+  redirectIfAuthenticatedWithReturn,
+  resolveDefaultAuthenticatedPath,
+} from '@/lib/auth/guards'
 import { validateNewPassword } from '@/lib/auth/password-policy'
 import { detectUserLocale, storePreferredUserLocale } from '@/lib/i18n/user-locale'
 import { recordLegalConsent } from '@/lib/legal/record-legal-consent'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 
 export const Route = createFileRoute('/auth/register')({
-  beforeLoad: redirectIfAuthenticated,
+  beforeLoad: ({ search }) => redirectIfAuthenticatedWithReturn(search.returnTo),
+  validateSearch: z.object({
+    returnTo: z.string().optional(),
+  }),
   component: RegisterPage,
 })
 
 function RegisterPage() {
   const { nhost } = useAuth()
   const navigate = useNavigate()
+  const search = Route.useSearch()
   const [displayName, setDisplayName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -85,7 +95,10 @@ function RegisterPage() {
       if (response.body.session != null) {
         await ensureAuthenticatedProfile()
         await recordLegalConsent(nhost)
-        const destination = await resolveDefaultAuthenticatedPath()
+        const destination = resolveSafePostAuthReturnPath(
+          search.returnTo,
+          await resolveDefaultAuthenticatedPath(),
+        )
         await navigate({ to: destination })
         return
       }
@@ -134,7 +147,11 @@ function RegisterPage() {
       footer={
         <p className="text-center text-sm text-text2">
           Déjà un compte ?{' '}
-          <Link className="font-semibold text-brand-accent no-underline" to="/auth/login">
+          <Link
+            className="font-semibold text-brand-accent no-underline"
+            to="/auth/login"
+            search={search.returnTo ? { returnTo: search.returnTo } : undefined}
+          >
             Se connecter
           </Link>
         </p>

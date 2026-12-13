@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 
+import { expectCoachHeaderLinkVisible } from '../helpers/marketing-nav'
 import { prepareStablePage } from '../helpers/stable'
 
 test.describe('marketing landing', () => {
@@ -13,6 +14,8 @@ test.describe('marketing landing', () => {
       'href',
       'https://play.google.com/store/apps/details?id=com.rcoach.app',
     )
+
+    await expectCoachHeaderLinkVisible(page)
 
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
