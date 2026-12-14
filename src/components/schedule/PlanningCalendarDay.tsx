@@ -1,3 +1,4 @@
+import { useDroppable } from '@dnd-kit/core'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import * as React from 'react'
@@ -6,6 +7,7 @@ import type { DayButtonProps, DayProps, WeekdayProps } from 'react-day-picker'
 import type { NutritionDayAggregate } from '@/lib/nutrition/streak'
 import {
   PROGRAM_SESSION_DOT_CLASS,
+  programDayDropId,
   type ProgramCalendarDot,
 } from '@/lib/coach/program-builder'
 import {
@@ -130,6 +132,8 @@ export function PlanningCalendarDayButton({
   showNutrition = false,
   compact: _compact = false,
   sessionDots,
+  enableDayDrop = false,
+  dayDropDisabled,
   ...props
 }: DayButtonProps & {
   markers: CalendarMarkers
@@ -137,8 +141,10 @@ export function PlanningCalendarDayButton({
   showNutrition?: boolean
   compact?: boolean
   sessionDots?: Map<string, ProgramCalendarDot[]>
+  enableDayDrop?: boolean
+  dayDropDisabled?: (date: Date) => boolean
 }) {
-  const ref = React.useRef<HTMLButtonElement>(null)
+  const buttonRef = React.useRef<HTMLButtonElement>(null)
   const dateKey = format(day.date, 'yyyy-MM-dd')
   const sportKind: DayMarkerKind | null = modifiers.done
     ? 'done'
@@ -157,17 +163,38 @@ export function PlanningCalendarDayButton({
     Boolean(modifiers.outside),
   )
   const showSportMarker = !modifiers.outside && sportKind != null
+  const dropDisabled =
+    !enableDayDrop ||
+    Boolean(modifiers.outside) ||
+    (dayDropDisabled?.(day.date) ?? false)
+  const { setNodeRef, isOver } = useDroppable({
+    id: programDayDropId(dateKey),
+    disabled: dropDisabled,
+    data: {
+      type: 'program-day',
+      dateKey,
+      date: day.date,
+    },
+  })
+
+  const setRefs = React.useCallback(
+    (node: HTMLButtonElement | null) => {
+      buttonRef.current = node
+      setNodeRef(node)
+    },
+    [setNodeRef],
+  )
 
   React.useEffect(() => {
-    if (!modifiers.focused || !ref.current) {
+    if (!modifiers.focused || !buttonRef.current) {
       return
     }
 
-    if (ref.current === document.activeElement) {
+    if (buttonRef.current === document.activeElement) {
       return
     }
 
-    ref.current.focus({ preventScroll: true })
+    buttonRef.current.focus({ preventScroll: true })
   }, [modifiers.focused])
 
   const ariaLabel = buildPlanningDayAriaLabel({
@@ -184,7 +211,7 @@ export function PlanningCalendarDayButton({
 
   return (
     <button
-      ref={ref}
+      ref={setRefs}
       type="button"
       {...props}
       className={cn(
@@ -192,6 +219,7 @@ export function PlanningCalendarDayButton({
         // Ne pas utiliser rounded-xl (token DS = 20 px) → ovale sur cellule ~45 px.
         'flex min-h-[52px] w-full flex-col items-center justify-center gap-1 bg-transparent px-0 py-0.5 text-foreground transition-[transform,background-color] duration-120 active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus',
         showTonalPlate && 'bg-surface2',
+        isOver && !dropDisabled && 'bg-sage/20 ring-2 ring-sage/50',
         modifiers.outside && 'hover:bg-transparent',
         className,
         'rounded-[12px]',
@@ -253,6 +281,8 @@ export function createPlanningCalendarComponents(options: {
   showNutrition?: boolean
   compact?: boolean
   sessionDots?: Map<string, ProgramCalendarDot[]>
+  enableDayDrop?: boolean
+  dayDropDisabled?: (date: Date) => boolean
 }) {
   return {
     Day: PlanningCalendarDay,

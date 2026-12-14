@@ -1,13 +1,26 @@
-import { Plus } from 'lucide-react'
+import { useDraggable } from '@dnd-kit/core'
+import { ChevronDown, GripVertical, Plus } from 'lucide-react'
+import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { CatalogSessionTemplateView } from '@/lib/catalog/session-templates'
+import { getManifestCatalogSessionTemplate } from '@/lib/catalog/session-templates-manifest'
 import {
   PROGRAM_SESSION_DOT_CLASS,
+  buildCatalogExercisePreviews,
+  buildTemplateExercisePreviews,
   filterProgramLibraryTemplates,
+  programCatalogDragId,
   programLibraryFilterLabel,
+  programTemplateDragId,
   sessionColorToken,
+  type ProgramExercisePreview,
   type ProgramLibraryFilter,
 } from '@/lib/coach/program-builder'
 import { cn } from '@/lib/utils'
@@ -26,6 +39,7 @@ type ProgramTemplateLibraryProps = {
   onAssignTemplate: (templateId: string) => void
   onOpenCatalog: (slug: string) => void
   onAssignCatalog: (slug: string) => void
+  onCreateTemplate: () => void
   catalogBusySlug?: string | null
 }
 
@@ -42,6 +56,7 @@ export function ProgramTemplateLibrary({
   onAssignTemplate,
   onOpenCatalog,
   onAssignCatalog,
+  onCreateTemplate,
   catalogBusySlug = null,
 }: ProgramTemplateLibraryProps) {
   const visibleTemplates = filterProgramLibraryTemplates(
@@ -51,12 +66,27 @@ export function ProgramTemplateLibrary({
   )
 
   return (
-    <section className="space-y-3 rounded-[20px] bg-surface p-4" aria-label="Bibliothèque de séances">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-accent">
-          Bibliothèque
-        </p>
-        <h2 className="mt-1 text-base font-bold text-text">Modèles de séance</h2>
+    <section
+      className="space-y-3 rounded-[20px] bg-surface p-4"
+      aria-label="Bibliothèque de séances"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-accent">
+            Bibliothèque
+          </p>
+          <h2 className="mt-1 text-base font-bold text-text">Modèles de séance</h2>
+        </div>
+        <Button
+          type="button"
+          variant="pill"
+          size="sm"
+          className="w-auto shrink-0"
+          onClick={onCreateTemplate}
+        >
+          <Plus className="size-4" />
+          Créer
+        </Button>
       </div>
 
       <Tabs
@@ -78,10 +108,13 @@ export function ProgramTemplateLibrary({
 
       {selectedDayLabel ? (
         <p className="text-[13px] text-text2">
-          Jour sélectionné : <span className="font-semibold text-text">{selectedDayLabel}</span>
+          Jour sélectionné :{' '}
+          <span className="font-semibold text-text">{selectedDayLabel}</span>
         </p>
       ) : (
-        <p className="text-[13px] text-text2">Sélectionnez un jour dans le calendrier.</p>
+        <p className="text-[13px] text-text2">
+          Sélectionnez un jour ou glissez un modèle sur le calendrier.
+        </p>
       )}
 
       {filter === 'catalog' ? (
@@ -91,36 +124,49 @@ export function ProgramTemplateLibrary({
           </p>
         ) : (
           <ul className="space-y-2">
-            {catalogItems.map((item) => (
-              <li key={item.slug}>
-                <LibraryRow
-                  title={item.title}
-                  meta={item.muscleSummary || item.description}
-                  token="accent"
-                  canAssign={canAssign}
-                  busy={catalogBusySlug === item.slug}
-                  onOpen={() => onOpenCatalog(item.slug)}
-                  onAssign={() => onAssignCatalog(item.slug)}
-                />
-              </li>
-            ))}
+            {catalogItems.map((item) => {
+              const manifest = getManifestCatalogSessionTemplate(item.slug)
+              const previews = manifest
+                ? buildCatalogExercisePreviews(manifest.exercises)
+                : []
+
+              return (
+                <li key={item.slug}>
+                  <LibraryRow
+                    dragId={programCatalogDragId(item.slug)}
+                    title={item.title}
+                    meta={item.muscleSummary || item.description}
+                    token="accent"
+                    canAssign={canAssign}
+                    busy={catalogBusySlug === item.slug}
+                    previews={previews}
+                    onOpen={() => onOpenCatalog(item.slug)}
+                    onAssign={() => onAssignCatalog(item.slug)}
+                  />
+                </li>
+              )
+            })}
           </ul>
         )
       ) : visibleTemplates.length === 0 ? (
         <p className="text-sm text-text2">
           {filter === 'program'
             ? 'Aucune séance n’est encore posée sur ce programme.'
-            : 'Aucun modèle. Créez une séance dans l’app, puis revenez.'}
+            : 'Aucun modèle. Créez-en un avec le bouton Créer.'}
         </p>
       ) : (
         <ul className="space-y-2">
           {visibleTemplates.map((template) => (
             <li key={template.id}>
               <LibraryRow
+                dragId={programTemplateDragId(template.id)}
                 title={template.name}
                 meta={`${template.workout_template_exercises.length} exercice(s)`}
                 token={sessionColorToken(template.id)}
                 canAssign={canAssign}
+                previews={buildTemplateExercisePreviews(
+                  template.workout_template_exercises,
+                )}
                 onOpen={() => onOpenTemplate(template.id)}
                 onAssign={() => onAssignTemplate(template.id)}
               />
@@ -133,46 +179,110 @@ export function ProgramTemplateLibrary({
 }
 
 function LibraryRow({
+  dragId,
   title,
   meta,
   token,
   canAssign,
   busy = false,
+  previews,
   onOpen,
   onAssign,
 }: {
+  dragId: string
   title: string
   meta: string
   token: keyof typeof PROGRAM_SESSION_DOT_CLASS
   canAssign: boolean
   busy?: boolean
+  previews: ProgramExercisePreview[]
   onOpen: () => void
   onAssign: () => void
 }) {
+  const [open, setOpen] = useState(false)
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: dragId,
+  })
+
   return (
-    <div className="flex items-center gap-2 rounded-[12px] bg-surface2 p-2">
-      <button
-        type="button"
-        className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-[12px] px-2 text-left"
-        onClick={onOpen}
-      >
-        <span className={cn(PROGRAM_SESSION_DOT_CLASS[token], 'size-2.5 shrink-0')} />
-        <span className="min-w-0">
-          <span className="block truncate text-sm font-bold text-text">{title}</span>
-          <span className="block truncate text-[13px] text-text2">{meta}</span>
-        </span>
-      </button>
-      <Button
-        type="button"
-        variant="soft"
-        size="icon"
-        className="shrink-0"
-        disabled={!canAssign || busy}
-        aria-label={`Ajouter ${title} au jour`}
-        onClick={onAssign}
-      >
-        <Plus className="size-4" />
-      </Button>
+    <div
+      ref={setNodeRef}
+      className={cn(
+        'rounded-[12px] bg-surface2 p-2',
+        isDragging && 'opacity-50',
+      )}
+    >
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          className="inline-flex size-11 shrink-0 touch-none items-center justify-center rounded-[12px] text-text2"
+          aria-label={`Glisser ${title}`}
+          {...listeners}
+          {...attributes}
+        >
+          <GripVertical className="size-4" />
+        </button>
+        <button
+          type="button"
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-[12px] px-1 text-left"
+          onClick={onOpen}
+        >
+          <span className={cn(PROGRAM_SESSION_DOT_CLASS[token], 'size-2.5 shrink-0')} />
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-bold text-text">{title}</span>
+            <span className="block truncate text-[13px] text-text2">{meta}</span>
+          </span>
+        </button>
+        <Button
+          type="button"
+          variant="soft"
+          size="icon"
+          className="shrink-0"
+          disabled={!canAssign || busy}
+          aria-label={`Ajouter ${title} au jour`}
+          onClick={onAssign}
+        >
+          <Plus className="size-4" />
+        </Button>
+      </div>
+
+      {previews.length > 0 ? (
+        <Collapsible open={open} onOpenChange={setOpen}>
+          <CollapsibleTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="mt-1 h-9 w-full justify-between px-2 text-[13px] font-semibold text-text2"
+            >
+              {open ? 'Masquer les exercices' : 'Voir les exercices'}
+              <ChevronDown
+                className={cn(
+                  'size-4 transition-transform',
+                  open && 'rotate-180',
+                )}
+              />
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <ul className="mt-1 space-y-1.5 px-2 pb-1">
+              {previews.map((preview, index) => (
+                <li
+                  key={`${preview.name}-${index}`}
+                  className="flex items-baseline justify-between gap-3 text-[13px]"
+                >
+                  <span className="min-w-0 truncate text-text">{preview.name}</span>
+                  <span className="shrink-0 tabular-nums text-text2">
+                    {preview.sets != null
+                      ? `${preview.sets} série${preview.sets > 1 ? 's' : ''}`
+                      : '—'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </CollapsibleContent>
+        </Collapsible>
+      ) : null}
     </div>
   )
 }

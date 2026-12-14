@@ -72,6 +72,12 @@ export type WorkoutCalendarProps = {
   streak?: number
   sessionDots?: Map<string, ProgramCalendarDot[]>
   showLegend?: boolean
+  /** Allow @dnd-kit drops on in-range days (program builder). */
+  enableDayDrop?: boolean
+  dayDropDisabled?: (date: Date) => boolean
+  /** Hide chevrons + swipe (multi-month strip). */
+  hideMonthNav?: boolean
+  heading?: string
 }
 
 function CalendarLegend({ showNutrition = false }: { showNutrition?: boolean }) {
@@ -128,6 +134,10 @@ export function WorkoutCalendar({
   streak,
   sessionDots,
   showLegend,
+  enableDayDrop = false,
+  dayDropDisabled,
+  hideMonthNav = false,
+  heading,
 }: WorkoutCalendarProps) {
   const [internalSelected, setInternalSelected] = useState<Date | undefined>(
     onSelect ? selected : (selected ?? new Date()),
@@ -216,8 +226,18 @@ export function WorkoutCalendar({
         showNutrition,
         compact: mode === 'compact',
         sessionDots,
+        enableDayDrop,
+        dayDropDisabled,
       }),
-    [markers, nutritionDays, showNutrition, mode, sessionDots],
+    [
+      markers,
+      nutritionDays,
+      showNutrition,
+      mode,
+      sessionDots,
+      enableDayDrop,
+      dayDropDisabled,
+    ],
   )
 
   function handleSelect(date: Date | undefined) {
@@ -238,8 +258,9 @@ export function WorkoutCalendar({
   }, [changeMonth])
 
   const { dragOffset, isDraggingHorizontal, swipeProps } = useHorizontalSwipe({
-    onSwipeLeft: goToNextMonth,
-    onSwipeRight: goToPreviousMonth,
+    onSwipeLeft: hideMonthNav ? () => undefined : goToNextMonth,
+    onSwipeRight: hideMonthNav ? () => undefined : goToPreviousMonth,
+    disabled: hideMonthNav,
   })
 
   return (
@@ -256,7 +277,7 @@ export function WorkoutCalendar({
             id="planning-month-heading"
             className="mb-3 text-base font-bold text-foreground"
           >
-            Vue du mois
+            {heading ?? 'Vue du mois'}
           </h2>
         ) : null}
 
@@ -267,46 +288,60 @@ export function WorkoutCalendar({
         ) : null}
 
         <div className="relative mb-4 flex items-center justify-between gap-2">
-          <button
-            type="button"
-            className={navButtonClass}
-            aria-label="Mois précédent"
-            onClick={goToPreviousMonth}
-          >
-            <ChevronLeft className="size-5" strokeWidth={1.75} />
-          </button>
+          {hideMonthNav ? (
+            <span className="size-11 shrink-0" aria-hidden />
+          ) : (
+            <button
+              type="button"
+              className={navButtonClass}
+              aria-label="Mois précédent"
+              onClick={goToPreviousMonth}
+            >
+              <ChevronLeft className="size-5" strokeWidth={1.75} />
+            </button>
+          )}
           <h3
             key={monthKey}
             className={cn(
               'min-w-0 flex-1 truncate px-1 text-center text-base font-bold capitalize text-foreground',
-              monthEnterClass,
+              !hideMonthNav && monthEnterClass,
             )}
           >
             {format(displayMonth, 'MMMM yyyy', { locale: fr })}
           </h3>
-          <button
-            type="button"
-            className={navButtonClass}
-            aria-label="Mois suivant"
-            onClick={goToNextMonth}
-          >
-            <ChevronRight className="size-5" strokeWidth={1.75} />
-          </button>
+          {hideMonthNav ? (
+            <span className="size-11 shrink-0" aria-hidden />
+          ) : (
+            <button
+              type="button"
+              className={navButtonClass}
+              aria-label="Mois suivant"
+              onClick={goToNextMonth}
+            >
+              <ChevronRight className="size-5" strokeWidth={1.75} />
+            </button>
+          )}
         </div>
 
         <div
-          {...swipeProps}
+          {...(hideMonthNav ? {} : swipeProps)}
           className="touch-pan-y overflow-hidden select-none"
-          aria-label="Glisser horizontalement pour changer de mois"
+          aria-label={
+            hideMonthNav
+              ? undefined
+              : 'Glisser horizontalement pour changer de mois'
+          }
         >
           <div
             key={monthKey}
             className={cn(
-              monthEnterClass,
-              !isDraggingHorizontal && 'transition-transform duration-300 ease-out',
+              !hideMonthNav && monthEnterClass,
+              !hideMonthNav &&
+                !isDraggingHorizontal &&
+                'transition-transform duration-300 ease-out',
             )}
             style={
-              dragOffset !== 0
+              !hideMonthNav && dragOffset !== 0
                 ? { transform: `translateX(${dragOffset}px)` }
                 : undefined
             }
@@ -314,7 +349,7 @@ export function WorkoutCalendar({
             <Calendar
               mode="single"
               month={displayMonth}
-              onMonthChange={changeMonth}
+              onMonthChange={hideMonthNav ? undefined : changeMonth}
               selected={currentSelected}
               onSelect={handleSelect}
               locale={fr}

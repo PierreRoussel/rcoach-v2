@@ -17,6 +17,167 @@ export const WEEKDAY_LABELS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] 
 /** Cap the two-pane builder so library + calendar stay readable on wide screens. */
 export const PROGRAM_BUILDER_MAX_WIDTH_CLASS = 'mx-auto w-full max-w-5xl'
 
+export type ProgramRecurrenceIntervalWeeks = 1 | 2
+
+export type ProgramBuilderDragKind = 'template' | 'catalog'
+
+export type ProgramTemplateDragData = {
+  kind: 'template'
+  templateId: string
+}
+
+export type ProgramCatalogDragData = {
+  kind: 'catalog'
+  slug: string
+}
+
+export type ProgramBuilderDragData = ProgramTemplateDragData | ProgramCatalogDragData
+
+export function programTemplateDragId(templateId: string): string {
+  return `program-template:${templateId}`
+}
+
+export function programCatalogDragId(slug: string): string {
+  return `program-catalog:${slug}`
+}
+
+export function programDayDropId(dateKey: string): string {
+  return `program-day:${dateKey}`
+}
+
+export function parseProgramDayDropId(id: string | number): string | null {
+  const value = String(id)
+  if (!value.startsWith('program-day:')) {
+    return null
+  }
+
+  const dateKey = value.slice('program-day:'.length)
+  return /^\d{4}-\d{2}-\d{2}$/.test(dateKey) ? dateKey : null
+}
+
+export function parseProgramBuilderDragId(
+  id: string | number,
+): ProgramBuilderDragData | null {
+  const value = String(id)
+  if (value.startsWith('program-template:')) {
+    const templateId = value.slice('program-template:'.length)
+    return templateId ? { kind: 'template', templateId } : null
+  }
+
+  if (value.startsWith('program-catalog:')) {
+    const slug = value.slice('program-catalog:'.length)
+    return slug ? { kind: 'catalog', slug } : null
+  }
+
+  return null
+}
+
+/** First day of each calendar month covered by the program range (inclusive). */
+export function programMonthStarts(
+  startDateIso: string,
+  durationWeeks: number,
+): Date[] {
+  const monday = programRangeMonday(startDateIso)
+  if (!monday) {
+    return []
+  }
+
+  const weeks = Math.max(1, durationWeeks)
+  const end = new Date(monday)
+  end.setDate(monday.getDate() + weeks * 7 - 1)
+  end.setHours(12, 0, 0, 0)
+
+  const months: Date[] = []
+  const cursor = new Date(monday.getFullYear(), monday.getMonth(), 1, 12, 0, 0, 0)
+  const lastMonth = new Date(end.getFullYear(), end.getMonth(), 1, 12, 0, 0, 0)
+
+  while (cursor.getTime() <= lastMonth.getTime()) {
+    months.push(new Date(cursor))
+    cursor.setMonth(cursor.getMonth() + 1)
+  }
+
+  return months
+}
+
+/**
+ * Expand an anchor day into weekly (or bi-weekly) slots until the program ends.
+ * Does not invent DB columns — callers materialize `program_sessions` rows.
+ */
+export function expandRecurrenceSlots(options: {
+  startDateIso: string
+  durationWeeks: number
+  anchorDate: Date
+  intervalWeeks: ProgramRecurrenceIntervalWeeks
+}): Array<{ weekIndex: number; dayOfWeek: number; date: Date }> {
+  const anchorSlot = sessionSlotFromDate(options.startDateIso, options.anchorDate)
+  if (
+    !anchorSlot ||
+    !isDateInProgramRange(
+      options.startDateIso,
+      options.durationWeeks,
+      options.anchorDate,
+    )
+  ) {
+    return []
+  }
+
+  const maxWeek = Math.max(1, options.durationWeeks)
+  const slots: Array<{ weekIndex: number; dayOfWeek: number; date: Date }> = []
+
+  for (
+    let weekIndex = anchorSlot.weekIndex;
+    weekIndex < maxWeek;
+    weekIndex += options.intervalWeeks
+  ) {
+    const date = scheduledDateForSession(
+      options.startDateIso,
+      weekIndex,
+      anchorSlot.dayOfWeek,
+    )
+    if (!date) {
+      continue
+    }
+
+    slots.push({
+      weekIndex,
+      dayOfWeek: anchorSlot.dayOfWeek,
+      date,
+    })
+  }
+
+  return slots
+}
+
+export type ProgramExercisePreview = {
+  name: string
+  sets: number | null
+}
+
+export function buildTemplateExercisePreviews(
+  exercises: Array<{
+    exercise?: { name_fr?: string | null; name?: string | null } | null
+    workout_template_sets?: Array<unknown> | null
+  }>,
+): ProgramExercisePreview[] {
+  return exercises.map((exercise) => {
+    const name =
+      exercise.exercise?.name_fr?.trim() ||
+      exercise.exercise?.name?.trim() ||
+      'Exercice'
+    const sets = exercise.workout_template_sets?.length ?? null
+    return { name, sets: sets && sets > 0 ? sets : null }
+  })
+}
+
+export function buildCatalogExercisePreviews(
+  exercises: Array<{ name_fr: string }>,
+): ProgramExercisePreview[] {
+  return exercises.map((exercise) => ({
+    name: exercise.name_fr.trim() || 'Exercice',
+    sets: null,
+  }))
+}
+
 export type ProgramSessionSlotInput = {
   weekIndex: number
   dayOfWeek: number

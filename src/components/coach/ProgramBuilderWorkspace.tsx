@@ -1,20 +1,37 @@
+import {
+  DndContext,
+  DragOverlay,
+  type DragEndEvent,
+  type DragStartEvent,
+} from '@dnd-kit/core'
 import { format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { useMemo, useState } from 'react'
 
+import { ProgramCreateTemplateDialog } from '@/components/coach/ProgramCreateTemplateDialog'
 import { ProgramDayDetail } from '@/components/coach/ProgramDayDetail'
+import { ProgramMultiMonthCalendar } from '@/components/coach/ProgramMultiMonthCalendar'
 import { ProgramSessionEditorPanel } from '@/components/coach/ProgramSessionEditorPanel'
 import { ProgramTemplateLibrary } from '@/components/coach/ProgramTemplateLibrary'
-import { WorkoutCalendar } from '@/components/schedule/WorkoutCalendar'
 import type { CatalogSessionTemplateView } from '@/lib/catalog/session-templates'
 import {
   buildProgramSessionDots,
+  expandRecurrenceSlots,
   isDateInProgramRange,
+  parseProgramBuilderDragId,
+  parseProgramDayDropId,
+  scheduledDateForSession,
   sessionSlotFromDate,
   sessionsOnDate,
   type ProgramLibraryFilter,
+  type ProgramRecurrenceIntervalWeeks,
   type ProgramSessionRecord,
 } from '@/lib/coach/program-builder'
+import {
+  prepareForSortableDrag,
+  useSortableSensors,
+  wrapSortableDragEnd,
+} from '@/lib/dnd/interaction'
 import type { ExercisePickerReturnTo } from '@/lib/workout/exercise-picker-session'
 import type { CalendarMarkers } from '@/lib/schedule/calendar-markers'
 import type { WorkoutTemplate } from '@/lib/graphql/operations'
@@ -28,7 +45,6 @@ type ProgramBuilderWorkspaceProps = {
   catalogItems: CatalogSessionTemplateView[]
   pickerReturnTo: ExercisePickerReturnTo
   initialEditTemplateId?: string
-  busySlot?: string | null
   catalogBusySlug?: string | null
   onAssign: (
     weekIndex: number,
@@ -51,6 +67,20 @@ function parseStartDate(startDate: string): Date {
   return parsed
 }
 
+function hasSessionAt(
+  sessions: ProgramSessionRecord[],
+  weekIndex: number,
+  dayOfWeek: number,
+  templateId: string,
+) {
+  return sessions.some(
+    (session) =>
+      session.week_index === weekIndex &&
+      session.day_of_week === dayOfWeek &&
+      session.workout_template_id === templateId,
+  )
+}
+
 export function ProgramBuilderWorkspace({
   programName,
   startDate,
@@ -66,12 +96,16 @@ export function ProgramBuilderWorkspace({
   onChangeTime,
   onImportCatalog,
 }: ProgramBuilderWorkspaceProps) {
+  const sensors = useSortableSensors()
   const [filter, setFilter] = useState<ProgramLibraryFilter>('all')
   const [selected, setSelected] = useState<Date>(() => parseStartDate(startDate))
-  const [month, setMonth] = useState<Date>(() => parseStartDate(startDate))
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(
     initialEditTemplateId ?? null,
   )
+  const [createOpen, setCreateOpen] = useState(false)
+  const [addRecurrence, setAddRecurrence] =
+    useState<ProgramRecurrenceIntervalWeeks | null>(null)
+  const [activeDragLabel, setActiveDragLabel] = useState<string | null>(null)
 
   const sessionDots = useMemo(
     () => buildProgramSessionDots(sessions, startDate),
@@ -97,19 +131,55 @@ export function ProgramBuilderWorkspace({
   const selectedDayLabel = format(selected, 'EEEE d MMMM', { locale: fr })
   const canAssign = inRange
 
+  async function assignTemplateToDate(templateId: string, date: Date) {
+    const slots =
+      addRecurrence != null
+        ? expandRecurrenceSlots({
+            startDateIso: startDate,
+            durationWeeks,
+            anchorDate: date,
+            intervalWeeks: addRecurrence,
+          })
+        : (() => {
+            const slot = sessionSlotFromDate(startDate, date)
+            return slot
+              ? [
+                  {
+                    weekIndex: slot.weekIndex,
+                    dayOfWeek: slot.dayOfWeek,
+                    date,
+                  },
+                ]
+              : []
+          })()
+
+    const pending = new Set<string>()
+    for (const slot of slots) {
+      const key = `${slot.weekIndex}:${slot.dayOfWeek}:${templateId}`
+      if (
+        pending.has(key) ||
+        hasSessionAt(sessions, slot.weekIndex, slot.dayOfWeek, templateId)
+      ) {
+        continue
+      }
+
+      pending.add(key)
+      await onAssign(slot.weekIndex, slot.dayOfWeek, templateId)
+    }
+  }
+
   async function assignTemplate(templateId: string) {
-    const slot = sessionSlotFromDate(startDate, selected)
-    if (!slot || !canAssign) {
+    if (!canAssign) {
       return
     }
 
-    await onAssign(slot.weekIndex, slot.dayOfWeek, templateId)
+    await assignTemplateToDate(templateId, selected)
   }
 
-  async function handleCatalog(slug: string, assign: boolean) {
+  async function handleCatalog(slug: string, assign: boolean, date = selected) {
     const templateId = await onImportCatalog(slug)
     if (assign) {
-      await assignTemplate(templateId)
+      await assignTemplateToDate(templateId, date)
       return
     }
 
@@ -117,76 +187,189 @@ export function ProgramBuilderWorkspace({
     setFilter('all')
   }
 
+  async function handleExtendRecurrence(
+    session: ProgramSessionRecord,
+    intervalWeeks: ProgramRecurrenceIntervalWeeks,
+  ) {
+    const sessionDate = scheduledDateForSession(
+      startDate,
+      session.week_index,
+      session.day_of_week,
+    )
+    if (!sessionDate) {
+      return
+    }
+
+    const expanded = expandRecurrenceSlots({
+      startDateIso: startDate,
+      durationWeeks,
+      anchorDate: sessionDate,
+      intervalWeeks,
+    })
+
+    const pending = new Set<string>()
+    for (const slot of expanded) {
+      const key = `${slot.weekIndex}:${slot.dayOfWeek}:${session.workout_template_id}`
+      if (
+        pending.has(key) ||
+        hasSessionAt(
+          sessions,
+          slot.weekIndex,
+          slot.dayOfWeek,
+          session.workout_template_id,
+        )
+      ) {
+        continue
+      }
+
+      pending.add(key)
+      await onAssign(
+        slot.weekIndex,
+        slot.dayOfWeek,
+        session.workout_template_id,
+      )
+    }
+  }
+
+  function handleDragStart(event: DragStartEvent) {
+    prepareForSortableDrag()
+    const drag = parseProgramBuilderDragId(event.active.id)
+    if (!drag) {
+      setActiveDragLabel(null)
+      return
+    }
+
+    if (drag.kind === 'template') {
+      const template = templates.find((item) => item.id === drag.templateId)
+      setActiveDragLabel(template?.name ?? 'Séance')
+      return
+    }
+
+    const catalog = catalogItems.find((item) => item.slug === drag.slug)
+    setActiveDragLabel(catalog?.title ?? 'Catalogue')
+  }
+
+  const handleDragEnd = wrapSortableDragEnd((event: DragEndEvent) => {
+    setActiveDragLabel(null)
+    const drag = parseProgramBuilderDragId(event.active.id)
+    const dateKey = event.over ? parseProgramDayDropId(event.over.id) : null
+    if (!drag || !dateKey) {
+      return
+    }
+
+    const date = parseISO(`${dateKey}T12:00:00`)
+    if (Number.isNaN(date.getTime())) {
+      return
+    }
+
+    if (!isDateInProgramRange(startDate, durationWeeks, date)) {
+      return
+    }
+
+    setSelected(date)
+
+    if (drag.kind === 'template') {
+      void assignTemplateToDate(drag.templateId, date)
+      return
+    }
+
+    void handleCatalog(drag.slug, true, date)
+  })
+
   return (
-    <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
-      <div className="min-w-0">
-        {editingTemplateId ? (
-          <div className="rounded-[20px] bg-surface p-4">
-            <ProgramSessionEditorPanel
-              templateId={editingTemplateId}
-              pickerReturnTo={{
-                ...pickerReturnTo,
-                search: {
-                  ...pickerReturnTo.search,
-                  editTemplate: editingTemplateId,
-                },
+    <DndContext
+      sensors={sensors}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
+      onDragCancel={() => setActiveDragLabel(null)}
+    >
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <div className="min-w-0">
+          {editingTemplateId ? (
+            <div className="rounded-[20px] bg-surface p-4">
+              <ProgramSessionEditorPanel
+                templateId={editingTemplateId}
+                pickerReturnTo={{
+                  ...pickerReturnTo,
+                  search: {
+                    ...pickerReturnTo.search,
+                    editTemplate: editingTemplateId,
+                  },
+                }}
+                onClose={() => setEditingTemplateId(null)}
+                onDuplicated={(templateId) => setEditingTemplateId(templateId)}
+              />
+            </div>
+          ) : (
+            <ProgramTemplateLibrary
+              programName={programName}
+              filter={filter}
+              onFilterChange={setFilter}
+              templates={templates}
+              assignedTemplateIds={assignedTemplateIds}
+              catalogItems={catalogItems}
+              selectedDayLabel={selectedDayLabel}
+              canAssign={canAssign}
+              catalogBusySlug={catalogBusySlug}
+              onCreateTemplate={() => setCreateOpen(true)}
+              onOpenTemplate={setEditingTemplateId}
+              onAssignTemplate={(templateId) => {
+                void assignTemplate(templateId)
               }}
-              onClose={() => setEditingTemplateId(null)}
-              onDuplicated={(templateId) => setEditingTemplateId(templateId)}
+              onOpenCatalog={(slug) => {
+                void handleCatalog(slug, false)
+              }}
+              onAssignCatalog={(slug) => {
+                void handleCatalog(slug, true)
+              }}
             />
-          </div>
-        ) : (
-          <ProgramTemplateLibrary
-            programName={programName}
-            filter={filter}
-            onFilterChange={setFilter}
-            templates={templates}
-            assignedTemplateIds={assignedTemplateIds}
-            catalogItems={catalogItems}
-            selectedDayLabel={selectedDayLabel}
-            canAssign={canAssign}
-            catalogBusySlug={catalogBusySlug}
-            onOpenTemplate={setEditingTemplateId}
-            onAssignTemplate={(templateId) => {
-              void assignTemplate(templateId)
+          )}
+        </div>
+
+        <div className="min-w-0 space-y-4 lg:sticky lg:top-4">
+          <ProgramMultiMonthCalendar
+            startDate={startDate}
+            durationWeeks={durationWeeks}
+            markers={markers}
+            sessionDots={sessionDots}
+            selected={selected}
+            onSelect={setSelected}
+          />
+          <ProgramDayDetail
+            date={selected}
+            inRange={inRange}
+            sessions={daySessions}
+            addRecurrence={addRecurrence}
+            onAddRecurrenceChange={setAddRecurrence}
+            onOpenSession={setEditingTemplateId}
+            onRemove={onRemove}
+            onChangeTime={(sessionId, timeLocal) => {
+              void onChangeTime(sessionId, timeLocal)
             }}
-            onOpenCatalog={(slug) => {
-              void handleCatalog(slug, false)
-            }}
-            onAssignCatalog={(slug) => {
-              void handleCatalog(slug, true)
+            onExtendRecurrence={(session, intervalWeeks) => {
+              void handleExtendRecurrence(session, intervalWeeks)
             }}
           />
-        )}
+        </div>
       </div>
 
-      <div className="min-w-0 space-y-4 lg:sticky lg:top-4">
-        <WorkoutCalendar
-          markers={markers}
-          sessionDots={sessionDots}
-          mode="full"
-          showLegend={false}
-          showNutrition={false}
-          selected={selected}
-          onSelect={(date) => {
-            if (date) {
-              setSelected(date)
-            }
-          }}
-          month={month}
-          onMonthChange={setMonth}
-        />
-        <ProgramDayDetail
-          date={selected}
-          inRange={inRange}
-          sessions={daySessions}
-          onOpenSession={setEditingTemplateId}
-          onRemove={onRemove}
-          onChangeTime={(sessionId, timeLocal) => {
-            void onChangeTime(sessionId, timeLocal)
-          }}
-        />
-      </div>
-    </div>
+      <DragOverlay>
+        {activeDragLabel ? (
+          <div className="rounded-[12px] bg-surface2 px-3 py-2 text-sm font-bold text-text">
+            {activeDragLabel}
+          </div>
+        ) : null}
+      </DragOverlay>
+
+      <ProgramCreateTemplateDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        pickerReturnTo={pickerReturnTo}
+        onCreated={(templateId) => {
+          setFilter('all')
+          setEditingTemplateId(templateId)
+        }}
+      />
+    </DndContext>
   )
 }
