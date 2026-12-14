@@ -1,0 +1,108 @@
+import { Check, ChevronsUpDown } from 'lucide-react'
+import { useMemo, useState } from 'react'
+
+import { Button } from '@/components/ui/button'
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { cn } from '@/lib/utils'
+
+export type CoachClientOption = {
+  id: string
+  athleteId: string
+  label: string
+  secondary?: string | null
+}
+
+type CoachClientComboboxProps = {
+  clients: CoachClientOption[]
+  value: string
+  onChange: (athleteId: string) => void
+  placeholder?: string
+  emptyLabel?: string
+  id?: string
+}
+
+export function CoachClientCombobox({
+  clients,
+  value,
+  onChange,
+  placeholder = 'Rechercher un client…',
+  emptyLabel = 'Aucun client actif',
+  id,
+}: CoachClientComboboxProps) {
+  const [open, setOpen] = useState(false)
+
+  const selected = useMemo(
+    () => clients.find((client) => client.athleteId === value) ?? null,
+    [clients, value],
+  )
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          id={id}
+          type="button"
+          variant="soft"
+          role="combobox"
+          aria-expanded={open}
+          aria-label="Client"
+          className="h-12 w-full justify-between rounded-xl px-3 font-normal"
+        >
+          <span className={cn('truncate', !selected && 'text-text2')}>
+            {selected?.label ?? 'Sélectionner un client…'}
+          </span>
+          <ChevronsUpDown className="size-4 shrink-0 opacity-60" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        className="w-[var(--radix-popover-trigger-width)] rounded-[16px] border-0 bg-surface p-0 shadow-none"
+        align="start"
+      >
+        <Command className="rounded-[16px] bg-surface">
+          <CommandInput placeholder={placeholder} />
+          <CommandList>
+            <CommandEmpty>{emptyLabel}</CommandEmpty>
+            <CommandGroup>
+              {clients.map((client) => (
+                <CommandItem
+                  key={client.id}
+                  value={`${client.label} ${client.secondary ?? ''}`}
+                  onSelect={() => {
+                    onChange(client.athleteId)
+                    setOpen(false)
+                  }}
+                  className="gap-2 rounded-[12px]"
+                >
+                  <Check
+                    className={cn(
+                      'size-4 shrink-0',
+                      value === client.athleteId ? 'opacity-100' : 'opacity-0',
+                    )}
+                  />
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold text-text">
+                      {client.label}
+                    </span>
+                    {client.secondary ? (
+                      <span className="block truncate text-[13px] text-text2">
+                        {client.secondary}
+                      </span>
+                    ) : null}
+                  </span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  )
+}

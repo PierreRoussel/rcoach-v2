@@ -11,6 +11,7 @@ import {
   sessionColorToken,
   sessionTitle,
   toProgramSessionTimeInput,
+  type ProgramRecurrenceIntervalWeeks,
   type ProgramSessionRecord,
 } from '@/lib/coach/program-builder'
 
@@ -18,18 +19,27 @@ type ProgramDayDetailProps = {
   date: Date
   inRange: boolean
   sessions: ProgramSessionRecord[]
+  addRecurrence: ProgramRecurrenceIntervalWeeks | null
+  onAddRecurrenceChange: (value: ProgramRecurrenceIntervalWeeks | null) => void
   onOpenSession: (templateId: string) => void
   onRemove: (sessionId: string) => void
   onChangeTime: (sessionId: string, timeLocal: string | null) => void
+  onExtendRecurrence: (
+    session: ProgramSessionRecord,
+    intervalWeeks: ProgramRecurrenceIntervalWeeks,
+  ) => void
 }
 
 export function ProgramDayDetail({
   date,
   inRange,
   sessions,
+  addRecurrence,
+  onAddRecurrenceChange,
   onOpenSession,
   onRemove,
   onChangeTime,
+  onExtendRecurrence,
 }: ProgramDayDetailProps) {
   const heading = format(date, 'EEEE d MMMM', { locale: fr })
 
@@ -49,9 +59,44 @@ export function ProgramDayDetail({
         </p>
       ) : null}
 
+      {inRange ? (
+        <div className="space-y-2">
+          <p className="text-[13px] font-semibold text-text">À l’ajout / au drop</p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="sm"
+              className="w-auto"
+              variant={addRecurrence == null ? 'pill' : 'soft'}
+              onClick={() => onAddRecurrenceChange(null)}
+            >
+              Une fois
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              className="w-auto"
+              variant={addRecurrence === 1 ? 'pill' : 'soft'}
+              onClick={() => onAddRecurrenceChange(1)}
+            >
+              Chaque semaine
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              className="w-auto"
+              variant={addRecurrence === 2 ? 'pill' : 'soft'}
+              onClick={() => onAddRecurrenceChange(2)}
+            >
+              Toutes les 2 semaines
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
       {inRange && sessions.length === 0 ? (
         <p className="text-sm text-text2">
-          Aucune séance. Choisissez un modèle à gauche, puis appuyez sur +.
+          Aucune séance. Glissez un modèle ici ou appuyez sur + dans la bibliothèque.
         </p>
       ) : null}
 
@@ -99,6 +144,28 @@ export function ProgramDayDetail({
                   }}
                 />
               </div>
+              {inRange ? (
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="soft"
+                    className="w-auto"
+                    onClick={() => onExtendRecurrence(session, 1)}
+                  >
+                    Étendre chaque semaine
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="soft"
+                    className="w-auto"
+                    onClick={() => onExtendRecurrence(session, 2)}
+                  >
+                    Étendre bi-hebdo
+                  </Button>
+                </div>
+              ) : null}
             </li>
           )
         })}

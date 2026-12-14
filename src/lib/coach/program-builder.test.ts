@@ -2,11 +2,19 @@ import { describe, expect, it } from 'vitest'
 
 import {
   PROGRAM_BUILDER_MAX_WIDTH_CLASS,
+  buildCatalogExercisePreviews,
   buildProgramSessionDots,
+  buildTemplateExercisePreviews,
+  expandRecurrenceSlots,
   filterProgramLibraryTemplates,
   formatProgramSessionTime,
   isDateInProgramRange,
+  parseProgramBuilderDragId,
+  parseProgramDayDropId,
+  programDayDropId,
   programLibraryFilterLabel,
+  programMonthStarts,
+  programTemplateDragId,
   scheduledDateForSession,
   sessionColorToken,
   sessionSlotFromDate,
@@ -157,5 +165,94 @@ describe('programLibraryFilterLabel', () => {
 describe('PROGRAM_BUILDER_MAX_WIDTH_CLASS', () => {
   it('centers a 5xl cap for the two-pane builder', () => {
     expect(PROGRAM_BUILDER_MAX_WIDTH_CLASS).toBe('mx-auto w-full max-w-5xl')
+  })
+})
+
+describe('programMonthStarts', () => {
+  it('lists each calendar month covered by a 12-week program', () => {
+    const months = programMonthStarts('2026-12-14', 12)
+    expect(months.map((date) => date.toISOString().slice(0, 7))).toEqual([
+      '2026-12',
+      '2027-01',
+      '2027-02',
+      '2027-03',
+    ])
+  })
+
+  it('returns a single month for a short program', () => {
+    expect(programMonthStarts('2026-12-14', 1)).toHaveLength(1)
+  })
+})
+
+describe('expandRecurrenceSlots', () => {
+  it('repeats weekly from the anchor until duration ends', () => {
+    const slots = expandRecurrenceSlots({
+      startDateIso: '2026-12-14',
+      durationWeeks: 4,
+      anchorDate: new Date('2026-12-16T12:00:00'),
+      intervalWeeks: 1,
+    })
+
+    expect(slots.map((slot) => slot.weekIndex)).toEqual([0, 1, 2, 3])
+    expect(slots.every((slot) => slot.dayOfWeek === 2)).toBe(true)
+  })
+
+  it('skips every other week for bi-weekly recurrence', () => {
+    const slots = expandRecurrenceSlots({
+      startDateIso: '2026-12-14',
+      durationWeeks: 6,
+      anchorDate: new Date('2026-12-16T12:00:00'),
+      intervalWeeks: 2,
+    })
+
+    expect(slots.map((slot) => slot.weekIndex)).toEqual([0, 2, 4])
+  })
+
+  it('returns empty when the anchor is out of range', () => {
+    expect(
+      expandRecurrenceSlots({
+        startDateIso: '2026-12-14',
+        durationWeeks: 2,
+        anchorDate: new Date('2027-02-01T12:00:00'),
+        intervalWeeks: 1,
+      }),
+    ).toEqual([])
+  })
+})
+
+describe('drag / drop ids', () => {
+  it('round-trips template and day ids', () => {
+    expect(parseProgramBuilderDragId(programTemplateDragId('abc'))).toEqual({
+      kind: 'template',
+      templateId: 'abc',
+    })
+    expect(parseProgramDayDropId(programDayDropId('2026-12-16'))).toBe('2026-12-16')
+    expect(parseProgramDayDropId('nope')).toBeNull()
+  })
+})
+
+describe('exercise previews', () => {
+  it('counts template sets and falls back on the exercise name', () => {
+    expect(
+      buildTemplateExercisePreviews([
+        {
+          exercise: { name_fr: 'Squat', name: 'Squat EN' },
+          workout_template_sets: [{}, {}, {}],
+        },
+        {
+          exercise: null,
+          workout_template_sets: [],
+        },
+      ]),
+    ).toEqual([
+      { name: 'Squat', sets: 3 },
+      { name: 'Exercice', sets: null },
+    ])
+  })
+
+  it('lists catalog exercises without series counts', () => {
+    expect(buildCatalogExercisePreviews([{ name_fr: 'Pompes' }])).toEqual([
+      { name: 'Pompes', sets: null },
+    ])
   })
 })

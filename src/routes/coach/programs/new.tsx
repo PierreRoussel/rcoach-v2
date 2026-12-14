@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 
+import { CoachClientCombobox } from '@/components/coach/CoachClientCombobox'
 import { ProgramBuilderWorkspace } from '@/components/coach/ProgramBuilderWorkspace'
 import { Button } from '@/components/ui/button'
 import { FeedbackMessage } from '@/components/ui/feedback-message'
@@ -54,6 +55,16 @@ function CoachProgramWizardPage() {
   const activeClients = useMemo(
     () => clients?.filter((client) => client.status === 'active' && client.athlete_id) ?? [],
     [clients],
+  )
+  const clientOptions = useMemo(
+    () =>
+      activeClients.map((client) => ({
+        id: client.id,
+        athleteId: client.athlete_id!,
+        label: client.athlete?.display_name ?? client.invited_email ?? 'Client',
+        secondary: client.athlete?.display_name ? client.invited_email : null,
+      })),
+    [activeClients],
   )
 
   const [name, setName] = useState('')
@@ -180,7 +191,7 @@ function CoachProgramWizardPage() {
       <PageHeader
         eyebrow="Coach"
         title="Nouveau programme"
-        description="Bibliothèque à gauche, calendrier à droite — comme le planning athlète."
+        description="Bibliothèque, multi-mois et drag & drop — sans changer de page."
       />
 
       <div className="space-y-4 rounded-[20px] bg-surface p-5">
@@ -196,19 +207,17 @@ function CoachProgramWizardPage() {
 
         <div className="space-y-2">
           <Label htmlFor="athlete">Client</Label>
-          <select
+          <CoachClientCombobox
             id="athlete"
-            className="h-12 w-full rounded-xl border border-line-strong bg-bg px-3 text-sm"
+            clients={clientOptions}
             value={athleteId}
-            onChange={(event) => setAthleteId(event.target.value)}
-          >
-            <option value="">Sélectionner…</option>
-            {activeClients.map((client) => (
-              <option key={client.id} value={client.athlete_id!}>
-                {client.athlete?.display_name ?? client.invited_email}
-              </option>
-            ))}
-          </select>
+            onChange={setAthleteId}
+            emptyLabel={
+              clientOptions.length === 0
+                ? 'Aucun client actif'
+                : 'Aucun résultat'
+            }
+          />
         </div>
 
         <div className="space-y-2">
