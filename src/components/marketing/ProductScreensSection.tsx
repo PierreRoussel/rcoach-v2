@@ -10,19 +10,16 @@ type ProductScreensSectionProps = {
 
 const SHOTS = [
   {
-    pose: 'left' as const,
     shot: MARKETING_PHONE_SHOTS[0],
     title: 'Séances du jour',
     caption: 'Ouvrez, lancez, progressez — sans friction.',
   },
   {
-    pose: 'mid' as const,
     shot: MARKETING_PHONE_SHOTS[1],
     title: 'Stats & volume',
     caption: 'Voyez ce qui monte vraiment semaine après semaine.',
   },
   {
-    pose: 'right' as const,
     shot: MARKETING_PHONE_SHOTS[2],
     title: 'Surcharge progressive',
     caption: 'La suggestion au moment de logger la série.',
@@ -51,7 +48,7 @@ export function ProductScreensSection({ className }: ProductScreensSectionProps)
               delayMs={index * 120}
               className="mx-auto w-full max-w-[260px] list-none"
             >
-              <MarketingDevice pose={item.pose} label={item.shot.alt} imageSrc={item.shot.src} />
+              <MarketingDevice label={item.shot.alt} imageSrc={item.shot.src} />
               <div className="mt-5 text-center sm:text-left">
                 <h3 className="font-display text-base font-bold text-foreground">{item.title}</h3>
                 <p className="mt-1.5 text-sm leading-snug text-text2">{item.caption}</p>

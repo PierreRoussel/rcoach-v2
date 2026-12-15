@@ -65,7 +65,7 @@ const SCREENS = [
     id: '03-overload',
     promo: 'overload',
     eyebrow: 'SURCHARGE',
-    title: 'Progression auto\nsuggestée à chaque série',
+    title: 'Progression auto\nsuggérée à chaque série',
   },
   {
     id: '04-friends',
