@@ -88,8 +88,9 @@ export default defineConfig(({ mode }) => {
         ],
       },
       workbox: {
-        // Main bundle exceeds Workbox default precache limit (2 MiB).
-        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        // Main bundle (~3.2 MB) exceeds Workbox default precache limit (2 MiB) ;
+        // il doit rester précaché pour l'usage hors ligne. Marge jusqu'au code-splitting.
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/sitemap\.xml$/, /^\/robots\.txt$/, /^\/llms\.txt$/],
         runtimeCaching: [
