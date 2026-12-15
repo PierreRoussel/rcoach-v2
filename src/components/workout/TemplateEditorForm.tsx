@@ -84,6 +84,7 @@ type TemplateEditorFormProps = {
   isSaving?: boolean
   hidePrimaryActions?: boolean
   pickerReturnTo?: ExercisePickerReturnTo
+  onDeleted?: () => void
   onSave: (
     name: string,
     exercises: TemplateExerciseDraft[],
@@ -114,6 +115,7 @@ export const TemplateEditorForm = forwardRef<
   isSaving = false,
   hidePrimaryActions = false,
   pickerReturnTo,
+  onDeleted,
   onSave,
   onStart,
 },
@@ -483,6 +485,7 @@ export const TemplateEditorForm = forwardRef<
               templateId={templateId}
               title={name}
               shareToken={shareToken}
+              onDeleted={onDeleted}
             />
           ) : null}
         </div>

@@ -32,19 +32,12 @@ import { useDeleteWorkout } from '@/hooks/useWorkouts'
 import { useEntitlement } from '@/hooks/useSubscription'
 import { useWorkoutTemplates } from '@/hooks/useWorkoutTemplates'
 import { useAuth } from '@/lib/nhost/AuthProvider'
-import { waitForDialogClose } from '@/lib/router/dialog-navigation'
+import {
+  openDialogAfterMenuClose,
+  waitForDialogClose,
+} from '@/lib/router/dialog-navigation'
 import { FREE_WORKOUT_TEMPLATES } from '@/lib/subscription/entitlements'
 import { cn } from '@/lib/utils'
-
-function openDeleteDialogAfterMenuClose(
-  setMenuOpen: (open: boolean) => void,
-  setDeleteDialogOpen: (open: boolean) => void,
-) {
-  setMenuOpen(false)
-  window.requestAnimationFrame(() => {
-    setDeleteDialogOpen(true)
-  })
-}
 
 type WorkoutMenuData = (WorkoutDetail | WorkoutSummary) & {
   share_token?: string | null
@@ -223,7 +216,7 @@ export function WorkoutDetailMenu({
                 className="text-destructive focus:text-destructive"
                 onSelect={(event) => {
                   event.preventDefault()
-                  openDeleteDialogAfterMenuClose(setMenuOpen, setDeleteDialogOpen)
+                  openDialogAfterMenuClose(setMenuOpen, setDeleteDialogOpen)
                 }}
               >
                 <Trash2 className="size-4" />

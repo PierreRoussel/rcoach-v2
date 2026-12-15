@@ -41,6 +41,10 @@ type ProgramTemplateLibraryProps = {
   onAssignCatalog: (slug: string) => void
   onCreateTemplate: () => void
   catalogBusySlug?: string | null
+  /** Off in the mobile sheet: tap + is the only way to assign (no drop target visible). */
+  dragEnabled?: boolean
+  /** Rendered inside a sheet that already provides the surface and title. */
+  embedded?: boolean
 }
 
 export function ProgramTemplateLibrary({
@@ -58,6 +62,8 @@ export function ProgramTemplateLibrary({
   onAssignCatalog,
   onCreateTemplate,
   catalogBusySlug = null,
+  dragEnabled = true,
+  embedded = false,
 }: ProgramTemplateLibraryProps) {
   const visibleTemplates = filterProgramLibraryTemplates(
     templates,
@@ -67,16 +73,23 @@ export function ProgramTemplateLibrary({
 
   return (
     <section
-      className="space-y-3 rounded-[20px] bg-surface p-4"
+      className={cn('space-y-3', !embedded && 'rounded-[20px] bg-surface p-4')}
       aria-label="Bibliothèque de séances"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-accent">
-            Bibliothèque
-          </p>
-          <h2 className="mt-1 text-base font-bold text-text">Modèles de séance</h2>
-        </div>
+      <div
+        className={cn(
+          'flex items-start gap-3',
+          embedded ? 'justify-end' : 'justify-between',
+        )}
+      >
+        {embedded ? null : (
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-accent">
+              Bibliothèque
+            </p>
+            <h2 className="mt-1 text-base font-bold text-text">Modèles de séance</h2>
+          </div>
+        )}
         <Button
           type="button"
           variant="pill"
@@ -113,7 +126,9 @@ export function ProgramTemplateLibrary({
         </p>
       ) : (
         <p className="text-[13px] text-text2">
-          Sélectionnez un jour ou glissez un modèle sur le calendrier.
+          {dragEnabled
+            ? 'Sélectionnez un jour ou glissez un modèle sur le calendrier.'
+            : 'Sélectionnez un jour sur le calendrier.'}
         </p>
       )}
 
@@ -139,6 +154,7 @@ export function ProgramTemplateLibrary({
                     token="accent"
                     canAssign={canAssign}
                     busy={catalogBusySlug === item.slug}
+                    dragEnabled={dragEnabled}
                     previews={previews}
                     onOpen={() => onOpenCatalog(item.slug)}
                     onAssign={() => onAssignCatalog(item.slug)}
@@ -164,6 +180,7 @@ export function ProgramTemplateLibrary({
                 meta={`${template.workout_template_exercises.length} exercice(s)`}
                 token={sessionColorToken(template.id)}
                 canAssign={canAssign}
+                dragEnabled={dragEnabled}
                 previews={buildTemplateExercisePreviews(
                   template.workout_template_exercises,
                 )}
@@ -185,6 +202,7 @@ function LibraryRow({
   token,
   canAssign,
   busy = false,
+  dragEnabled,
   previews,
   onOpen,
   onAssign,
@@ -195,6 +213,7 @@ function LibraryRow({
   token: keyof typeof PROGRAM_SESSION_DOT_CLASS
   canAssign: boolean
   busy?: boolean
+  dragEnabled: boolean
   previews: ProgramExercisePreview[]
   onOpen: () => void
   onAssign: () => void
@@ -202,6 +221,7 @@ function LibraryRow({
   const [open, setOpen] = useState(false)
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: dragId,
+    disabled: !dragEnabled,
   })
 
   return (
@@ -213,15 +233,17 @@ function LibraryRow({
       )}
     >
       <div className="flex items-center gap-1">
-        <button
-          type="button"
-          className="inline-flex size-11 shrink-0 touch-none items-center justify-center rounded-[12px] text-text2"
-          aria-label={`Glisser ${title}`}
-          {...listeners}
-          {...attributes}
-        >
-          <GripVertical className="size-4" />
-        </button>
+        {dragEnabled ? (
+          <button
+            type="button"
+            className="inline-flex size-11 shrink-0 touch-none items-center justify-center rounded-[12px] text-text2"
+            aria-label={`Glisser ${title}`}
+            {...listeners}
+            {...attributes}
+          >
+            <GripVertical className="size-4" />
+          </button>
+        ) : null}
         <button
           type="button"
           className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-[12px] px-1 text-left"

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
+  DELETE_PROGRAM_SESSIONS_BY_TEMPLATE,
   DELETE_WORKOUT_TEMPLATE,
   DELETE_WORKOUT_TEMPLATE_EXERCISES,
   GET_WORKOUT_TEMPLATE,
@@ -293,10 +294,16 @@ export function useDeleteWorkoutTemplate() {
 
   return useMutation({
     mutationFn: async (templateId: string) => {
+      // program_sessions.workout_template_id is ON DELETE RESTRICT
+      await graphqlRequest(nhost, DELETE_PROGRAM_SESSIONS_BY_TEMPLATE, {
+        templateId,
+      })
       await graphqlRequest(nhost, DELETE_WORKOUT_TEMPLATE, { id: templateId })
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['workout-templates'] })
+      await queryClient.invalidateQueries({ queryKey: ['coach-programs'] })
+      await queryClient.invalidateQueries({ queryKey: ['coach'] })
     },
   })
 }

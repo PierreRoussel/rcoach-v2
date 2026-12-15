@@ -8,11 +8,13 @@ import { format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { useMemo, useState } from 'react'
 
+import { ProgramBuilderSheet } from '@/components/coach/ProgramBuilderSheet'
 import { ProgramCreateTemplateDialog } from '@/components/coach/ProgramCreateTemplateDialog'
 import { ProgramDayDetail } from '@/components/coach/ProgramDayDetail'
 import { ProgramMultiMonthCalendar } from '@/components/coach/ProgramMultiMonthCalendar'
 import { ProgramSessionEditorPanel } from '@/components/coach/ProgramSessionEditorPanel'
 import { ProgramTemplateLibrary } from '@/components/coach/ProgramTemplateLibrary'
+import { BREAKPOINT_QUERIES, useMediaQuery } from '@/hooks/useMediaQuery'
 import type { CatalogSessionTemplateView } from '@/lib/catalog/session-templates'
 import {
   buildProgramSessionDots,
@@ -57,6 +59,8 @@ type ProgramBuilderWorkspaceProps = {
     timeLocal: string | null,
   ) => void | Promise<unknown>
   onImportCatalog: (slug: string) => Promise<string>
+  /** After a workout template is deleted from the editor menu. */
+  onTemplateDeleted?: (templateId: string) => void
 }
 
 function parseStartDate(startDate: string): Date {
@@ -95,8 +99,12 @@ export function ProgramBuilderWorkspace({
   onRemove,
   onChangeTime,
   onImportCatalog,
+  onTemplateDeleted,
 }: ProgramBuilderWorkspaceProps) {
   const sensors = useSortableSensors()
+  /** Two panes from `lg`; below, one panel at a time with sheets (rule 31). */
+  const isWide = useMediaQuery(BREAKPOINT_QUERIES.lg)
+  const [libraryOpen, setLibraryOpen] = useState(false)
   const [filter, setFilter] = useState<ProgramLibraryFilter>('all')
   const [selected, setSelected] = useState<Date>(() => parseStartDate(startDate))
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(
@@ -173,10 +181,17 @@ export function ProgramBuilderWorkspace({
       return
     }
 
+    setLibraryOpen(false)
     await assignTemplateToDate(templateId, selected)
   }
 
+  function openEditor(templateId: string) {
+    setLibraryOpen(false)
+    setEditingTemplateId(templateId)
+  }
+
   async function handleCatalog(slug: string, assign: boolean, date = selected) {
+    setLibraryOpen(false)
     const templateId = await onImportCatalog(slug)
     if (assign) {
       await assignTemplateToDate(templateId, date)
@@ -276,6 +291,57 @@ export function ProgramBuilderWorkspace({
     void handleCatalog(drag.slug, true, date)
   })
 
+  const editorPanel = editingTemplateId ? (
+    <ProgramSessionEditorPanel
+      templateId={editingTemplateId}
+      pickerReturnTo={{
+        ...pickerReturnTo,
+        search: {
+          ...pickerReturnTo.search,
+          editTemplate: editingTemplateId,
+        },
+      }}
+      onClose={() => setEditingTemplateId(null)}
+      onDuplicated={(templateId) => setEditingTemplateId(templateId)}
+      onDeleted={(templateId) => {
+        onTemplateDeleted?.(templateId)
+        setEditingTemplateId(null)
+      }}
+    />
+  ) : null
+
+  function renderLibrary(inSheet: boolean) {
+    return (
+      <ProgramTemplateLibrary
+        programName={programName}
+        filter={filter}
+        onFilterChange={setFilter}
+        templates={templates}
+        assignedTemplateIds={assignedTemplateIds}
+        catalogItems={catalogItems}
+        selectedDayLabel={selectedDayLabel}
+        canAssign={canAssign}
+        catalogBusySlug={catalogBusySlug}
+        dragEnabled={!inSheet}
+        embedded={inSheet}
+        onCreateTemplate={() => {
+          setLibraryOpen(false)
+          setCreateOpen(true)
+        }}
+        onOpenTemplate={openEditor}
+        onAssignTemplate={(templateId) => {
+          void assignTemplate(templateId)
+        }}
+        onOpenCatalog={(slug) => {
+          void handleCatalog(slug, false)
+        }}
+        onAssignCatalog={(slug) => {
+          void handleCatalog(slug, true)
+        }}
+      />
+    )
+  }
+
   return (
     <DndContext
       sensors={sensors}
@@ -284,47 +350,15 @@ export function ProgramBuilderWorkspace({
       onDragCancel={() => setActiveDragLabel(null)}
     >
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
-        <div className="min-w-0">
-          {editingTemplateId ? (
-            <div className="rounded-[20px] bg-surface p-4">
-              <ProgramSessionEditorPanel
-                templateId={editingTemplateId}
-                pickerReturnTo={{
-                  ...pickerReturnTo,
-                  search: {
-                    ...pickerReturnTo.search,
-                    editTemplate: editingTemplateId,
-                  },
-                }}
-                onClose={() => setEditingTemplateId(null)}
-                onDuplicated={(templateId) => setEditingTemplateId(templateId)}
-              />
-            </div>
-          ) : (
-            <ProgramTemplateLibrary
-              programName={programName}
-              filter={filter}
-              onFilterChange={setFilter}
-              templates={templates}
-              assignedTemplateIds={assignedTemplateIds}
-              catalogItems={catalogItems}
-              selectedDayLabel={selectedDayLabel}
-              canAssign={canAssign}
-              catalogBusySlug={catalogBusySlug}
-              onCreateTemplate={() => setCreateOpen(true)}
-              onOpenTemplate={setEditingTemplateId}
-              onAssignTemplate={(templateId) => {
-                void assignTemplate(templateId)
-              }}
-              onOpenCatalog={(slug) => {
-                void handleCatalog(slug, false)
-              }}
-              onAssignCatalog={(slug) => {
-                void handleCatalog(slug, true)
-              }}
-            />
-          )}
-        </div>
+        {isWide ? (
+          <div className="min-w-0">
+            {editingTemplateId ? (
+              <div className="rounded-[20px] bg-surface p-4">{editorPanel}</div>
+            ) : (
+              renderLibrary(false)
+            )}
+          </div>
+        ) : null}
 
         <div className="min-w-0 space-y-4 lg:sticky lg:top-4">
           <ProgramMultiMonthCalendar
@@ -334,14 +368,16 @@ export function ProgramBuilderWorkspace({
             sessionDots={sessionDots}
             selected={selected}
             onSelect={setSelected}
+            singleMonth={!isWide}
           />
           <ProgramDayDetail
+            onAddSession={isWide ? undefined : () => setLibraryOpen(true)}
             date={selected}
             inRange={inRange}
             sessions={daySessions}
             addRecurrence={addRecurrence}
             onAddRecurrenceChange={setAddRecurrence}
-            onOpenSession={setEditingTemplateId}
+            onOpenSession={openEditor}
             onRemove={onRemove}
             onChangeTime={(sessionId, timeLocal) => {
               void onChangeTime(sessionId, timeLocal)
@@ -360,6 +396,31 @@ export function ProgramBuilderWorkspace({
           </div>
         ) : null}
       </DragOverlay>
+
+      {isWide ? null : (
+        <>
+          <ProgramBuilderSheet
+            open={libraryOpen}
+            onOpenChange={setLibraryOpen}
+            title="Bibliothèque"
+            description={`Ajouter au ${selectedDayLabel}`}
+          >
+            {renderLibrary(true)}
+          </ProgramBuilderSheet>
+          <ProgramBuilderSheet
+            open={editingTemplateId != null}
+            onOpenChange={(open) => {
+              if (!open) {
+                setEditingTemplateId(null)
+              }
+            }}
+            title="Adapter la séance"
+            hideHeader
+          >
+            {editorPanel}
+          </ProgramBuilderSheet>
+        </>
+      )}
 
       <ProgramCreateTemplateDialog
         open={createOpen}

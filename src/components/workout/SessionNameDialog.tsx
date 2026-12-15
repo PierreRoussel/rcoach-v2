@@ -192,12 +192,16 @@ export function SessionNameDialog({
             </p>
           </>
         ) : null}
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Annuler
-          </Button>
-          <Button variant="pill" onClick={() => void handleConfirm()} disabled={isPending}>
+        <DialogFooter className="flex-col gap-2 sm:flex-col sm:justify-stretch">
+          <Button
+            variant="pill"
+            onClick={() => void handleConfirm()}
+            disabled={isPending}
+          >
             {isPending ? 'Enregistrement...' : confirmLabel}
+          </Button>
+          <Button variant="soft" onClick={() => onOpenChange(false)}>
+            Annuler
           </Button>
         </DialogFooter>
       </DialogContent>

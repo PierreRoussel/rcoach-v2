@@ -22,6 +22,7 @@ type ProgramSessionEditorPanelProps = {
   pickerReturnTo: ExercisePickerReturnTo
   onClose: () => void
   onDuplicated: (templateId: string) => void
+  onDeleted?: (templateId: string) => void
 }
 
 export function ProgramSessionEditorPanel({
@@ -29,6 +30,7 @@ export function ProgramSessionEditorPanel({
   pickerReturnTo,
   onClose,
   onDuplicated,
+  onDeleted,
 }: ProgramSessionEditorPanelProps) {
   const formRef = useRef<TemplateEditorFormHandle>(null)
   const { data: template, isLoading, error } = useWorkoutTemplate(templateId)
@@ -143,6 +145,10 @@ export function ProgramSessionEditorPanel({
         isSaving={saveTemplate.isPending}
         hidePrimaryActions
         pickerReturnTo={pickerReturnTo}
+        onDeleted={() => {
+          onDeleted?.(templateId)
+          onClose()
+        }}
         onSave={handleSave}
       />
     </div>

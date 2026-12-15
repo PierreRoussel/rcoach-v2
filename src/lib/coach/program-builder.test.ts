@@ -5,6 +5,7 @@ import {
   buildCatalogExercisePreviews,
   buildProgramSessionDots,
   buildTemplateExercisePreviews,
+  clampProgramMonth,
   expandRecurrenceSlots,
   filterProgramLibraryTemplates,
   formatProgramSessionTime,
@@ -164,7 +165,7 @@ describe('programLibraryFilterLabel', () => {
 
 describe('PROGRAM_BUILDER_MAX_WIDTH_CLASS', () => {
   it('centers a 5xl cap for the two-pane builder', () => {
-    expect(PROGRAM_BUILDER_MAX_WIDTH_CLASS).toBe('mx-auto w-full max-w-5xl')
+    expect(PROGRAM_BUILDER_MAX_WIDTH_CLASS).toBe('mx-auto w-full max-w-7xl')
   })
 })
 
@@ -181,6 +182,31 @@ describe('programMonthStarts', () => {
 
   it('returns a single month for a short program', () => {
     expect(programMonthStarts('2026-12-14', 1)).toHaveLength(1)
+  })
+})
+
+describe('clampProgramMonth', () => {
+  const months = programMonthStarts('2026-12-14', 12)
+  const monthKey = (date: Date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+
+  it('returns the first day of the target month when inside the program', () => {
+    const clamped = clampProgramMonth(months, new Date('2027-02-17T12:00:00'))
+    expect(monthKey(clamped)).toBe('2027-02')
+    expect(clamped.getDate()).toBe(1)
+  })
+
+  it('clamps before the first and after the last program month', () => {
+    expect(monthKey(clampProgramMonth(months, new Date('2026-10-01T12:00:00')))).toBe(
+      '2026-12',
+    )
+    expect(monthKey(clampProgramMonth(months, new Date('2027-08-01T12:00:00')))).toBe(
+      '2027-03',
+    )
+  })
+
+  it('falls back to the target month when the program has no months', () => {
+    expect(monthKey(clampProgramMonth([], new Date('2027-05-20T12:00:00')))).toBe('2027-05')
   })
 })
 

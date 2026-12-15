@@ -297,18 +297,26 @@ function CoachProgramWizardPage() {
           )
         }}
         onImportCatalog={handleImportCatalog}
+        onTemplateDeleted={(templateId) => {
+          setLocalSessions((current) =>
+            current.filter((session) => session.workout_template_id !== templateId),
+          )
+        }}
       />
 
-      <Button
-        variant="pill"
-        className="w-full"
-        disabled={createProgram.isPending}
-        onClick={() => void handlePublish()}
-      >
-        {createProgram.isPending ? 'Publication…' : 'Publier le programme'}
-      </Button>
-
       {error ? <FeedbackMessage variant="error">{error}</FeedbackMessage> : null}
+
+      {/* Mobile: dock above CoachBottomNav so publishing stays in thumb reach (rule 31). */}
+      <div className="sticky bottom-[calc(4.5rem+var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))] z-30 -mx-4 bg-background px-4 py-3 md:static md:mx-0 md:bg-transparent md:p-0">
+        <Button
+          variant="pill"
+          className="w-full"
+          disabled={createProgram.isPending}
+          onClick={() => void handlePublish()}
+        >
+          {createProgram.isPending ? 'Publication…' : 'Publier le programme'}
+        </Button>
+      </div>
     </div>
   )
 }

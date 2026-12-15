@@ -5,6 +5,7 @@ import {
   type TemplateEditorFormHandle,
   type TemplateEditorSessionConfig,
 } from '@/components/workout/TemplateEditorForm'
+import { ProgramBuilderSheet } from '@/components/coach/ProgramBuilderSheet'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -25,6 +26,7 @@ import {
   useWorkoutTemplate,
   type TemplateExerciseDraft,
 } from '@/hooks/useWorkoutTemplates'
+import { BREAKPOINT_QUERIES, useMediaQuery } from '@/hooks/useMediaQuery'
 import type { ExercisePickerReturnTo } from '@/lib/workout/exercise-picker-session'
 
 type ProgramCreateTemplateDialogProps = {
@@ -34,6 +36,10 @@ type ProgramCreateTemplateDialogProps = {
   onCreated: (templateId: string) => void
 }
 
+const EDITOR_TITLE = 'Créateur de modèle'
+const EDITOR_DESCRIPTION =
+  'Ajoutez exercices et séries, puis enregistrez pour l’utiliser dans le planning.'
+
 export function ProgramCreateTemplateDialog({
   open,
   onOpenChange,
@@ -42,6 +48,8 @@ export function ProgramCreateTemplateDialog({
 }: ProgramCreateTemplateDialogProps) {
   const [templateId, setTemplateId] = useState<string | null>(null)
   const createEmpty = useCreateEmptyWorkoutTemplate()
+  /** Below `md` the editor opens as a full-height bottom sheet (rule 31). */
+  const isDesktop = useMediaQuery(BREAKPOINT_QUERIES.md)
 
   function handleOpenChange(next: boolean) {
     if (!next) {
@@ -78,33 +86,49 @@ export function ProgramCreateTemplateDialog({
     )
   }
 
+  const editorBody = (
+    <CreateTemplateEditorBody
+      templateId={templateId}
+      pickerReturnTo={{
+        ...pickerReturnTo,
+        search: {
+          ...pickerReturnTo.search,
+          editTemplate: templateId,
+        },
+      }}
+      onSaved={() => {
+        onCreated(templateId)
+        handleOpenChange(false)
+      }}
+      onCancel={() => handleOpenChange(false)}
+      onDeleted={() => handleOpenChange(false)}
+    />
+  )
+
+  if (!isDesktop) {
+    return (
+      <ProgramBuilderSheet
+        open={open}
+        onOpenChange={handleOpenChange}
+        title={EDITOR_TITLE}
+        description={EDITOR_DESCRIPTION}
+      >
+        {editorBody}
+      </ProgramBuilderSheet>
+    )
+  }
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="flex max-h-[90vh] w-full max-w-2xl flex-col gap-0 overflow-hidden rounded-[20px] border-0 bg-surface p-0 shadow-none">
+      <DialogContent className="flex max-h-[90dvh] w-full max-w-2xl flex-col gap-0 overflow-hidden rounded-[20px] border-0 bg-surface p-0 shadow-none">
         <DialogHeader className="shrink-0 space-y-1 border-b border-line px-5 py-4 pr-12 text-left">
-          <DialogTitle className="text-base font-bold">
-            Créateur de modèle
-          </DialogTitle>
+          <DialogTitle className="text-base font-bold">{EDITOR_TITLE}</DialogTitle>
           <DialogDescription className="text-[13px] text-text2">
-            Ajoutez exercices et séries, puis enregistrez pour l’utiliser dans le planning.
+            {EDITOR_DESCRIPTION}
           </DialogDescription>
         </DialogHeader>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-          <CreateTemplateEditorBody
-            templateId={templateId}
-            pickerReturnTo={{
-              ...pickerReturnTo,
-              search: {
-                ...pickerReturnTo.search,
-                editTemplate: templateId,
-              },
-            }}
-            onSaved={() => {
-              onCreated(templateId)
-              handleOpenChange(false)
-            }}
-            onCancel={() => handleOpenChange(false)}
-          />
+          {editorBody}
         </div>
       </DialogContent>
     </Dialog>
@@ -116,11 +140,13 @@ function CreateTemplateEditorBody({
   pickerReturnTo,
   onSaved,
   onCancel,
+  onDeleted,
 }: {
   templateId: string
   pickerReturnTo: ExercisePickerReturnTo
   onSaved: () => void
   onCancel: () => void
+  onDeleted: () => void
 }) {
   const formRef = useRef<TemplateEditorFormHandle>(null)
   const { data: template, isLoading, error } = useWorkoutTemplate(templateId)
@@ -198,6 +224,7 @@ function CreateTemplateEditorBody({
         isSaving={saveTemplate.isPending}
         hidePrimaryActions
         pickerReturnTo={pickerReturnTo}
+        onDeleted={onDeleted}
         onSave={handleSave}
       />
     </div>

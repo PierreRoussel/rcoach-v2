@@ -59,15 +59,7 @@ export function WeightGoalCalorieDialog({
           </div>
         </div>
 
-        <DialogFooter className="gap-2 sm:gap-0">
-          <Button
-            type="button"
-            variant="tonal"
-            disabled={isSaving}
-            onClick={onDecline}
-          >
-            Garder mes calories
-          </Button>
+        <DialogFooter className="flex-col gap-2 sm:flex-col sm:justify-stretch">
           <Button
             type="button"
             variant="pill"
@@ -75,6 +67,14 @@ export function WeightGoalCalorieDialog({
             onClick={onAccept}
           >
             Appliquer la suggestion
+          </Button>
+          <Button
+            type="button"
+            variant="tonal"
+            disabled={isSaving}
+            onClick={onDecline}
+          >
+            Garder mes calories
           </Button>
         </DialogFooter>
       </DialogContent>

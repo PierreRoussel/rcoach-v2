@@ -1283,6 +1283,16 @@ export const DELETE_PROGRAM_SESSION = `
   }
 `
 
+export const DELETE_PROGRAM_SESSIONS_BY_TEMPLATE = `
+  mutation DeleteProgramSessionsByTemplate($templateId: uuid!) {
+    delete_program_sessions(
+      where: { workout_template_id: { _eq: $templateId } }
+    ) {
+      affected_rows
+    }
+  }
+`
+
 export const LIST_PROGRAM_WORKOUTS = `
   query ListProgramWorkouts($programId: uuid!) {
     workouts(

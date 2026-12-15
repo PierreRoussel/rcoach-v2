@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 
 import {
   loginWithLocalCoachAccount,
@@ -7,6 +7,19 @@ import {
 import { prepareStablePage } from '../helpers/stable'
 
 const coachAccount = readLocalCoachTestAccount()
+
+/** Below `lg` the builder shows one panel at a time (rule 31). */
+function isNarrow(page: Page) {
+  return (page.viewportSize()?.width ?? 1280) < 1024
+}
+
+async function openLibraryIfNarrow(page: Page) {
+  if (!isNarrow(page)) {
+    return
+  }
+  await page.getByRole('button', { name: 'Ajouter une séance' }).click()
+  await expect(page.getByRole('dialog', { name: 'Bibliothèque' })).toBeVisible()
+}
 
 test.describe('coach program builder', () => {
   test('unauthenticated wizard redirects to login', async ({ page }) => {
@@ -25,15 +38,21 @@ test.describe('coach program builder', () => {
     await prepareStablePage(page)
 
     await expect(page.getByRole('heading', { name: 'Nouveau programme' })).toBeVisible()
+    await expect(page.getByLabel('Programmation multi-mois')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Jour sélectionné' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Chaque semaine' })).toBeVisible()
+    await expect(page.getByRole('combobox', { name: 'Client' })).toBeVisible()
+
+    await openLibraryIfNarrow(page)
     await expect(page.getByRole('tab', { name: 'Toutes' })).toBeVisible()
     await expect(page.getByRole('tab', { name: 'Catalogue RCoach' })).toBeVisible()
     await expect(page.getByRole('tab', { name: 'Programme' })).toBeVisible()
 
     await expect(page.getByRole('button', { name: 'Créer' })).toBeVisible()
-    await expect(page.getByRole('combobox', { name: 'Client' })).toBeVisible()
-    await expect(page.getByLabel('Programmation multi-mois')).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Jour sélectionné' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Chaque semaine' })).toBeVisible()
+    if (isNarrow(page)) {
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog', { name: 'Bibliothèque' })).toHaveCount(0)
+    }
 
     await expect(page.locator('select').filter({ hasText: 'Ajouter…' })).toHaveCount(0)
     await expect(page.getByText('Semaine 12')).toHaveCount(0)
@@ -43,5 +62,70 @@ test.describe('coach program builder', () => {
     await expect(page).toHaveScreenshot('coach-program-wizard.png', {
       fullPage: true,
     })
+  })
+
+  test('menu modèle permet de supprimer depuis le builder', async ({ page }) => {
+    test.skip(!coachAccount, 'Pas de compte coach dans .local/test-account.md')
+
+    await loginWithLocalCoachAccount(page, coachAccount!)
+    await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
+    await page.goto('/coach/programs/new')
+    await prepareStablePage(page)
+
+    await openLibraryIfNarrow(page)
+    await page.getByRole('button', { name: 'Créer' }).click()
+    const nameDialog = page
+      .getByRole('dialog')
+      .filter({ has: page.getByRole('heading', { name: 'Créer un modèle' }) })
+    await expect(nameDialog).toBeVisible()
+    await nameDialog.getByLabel('Nom').fill(`E2E delete ${Date.now()}`)
+    await nameDialog.getByRole('button', { name: /Ouvrir l.éditeur/ }).click()
+
+    await expect(
+      page.getByRole('heading', { name: 'Créateur de modèle' }),
+    ).toBeVisible({ timeout: 30_000 })
+
+    await page.getByRole('button', { name: 'Actions du modèle' }).click()
+    await expect(page.getByRole('menuitem', { name: 'Supprimer le modèle' })).toBeVisible()
+
+    await page.getByRole('menuitem', { name: 'Supprimer le modèle' }).click()
+    const confirm = page.getByRole('alertdialog')
+    await expect(confirm.getByRole('heading', { name: 'Supprimer ce modèle ?' })).toBeVisible()
+    await confirm.getByRole('button', { name: 'Supprimer' }).click()
+
+    await expect(page.getByRole('heading', { name: 'Créateur de modèle' })).toHaveCount(0)
+  })
+
+  test('mobile : un panneau à la fois, un mois, Publier à portée de pouce', async ({
+    page,
+  }) => {
+    test.skip(!coachAccount, 'Pas de compte coach dans .local/test-account.md')
+
+    await loginWithLocalCoachAccount(page, coachAccount!)
+    await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
+    await page.goto('/coach/programs/new')
+    await prepareStablePage(page)
+    test.skip(!isNarrow(page), 'Vue mobile uniquement')
+
+    // Bibliothèque hors écran : elle s’ouvre en panneau bas depuis le jour sélectionné.
+    await expect(page.getByRole('tab', { name: 'Toutes' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: /^Mois 1 sur \d+$/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Mois suivant' })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Mois suivant' }).click()
+    await expect(page.getByRole('heading', { name: /^Mois 2 sur \d+$/ })).toBeVisible()
+
+    // CTA ancrée au-dessus de la nav, visible sans défiler jusqu’en bas.
+    await expect(page.getByRole('button', { name: 'Publier le programme' })).toBeInViewport()
+
+    // Aucun débordement horizontal.
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    )
+    expect(overflow).toBeLessThanOrEqual(0)
+
+    await openLibraryIfNarrow(page)
+    await expect(page.getByRole('tab', { name: 'Toutes' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Glisser / })).toHaveCount(0)
   })
 })

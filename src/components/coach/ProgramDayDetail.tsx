@@ -1,6 +1,6 @@
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
-import { Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -28,6 +28,8 @@ type ProgramDayDetailProps = {
     session: ProgramSessionRecord,
     intervalWeeks: ProgramRecurrenceIntervalWeeks,
   ) => void
+  /** Mobile: opens the library sheet (the library is not on screen). */
+  onAddSession?: () => void
 }
 
 export function ProgramDayDetail({
@@ -40,6 +42,7 @@ export function ProgramDayDetail({
   onRemove,
   onChangeTime,
   onExtendRecurrence,
+  onAddSession,
 }: ProgramDayDetailProps) {
   const heading = format(date, 'EEEE d MMMM', { locale: fr })
 
@@ -96,8 +99,17 @@ export function ProgramDayDetail({
 
       {inRange && sessions.length === 0 ? (
         <p className="text-sm text-text2">
-          Aucune séance. Glissez un modèle ici ou appuyez sur + dans la bibliothèque.
+          {onAddSession
+            ? 'Aucune séance. Ajoutez-en une depuis la bibliothèque.'
+            : 'Aucune séance. Glissez un modèle ici ou appuyez sur + dans la bibliothèque.'}
         </p>
+      ) : null}
+
+      {inRange && onAddSession ? (
+        <Button type="button" variant="tonal" className="w-full" onClick={onAddSession}>
+          <Plus className="size-4" />
+          Ajouter une séance
+        </Button>
       ) : null}
 
       <ul className="space-y-3">

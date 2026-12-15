@@ -107,12 +107,16 @@ export function FoodPortionTypeDialog({
             </p>
           ) : null}
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => handleOpenChange(false)}>
-            Annuler
-          </Button>
-          <Button variant="pill" onClick={() => void handleConfirm()} disabled={isPending}>
+        <DialogFooter className="flex-col gap-2 sm:flex-col sm:justify-stretch">
+          <Button
+            variant="pill"
+            onClick={() => void handleConfirm()}
+            disabled={isPending}
+          >
             {isPending ? 'Ajout...' : 'Ajouter'}
+          </Button>
+          <Button variant="soft" onClick={() => handleOpenChange(false)}>
+            Annuler
           </Button>
         </DialogFooter>
       </DialogContent>

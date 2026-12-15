@@ -15,7 +15,7 @@ export const PROGRAM_DURATION_PRESETS: Record<
 export const WEEKDAY_LABELS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] as const
 
 /** Cap the two-pane builder so library + calendar stay readable on wide screens. */
-export const PROGRAM_BUILDER_MAX_WIDTH_CLASS = 'mx-auto w-full max-w-5xl'
+export const PROGRAM_BUILDER_MAX_WIDTH_CLASS = 'mx-auto w-full max-w-7xl'
 
 export type ProgramRecurrenceIntervalWeeks = 1 | 2
 
@@ -97,6 +97,31 @@ export function programMonthStarts(
   }
 
   return months
+}
+
+/**
+ * Mobile single-month view: keep the displayed month inside the program's months.
+ * Returns the first day (noon) of the matching month, or the closest bound.
+ */
+export function clampProgramMonth(months: Date[], target: Date): Date {
+  const first = months[0]
+  const last = months[months.length - 1]
+  if (!first || !last) {
+    return new Date(target.getFullYear(), target.getMonth(), 1, 12, 0, 0, 0)
+  }
+
+  const key = target.getFullYear() * 12 + target.getMonth()
+  const firstKey = first.getFullYear() * 12 + first.getMonth()
+  const lastKey = last.getFullYear() * 12 + last.getMonth()
+
+  if (key <= firstKey) {
+    return new Date(first)
+  }
+  if (key >= lastKey) {
+    return new Date(last)
+  }
+
+  return new Date(target.getFullYear(), target.getMonth(), 1, 12, 0, 0, 0)
 }
 
 /**
