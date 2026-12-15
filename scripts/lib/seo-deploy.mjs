@@ -1,7 +1,12 @@
 import { listPublicPrerenderPaths } from './public-routes.mjs'
 
+/** Cloudflare Pages : include + exclude combinés ≤ 100 (Error 8000057). */
+export const CLOUDFLARE_ROUTES_MAX_RULES = 100
+
 const STATIC_ASSET_EXCLUDES = [
+  '/.well-known/*',
   '/assets/*',
+  '/marketing/*',
   '/sitemap.xml',
   '/robots.txt',
   '/llms.txt',
@@ -9,8 +14,12 @@ const STATIC_ASSET_EXCLUDES = [
   '/favicon-32x32.png',
   '/apple-touch-icon.png',
   '/logo.png',
+  '/logo.svg',
+  '/logo-light.svg',
+  '/favicon.svg',
   '/pwa-192.png',
   '/pwa-512.png',
+  '/pwa-maskable-512.png',
   '/icons.svg',
   '/og-share-default.svg',
   '/badges/*',
@@ -19,6 +28,18 @@ const STATIC_ASSET_EXCLUDES = [
   '/manifest.webmanifest',
   '/sw.js',
   '/workbox-*.js',
+]
+
+/**
+ * Préfixes où les pages SEO sont prérendues en sous-chemins.
+ * Un seul exclude wildcard couvre tous les enfants (limite CF 100 règles).
+ */
+export const PRERENDER_DIR_WILDCARDS = [
+  '/blog/*',
+  '/outils/*',
+  '/exercices/*',
+  '/modeles-seance/*',
+  '/legal/*',
 ]
 
 function xmlEscape(value) {
@@ -65,11 +86,21 @@ ${urls.join('\n')}
 `
 }
 
+export function isCoveredByPrerenderWildcard(routePath) {
+  return PRERENDER_DIR_WILDCARDS.some((pattern) => {
+    const prefix = pattern.slice(0, -1) // '/blog/'
+    return routePath.startsWith(prefix)
+  })
+}
+
 function prerenderPathExcludes(paths) {
-  const excludes = []
+  const excludes = [...PRERENDER_DIR_WILDCARDS]
 
   for (const routePath of paths) {
     if (routePath === '/') {
+      continue
+    }
+    if (isCoveredByPrerenderWildcard(routePath)) {
       continue
     }
 
@@ -83,12 +114,23 @@ function prerenderPathExcludes(paths) {
 }
 
 export function buildCloudflareRoutesJson(paths = listPublicPrerenderPaths()) {
+  const include = ['/*']
+  const exclude = [
+    ...STATIC_ASSET_EXCLUDES,
+    ...prerenderPathExcludes(paths),
+  ]
+  const ruleCount = include.length + exclude.length
+
+  if (ruleCount > CLOUDFLARE_ROUTES_MAX_RULES) {
+    throw new Error(
+      `Cloudflare _routes.json has ${ruleCount} rules (max ${CLOUDFLARE_ROUTES_MAX_RULES}). ` +
+        'Collapse nested prerender paths into directory wildcards.',
+    )
+  }
+
   return {
     version: 1,
-    include: ['/*'],
-    exclude: [
-      ...STATIC_ASSET_EXCLUDES,
-      ...prerenderPathExcludes(paths),
-    ],
+    include,
+    exclude,
   }
 }

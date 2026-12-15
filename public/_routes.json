@@ -4,14 +4,20 @@
   "exclude": [
     "/.well-known/*",
     "/assets/*",
+    "/marketing/*",
     "/sitemap.xml",
     "/robots.txt",
+    "/llms.txt",
     "/favicon-16x16.png",
     "/favicon-32x32.png",
     "/apple-touch-icon.png",
     "/logo.png",
+    "/logo.svg",
+    "/logo-light.svg",
+    "/favicon.svg",
     "/pwa-192.png",
     "/pwa-512.png",
+    "/pwa-maskable-512.png",
     "/icons.svg",
     "/og-share-default.svg",
     "/badges/*",
@@ -19,6 +25,11 @@
     "/exercise-fallbacks/*",
     "/manifest.webmanifest",
     "/sw.js",
-    "/workbox-*.js"
+    "/workbox-*.js",
+    "/blog/*",
+    "/outils/*",
+    "/exercices/*",
+    "/modeles-seance/*",
+    "/legal/*"
   ]
 }
