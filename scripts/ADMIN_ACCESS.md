@@ -1,6 +1,6 @@
 # Accès admin plateforme
 
-> **Contrainte Nhost :** aucun SQL manuel. Tout passe par migrations + **Deploy Nhost**.
+> **Contrainte Nhost :** aucun SQL manuel. Tout passe par migrations + déploiement Nhost (intégration GitHub, push sur `main`).
 
 ## Principe
 
@@ -13,7 +13,7 @@ Plus de lecture JWT fragile dans Postgres. Plus de header `x-hasura-role: admin`
 
 ## Déploiement
 
-1. Push + workflow **Deploy Nhost** (migrations + metadata + functions).
+1. Push sur `main` → l’intégration GitHub de Nhost déploie migrations + metadata + functions (dashboard Nhost → Deployments).
 2. Migrations clés :
    - `1744730000000_promote_pierre_admin` — promotion admin
    - **`1744740000000_admin_kpi_via_function`** — auth KPI via function Nhost
@@ -28,7 +28,7 @@ Nouvelle migration :
 UPDATE public.profiles SET role = 'admin' WHERE id = '<uuid>';
 ```
 
-Commit → push → Deploy Nhost.
+Commit → push sur `main` → déploiement Nhost.
 
 ## Dépannage
 

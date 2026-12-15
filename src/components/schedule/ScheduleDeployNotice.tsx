@@ -49,9 +49,8 @@ export function ScheduleDeployNotice() {
           {NHOST_SUBDOMAIN}
           <ExternalLink className="size-3" />
         </a>
-        . Vous pouvez aussi configurer le secret{' '}
-        <code className="text-xs">NHOST_PAT</code> sur GitHub pour l&apos;action
-        Déployer Nhost.
+        . Un push sur <code className="text-xs">main</code> déclenche aussi le
+        déploiement via l&apos;intégration GitHub de Nhost.
       </p>
     </div>
   )

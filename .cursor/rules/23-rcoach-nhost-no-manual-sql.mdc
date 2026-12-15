@@ -11,7 +11,7 @@ Sur ce projet, **il est impossible d'exécuter du SQL à la main sur Nhost** (pa
 
 1. Écrire le changement dans `nhost/migrations/default/<timestamp>_<name>/up.sql` (+ `down.sql`).
 2. Mettre à jour `nhost/metadata/` si le schéma GraphQL change.
-3. Commit + push → déploiement Nhost (CI / workflow « Deploy Nhost »).
+3. Commit + push sur `main` → déploiement par l’intégration GitHub du projet Nhost (suivi : dashboard Nhost → Deployments).
 
 ## Cas courants
 
