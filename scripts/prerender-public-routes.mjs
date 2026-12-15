@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
@@ -52,6 +52,20 @@ function startPreview() {
   )
 
   return child
+}
+
+/**
+ * Arrête le serveur preview et ses enfants. Sous Windows (`shell: true`),
+ * `child.kill()` ne tue que cmd.exe : vite reste vivant et garde le pipe
+ * stdout ouvert, ce qui bloque `npm run build:web`.
+ */
+function stopPreview(child) {
+  if (child.exitCode !== null || child.pid === undefined) return
+  if (process.platform === 'win32') {
+    spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' })
+  } else {
+    child.kill('SIGTERM')
+  }
 }
 
 function routeToOutputFile(routePath) {
@@ -116,7 +130,7 @@ async function main() {
     console.log(`Prerendered ${routes.length} public routes.`)
   } finally {
     if (startedPreview && preview) {
-      preview.kill('SIGTERM')
+      stopPreview(preview)
     }
   }
 }
