@@ -50,16 +50,22 @@ export function parseDurationToSeconds(raw: string): number | null {
   const value = raw.trim().toLowerCase().replace(',', '.')
   if (!value) return null
 
+  const minutesOnly = value.match(/^(\d+(?:\.\d+)?)\s*['’]$/)
+  if (minutesOnly) return Math.round(Number.parseFloat(minutesOnly[1]!) * 60)
+
+  const mShort = value.match(/^(\d+)\s*m\s*(\d{1,2})$/)
+  if (mShort) return Number(mShort[1]) * 60 + Number(mShort[2])
+
   const colon = value.match(/^(\d+)\s*[:'’]\s*(\d{1,2})(?:\s*(?:"|''|s))?$/)
   if (colon) return Number(colon[1]) * 60 + Number(colon[2])
 
-  const minSec = value.match(/^(\d+)\s*min(?:utes?)?\s*(\d{1,2})?\s*(?:s|sec)?$/)
-  if (minSec) return Number(minSec[1]) * 60 + (minSec[2] ? Number(minSec[2]) : 0)
+  const minSec = value.match(/^(\d+(?:\.\d+)?)\s*(?:min(?:utes?)?|mn)\s*(\d{1,2})?\s*(?:s|sec)?$/)
+  if (minSec) return Math.round(Number.parseFloat(minSec[1]!) * 60) + (minSec[2] ? Number(minSec[2]) : 0)
 
   const hours = value.match(/^(\d+(?:\.\d+)?)\s*h$/)
   if (hours) return Math.round(toNumber(hours[1]!) * 3600)
 
-  const seconds = value.match(/^(\d+(?:\.\d+)?)\s*(?:s|sec|secondes?|")?$/)
+  const seconds = value.match(/^(\d+(?:\.\d+)?)\s*(?:s|sec|secs|secondes?|"|'')?$/)
   if (seconds) return Math.round(toNumber(seconds[1]!))
 
   return null

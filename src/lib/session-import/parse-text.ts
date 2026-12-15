@@ -29,7 +29,11 @@ const SUPERSET_PREFIX = /^([A-Z])(\d)\s*[).:-]?\s+/
 const BULLET_PREFIX = /^(?:[-•*·▪►→>]+|\d+[).]|[a-z][).])\s*/i
 const WARMUP_PREFIX = /^(?:échauffement|echauffement|éch\.|ech\.|warm-?up|w)\s*[:-]\s*/i
 const GLOBAL_REST = /^(?:repos|rest|récup(?:ération)?)\s*[:-]?\s*(.+?)(?:\s+entre.*)?$/i
-const EMOM = /\bemom\b(?:\s*(\d+)\s*(?:min|')?)?/i
+const EMOM = /\bemom\b(?:\s*(\d+)\s*(?:min|')?)?|^(?:toutes les|chaque|every)\s+minutes?\b(?:.*?(\d+)\s*(?:min|minutes|'))?|\botm\b(?:\s*(\d+))?/i
+const REST_THEN_GLOBAL = /^(\d+(?:[.,]\d+)?\s*(?:min(?:utes?)?|mn|secondes?|secs?|sec|s|"|'')?(?:\s*\d{1,2})?)\s*(?:de\s*)?(?:repos|récup(?:ération)?|recup|rest)\b/i
+const WARMUP_SECTION = /^(?:échauffement|echauffement|éch\.?|warm-?up|mise en route|activation)\s*:?$/i
+const MAIN_SECTION =
+  /^(?:corps de (?:la )?séance|séance|partie principale|travail|principal|bloc\s+\w+|finisher|retour au calme|cool-?down|étirements|force|hypertrophie|cardio|conditioning|metcon|wod)\s*:?$/i
 
 export function cleanImportText(raw: string) {
   return raw
@@ -84,7 +88,7 @@ function parseExtras(text: string): Partial<ImportedSet> & { notes: string[] } {
   if (tempo) extras.tempo = parseTempo(tempo[1]!)
 
   const rest = text.match(
-    /\b(?:repos|rest|r[ée]cup)\s*[:-]?\s*(\d+\s*(?:[:'’]\s*\d{1,2}|min(?:utes?)?(?:\s*\d{1,2})?|s|sec|secondes?|")?)/i,
+    /\b(?:repos|rest|r[ée]cup)\s*[:-]?\s*(\d+(?:[.,]\d+)?\s*(?:[:'’]\s*\d{1,2}|(?:min(?:utes?)?|mn)(?:\s*\d{1,2})?|m\s*\d{1,2}|secondes?|secs?|sec|s|''|"|['’])?)/i,
   )
   if (rest) {
     const seconds = parseDurationToSeconds(rest[1]!)
@@ -107,7 +111,7 @@ function stripName(raw: string) {
 }
 
 function isUnilateral(text: string) {
-  return /(par (?:jambe|bras|côté|cote)|\/\s*(?:côté|cote|jambe|bras)|each side|per side|per leg)/i.test(
+  return /((?:par|chaque) (?:jambe|bras|côté|cote)|\/\s*(?:côté|cote|jambe|bras)|each side|per side|per leg)/i.test(
     text,
   )
 }
@@ -224,7 +228,152 @@ function parseCardioLine(line: string, warmup: boolean): ImportedExercise | null
   return null
 }
 
-function parseExerciseLine(rawLine: string): ParsedLine | null {
+const DURATION_UNIT = String.raw`(?:min(?:utes?)?|mn|secondes?|secs?|sec|s|"|''|'|’)`
+const DISTANCE_UNIT = String.raw`(?:km|m|mi|miles?)`
+const NUMBER = String.raw`\d+(?:[.,]\d+)?`
+
+/**
+ * Ramène les écritures libres vers une forme canonique avant lecture :
+ * « 4*8 » → « 4x8 », « 4 séries 8 reps » → « 4x8 », « à 80kg » → « @80kg »,
+ * « RIR 2 » → « RPE 8 », « 2 min de repos » → « repos 2min », etc.
+ */
+export function normalizeExerciseLine(raw: string): string {
+  let line = ` ${raw} `
+  const rules: Array<[RegExp, string | ((...groups: string[]) => string)]> = [
+    [/(\d)\s*[×*Xx]\s*(?=\d|max|amrap)/gi, '$1x'],
+    [/\s(?:->|=>|→|:|\|)\s/g, ' '],
+    [/\s[-–—]\s/g, ' '],
+    // « // note » ou « - note » final → note entre parenthèses
+    [/\s\/\/\s*(.+?)\s*$/, ' ($1) '],
+    // pyramides « 12-10-8-6 », « 12,10,8 »
+    [/(?<![\d.,])(\d+(?:\s*[-,]\s*\d+){2,})(?![\d.,]*\s*(?:kg|lb|%))/gi, (_m, list: string) =>
+      list.replace(/\s*[-,]\s*/g, '/')],
+    // « 4 séries 8 reps », « 4 séries de 8 répétitions », « 4 sets of 8 »
+    [/(\d+)\s*(?:séries?|series?|sets?)\s*(?:de|of|x)?\s*(\d+(?:\s*(?:-|–|à)\s*\d+)?|max|amrap)(?:\s*(?:reps?|répétitions?|rép\.?))?/gi, '$1x$2'],
+    // « 8 reps x 4 »
+    [/(\d+)\s*(?:reps?|répétitions?)\s*x\s*(\d+)/gi, '$2x$1'],
+    // fourchette « 4x8 à 10 »
+    [/(\d+x\d+)\s*(?:à|a|to)\s*(\d+)(?![\d.,]*\s*(?:kg|lbs?|%))/gi, '$1-$2'],
+    // charges
+    [new RegExp(String.raw`\s(?:à|a|avec|with|at)\s*(${NUMBER})\s*(kg|lbs?)`, 'gi'), ' @$1$2'],
+    [new RegExp(String.raw`\+\s*(${NUMBER})\s*(kg|lbs?)`, 'gi'), '@$1$2'],
+    [/@?\s*(\d+(?:[.,]\d+)?)\s*%\s*(?:de\s*)?(?:1\s*rm|rm|du max)?/gi, ' $1% '],
+    // intensité
+    [/\brir\s*(\d+)/gi, (_m, rir: string) => ` RPE ${Math.max(1, 10 - Number(rir))} `],
+    [/@?\s*\brpe\s*(\d+(?:[.,]5)?)(?:\s*[-/]\s*\d+(?:[.,]5)?)?/gi, ' RPE $1 '],
+    // tempo nu « 3-1-1-0 » ou « (3010) »
+    [/\(\s*([0-9X](?:[\s\-/.]?[0-9X]){3})\s*\)/gi, ' tempo $1 '],
+    // repos
+    [new RegExp(String.raw`(${NUMBER}\s*${DURATION_UNIT}(?:\s*\d{1,2})?)\s*(?:de\s*)?(?:repos|récup(?:ération)?|recup|rest)`, 'gi'), ' repos $1 '],
+    [/\s(?:r|récup(?:ération)?|recup|rest|repos)\s*[:=]?\s*(?=\d)/gi, ' repos '],
+    // unilatéral
+    [/\b(?:chaque|each)\s+(?:bras|jambe|côté|cote|side|leg|arm)\b/gi, ' par côté '],
+  ]
+  for (const [pattern, replacement] of rules) {
+    line = line.replace(pattern, replacement as never)
+  }
+  return line.replace(/\s+/g, ' ').trim()
+}
+
+function setTypeFor(warmup: boolean, isAmrap: boolean, reps: number | null): ImportedSet['set_type'] {
+  if (warmup) return 'warmup'
+  return isAmrap && reps == null ? 'failure' : 'normal'
+}
+
+/** « Burpees 30s on / 30s off x8 », « 40" effort 20" récup 6 tours », « Tabata pompes ». */
+function parseIntervalLine(line: string, warmup: boolean): ImportedExercise | null {
+  const tabata = line.match(/^tabata\s+(.+)$/i) ?? line.match(/^(.+?)\s+(?:en\s+)?tabata$/i)
+  if (tabata) {
+    const name = stripName(tabata[1]!)
+    const sets = Array.from({ length: 8 }, () =>
+      emptySet({ duration_seconds: 20, rest_seconds: 10, set_type: warmup ? 'warmup' : 'normal' }),
+    )
+    return buildExercise(name, sets, line, ['tabata'], 10)
+  }
+
+  const interval = line.match(
+    new RegExp(
+      String.raw`^(.+?)\s+(${NUMBER}\s*${DURATION_UNIT})\s*(?:on|effort|travail|work)\s*\/?\s*(${NUMBER}\s*${DURATION_UNIT})\s*(?:off|repos|récup|recup|rest)\s*(?:x\s*(\d+)|(\d+)\s*(?:x|fois|tours?|rounds?|séries?))?$`,
+      'i',
+    ),
+  )
+  if (!interval) return null
+  const work = parseDurationToSeconds(interval[2]!)
+  const rest = parseDurationToSeconds(interval[3]!)
+  const count = Number(interval[4] ?? interval[5] ?? 1)
+  if (!work || rest == null) return null
+  const sets = Array.from({ length: Math.min(20, count) }, () =>
+    emptySet({ duration_seconds: work, rest_seconds: Math.min(900, rest), set_type: warmup ? 'warmup' : 'normal' }),
+  )
+  return buildExercise(stripName(interval[1]!), sets, line, [], Math.min(900, rest))
+}
+
+/** « 60kg x 5, 70kg x 5 » ou « 5x60kg, 5x70kg » : une série par élément. */
+function parseLoadRepsList(line: string, warmup: boolean): ImportedExercise | null {
+  const weightFirst = [...line.matchAll(new RegExp(String.raw`(${NUMBER})\s*(kg|lbs?)\s*x\s*(\d+)`, 'gi'))]
+  const repsFirst = [...line.matchAll(new RegExp(String.raw`(?<![\d.,])(\d+)\s*x\s*(${NUMBER})\s*(kg|lbs?)`, 'gi'))]
+  const matches =
+    weightFirst.length >= 2
+      ? weightFirst.map((m) => ({ index: m.index!, reps: m[3]!, load: `${m[1]}${m[2]}` }))
+      : repsFirst.length >= 2
+        ? repsFirst.map((m) => ({ index: m.index!, reps: m[1]!, load: `${m[2]}${m[3]}` }))
+        : null
+  if (!matches) return null
+
+  const name = stripName(line.slice(0, matches[0]!.index))
+  if (!name || !/[a-zà-ÿ]/i.test(name)) return null
+  const sets = matches.map((match) =>
+    applyLoadsToSets(
+      [emptySet({ reps: Number(match.reps), set_type: warmup ? 'warmup' : 'normal' })],
+      [parseLoadSpec(match.load)!],
+    )[0]!,
+  )
+  return buildExercise(name, sets, line, [], null)
+}
+
+/** « SDT 1x5 140, 1x3 150 » : plusieurs groupes séries × reps, chacun avec sa charge. */
+function parseMultiGroupLine(line: string, warmup: boolean): ImportedExercise | null {
+  const groups = [...line.matchAll(/(?<![\d.,/])(\d+x\d+)(?![\d/])\s*@?\s*(\d+(?:[.,]\d+)?)?\s*(kg|lbs?)?\s*(?:,|;|puis|then|\/|$)/gi)]
+  if (groups.length < 2) return null
+  const name = stripName(line.slice(0, groups[0]!.index))
+  if (!name || !/[a-zà-ÿ]/i.test(name)) return null
+  const sets: ImportedSet[] = []
+  for (const group of groups) {
+    const specs = expandSetsNotation(group[1]!)
+    if (!specs) return null
+    const load = group[2] ? parseLoadSpec(`${group[2]}${group[3] ?? 'kg'}`) : null
+    const groupSets = specs.map((spec) =>
+      repsSpecToSet(spec, { set_type: setTypeFor(warmup, spec.isAmrap, spec.reps) }),
+    )
+    sets.push(...applyLoadsToSets(groupSets, load ? [load] : []))
+  }
+  return buildExercise(name, sets, line, [], null)
+}
+
+/** « Gainage 1 min 30 », « Course 5 km », « Vélo 20 min » (nom puis durée/distance). */
+function parseNameThenAmountLine(line: string, warmup: boolean): ImportedExercise | null {
+  const match = line.match(
+    new RegExp(String.raw`^(.+?)\s+(${NUMBER}\s*(?:${DURATION_UNIT}(?:\s*\d{1,2})?|h|${DISTANCE_UNIT}))(?:\s+(.*))?$`, 'i'),
+  )
+  if (!match) return null
+  const name = stripName(match[1]!)
+  if (!name || !/[a-zà-ÿ]/i.test(name) || /\d/.test(name)) return null
+  const amount = match[2]!
+  const distance = /(?:km|mi|miles?|\dm|\sm)$/i.test(amount) ? parseDistanceToMeters(amount.replace(/(\d)\s*(?=[a-z])/i, '$1 ')) : null
+  const duration = distance == null ? parseDurationToSeconds(amount.replace(/[’]/g, "'")) : null
+  if (distance == null && duration == null) return null
+  const trailing = match[3] ?? ''
+  const zone = trailing.match(/\b(zone\s*\d)\b/i)
+  return buildExercise(
+    name,
+    [emptySet({ distance_m: distance, duration_seconds: duration, set_type: warmup ? 'warmup' : 'normal' })],
+    line,
+    zone ? [zone[1]!.toLowerCase()] : [],
+    null,
+  )
+}
+
+function parseExerciseLine(rawLine: string, sectionWarmup = false): ParsedLine | null {
   let line = rawLine
   let supersetKey: string | null = null
 
@@ -236,38 +385,88 @@ function parseExerciseLine(rawLine: string): ParsedLine | null {
     line = line.replace(BULLET_PREFIX, '')
   }
 
-  const warmup = WARMUP_PREFIX.test(line)
+  const warmup = sectionWarmup || WARMUP_PREFIX.test(line)
   line = line.replace(WARMUP_PREFIX, '')
+  const interval = parseIntervalLine(line, warmup)
+  if (interval) return { exercise: interval, supersetKey }
+  line = normalizeExerciseLine(line)
+
+  const special =
+    parseIntervalLine(line, warmup) ?? parseLoadRepsList(line, warmup) ?? parseMultiGroupLine(line, warmup)
+  if (special) return { exercise: special, supersetKey }
 
   const notation = line.match(SETS_PATTERN)
   if (!notation || notation.index == null) {
-    const cardio = parseCardioLine(line, warmup)
+    const cardio = parseCardioLine(line, warmup) ?? parseNameThenAmountLine(line, warmup)
     if (cardio) return { exercise: cardio, supersetKey }
     const repsOnly = parseRepsOnlyLine(line, warmup)
     return repsOnly ? { exercise: repsOnly, supersetKey, roundsPending: true } : null
   }
 
-  const name = stripName(line.slice(0, notation.index))
+  let before = line.slice(0, notation.index)
+  let after = line.slice(notation.index + notation[0].length)
+
+  // Unité juste après les reps : « 3x45s », « 3 x 1min » (durée) ou « 6x200m » (distance).
+  const unit = after.match(new RegExp(String.raw`^\s*(${DURATION_UNIT}|${DISTANCE_UNIT})(?![a-zà-ÿ])`, 'i'))
+  const unitKind = unit
+    ? new RegExp(String.raw`^${DISTANCE_UNIT}$`, 'i').test(unit[1]!) ? 'distance' : 'duration'
+    : null
+  if (unit) after = after.slice(unit[0].length)
+
+  // Charge écrite avant la notation : « Squat 80kg 4x8 ».
+  const loadBefore = before.match(new RegExp(String.raw`@?\s*(${NUMBER})\s*(kg|lbs?)\s*$`, 'i'))
+  if (loadBefore) {
+    before = before.slice(0, loadBefore.index)
+    after = `${after} @${loadBefore[1]}${loadBefore[2]}`
+  }
+
+  let name = stripName(before)
+  if (!name) {
+    // Notation d'abord : « 4x8 squat @80kg ».
+    const fromAfter = after.match(/^\s*([a-zà-ÿ][a-zà-ÿ' -]*?)(?=\s*(?:@|\d|\(|repos|rpe|tempo|$))/i)
+    if (fromAfter) {
+      name = stripName(fromAfter[1]!)
+      after = after.slice(fromAfter.index! + fromAfter[0].length)
+    }
+  }
   if (!name || !/[a-zà-ÿ]/i.test(name)) return null
 
   const specs = expandSetsNotation(notation[0])
   if (!specs || specs.length === 0) return null
 
-  const after = line.slice(notation.index + notation[0].length)
   const extras = parseExtras(after)
-  const loads = parseLoads(after.replace(/\brpe\s*\d+(?:[.,]5)?/i, ''))
+  const loads = parseLoads(
+    after
+      .replace(/\brpe\s*\d+(?:[.,]5)?/i, '')
+      .replace(/\btempo\s*\S+/i, '')
+      .replace(new RegExp(String.raw`\brepos\s*${NUMBER}\s*${DURATION_UNIT}?(?:\s*\d{1,2})?`, 'i'), ''),
+  )
 
-  let sets = specs.map((spec) =>
-    repsSpecToSet(spec, {
-      set_type: warmup ? 'warmup' : spec.isAmrap && spec.reps == null ? 'failure' : 'normal',
+  let sets = specs.map((spec) => {
+    const amount = spec.reps
+    if (unitKind && amount != null) {
+      const seconds = unitKind === 'duration' ? parseDurationToSeconds(`${amount}${unit![1]}`) : null
+      const meters = unitKind === 'distance' ? parseDistanceToMeters(`${amount}${unit![1]}`) : null
+      return emptySet({
+        set_type: warmup ? 'warmup' : 'normal',
+        duration_seconds: seconds,
+        distance_m: meters,
+        target_rpe: extras.target_rpe ?? null,
+      })
+    }
+    return repsSpecToSet(spec, {
+      set_type: setTypeFor(warmup, spec.isAmrap, spec.reps),
       target_rpe: extras.target_rpe ?? null,
       tempo: extras.tempo ?? null,
-    }),
-  )
+    })
+  })
   sets = applyLoadsToSets(sets, loads)
 
+  // Notes : parenthèses qui ne sont ni une charge ni un tempo.
+  const notes = extras.notes.filter((note) => !new RegExp(String.raw`^@?\s*${NUMBER}\s*(?:kg|lbs?|%)$`, 'i').test(note))
+
   return {
-    exercise: buildExercise(name, sets, rawLine, extras.notes, extras.rest_seconds ?? null),
+    exercise: buildExercise(name, sets, rawLine, notes, extras.rest_seconds ?? null),
     supersetKey,
   }
 }
@@ -313,6 +512,7 @@ export function parseSessionText(raw: string): ImportedSession {
   /** Blocs « xN » sans séries, et lignes « N boucles », dans l'ordre de lecture. */
   const roundsEvents: Array<{ kind: 'block'; block: ImportedBlock } | { kind: 'rounds'; count: number }> = []
   let openRoundsBlock: ImportedBlock | null = null
+  let warmupSection = false
 
   lines.forEach((line, index) => {
     const rounds = line.match(ROUNDS_LINE)
@@ -322,11 +522,32 @@ export function parseSessionText(raw: string): ImportedSession {
       return
     }
 
+    if (WARMUP_SECTION.test(line)) {
+      warmupSection = true
+      openRoundsBlock = null
+      return
+    }
+    if (MAIN_SECTION.test(line)) {
+      warmupSection = false
+      openRoundsBlock = null
+      return
+    }
+
     const emom = line.match(EMOM)
     if (emom && !SETS_PATTERN.test(line)) {
       sessionMode = 'emom'
-      if (emom[1]) emomTotalMinutes = Number(emom[1])
+      const minutes = emom[1] ?? emom[2] ?? emom[3]
+      if (minutes) emomTotalMinutes = Number(minutes)
       return
+    }
+
+    const restFirst = line.match(REST_THEN_GLOBAL)
+    if (restFirst && !SETS_PATTERN.test(line)) {
+      const seconds = parseDurationToSeconds(restFirst[1]!)
+      if (seconds != null) {
+        globalRest = Math.min(900, seconds)
+        return
+      }
     }
 
     const rest = line.match(GLOBAL_REST)
@@ -344,8 +565,10 @@ export function parseSessionText(raw: string): ImportedSession {
       return
     }
 
-    const parts = line.split(/\s+\+\s+/)
-    const parsedParts = parts.map(parseExerciseLine)
+    const ssPrefix = line.match(/^(?:ss|superset|super-set|bi-?set|tri-?set)\s*[:-]\s*(.+)$/i)
+    const body = ssPrefix ? ssPrefix[1]! : line
+    const parts = body.split(ssPrefix ? /\s+(?:\+|\/|&|et)\s+/i : /\s+(?:\+|&)\s+/)
+    const parsedParts = parts.map((part) => parseExerciseLine(part, warmupSection))
     if (parsedParts.every(Boolean)) {
       const parsed = parsedParts as ParsedLine[]
       const exercises = parsed.map((item) => item.exercise)
@@ -366,7 +589,7 @@ export function parseSessionText(raw: string): ImportedSession {
       openRoundsBlock = null
 
       const last = blocks.at(-1)
-      if (parts.length > 1) {
+      if (parts.length > 1 || ssPrefix) {
         blocks.push({ kind: 'superset', exercises })
       } else if (key && key === currentSupersetKey && last) {
         last.kind = 'superset'

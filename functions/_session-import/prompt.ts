@@ -16,6 +16,9 @@ Règles :
 - Pourcentage du 1RM ("75 %") → target_percent_1rm, weight_kg null sauf si une charge est aussi écrite.
 - Tempo "3-1-1-0" ou "3110" → "3110" (4 caractères, chiffres ou X).
 - Circuit : des exercices notés seulement "xN" ou "N reps" (sans nombre de séries) suivis ou précédés de "4 boucles", "3 tours", "x4 rounds" → un même bloc "superset" et autant de séries que de boucles pour chacun ("pompes x10, tractions x5, 4 boucles" → pompes 4×10 et tractions 4×5 en superset). "x30s" = duration_seconds 30. Sans ligne de boucles, une seule série.
+- Écritures libres à comprendre : "4*8", "4 séries 8 reps", "8 reps x 4", "4x8 à 10" (fourchette), "à 80kg" / "avec 80kg" / "(80kg)" / "80kg 4x8" (charge), "60kg x 5, 70kg x 5" ou "5x60kg, 5x70kg" (une série par élément), "1x5 140, 1x3 150" (groupes successifs), "12-10-8" (pyramide), "RIR 2" → target_rpe 8, "RPE 7-8" → 7, "3x45s" / "3 x 1min" (durées), "6x200m" (distances), "30s on / 30s off x8" (intervalles : duration_seconds et rest_seconds), "Tabata X" (8 × 20 s / 10 s), "récup 2'" = 120 s, "chaque bras" = unilatéral.
+- Sections "Échauffement :" → toutes les séries jusqu'à la section suivante sont set_type "warmup". "Corps de séance", "Finisher", "Retour au calme"… ne sont pas des exercices.
+- "Toutes les minutes pendant 12 min" = EMOM de 12 minutes.
 - Superset : "A1/A2", "SS", accolade, "+" entre deux exercices → même bloc, kind "superset". Sinon un bloc "single" par exercice.
 - Repos global ("repos 90 s entre séries") → global_rest_seconds. Repos propre à un exercice → rest_seconds de l'exercice ou des séries.
 - EMOM → session_mode "emom" avec emom_interval_seconds et emom_total_minutes. Tabata → séries de 20 s avec 10 s de repos. Drop set, rest-pause, cluster → séries successives à repos 0 à 15 s et note "drop set" (ou "rest-pause", "cluster").
