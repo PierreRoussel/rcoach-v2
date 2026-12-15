@@ -24,12 +24,12 @@ type Props = {
 
 function statusPill(item: ReviewItem) {
   if (item.decision?.kind === 'ignore') return <Pill>Ignoré</Pill>
-  if (item.resolution.status === 'sure' || item.decision) return null
-  return item.resolution.status === 'confirm' ? (
-    <Pill tone="accent">À confirmer</Pill>
-  ) : (
-    <Pill tone="streak">Inconnu</Pill>
-  )
+  if (item.resolution.status === 'sure') return null
+  if (!item.decision) return <Pill tone="streak">Inconnu</Pill>
+  const autoId = (item.resolution.exercise ?? item.resolution.candidates[0]?.exercise)?.id
+  return item.decision.kind === 'catalog' && item.decision.exerciseId === autoId ? (
+    <Pill tone="accent">À vérifier</Pill>
+  ) : null
 }
 
 export function ImportReviewPanel({

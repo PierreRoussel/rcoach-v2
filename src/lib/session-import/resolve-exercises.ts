@@ -9,6 +9,7 @@ import {
   resolveHevyExerciseMatch,
 } from '@/lib/workout/exercise-merge-map'
 import type { ImportedExercise } from '@/lib/session-import/schema'
+import { stripEquipmentSuffix } from '@/lib/workout/exercise-equipment-family'
 
 export type ResolutionStatus = 'sure' | 'confirm' | 'unknown'
 
@@ -96,6 +97,11 @@ export function normalizeImportName(value: string) {
     .trim()
 }
 
+/** Nom sans équipement : « Développé couché (Barbell) » → « developpe couche ». */
+export function equipmentFreeName(name: string) {
+  return stripEquipmentWords(normalizeImportName(stripEquipmentSuffix(name)))
+}
+
 export function detectEquipmentHint(rawName: string): string | null {
   const normalized = normalizeImportName(rawName)
   for (const [pattern, equipment] of EQUIPMENT_WORDS) {
@@ -171,7 +177,7 @@ export function scoreExercise(query: string, exercise: Exercise): number {
   const names = [exercise.name, exercise.name_fr].filter(Boolean) as string[]
   let best = 0
   for (const name of names) {
-    const normalized = normalizeImportName(name)
+    const normalized = normalizeImportName(stripEquipmentSuffix(name))
     const stripped = stripEquipmentWords(normalized)
     best = Math.max(best, jaroWinkler(base, stripped), jaroWinkler(normalizeImportName(query), normalized))
   }
@@ -237,6 +243,22 @@ export function resolveImportedExercise(
   for (const query of queries) {
     const match = resolveHevyExerciseMatch(query, catalog)
     if (match) return sure(match.exercise, imported, 'exact', pickEquipment(match.exercise, imported))
+  }
+
+  // L'équipement se règle sur la ligne : « DC haltères », « Curl (barbell) » ou
+  // « Rowing barre » correspondent à l'exercice sans mention d'équipement.
+  const baseQueries = queries.map((query) => equipmentFreeName(query)).filter(Boolean)
+  const exactBase = catalog.filter((exercise) =>
+    [exercise.name, exercise.name_fr]
+      .filter((name): name is string => Boolean(name))
+      .some((name) => baseQueries.includes(equipmentFreeName(name))),
+  )
+  if (exactBase.length > 0) {
+    const hint = detectEquipmentHint(imported.raw_name)
+    const best =
+      exactBase.find((exercise) => hint && (exercise.equipment_options ?? [exercise.equipment]).includes(hint)) ??
+      exactBase[0]!
+    return sure(best, imported, 'exact')
   }
 
   const expanded = expandAbbreviation(imported.raw_name)

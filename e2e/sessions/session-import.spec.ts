@@ -61,7 +61,7 @@ async function openImport(page: Page) {
 }
 
 test.describe('Import de séance', () => {
-  test('texte collé : parseur local, revue, exercice inconnu bloquant puis ignoré', async ({ page }) => {
+  test('texte collé : parseur local, revue, exercice douteux présélectionné puis ignoré', async ({ page }) => {
     test.skip(!account, 'Pas de .local/test-account.md')
     await openImport(page)
 
@@ -73,11 +73,12 @@ test.describe('Import de séance', () => {
 
     await expect(page.getByTestId('import-summary')).toContainText('2 exercices, 7 séries')
     await expect(page.getByTestId('import-review-item')).toHaveCount(2)
-    await expect(page.getByTestId('import-continue')).toBeDisabled()
+    // Le plus proche est toujours présélectionné : rien de bloquant, mais à vérifier.
+    await expect(page.getByTestId('import-continue')).toBeEnabled()
 
     const unknown = page.getByTestId('import-review-item').filter({ hasText: 'Zzkx wombat' })
-    await expect(unknown.getByText('Inconnu')).toBeVisible()
-    await unknown.getByRole('button', { name: /Choisir l.exercice/ }).click()
+    await expect(unknown.getByText('À vérifier')).toBeVisible()
+    await unknown.getByRole('button', { name: 'Changer' }).click()
     await page.getByRole('button', { name: 'Ignorer cette ligne' }).click()
 
     await expect(page.getByTestId('import-continue')).toBeEnabled()

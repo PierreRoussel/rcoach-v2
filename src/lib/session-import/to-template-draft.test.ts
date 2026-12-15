@@ -43,17 +43,21 @@ Squat 4x6-8 @100kg tempo 3110 RPE 8`)
     })
   })
 
-  it('bloque tant qu’un exercice inconnu n’est pas traité, puis l’ignore', () => {
+  it('présélectionne toujours le plus proche (alerte non bloquante)', () => {
     const session = parseSessionText('Zzkx wombat 3x10\nSquat 3x5')
     const items = buildReviewItems(session, catalog)
+    expect(items.every((item) => item.decision?.kind === 'catalog')).toBe(true)
     const alerts = collectReviewAlerts(session, items)
-    expect(hasBlockingAlerts(alerts)).toBe(true)
+    expect(hasBlockingAlerts(alerts)).toBe(false)
+    expect(alerts.some((alert) => alert.key.endsWith('-preselected'))).toBe(true)
+  })
 
-    const resolved = items.map((item) =>
-      item.decision ? item : { ...item, decision: { kind: 'ignore' as const } },
-    )
+  it('bloque seulement sans aucun candidat, puis ignore la ligne', () => {
+    const session = parseSessionText('Zzkx wombat 3x10')
+    const items = buildReviewItems(session, [])
+    expect(hasBlockingAlerts(collectReviewAlerts(session, items))).toBe(true)
+    const resolved = items.map((item) => ({ ...item, decision: { kind: 'ignore' as const } }))
     expect(hasBlockingAlerts(collectReviewAlerts(session, resolved))).toBe(false)
-    expect(buildImportedTemplateDraft(session, resolved, catalog).exercises).toHaveLength(1)
   })
 
   it('refuse explicitement une séance hors bornes', () => {

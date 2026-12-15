@@ -2,6 +2,7 @@
  * ImportedSession + choix de revue → brouillon TemplateEditorForm + alertes.
  */
 import type { Exercise } from '@/lib/graphql/operations'
+import { defaultLineEquipment } from '@/lib/workout/exercise-instance-key'
 import type {
   TemplateExerciseDraft,
   TemplateSetDraft,
@@ -37,6 +38,16 @@ export type ReviewAlert = {
   message: string
 }
 
+function preselect(resolution: ExerciseResolution): ReviewDecision | null {
+  const exercise = resolution.exercise ?? resolution.candidates[0]?.exercise ?? null
+  if (!exercise) return null
+  return {
+    kind: 'catalog',
+    exerciseId: exercise.id,
+    equipment: resolution.equipment ?? defaultLineEquipment(exercise),
+  }
+}
+
 export function buildReviewItems(
   session: ImportedSession,
   catalog: Exercise[],
@@ -51,10 +62,8 @@ export function buildReviewItems(
         blockIndex,
         imported,
         resolution,
-        decision:
-          resolution.status === 'sure' && resolution.exercise
-            ? { kind: 'catalog', exerciseId: resolution.exercise.id, equipment: resolution.equipment }
-            : null,
+        // Toujours présélectionner le plus proche : l'utilisateur corrige si besoin.
+        decision: preselect(resolution),
       })
     })
   })
@@ -69,15 +78,24 @@ export function collectReviewAlerts(session: ImportedSession, items: ReviewItem[
   const alerts: ReviewAlert[] = []
   for (const item of items) {
     const name = item.imported.raw_name
+    const preselected =
+      item.decision?.kind === 'catalog' &&
+      item.resolution.status !== 'sure' &&
+      item.decision.exerciseId === (item.resolution.exercise ?? item.resolution.candidates[0]?.exercise)?.id
+    if (preselected) {
+      alerts.push({
+        key: `${item.key}-preselected`,
+        itemKey: item.key,
+        level: 'warning',
+        message: `« ${name} » : exercice le plus proche présélectionné, vérifiez-le.`,
+      })
+    }
     if (!item.decision) {
       alerts.push({
         key: `${item.key}-resolve`,
         itemKey: item.key,
         level: 'blocking',
-        message:
-          item.resolution.status === 'confirm'
-            ? `« ${name} » : confirmez l'exercice.`
-            : `« ${name} » : exercice inconnu, choisissez-le ou ignorez la ligne.`,
+        message: `« ${name} » : exercice inconnu, choisissez-le ou ignorez la ligne.`,
       })
     }
     if (item.decision?.kind === 'ignore') continue

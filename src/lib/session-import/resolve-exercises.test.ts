@@ -60,6 +60,21 @@ describe('resolveImportedExercise', () => {
     expect(result.equipment).toBe('dumbbell')
   })
 
+  it('ignore l’équipement écrit dans les noms (lu ou catalogue)', () => {
+    const legacy = [
+      exercise('curl', 'Bicep Curl (Barbell)', 'Curl biceps (barre)', 'barbell', ['barbell', 'dumbbell']),
+      exercise('row', 'Bent Over Row', 'Rowing buste penché', 'barbell', ['barbell', 'dumbbell']),
+    ]
+    const curl = resolveImportedExercise(read('Curl biceps haltères'), legacy)
+    expect(curl).toMatchObject({ status: 'sure' })
+    expect(curl.exercise?.id).toBe('curl')
+    expect(curl.equipment).toBe('dumbbell')
+
+    const row = resolveImportedExercise(read('Rowing buste penché (barre)'), legacy)
+    expect(row.exercise?.id).toBe('row')
+    expect(row.equipment).toBe('barbell')
+  })
+
   it('applique les alias utilisateur en priorité', () => {
     const result = resolveImportedExercise(read('Mon truc'), catalog, [
       { alias_normalized: normalizeImportName('Mon truc'), exercise_id: 'squat', equipment: null },
