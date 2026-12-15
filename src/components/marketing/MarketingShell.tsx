@@ -8,6 +8,7 @@ import { PlayStoreLink } from '@/components/marketing/PlayStoreLink'
 import { Button } from '@/components/ui/button'
 import { BrandLogo } from '@/design-system'
 import { LegalLinksRow } from '@/components/legal/LegalLinksRow'
+import { useAuthEntrySearch } from '@/hooks/useAuthEntrySearch'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { MARKETING_HEADER_NAV, MARKETING_NAV, PLAY_STORE_URL } from '@/lib/seo/site'
 import { cn } from '@/lib/utils'
@@ -20,6 +21,7 @@ type MarketingShellProps = {
 export function MarketingShell({ children, className }: MarketingShellProps) {
   const { isAuthenticated } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const authSearch = useAuthEntrySearch()
 
   useEffect(() => {
     const root = document.documentElement
@@ -75,18 +77,25 @@ export function MarketingShell({ children, className }: MarketingShellProps) {
             />
           </nav>
 
-          <div className="hidden items-center justify-self-end md:flex">
+          <div className="hidden items-center gap-1 justify-self-end md:flex">
             {isAuthenticated ? (
               <Button variant="soft" size="sm" className="rounded-full" asChild>
                 <Link to="/app">Ouvrir l’app</Link>
               </Button>
             ) : (
-              <Button variant="pill" size="sm" className="rounded-full px-4" asChild>
-                <Link to="/auth/register">
-                  Essai gratuit
-                  <ArrowRight className="size-4" aria-hidden />
-                </Link>
-              </Button>
+              <>
+                <Button variant="ghost" size="sm" className="rounded-full px-3" asChild>
+                  <Link to="/auth/login" search={authSearch}>
+                    Connexion
+                  </Link>
+                </Button>
+                <Button variant="pill" size="sm" className="rounded-full px-4" asChild>
+                  <Link to="/auth/register" search={authSearch}>
+                    Essai gratuit
+                    <ArrowRight className="size-4" aria-hidden />
+                  </Link>
+                </Button>
+              </>
             )}
           </div>
 
@@ -129,12 +138,12 @@ export function MarketingShell({ children, className }: MarketingShellProps) {
               ) : (
                 <>
                   <Button variant="pill" className="w-full rounded-xl" asChild>
-                    <Link to="/auth/register" onClick={() => setMobileOpen(false)}>
+                    <Link to="/auth/register" search={authSearch} onClick={() => setMobileOpen(false)}>
                       Essai gratuit
                     </Link>
                   </Button>
                   <Button variant="outline" className="w-full rounded-xl" asChild>
-                    <Link to="/auth/login" onClick={() => setMobileOpen(false)}>
+                    <Link to="/auth/login" search={authSearch} onClick={() => setMobileOpen(false)}>
                       Connexion
                     </Link>
                   </Button>
@@ -178,12 +187,12 @@ export function MarketingShell({ children, className }: MarketingShellProps) {
                 <p className="font-display font-black">Compte</p>
                 <ul className="mt-2 space-y-1.5 text-muted-foreground">
                   <li>
-                    <Link to="/auth/register" className="hover:text-foreground">
+                    <Link to="/auth/register" search={authSearch} className="hover:text-foreground">
                       Créer un compte
                     </Link>
                   </li>
                   <li>
-                    <Link to="/auth/login" className="hover:text-foreground">
+                    <Link to="/auth/login" search={authSearch} className="hover:text-foreground">
                       Connexion
                     </Link>
                   </li>

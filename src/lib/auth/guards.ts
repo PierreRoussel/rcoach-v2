@@ -7,17 +7,31 @@ import {
   loadMyProfileCached,
   markProfileEnsuredForUser,
 } from '@/lib/auth/guard-profile'
-import { resolveSafePostAuthReturnPath } from '@/lib/auth/post-auth-redirect'
+import {
+  defaultPathForProfile,
+  resolveAuthEntryReturnTo,
+  resolveSafePostAuthReturnPath,
+  type DefaultAuthenticatedPath,
+} from '@/lib/auth/post-auth-redirect'
 import { isAuthSessionFailure } from '@/lib/auth/session-failure'
 import { ensureUserProfile } from '@/lib/onboarding/ensure-user-profile'
 import { COACH_LANDING_PATH, coachSectionRedirect } from '@/lib/coach/coach-access'
 import { isAdminProfile } from '@/lib/profile/roles'
 import { nhost } from '@/lib/nhost/AuthProvider'
 
-export async function requireAuth() {
+/** Contexte `beforeLoad` minimal : l'URL demandée sert d'intention de retour. */
+type GuardContext = { location?: { href?: string } }
+
+function loginRedirect(ctx?: GuardContext) {
+  const href = ctx?.location?.href
+  const returnTo = href ? resolveAuthEntryReturnTo(href) : undefined
+  return redirect({ to: '/auth/login', search: returnTo ? { returnTo } : {} })
+}
+
+export async function requireAuth(ctx?: GuardContext) {
   await waitForAuthBoot()
   if (!nhost.getUserSession()) {
-    throw redirect({ to: '/auth/login' })
+    throw loginRedirect(ctx)
   }
 }
 
@@ -37,8 +51,8 @@ export async function ensureAuthenticatedProfile() {
   markProfileEnsuredForUser(userId)
 }
 
-export async function requireAuthenticatedUser() {
-  await requireAuth()
+export async function requireAuthenticatedUser(ctx?: GuardContext) {
+  await requireAuth(ctx)
   try {
     await ensureAuthenticatedProfile()
   } catch (error) {
@@ -46,7 +60,7 @@ export async function requireAuthenticatedUser() {
       throw error
     }
     if (isAuthSessionFailure(error)) {
-      throw redirect({ to: '/auth/login' })
+      throw loginRedirect(ctx)
     }
     // Soft-fail: avoid TanStack default "Something went wrong!" on cold-start
     // network blips; the profile row is usually already present for returning users.
@@ -93,27 +107,24 @@ export async function redirectIfAuthenticatedWithReturn(returnTo?: string) {
     return
   }
 
-  const fallback = await resolveDefaultAuthenticatedPath()
-  throw redirect({
-    to: resolveSafePostAuthReturnPath(returnTo, fallback),
-  })
+  throw redirect({ to: await resolvePostAuthDestination(returnTo) })
 }
 
-export async function resolveDefaultAuthenticatedPath(): Promise<'/app' | '/app/onboarding'> {
-  const session = nhost.getUserSession()
-  const userId = session?.user?.id
+/** Destination finale après authentification : intention sûre, sinon défaut du profil. */
+export async function resolvePostAuthDestination(returnTo: string | undefined): Promise<string> {
+  return resolveSafePostAuthReturnPath(returnTo, await resolveDefaultAuthenticatedPath())
+}
+
+export async function resolveDefaultAuthenticatedPath(): Promise<DefaultAuthenticatedPath> {
+  const userId = nhost.getUserSession()?.user?.id
 
   if (!userId) {
     return '/app/onboarding'
   }
 
   try {
-    const profile = await loadMyProfileCached(nhost, userId)
     // Missing profile row → treat as new user (must see onboarding).
-    if (!profile) {
-      return '/app/onboarding'
-    }
-    return isAppOnboardingComplete(profile) ? '/app' : '/app/onboarding'
+    return defaultPathForProfile(await loadMyProfileCached(nhost, userId))
   } catch {
     // Prefer onboarding when status is unknown (new / just-verified users).
     // Completed users are redirected away once the profile loads on /app/onboarding.
@@ -183,13 +194,13 @@ export async function redirectIfAppOnboardingComplete() {
   }
 }
 
-export async function requireAdmin() {
+export async function requireAdmin(ctx?: GuardContext) {
   await waitForAuthBoot()
   const session = nhost.getUserSession()
   const userId = session?.user?.id
 
   if (!userId) {
-    throw redirect({ to: '/auth/login' })
+    throw loginRedirect(ctx)
   }
 
   try {

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 
 import { PlayStoreLink } from '@/components/marketing/PlayStoreLink'
 import { Button } from '@/components/ui/button'
+import { useAuthEntrySearch } from '@/hooks/useAuthEntrySearch'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { cn } from '@/lib/utils'
 
@@ -12,6 +13,7 @@ import { cn } from '@/lib/utils'
 export function MarketingStickyConvert() {
   const { isAuthenticated } = useAuth()
   const [visible, setVisible] = useState(false)
+  const authSearch = useAuthEntrySearch()
 
   useEffect(() => {
     const onScroll = () => setVisible(window.scrollY > 420)
@@ -35,7 +37,7 @@ export function MarketingStickyConvert() {
     >
       <div className="mx-auto flex max-w-lg gap-2">
         <Button variant="pill" className="h-12 min-w-0 flex-1 text-sm" asChild>
-          <Link to="/auth/register">Commencer gratuit</Link>
+          <Link to="/auth/register" search={authSearch}>Commencer gratuit</Link>
         </Button>
         <PlayStoreLink className="h-12 min-w-0 flex-1 px-3" />
       </div>

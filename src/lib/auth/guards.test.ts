@@ -11,10 +11,11 @@ const {
 } = vi.hoisted(() => ({
   loadMyProfileCachedMock: vi.fn(),
   getUserSessionMock: vi.fn(),
-  redirectMock: vi.fn((input: { to: string }) => {
+  redirectMock: vi.fn((input: { to: string; search?: Record<string, string> }) => {
     const error = Object.assign(new Error('REDIRECT'), {
       isRedirect: true,
       to: input.to,
+      search: input.search,
     })
     throw error
   }),
@@ -55,6 +56,7 @@ import {
   requireAuth,
   requireAuthenticatedUser,
   resolveDefaultAuthenticatedPath,
+  resolvePostAuthDestination,
 } from '@/lib/auth/guards'
 
 describe('isAppOnboardingComplete', () => {
@@ -96,6 +98,18 @@ describe('requireAuth boot gate', () => {
     await pending
 
     expect(rejected).toMatchObject({ isRedirect: true, to: '/auth/login' })
+  })
+
+  it('keeps the requested app URL as returnTo on the login redirect', async () => {
+    getUserSessionMock.mockReturnValue(null)
+    markAuthBootReady()
+
+    await expect(
+      requireAuth({ location: { href: '/app/diet?date=2026-12-15' } }),
+    ).rejects.toMatchObject({
+      to: '/auth/login',
+      search: { returnTo: '/app/diet?date=2026-12-15' },
+    })
   })
 })
 
@@ -163,6 +177,17 @@ describe('resolveDefaultAuthenticatedPath', () => {
     await expect(resolveDefaultAuthenticatedPath()).resolves.toBe('/app')
   })
 
+  it('sends coach-only accounts to the coach ERP', async () => {
+    getUserSessionMock.mockReturnValue({ user: { id: 'user-1' } })
+    loadMyProfileCachedMock.mockResolvedValue({
+      id: 'user-1',
+      role: 'coach',
+      onboarding_completed_at: null,
+    })
+
+    await expect(resolveDefaultAuthenticatedPath()).resolves.toBe('/coach')
+  })
+
   it('defaults to onboarding when the profile is missing or the fetch fails', async () => {
     getUserSessionMock.mockReturnValue({ user: { id: 'user-1' } })
     loadMyProfileCachedMock.mockResolvedValueOnce(null)
@@ -211,5 +236,25 @@ describe('requireAppOnboardingComplete', () => {
     })
 
     await expect(requireAppOnboardingComplete()).resolves.toBeUndefined()
+  })
+})
+
+describe('resolvePostAuthDestination', () => {
+  afterEach(() => {
+    loadMyProfileCachedMock.mockReset()
+    getUserSessionMock.mockReset()
+  })
+
+  it('honours a safe returnTo and falls back to the profile default otherwise', async () => {
+    getUserSessionMock.mockReturnValue({ user: { id: 'user-1' } })
+    loadMyProfileCachedMock.mockResolvedValue({
+      id: 'user-1',
+      role: 'athlete',
+      onboarding_completed_at: '2026-01-01T00:00:00.000Z',
+    })
+
+    await expect(resolvePostAuthDestination('/coach')).resolves.toBe('/coach')
+    await expect(resolvePostAuthDestination('https://evil.example')).resolves.toBe('/app')
+    await expect(resolvePostAuthDestination(undefined)).resolves.toBe('/app')
   })
 })

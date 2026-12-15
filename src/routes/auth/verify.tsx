@@ -11,7 +11,8 @@ import {
   readRefreshTokenFromUrl,
   scrubSensitiveAuthParamsFromUrl,
 } from '@/lib/auth/email-link-session'
-import { ensureAuthenticatedProfile, resolveDefaultAuthenticatedPath } from '@/lib/auth/guards'
+import { ensureAuthenticatedProfile, resolvePostAuthDestination } from '@/lib/auth/guards'
+import { takePendingReturnTo } from '@/lib/auth/post-auth-redirect'
 import { exchangeAuthCode, isPkceSessionMissingError } from '@/lib/auth/pkce-flow'
 import { syncOAuthProfile } from '@/lib/auth/sync-oauth-profile'
 import { recordLegalConsent } from '@/lib/legal/record-legal-consent'
@@ -22,6 +23,7 @@ export const Route = createFileRoute('/auth/verify')({
     code: z.string().optional(),
     refreshToken: z.string().optional(),
     flow: z.enum(['signup', 'reset']).optional(),
+    returnTo: z.string().optional(),
     error: z.string().optional(),
     errorDescription: z.string().optional(),
   }),
@@ -62,6 +64,10 @@ function VerifyPage() {
     }
     handledRef.current = handleKey
 
+    // Lien e-mail : intention dans l'URL ; Google : mémorisée avant la redirection.
+    const pendingReturnTo = takePendingReturnTo()
+    const returnTo = search.returnTo ?? pendingReturnTo
+
     async function verify() {
       try {
         if (refreshToken) {
@@ -82,8 +88,7 @@ function VerifyPage() {
             return
           }
 
-          const destination = await resolveDefaultAuthenticatedPath()
-          await navigate({ to: destination })
+          await navigate({ to: await resolvePostAuthDestination(returnTo) })
           return
         }
 
@@ -108,8 +113,7 @@ function VerifyPage() {
           return
         }
 
-        const destination = await resolveDefaultAuthenticatedPath()
-        await navigate({ to: destination })
+        await navigate({ to: await resolvePostAuthDestination(returnTo) })
       } catch (verifyError) {
         handledRef.current = null
 
@@ -143,6 +147,7 @@ function VerifyPage() {
     search.error,
     search.errorDescription,
     search.flow,
+    search.returnTo,
   ])
 
   const title =

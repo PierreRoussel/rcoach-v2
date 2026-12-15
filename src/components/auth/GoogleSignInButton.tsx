@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { FormMessage } from '@/components/ui/form'
+import { rememberPendingReturnTo } from '@/lib/auth/post-auth-redirect'
 import { redirectToGoogleSignIn } from '@/lib/auth/pkce-flow'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { cn } from '@/lib/utils'
@@ -40,12 +41,15 @@ type GoogleSignInButtonProps = {
   compact?: boolean
   disabled?: boolean
   showDivider?: boolean
+  /** Intention de retour, restituée par `/auth/verify` après l'aller-retour Google. */
+  returnTo?: string
 }
 
 export function GoogleSignInButton({
   className,
   disabled = false,
   showDivider = true,
+  returnTo,
 }: GoogleSignInButtonProps) {
   const { nhost } = useAuth()
   const [error, setError] = useState<string | null>(null)
@@ -56,6 +60,7 @@ export function GoogleSignInButton({
     setIsSubmitting(true)
 
     try {
+      rememberPendingReturnTo(returnTo)
       await redirectToGoogleSignIn(nhost)
     } catch (caught) {
       const fallback = 'Connexion Google impossible. Réessayez plus tard.'

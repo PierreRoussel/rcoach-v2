@@ -14,11 +14,10 @@ import { Label } from '@/components/ui/label'
 import { buildEmailVerificationRedirectUrl } from '@/lib/auth/pkce-flow'
 import { mapAuthError } from '@/lib/auth/auth-errors'
 import { clearAuthSession } from '@/lib/auth/clear-auth-session'
-import { resolveSafePostAuthReturnPath } from '@/lib/auth/post-auth-redirect'
 import {
   ensureAuthenticatedProfile,
   redirectIfAuthenticatedWithReturn,
-  resolveDefaultAuthenticatedPath,
+  resolvePostAuthDestination,
 } from '@/lib/auth/guards'
 import { validateNewPassword } from '@/lib/auth/password-policy'
 import { detectUserLocale, storePreferredUserLocale } from '@/lib/i18n/user-locale'
@@ -77,7 +76,7 @@ function RegisterPage() {
         options: {
           displayName: displayName || email.split('@')[0],
           locale: signupLocale,
-          redirectTo: buildEmailVerificationRedirectUrl('signup'),
+          redirectTo: buildEmailVerificationRedirectUrl('signup', search.returnTo),
         },
       })
 
@@ -95,11 +94,7 @@ function RegisterPage() {
       if (response.body.session != null) {
         await ensureAuthenticatedProfile()
         await recordLegalConsent(nhost)
-        const destination = resolveSafePostAuthReturnPath(
-          search.returnTo,
-          await resolveDefaultAuthenticatedPath(),
-        )
-        await navigate({ to: destination })
+        await navigate({ to: await resolvePostAuthDestination(search.returnTo) })
         return
       }
 
@@ -157,7 +152,7 @@ function RegisterPage() {
         </p>
       }
     >
-      <GoogleSignInButton />
+      <GoogleSignInButton returnTo={search.returnTo} />
       <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
         <FormField>
           <Label htmlFor="displayName" className="text-[13px] font-semibold">

@@ -70,4 +70,16 @@ describe('buildEmailVerificationRedirectUrl', () => {
       'http://127.0.0.1:5173/auth/verify?flow=signup',
     )
   })
+
+  it('carries a safe returnTo so the email link lands on the intended space', () => {
+    vi.stubEnv('VITE_PUBLIC_APP_URL', 'https://rcoach.fr')
+    vi.stubGlobal('window', { location: { origin: 'https://localhost' } })
+
+    expect(buildEmailVerificationRedirectUrl('signup', '/coach')).toBe(
+      'https://rcoach.fr/auth/verify?flow=signup&returnTo=%2Fcoach',
+    )
+    expect(buildEmailVerificationRedirectUrl('signup', 'https://evil.example')).toBe(
+      'https://rcoach.fr/auth/verify?flow=signup',
+    )
+  })
 })

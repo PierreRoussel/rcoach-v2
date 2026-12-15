@@ -4,6 +4,7 @@ import { Browser } from '@capacitor/browser'
 import { Capacitor } from '@capacitor/core'
 
 import { resolvePublicAppOrigin } from '@/lib/app/public-origin'
+import { isAllowedPostAuthReturnPath } from '@/lib/auth/post-auth-redirect'
 
 import {
   clearPkceVerifier,
@@ -167,6 +168,17 @@ export async function requestPasswordResetEmail(nhost: NhostClient, email: strin
   })
 }
 
-export function buildEmailVerificationRedirectUrl(flow: 'signup' = 'signup') {
-  return `${resolveEmailRedirectOrigin()}/auth/verify?flow=${flow}`
+/**
+ * Le lien de vérification peut s'ouvrir dans un autre navigateur (app mail) : l'intention
+ * de retour voyage donc dans l'URL plutôt que dans le stockage local.
+ */
+export function buildEmailVerificationRedirectUrl(
+  flow: 'signup' = 'signup',
+  returnTo?: string,
+) {
+  const params = new URLSearchParams({ flow })
+  if (returnTo && isAllowedPostAuthReturnPath(returnTo)) {
+    params.set('returnTo', returnTo)
+  }
+  return `${resolveEmailRedirectOrigin()}/auth/verify?${params.toString()}`
 }

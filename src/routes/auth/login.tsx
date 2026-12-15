@@ -9,11 +9,10 @@ import { Button } from '@/components/ui/button'
 import { FormField, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { resolveSafePostAuthReturnPath } from '@/lib/auth/post-auth-redirect'
 import {
   ensureAuthenticatedProfile,
   redirectIfAuthenticatedWithReturn,
-  resolveDefaultAuthenticatedPath,
+  resolvePostAuthDestination,
 } from '@/lib/auth/guards'
 import { mapAuthError } from '@/lib/auth/auth-errors'
 import { useAuth } from '@/lib/nhost/AuthProvider'
@@ -55,11 +54,7 @@ function LoginPage() {
       }
 
       await ensureAuthenticatedProfile()
-      const destination = resolveSafePostAuthReturnPath(
-        search.returnTo,
-        await resolveDefaultAuthenticatedPath(),
-      )
-      await navigate({ to: destination })
+      await navigate({ to: await resolvePostAuthDestination(search.returnTo) })
     } catch (error) {
       setError(mapAuthError(error, 'Connexion impossible. Vérifiez vos identifiants.'))
     } finally {
@@ -83,7 +78,7 @@ function LoginPage() {
         </p>
       }
     >
-      <GoogleSignInButton />
+      <GoogleSignInButton returnTo={search.returnTo} />
       <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
         <FormField>
           <Label htmlFor="email" className="text-[13px] font-semibold">

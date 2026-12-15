@@ -28,7 +28,7 @@ import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/app')({
   beforeLoad: async ({ location }) => {
-    await requireAuthenticatedUser()
+    await requireAuthenticatedUser({ location })
 
     if (location.pathname === '/app/onboarding') {
       return
