@@ -22,6 +22,8 @@ import {
   SetPerformanceInputs,
 } from '@/components/workout/SetPerformanceInputs'
 import { cn } from '@/lib/utils'
+import { SetPrescriptionChips } from '@/components/workout/SetPrescriptionChips'
+import { hasSetPrescription } from '@/lib/workout/set-prescription'
 import type { ActiveExerciseEntry, ActiveSet } from '@/lib/workout/active-store'
 import {
   getExerciseTrackingKind,
@@ -283,7 +285,15 @@ export function ActiveWorkoutCircuit({
         ? onStartHold(exerciseIndex, setIndex)
         : handleCompleteStep(exerciseIndex, setIndex)
 
-    return (
+    const prescriptionChips = hasSetPrescription(set) ? (
+      <SetPrescriptionChips
+        key={`${exerciseIndex}-${setIndex}-prescription`}
+        set={set}
+        className={cn('-mt-1 pl-10', isCompleted && 'opacity-60')}
+      />
+    ) : null
+
+    return [
       <div
         key={`${exerciseIndex}-${setIndex}`}
         data-circuit-step-key={`${exerciseIndex}:${setIndex}`}
@@ -369,8 +379,9 @@ export function ActiveWorkoutCircuit({
             onClick={handleValidate}
           />
         )}
-      </div>
-    )
+      </div>,
+      prescriptionChips,
+    ]
   }
 
   return (
@@ -485,6 +496,14 @@ export function ActiveWorkoutCircuit({
 
           return (
             <div className="flex w-full flex-col gap-3">
+              {exercise.notes ? (
+                <p
+                  className="whitespace-pre-line rounded-xl bg-surface2 px-3 py-2 text-[13px] leading-snug text-text2"
+                  data-testid="exercise-template-notes"
+                >
+                  {exercise.notes}
+                </p>
+              ) : null}
               <ExerciseOverloadHint
                 compact
                 className="rounded-xl bg-surface2 px-3 py-2 text-[13px] leading-snug text-text2"

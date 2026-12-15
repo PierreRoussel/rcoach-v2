@@ -8,8 +8,11 @@ import {
   getSetPerformanceColumnLabels,
   SetPerformanceInputs,
 } from '@/components/workout/SetPerformanceInputs'
+import { SetPrescriptionChips } from '@/components/workout/SetPrescriptionChips'
+import { SetPrescriptionFields } from '@/components/workout/SetPrescriptionFields'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import {
   reindexTemplateSets,
   type TemplateExerciseDraft,
@@ -52,6 +55,7 @@ export function TemplateExerciseSetsEditor({
     null,
   )
   const [selectedSetIndex, setSelectedSetIndex] = useState<number | null>(null)
+  const [expandedSetIndex, setExpandedSetIndex] = useState<number | null>(null)
   const focusSnapshot = useRef<FocusSnapshot | null>(null)
   const { history: templateSetHistory } = useLastTemplateSetHistory(templateId, {
     includeRpe: includeRpeInHistory,
@@ -198,6 +202,27 @@ export function TemplateExerciseSetsEditor({
   const columnLabels = getSetPerformanceColumnLabels(trackingKind)
   const performanceColumnCount = columnLabels.length
 
+  const notesControl = (
+    <div className="space-y-1">
+      <Label htmlFor={`notes-${exercise.exerciseId}`} className="text-sm text-text2">
+        Consignes
+      </Label>
+      <Textarea
+        id={`notes-${exercise.exerciseId}`}
+        rows={1}
+        placeholder="Ex. : pause 1 s en bas, prise serrée…"
+        value={exercise.notes ?? ''}
+        onChange={(event) =>
+          onChange({
+            ...exercise,
+            notes: event.target.value === '' ? null : event.target.value,
+          })
+        }
+        className="min-h-9 text-sm"
+      />
+    </div>
+  )
+
   const defaultRestControl = (
     <div className="flex w-full items-center gap-2">
       <Label htmlFor={`defaultRest-${exercise.exerciseId}`} className="shrink-0 text-sm text-text2">
@@ -217,6 +242,7 @@ export function TemplateExerciseSetsEditor({
     return (
       <div className="space-y-3">
         {defaultRestControl}
+        {notesControl}
         <ExerciseOverloadHint
           compact
           exercise={{
@@ -242,6 +268,7 @@ export function TemplateExerciseSetsEditor({
   return (
     <div className="space-y-3">
       {defaultRestControl}
+      {notesControl}
       <ExerciseOverloadHint
         compact
         exercise={{
@@ -374,6 +401,30 @@ export function TemplateExerciseSetsEditor({
                 />
               </div>
             </div>
+            <div className="flex flex-wrap items-center gap-1.5 pl-10">
+              <SetPrescriptionChips set={set} />
+              <button
+                type="button"
+                className="text-xs font-semibold text-text3 underline-offset-2 hover:underline"
+                aria-expanded={expandedSetIndex === index}
+                aria-controls={`prescription-${exercise.exerciseId}-${index}`}
+                onClick={() =>
+                  setExpandedSetIndex((current) => (current === index ? null : index))
+                }
+              >
+                {expandedSetIndex === index ? "Moins d'options" : "Plus d'options"}
+              </button>
+            </div>
+            {expandedSetIndex === index ? (
+              <div id={`prescription-${exercise.exerciseId}-${index}`}>
+                <SetPrescriptionFields
+                  idPrefix={`prescription-${exercise.exerciseId}-${index}`}
+                  setLabel={`série ${index + 1}`}
+                  value={set}
+                  onChange={(patch) => updateSet(index, patch)}
+                />
+              </div>
+            ) : null}
             {propagatePrompt?.setIndex === index ? (
               <div className="flex flex-wrap items-center gap-2 rounded-xl bg-surface2 px-2.5 py-1.5 text-xs text-text2">
                 <span>{formatPropagateMessage(propagatePrompt)}</span>
