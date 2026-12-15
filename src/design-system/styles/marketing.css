@@ -379,6 +379,43 @@
   }
 }
 
+/* Bouton « Valider la série » : onde d'invitation au repos + ripple au clic */
+.mkt-demo-validate.is-inviting {
+  animation: mkt-validate-invite 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.mkt-demo-validate > :not(.mkt-demo-ripple) {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes mkt-validate-invite {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--mkt-demo-cta-bg, var(--mkt-demo-accent)) 55%, transparent);
+  }
+
+  70%,
+  100% {
+    box-shadow: 0 0 0 14px color-mix(in srgb, var(--mkt-demo-cta-bg, var(--mkt-demo-accent)) 0%, transparent);
+  }
+}
+
+.mkt-demo-ripple {
+  position: absolute;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--mkt-demo-cta-fg) 22%, transparent);
+  transform: scale(0);
+  pointer-events: none;
+  animation: mkt-ripple 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes mkt-ripple {
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
 .mkt-demo-leaving {
   opacity: 0.35;
   transform: scale(0.98);
@@ -447,6 +484,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .mkt-demo-validate.is-inviting,
+  .mkt-demo-ripple {
+    animation: none !important;
+  }
+
+  .mkt-demo-ripple {
+    display: none;
+  }
+
   .mkt-reveal,
   .mkt-reveal--up,
   .mkt-reveal--left,

@@ -6,6 +6,8 @@ import { cn } from '@/lib/utils'
 
 type Phase = 'active' | 'recap'
 
+type Ripple = { id: number; x: number; y: number; size: number }
+
 const RECORDS = [
   { name: 'Squat barre', detail: '142,5 kg × 5', kind: 'Record volume' },
   { name: 'Squat barre', detail: '1RM est. 160 kg', kind: 'Record 1RM' },
@@ -20,10 +22,29 @@ export function DemoLogSet() {
   const [validated, setValidated] = useState(false)
   const [bursting, setBursting] = useState(false)
   const [leaving, setLeaving] = useState(false)
+  const [ripples, setRipples] = useState<Ripple[]>([])
 
   function bumpSuggestion() {
     setSuggested((weight) => bumpWeightKg(weight))
     setValidated(false)
+  }
+
+  function spawnRipple(event: React.PointerEvent<HTMLButtonElement>) {
+    if (validated) {
+      return
+    }
+    const rect = event.currentTarget.getBoundingClientRect()
+    const size = Math.max(rect.width, rect.height) * 2
+    const ripple: Ripple = {
+      id: Date.now() + Math.random(),
+      x: event.clientX - rect.left - size / 2,
+      y: event.clientY - rect.top - size / 2,
+      size,
+    }
+    setRipples((current) => [...current, ripple])
+    window.setTimeout(() => {
+      setRipples((current) => current.filter((item) => item.id !== ripple.id))
+    }, 650)
   }
 
   function validateSet() {
@@ -231,15 +252,25 @@ export function DemoLogSet() {
           <button
             type="button"
             className={cn(
-              'mt-3 flex w-full items-center justify-center gap-2 rounded-[22px] py-3 text-[13px] font-bold transition-transform active:scale-[0.98]',
+              'mkt-demo-validate relative mt-3 flex w-full items-center justify-center gap-2 overflow-hidden rounded-[22px] py-3 text-[13px] font-bold transition-transform active:scale-[0.98]',
+              !validated && 'is-inviting',
               validated
                 ? 'bg-[color:var(--mkt-demo-sage)] text-[color:var(--mkt-demo-bg)]'
                 : 'bg-[color:var(--mkt-demo-accent)] text-[color:var(--mkt-demo-cta-fg)]',
             )}
+            onPointerDown={spawnRipple}
             onClick={validateSet}
             disabled={validated}
             data-testid="demo-validate-set"
           >
+            {ripples.map((ripple) => (
+              <span
+                key={ripple.id}
+                className="mkt-demo-ripple"
+                style={{ left: ripple.x, top: ripple.y, width: ripple.size, height: ripple.size }}
+                aria-hidden
+              />
+            ))}
             <span
               className={cn(
                 'mkt-demo-check flex size-7 items-center justify-center rounded-full',
