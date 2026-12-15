@@ -102,7 +102,7 @@ export function RecapHeroRing({
         </div>
       )}
       {caption ? (
-        <div className="rcp-tl" style={{ fontSize: 13 }}>
+        <div className="rcp-tl" style={{ fontSize: 13 }} data-testid="recap-hero-caption">
           {caption}
         </div>
       ) : null}

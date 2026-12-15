@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { WorkoutSummary } from '@/lib/graphql/operations'
 import {
+  recentHeartRateRowsToHistory,
   draftToRecapInput,
   parsePgIntArray,
   summaryToRecapInput,
@@ -65,5 +66,16 @@ describe('recap-input', () => {
     })
     expect(input.exercises[0].sets[0]).toMatchObject({ weightKg: 100, reps: 5, completedAt: 'c' })
     expect(input.exercises[0].key).toContain('squat')
+  })
+})
+
+describe('recentHeartRateRowsToHistory', () => {
+  it('mappe les lignes workout_heart_rate et ignore celles sans séance', () => {
+    expect(
+      recentHeartRateRowsToHistory([
+        { workout_id: 'w1', per_minute: '{120,130}', workout: { started_at: '2026-12-01T10:00:00Z' } },
+        { workout_id: 'w2', per_minute: [140], workout: null },
+      ]),
+    ).toEqual([{ workoutId: 'w1', startedAt: '2026-12-01T10:00:00Z', perMinute: [120, 130] }])
   })
 })

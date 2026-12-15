@@ -4,6 +4,7 @@
  */
 import {
   buildRecapModel,
+  type HeartRateHistoryEntry,
   type HeartRateSamplePoint,
   type RecapExerciseInput,
   type RecapHistoryWorkout,
@@ -147,6 +148,16 @@ export function previewHeartSamples(workout: RecapWorkoutInput): HeartRateSample
   return samples
 }
 
+/** FC de 3 séances passées (plus calmes) pour la comparaison Effort sur 4 semaines. */
+export function previewHeartRateHistory(workout: RecapWorkoutInput): HeartRateHistoryEntry[] {
+  const start = new Date(workout.startedAt).getTime()
+  return [7, 14, 21].map((days, index) => ({
+    workoutId: `preview-hr-${days}`,
+    startedAt: new Date(start - days * 86_400_000).toISOString(),
+    perMinute: Array.from({ length: 55 }, (_, minute) => (minute < 10 ? 110 : 128 + index * 4)),
+  }))
+}
+
 export function buildPreviewRecapModel(wear: boolean): RecapModel {
   const workout = previewWorkout()
   const samples = previewHeartSamples(workout)
@@ -169,5 +180,6 @@ export function buildPreviewRecapModel(wear: boolean): RecapModel {
     },
     kcal: 512,
     heartRate: wear ? { avgBpm: avg, maxBpm: max, samples } : null,
+    heartRateHistory: wear ? previewHeartRateHistory(workout) : [],
   })
 }

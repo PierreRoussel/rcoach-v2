@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  averageEffortLastFourWeeks,
   averageRestSeconds,
   buildRecapModel,
   buildSetTimeline,
   calibrateK,
+  effortScoreFromPerMinute,
   cumulativeTonnageByMinute,
   edwardsTrimp,
   formatClock,
@@ -264,6 +266,48 @@ describe('historique', () => {
     })
     expect(model.density.unit).toBe('séries/min')
     expect(model.tonnageKg).toBe(0)
+  })
+})
+
+describe('Effort : moyenne sur 4 semaines', () => {
+  const current = { id: 'cur', startedAt: '2026-12-15T10:00:00.000Z' }
+  const daysBefore = (days: number) =>
+    new Date(new Date(current.startedAt).getTime() - days * 86_400_000).toISOString()
+  const flat = (bpm: number, minutes = 40) => Array.from({ length: minutes }, () => bpm)
+
+  it('moyenne les scores calculés avec la fonction de la séance courante', () => {
+    const a = flat(150)
+    const b = flat(170)
+    const avg = averageEffortLastFourWeeks(
+      [
+        { workoutId: 'a', startedAt: daysBefore(3), perMinute: a },
+        { workoutId: 'b', startedAt: daysBefore(20), perMinute: b },
+      ],
+      current,
+      190,
+    )
+    expect(avg).toBeCloseTo((effortScoreFromPerMinute(a, 190) + effortScoreFromPerMinute(b, 190)) / 2)
+  })
+
+  it('exclut séance courante, > 4 semaines, futures et FC insuffisante', () => {
+    expect(
+      averageEffortLastFourWeeks(
+        [
+          { workoutId: 'cur', startedAt: daysBefore(1), perMinute: flat(150) },
+          { workoutId: 'old', startedAt: daysBefore(29), perMinute: flat(150) },
+          { workoutId: 'next', startedAt: daysBefore(-1), perMinute: flat(150) },
+          { workoutId: 'short', startedAt: daysBefore(2), perMinute: flat(150, 5) },
+        ],
+        current,
+        190,
+      ),
+    ).toBeNull()
+  })
+
+  it('renseigne deltaVsAverage de l’Effort (masqué sans historique)', () => {
+    const withHistory = buildPreviewRecapModel(true)
+    expect(withHistory.effort?.deltaVsAverage).not.toBeNull()
+    expect(withHistory.effort?.deltaVsAverage).toBeGreaterThan(0)
   })
 })
 

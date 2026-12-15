@@ -307,6 +307,37 @@ export function edwardsTrimp(zoneMinutes: number[]) {
   return zoneMinutes.reduce((sum, minutes, zone) => sum + minutes * (zone + 1), 0)
 }
 
+/** Score Effort /21 depuis la FC par minute (même calcul que la séance courante). */
+export function effortScoreFromPerMinute(perMinute: number[], maxHeartRate: number) {
+  return scoreOn21(edwardsTrimp(zoneMinutesFromPerMinute(perMinute, maxHeartRate)), DEFAULT_EFFORT_K)
+}
+
+export type HeartRateHistoryEntry = { workoutId: string; startedAt: string; perMinute: number[] }
+
+/**
+ * Moyenne de l'Effort des séances avec FC des 4 semaines précédant `startedAt`
+ * (séance courante exclue). null si aucune séance exploitable.
+ */
+export function averageEffortLastFourWeeks(
+  entries: HeartRateHistoryEntry[],
+  current: { id?: string; startedAt: string },
+  maxHeartRate: number,
+) {
+  const end = toMs(current.startedAt)
+  const start = end - 28 * DAY_MS
+  const scores = entries
+    .filter((entry) => {
+      const at = toMs(entry.startedAt)
+      return entry.workoutId !== current.id && at >= start && at < end
+    })
+    .filter((entry) => hasWearData({ avgBpm: 0, maxBpm: 0, perMinute: entry.perMinute }))
+    .map((entry) => effortScoreFromPerMinute(entry.perMinute, maxHeartRate))
+  if (scores.length === 0) {
+    return null
+  }
+  return scores.reduce((a, b) => a + b, 0) / scores.length
+}
+
 export type LevelKey = 'light' | 'moderate' | 'high'
 
 export function levelOf(score: number): LevelKey {
@@ -716,6 +747,8 @@ export type BuildRecapModelInput = {
     perMinute?: number[]
   }
   maxHeartRate?: number
+  /** FC des séances passées (workout_heart_rate) pour la comparaison Effort. */
+  heartRateHistory?: HeartRateHistoryEntry[]
 }
 
 export function hasWearData(heartRate: BuildRecapModelInput['heartRate']) {
@@ -834,7 +867,17 @@ export function buildRecapModel(input: BuildRecapModelInput): RecapModel {
       maxHeartRate,
       minutesZone3Plus: zoneMinutes[2] + zoneMinutes[3] + zoneMinutes[4],
     }
-    effort = { score: scoreOn21(edwardsTrimp(zoneMinutes), DEFAULT_EFFORT_K), deltaVsAverage: null }
+    const effortScore = scoreOn21(edwardsTrimp(zoneMinutes), DEFAULT_EFFORT_K)
+    const effortAverage = averageEffortLastFourWeeks(
+      input.heartRateHistory ?? [],
+      workout,
+      maxHeartRate,
+    )
+    effort = {
+      score: effortScore,
+      deltaVsAverage:
+        effortAverage != null ? Math.round((effortScore - effortAverage) * 10) / 10 : null,
+    }
   }
   const heartSummary =
     !hasWear && input.heartRate

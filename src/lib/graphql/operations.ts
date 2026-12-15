@@ -3926,6 +3926,28 @@ export const GET_WORKOUT_RECAP_EXTRAS = `
   }
 `
 
+/** FC des séances récentes (comparaison Effort sur 4 semaines). */
+export const GET_RECENT_WORKOUT_HEART_RATES = `
+  query GetRecentWorkoutHeartRates($since: timestamptz!, $before: timestamptz!) {
+    workout_heart_rate(
+      where: { workout: { started_at: { _gte: $since, _lt: $before } } }
+      limit: 60
+    ) {
+      workout_id
+      per_minute
+      workout {
+        started_at
+      }
+    }
+  }
+`
+
+export type RecentWorkoutHeartRateRow = {
+  workout_id: string
+  per_minute: number[] | string | null
+  workout: { started_at: string } | null
+}
+
 export type WorkoutRecapExtras = {
   id: string
   session_mode: string | null

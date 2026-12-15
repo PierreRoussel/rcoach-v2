@@ -51,6 +51,17 @@ test.describe('récap de fin de séance', () => {
     await expect(screen).toHaveScreenshot('recap-avec-montre.png', { fullPage: true })
   })
 
+  test('avec montre : Effort comparé à la moyenne sur 4 semaines', async ({ page }) => {
+    await loginWithLocalAccount(page, account!)
+    await page.goto('/app/workout/active?previewRecap=wear')
+    await prepareStablePage(page)
+
+    await expect(page.getByTestId('workout-recap-screen')).toHaveAttribute('data-wear', 'true')
+    await expect(page.getByTestId('recap-hero-caption')).toHaveText(
+      /^[+−-]\d+(,\d)? vs ta moyenne sur 4 semaines$/,
+    )
+  })
+
   test('les célébrations passent avant le récap', async ({ page }) => {
     await loginWithLocalAccount(page, account!)
     await page.goto('/app/workout/active?previewWorkoutCelebration=weekly_streak&previewWeeklyStreak=4')

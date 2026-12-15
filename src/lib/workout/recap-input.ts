@@ -1,9 +1,14 @@
 /**
  * Adaptateurs vers le format d'entrée de `recap-metrics` (séance active ou relue en base).
  */
-import type { WorkoutDetail, WorkoutSummary } from '@/lib/graphql/operations'
+import type {
+  RecentWorkoutHeartRateRow,
+  WorkoutDetail,
+  WorkoutSummary,
+} from '@/lib/graphql/operations'
 import { exerciseInstanceKey } from '@/lib/workout/exercise-instance-key'
 import type {
+  HeartRateHistoryEntry,
   RecapExerciseInput,
   RecapHistoryWorkout,
   RecapWorkoutInput,
@@ -124,4 +129,21 @@ export function parsePgIntArray(value: unknown): number[] {
 
 export function toPgIntArray(values: number[]) {
   return `{${values.map((value) => Math.round(value)).join(',')}}`
+}
+
+/** Lignes workout_heart_rate récentes → historique FC pour la comparaison Effort. */
+export function recentHeartRateRowsToHistory(
+  rows: RecentWorkoutHeartRateRow[],
+): HeartRateHistoryEntry[] {
+  return rows.flatMap((row) =>
+    row.workout
+      ? [
+          {
+            workoutId: row.workout_id,
+            startedAt: row.workout.started_at,
+            perMinute: parsePgIntArray(row.per_minute),
+          },
+        ]
+      : [],
+  )
 }

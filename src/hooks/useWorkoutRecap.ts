@@ -7,7 +7,9 @@ import { useStatsWorkouts } from '@/hooks/useStatsWorkouts'
 import { useMaxHeartRate } from '@/hooks/useHeartRateSettings'
 import { useCurrentWeightKg } from '@/hooks/useWeightGoal'
 import {
+  GET_RECENT_WORKOUT_HEART_RATES,
   GET_WORKOUT_RECAP_EXTRAS,
+  type RecentWorkoutHeartRateRow,
   UPSERT_WORKOUT_HEART_RATE,
   type WorkoutDetail,
   type WorkoutRecapExtras,
@@ -24,11 +26,42 @@ import {
 import {
   historyToRecapInputs,
   parsePgIntArray,
+  recentHeartRateRowsToHistory,
   summaryToRecapInput,
   toPgIntArray,
   type SetCompletedAtMap,
 } from '@/lib/workout/recap-input'
-import { buildRecapModel, type RecapModel } from '@/lib/workout/recap-metrics'
+import {
+  buildRecapModel,
+  type HeartRateHistoryEntry,
+  type RecapModel,
+} from '@/lib/workout/recap-metrics'
+
+const FOUR_WEEKS_MS = 28 * 86_400_000
+
+/** FC des séances des 4 semaines avant `startedAt` ; schéma non migré → [] (comparaison masquée). */
+export async function fetchRecentWorkoutHeartRates(
+  nhost: NhostClient,
+  startedAt: string,
+): Promise<HeartRateHistoryEntry[]> {
+  const before = new Date(startedAt)
+  if (Number.isNaN(before.getTime())) {
+    return []
+  }
+  try {
+    const data = await graphqlRequest<{ workout_heart_rate: RecentWorkoutHeartRateRow[] }>(
+      nhost,
+      GET_RECENT_WORKOUT_HEART_RATES,
+      {
+        since: new Date(before.getTime() - FOUR_WEEKS_MS).toISOString(),
+        before: before.toISOString(),
+      },
+    )
+    return recentHeartRateRowsToHistory(data.workout_heart_rate)
+  } catch {
+    return []
+  }
+}
 
 /** Lecture tolérante : schéma non migré → null (repli sans horodatage ni FC). */
 export async function fetchWorkoutRecapExtras(
@@ -79,6 +112,7 @@ export function buildRecapFromStoredWorkout(input: {
   history: WorkoutSummary[]
   bodyWeightKg?: number | null
   maxHeartRate?: number
+  heartRateHistory?: HeartRateHistoryEntry[]
 }): { model: RecapModel; records: PersonalRecordHit[] } {
   const { workout, extras, history } = input
   const completedAt: SetCompletedAtMap = new Map()
@@ -133,6 +167,7 @@ export function buildRecapFromStoredWorkout(input: {
     }),
     heartRate,
     maxHeartRate: input.maxHeartRate,
+    heartRateHistory: input.heartRateHistory,
   })
 
   return { model, records }
@@ -152,6 +187,13 @@ export function useStoredWorkoutRecap(workout: WorkoutDetail | WorkoutSummary, e
     staleTime: 60_000,
   })
 
+  const heartHistoryQuery = useQuery({
+    queryKey: ['workouts', workout.id, 'recap-heart-history'],
+    enabled: enabled && isAuthenticated && Boolean(workout.started_at),
+    queryFn: () => fetchRecentWorkoutHeartRates(nhost, workout.started_at),
+    staleTime: 60_000,
+  })
+
   return useMemo(
     () =>
       buildRecapFromStoredWorkout({
@@ -160,7 +202,8 @@ export function useStoredWorkoutRecap(workout: WorkoutDetail | WorkoutSummary, e
         history,
         bodyWeightKg,
         maxHeartRate,
+        heartRateHistory: heartHistoryQuery.data,
       }),
-    [workout, extrasQuery.data, history, bodyWeightKg, maxHeartRate],
+    [workout, extrasQuery.data, history, bodyWeightKg, maxHeartRate, heartHistoryQuery.data],
   )
 }

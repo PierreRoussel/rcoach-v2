@@ -22,7 +22,7 @@ import type { ReplaceExerciseSelection } from '@/lib/workout/replace-exercise'
 import { UpdateTemplateFromWorkoutDialog } from '@/components/workout/UpdateTemplateFromWorkoutDialog'
 import { WorkoutRecapScreen } from '@/components/workout/recap/WorkoutRecapScreen'
 import { WorkoutShareDialog } from '@/components/workout/WorkoutShareDialog'
-import { saveWorkoutHeartRate } from '@/hooks/useWorkoutRecap'
+import { fetchRecentWorkoutHeartRates, saveWorkoutHeartRate } from '@/hooks/useWorkoutRecap'
 import type { PersonalRecordHit } from '@/lib/stats/workout-metrics'
 import type { WorkoutSummary } from '@/lib/graphql/operations'
 import { draftToRecapInput, historyToRecapInputs } from '@/lib/workout/recap-input'
@@ -533,7 +533,10 @@ function ActiveWorkoutPage() {
 
       await queryClient.invalidateQueries({ queryKey: ['workouts'] })
 
-      const heartRate = await heartRatePromise
+      const [heartRate, heartRateHistory] = await Promise.all([
+        heartRatePromise,
+        fetchRecentWorkoutHeartRates(nhost, draft.startedAt),
+      ])
       const volumeKg = computeDraftVolume(validatedExercises)
       const workoutSummary = draftToWorkoutSummary(
         {
@@ -568,6 +571,7 @@ function ActiveWorkoutPage() {
         kcal: estimatedCaloriesKcal,
         heartRate,
         maxHeartRate,
+        heartRateHistory,
       })
 
       setRecapData({
