@@ -71,7 +71,7 @@ export function startOfUtcMonth(now = new Date()) {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString()
 }
 
-/** Sonnet pour la photo et le texte libre, Haiku pour les tableaux déjà structurés. */
-export function modelForSource(source: SessionImportRequest['source']) {
-  return source === 'table' ? 'claude-haiku-5-5' : 'claude-sonnet-5-5'
+/** Haiku 5.5 pour toutes les sources (photo, texte, tableau) : lit les images, coût minimal. */
+export function modelForSource() {
+  return 'claude-haiku-5-5'
 }
