@@ -18,6 +18,7 @@ import {
   heartRatePerMinute,
   levelLabel,
   maxHeartRateFromAge,
+  resolveMaxHeartRate,
   monthlyMaxSteps,
   scoreOn21,
   setIntensity,
@@ -296,5 +297,36 @@ describe('formatage', () => {
     expect(formatMinSec(215)).toBe('3′35')
     expect(formatSignedPct(12)).toBe('+12 %')
     expect(formatSignedPct(0)).toBe('= 0 %')
+  })
+})
+
+describe('résolution de la FC max', () => {
+  const now = new Date('2026-06-01T12:00:00Z')
+
+  it('priorise la saisie manuelle', () => {
+    expect(resolveMaxHeartRate({ manualMaxHeartRate: 201, birthYear: 1986 }, now)).toEqual({
+      maxHeartRate: 201,
+      source: 'manual',
+    })
+  })
+
+  it('utilise 220 − âge sans saisie manuelle', () => {
+    expect(resolveMaxHeartRate({ manualMaxHeartRate: null, birthYear: 1986 }, now)).toEqual({
+      maxHeartRate: 180,
+      source: 'age',
+    })
+  })
+
+  it('ignore une saisie manuelle hors bornes', () => {
+    expect(resolveMaxHeartRate({ manualMaxHeartRate: 40, birthYear: 1996 }, now)).toEqual({
+      maxHeartRate: 190,
+      source: 'age',
+    })
+  })
+
+  it('retombe sur 190 sans donnée ou âge improbable', () => {
+    expect(resolveMaxHeartRate(null, now)).toEqual({ maxHeartRate: 190, source: 'default' })
+    expect(resolveMaxHeartRate({ birthYear: 2024 }, now).source).toBe('default')
+    expect(resolveMaxHeartRate({ birthYear: 1900 }, now).source).toBe('default')
   })
 })

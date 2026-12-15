@@ -53,6 +53,7 @@ import { FormMessage } from '@/components/ui/form'
 import { PageHeader, Pill } from '@/design-system'
 import { useLastTemplateSetHistory } from '@/hooks/useLastTemplateSetHistory'
 import { useExerciseLocale } from '@/hooks/useExerciseLocale'
+import { useMaxHeartRate } from '@/hooks/useHeartRateSettings'
 import { useCurrentWeightKg } from '@/hooks/useWeightGoal'
 import { useMyProfile } from '@/hooks/useProfile'
 import { useSubscriptionSummary } from '@/hooks/useSubscription'
@@ -169,6 +170,7 @@ function ActiveWorkoutPage() {
   const { data: profile } = useMyProfile()
   const { isPremium } = useSubscriptionSummary()
   const bodyWeightKg = useCurrentWeightKg()
+  const maxHeartRate = useMaxHeartRate()
   const { data: allWorkouts } = useMyWorkouts()
   const { data: streakWorkouts = [] } = useWorkoutStreakDates()
   const { data: scheduledResult } = useScheduledSessions()
@@ -565,6 +567,7 @@ function ActiveWorkoutPage() {
         bodyIntensities: computeWorkoutBodyIntensities(validatedExercises),
         kcal: estimatedCaloriesKcal,
         heartRate,
+        maxHeartRate,
       })
 
       setRecapData({

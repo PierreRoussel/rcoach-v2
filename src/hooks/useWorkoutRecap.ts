@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { useStatsWorkouts } from '@/hooks/useStatsWorkouts'
+import { useMaxHeartRate } from '@/hooks/useHeartRateSettings'
 import { useCurrentWeightKg } from '@/hooks/useWeightGoal'
 import {
   GET_WORKOUT_RECAP_EXTRAS,
@@ -77,6 +78,7 @@ export function buildRecapFromStoredWorkout(input: {
   extras: WorkoutRecapExtras | null
   history: WorkoutSummary[]
   bodyWeightKg?: number | null
+  maxHeartRate?: number
 }): { model: RecapModel; records: PersonalRecordHit[] } {
   const { workout, extras, history } = input
   const completedAt: SetCompletedAtMap = new Map()
@@ -130,6 +132,7 @@ export function buildRecapFromStoredWorkout(input: {
       avgHeartRateBpm: heartRate?.avgBpm,
     }),
     heartRate,
+    maxHeartRate: input.maxHeartRate,
   })
 
   return { model, records }
@@ -140,6 +143,7 @@ export function useStoredWorkoutRecap(workout: WorkoutDetail | WorkoutSummary, e
   const { nhost, isAuthenticated } = useAuth()
   const { workouts: history } = useStatsWorkouts('all')
   const bodyWeightKg = useCurrentWeightKg()
+  const maxHeartRate = useMaxHeartRate()
 
   const extrasQuery = useQuery({
     queryKey: ['workouts', workout.id, 'recap-extras'],
@@ -155,7 +159,8 @@ export function useStoredWorkoutRecap(workout: WorkoutDetail | WorkoutSummary, e
         extras: extrasQuery.data ?? null,
         history,
         bodyWeightKg,
+        maxHeartRate,
       }),
-    [workout, extrasQuery.data, history, bodyWeightKg],
+    [workout, extrasQuery.data, history, bodyWeightKg, maxHeartRate],
   )
 }

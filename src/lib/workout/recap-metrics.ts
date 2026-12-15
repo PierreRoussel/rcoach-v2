@@ -350,6 +350,44 @@ export function maxHeartRateFromAge(age: number | null | undefined) {
   return Math.round(220 - age)
 }
 
+export const MIN_MANUAL_MAX_HEART_RATE = 100
+export const MAX_MANUAL_MAX_HEART_RATE = 240
+
+export function isValidManualMaxHeartRate(value: number | null | undefined): value is number {
+  return (
+    value != null &&
+    Number.isFinite(value) &&
+    value >= MIN_MANUAL_MAX_HEART_RATE &&
+    value <= MAX_MANUAL_MAX_HEART_RATE
+  )
+}
+
+export type MaxHeartRateSource = 'manual' | 'age' | 'default'
+
+/**
+ * FC max utilisée pour les zones : saisie manuelle > 220 − âge > 190 par défaut.
+ * L'âge est approximé par `année courante − année de naissance`.
+ */
+export function resolveMaxHeartRate(
+  input: {
+    manualMaxHeartRate?: number | null
+    birthYear?: number | null
+  } | null | undefined,
+  now: Date = new Date(),
+): { maxHeartRate: number; source: MaxHeartRateSource } {
+  if (isValidManualMaxHeartRate(input?.manualMaxHeartRate)) {
+    return { maxHeartRate: Math.round(input.manualMaxHeartRate), source: 'manual' }
+  }
+  const birthYear = input?.birthYear
+  if (birthYear != null && Number.isFinite(birthYear)) {
+    const age = now.getFullYear() - birthYear
+    if (age >= 10 && age <= 100) {
+      return { maxHeartRate: maxHeartRateFromAge(age), source: 'age' }
+    }
+  }
+  return { maxHeartRate: DEFAULT_MAX_HEART_RATE, source: 'default' }
+}
+
 /** FC moyenne par minute (null = minute sans échantillon, comblée par la précédente). */
 export function heartRatePerMinute(samples: HeartRateSamplePoint[], durationSeconds: number) {
   const minutes = Math.max(1, Math.ceil(durationSeconds / 60))

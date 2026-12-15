@@ -3954,3 +3954,29 @@ export const UPSERT_WORKOUT_HEART_RATE = `
     }
   }
 `
+
+/** Réglages FC max (profil). Requête séparée : tolérante si la migration n'est pas déployée. */
+export type HeartRateSettings = {
+  birth_year: number | null
+  max_heart_rate_override: number | null
+}
+
+export const GET_MY_HEART_RATE_SETTINGS = `
+  query GetMyHeartRateSettings($userId: uuid!) {
+    profiles_by_pk(id: $userId) {
+      id
+      birth_year
+      max_heart_rate_override
+    }
+  }
+`
+
+export const UPDATE_MY_HEART_RATE_SETTINGS = `
+  mutation UpdateMyHeartRateSettings($id: uuid!, $changes: profiles_set_input!) {
+    update_profiles_by_pk(pk_columns: { id: $id }, _set: $changes) {
+      id
+      birth_year
+      max_heart_rate_override
+    }
+  }
+`
