@@ -14,25 +14,43 @@ export const SITE_DEFAULT_DESCRIPTION =
 
 export const SITE_DEFAULT_OG_IMAGE = '/og-share-default.svg'
 
-/** Captures produit (kit Play Store) servies depuis public/marketing. */
+/**
+ * Captures produit (kit Play Store) servies depuis public/marketing.
+ * `src` = Obsidienne (sombre, utilisée aussi pour SEO/OG), `srcLight` = Crème.
+ * Régénérer : `node assets/play-store/source/generate.mjs [--light]`.
+ */
 export const MARKETING_PHONE_SHOTS = [
   {
     src: '/marketing/phone-home.png',
+    srcLight: '/marketing/phone-home-light.png',
     alt: 'Écran d’accueil RCoach : séances du jour et progression',
   },
   {
     src: '/marketing/phone-stats.png',
+    srcLight: '/marketing/phone-stats-light.png',
     alt: 'Statistiques RCoach : volume et évolution des charges',
   },
   {
     src: '/marketing/phone-overload.png',
+    srcLight: '/marketing/phone-overload-light.png',
     alt: 'Suggestion de surcharge progressive pendant une séance',
   },
   {
     src: '/marketing/phone-diet.png',
+    srcLight: '/marketing/phone-diet-light.png',
     alt: 'Journal nutrition RCoach : calories et macros du jour',
   },
 ] as const
+
+export type MarketingPhoneShot = (typeof MARKETING_PHONE_SHOTS)[number]
+
+/** Capture assortie au mode clair/sombre actif du site. */
+export function marketingPhoneShotSrc(
+  shot: MarketingPhoneShot,
+  colorMode: 'light' | 'dark',
+): string {
+  return colorMode === 'dark' ? shot.src : shot.srcLight
+}
 
 export const MARKETING_HEADER_NAV = [
   { label: 'Fonctionnalités', to: '/fonctionnalites' as const },

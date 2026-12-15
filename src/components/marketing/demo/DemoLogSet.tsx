@@ -162,7 +162,7 @@ export function DemoLogSet() {
                       {record.detail}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-[color:var(--mkt-demo-accent)] px-2 py-0.5 text-[9px] font-bold text-[color:var(--mkt-demo-cta-fg)]">
+                  <span className="shrink-0 rounded-full bg-[color:var(--mkt-demo-cta-bg)] px-2 py-0.5 text-[9px] font-bold text-[color:var(--mkt-demo-cta-fg)]">
                     {record.kind}
                   </span>
                 </li>
@@ -213,7 +213,7 @@ export function DemoLogSet() {
             <div className="mt-2 flex flex-wrap gap-1.5">
               <button
                 type="button"
-                className="rounded-full bg-[color:var(--mkt-demo-accent)] px-2.5 py-1.5 text-[10px] font-bold text-[color:var(--mkt-demo-cta-fg)]"
+                className="rounded-full bg-[color:var(--mkt-demo-cta-bg)] px-2.5 py-1.5 text-[10px] font-bold text-[color:var(--mkt-demo-cta-fg)]"
                 onClick={() => setSuggested(142.5)}
                 data-testid="demo-apply-overload"
               >
@@ -256,7 +256,7 @@ export function DemoLogSet() {
               !validated && 'is-inviting',
               validated
                 ? 'bg-[color:var(--mkt-demo-sage)] text-[color:var(--mkt-demo-bg)]'
-                : 'bg-[color:var(--mkt-demo-accent)] text-[color:var(--mkt-demo-cta-fg)]',
+                : 'bg-[color:var(--mkt-demo-cta-bg)] text-[color:var(--mkt-demo-cta-fg)]',
             )}
             onPointerDown={spawnRipple}
             onClick={validateSet}

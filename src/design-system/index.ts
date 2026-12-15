@@ -1,4 +1,5 @@
 export { ThemeProvider, useTheme } from '@/design-system/theme-provider'
+export { useForcedAccent } from '@/design-system/use-forced-accent'
 export {
   accents,
   accentIds,

@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs'
+import path from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import { AEO_HOWTOS } from '@/content/marketing/aeo'
@@ -6,8 +9,10 @@ import {
   ANDROID_PACKAGE_ID,
   PLAY_STORE_URL,
   SITE_DEFAULT_DESCRIPTION,
+  MARKETING_PHONE_SHOTS,
   SITE_NAME,
   absoluteUrl,
+  marketingPhoneShotSrc,
 } from './site'
 import { howToJsonLd, softwareApplicationJsonLd } from './json-ld'
 
@@ -59,5 +64,22 @@ describe('howToJsonLd', () => {
       name: howto.steps[0].name,
       text: howto.steps[0].text,
     })
+  })
+})
+
+describe('marketing phone shots', () => {
+  it('serves the Crème capture in light mode and Obsidienne in dark mode', () => {
+    const home = MARKETING_PHONE_SHOTS[0]
+    expect(marketingPhoneShotSrc(home, 'light')).toBe('/marketing/phone-home-light.png')
+    expect(marketingPhoneShotSrc(home, 'dark')).toBe('/marketing/phone-home.png')
+  })
+
+  it('ships a light and a dark PNG for every shot', () => {
+    for (const shot of MARKETING_PHONE_SHOTS) {
+      expect(shot.srcLight).not.toBe(shot.src)
+      for (const src of [shot.src, shot.srcLight]) {
+        expect(existsSync(path.join(process.cwd(), 'public', src)), src).toBe(true)
+      }
+    }
   })
 })

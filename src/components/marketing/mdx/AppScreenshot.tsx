@@ -1,4 +1,5 @@
-import { MARKETING_PHONE_SHOTS } from '@/lib/seo/site'
+import { useTheme } from '@/design-system'
+import { MARKETING_PHONE_SHOTS, marketingPhoneShotSrc } from '@/lib/seo/site'
 import { cn } from '@/lib/utils'
 
 type AppScreenshotProps = {
@@ -12,8 +13,9 @@ type AppScreenshotProps = {
 }
 
 export function AppScreenshot({ shot = 0, src, alt, caption, className }: AppScreenshotProps) {
+  const { colorMode } = useTheme()
   const fallback = MARKETING_PHONE_SHOTS[shot] ?? MARKETING_PHONE_SHOTS[0]
-  const imageSrc = src ?? fallback.src
+  const imageSrc = src ?? marketingPhoneShotSrc(fallback, colorMode)
   const imageAlt = alt || fallback.alt
 
   return (

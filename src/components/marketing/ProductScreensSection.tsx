@@ -1,7 +1,8 @@
 import { MarketingDevice } from '@/components/marketing/MarketingDevice'
 import { MarketingReveal } from '@/components/marketing/MarketingReveal'
 import { MarketingSectionHeader } from '@/components/marketing/MarketingSectionHeader'
-import { MARKETING_PHONE_SHOTS } from '@/lib/seo/site'
+import { useTheme } from '@/design-system'
+import { MARKETING_PHONE_SHOTS, marketingPhoneShotSrc } from '@/lib/seo/site'
 import { cn } from '@/lib/utils'
 
 type ProductScreensSectionProps = {
@@ -27,6 +28,8 @@ const SHOTS = [
 ] as const
 
 export function ProductScreensSection({ className }: ProductScreensSectionProps) {
+  const { colorMode } = useTheme()
+
   return (
     <section className={cn('bg-surface py-16 md:py-24', className)} id="demo">
       <div className="mx-auto max-w-6xl px-5">
@@ -48,7 +51,10 @@ export function ProductScreensSection({ className }: ProductScreensSectionProps)
               delayMs={index * 120}
               className="mx-auto w-full max-w-[260px] list-none"
             >
-              <MarketingDevice label={item.shot.alt} imageSrc={item.shot.src} />
+              <MarketingDevice
+                label={item.shot.alt}
+                imageSrc={marketingPhoneShotSrc(item.shot, colorMode)}
+              />
               <div className="mt-5 text-center sm:text-left">
                 <h3 className="font-display text-base font-bold text-foreground">{item.title}</h3>
                 <p className="mt-1.5 text-sm leading-snug text-text2">{item.caption}</p>

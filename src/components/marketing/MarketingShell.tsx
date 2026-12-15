@@ -1,12 +1,12 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, Menu, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { CoachCockpitEntryLink } from '@/components/marketing/CoachCockpitEntryLink'
 import { MarketingStickyConvert } from '@/components/marketing/MarketingStickyConvert'
 import { PlayStoreLink } from '@/components/marketing/PlayStoreLink'
 import { Button } from '@/components/ui/button'
-import { BrandLogo } from '@/design-system'
+import { BrandLogo, ThemeToggle, useForcedAccent } from '@/design-system'
 import { LegalLinksRow } from '@/components/legal/LegalLinksRow'
 import { useAuthEntrySearch } from '@/hooks/useAuthEntrySearch'
 import { useAuth } from '@/lib/nhost/AuthProvider'
@@ -23,32 +23,8 @@ export function MarketingShell({ children, className }: MarketingShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const authSearch = useAuthEntrySearch()
 
-  useEffect(() => {
-    const root = document.documentElement
-    const previousTheme = root.dataset.theme
-    const previousAccent = root.dataset.accent
-    const hadDark = root.classList.contains('dark')
-
-    root.dataset.theme = 'sports-candy'
-    root.dataset.accent = 'champagne'
-    root.classList.remove('dark')
-
-    return () => {
-      if (previousTheme) {
-        root.dataset.theme = previousTheme
-      } else {
-        delete root.dataset.theme
-      }
-      if (previousAccent) {
-        root.dataset.accent = previousAccent
-      } else {
-        delete root.dataset.accent
-      }
-      if (hadDark) {
-        root.classList.add('dark')
-      }
-    }
-  }, [])
+  // Site vitrine : accent champagne imposé, mode clair/sombre = préférence utilisateur.
+  useForcedAccent('champagne')
 
   return (
     <div className={cn('min-h-svh bg-background text-foreground', className)}>
@@ -78,6 +54,7 @@ export function MarketingShell({ children, className }: MarketingShellProps) {
           </nav>
 
           <div className="hidden items-center gap-1 justify-self-end md:flex">
+            <ThemeToggle />
             {isAuthenticated ? (
               <Button variant="soft" size="sm" className="rounded-full" asChild>
                 <Link to="/app">Ouvrir l’app</Link>
@@ -89,7 +66,7 @@ export function MarketingShell({ children, className }: MarketingShellProps) {
                     Connexion
                   </Link>
                 </Button>
-                <Button variant="pill" size="sm" className="rounded-full px-4" asChild>
+                <Button variant="pill" size="sm" className="w-auto rounded-full px-4" asChild>
                   <Link to="/auth/register" search={authSearch}>
                     Essai gratuit
                     <ArrowRight className="size-4" aria-hidden />
@@ -99,14 +76,17 @@ export function MarketingShell({ children, className }: MarketingShellProps) {
             )}
           </div>
 
-          <button
-            type="button"
-            className="col-start-3 inline-flex size-10 items-center justify-center justify-self-end rounded-xl border border-border md:hidden"
-            aria-label={mobileOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
-            onClick={() => setMobileOpen((open) => !open)}
-          >
-            {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
-          </button>
+          <div className="col-start-3 flex items-center gap-1 justify-self-end md:hidden">
+            <ThemeToggle />
+            <button
+              type="button"
+              className="inline-flex size-10 items-center justify-center rounded-xl border border-border"
+              aria-label={mobileOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+              onClick={() => setMobileOpen((open) => !open)}
+            >
+              {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+            </button>
+          </div>
         </div>
 
         {mobileOpen ? (

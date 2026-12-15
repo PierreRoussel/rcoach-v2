@@ -34,6 +34,11 @@ type ThemeContextValue = {
   setColorModePreference: (mode: ColorModePreference) => void
   setColorMode: (mode: ResolvedColorMode) => void
   toggleColorMode: () => void
+  /**
+   * Accent imposé temporairement (ex. site marketing en champagne) sans toucher
+   * à la préférence enregistrée. `null` = accent choisi par l'utilisateur.
+   */
+  setForcedAccentId: (accentId: AccentId | null) => void
   availableThemes: typeof themes
 }
 
@@ -132,11 +137,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [resolvedColorMode, setResolvedColorMode] = useState<ResolvedColorMode>(
     () => resolveColorMode(preferences.colorModePreference),
   )
+  const [forcedAccentId, setForcedAccentId] = useState<AccentId | null>(null)
+  const appliedAccentId = forcedAccentId ?? preferences.accentId
 
   useEffect(() => {
     const nextColorMode = resolveColorMode(preferences.colorModePreference)
     setResolvedColorMode(nextColorMode)
-    applyThemeToDocument(preferences.themeId, preferences.accentId, nextColorMode)
+    applyThemeToDocument(preferences.themeId, appliedAccentId, nextColorMode)
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences))
 
     if (preferences.colorModePreference !== 'system') {
@@ -149,14 +156,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setResolvedColorMode(systemColorMode)
       applyThemeToDocument(
         preferences.themeId,
-        preferences.accentId,
+        appliedAccentId,
         systemColorMode,
       )
     }
 
     mediaQuery.addEventListener('change', handleChange)
     return () => mediaQuery.removeEventListener('change', handleChange)
-  }, [preferences])
+  }, [preferences, appliedAccentId])
 
   const value = useMemo<ThemeContextValue>(
     () => ({
@@ -207,6 +214,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
             resolvedColorMode === 'dark' ? 'light' : 'dark',
         }))
       },
+      setForcedAccentId,
       availableThemes: themes,
     }),
     [preferences, resolvedColorMode],

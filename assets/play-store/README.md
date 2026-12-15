@@ -1,6 +1,6 @@
 # Kit Play Store — RCoach (Obsidienne / Crème)
 
-Généré le 2026-12-11 depuis les maquettes `design-handoff/maquettes/*Sombre` + logo `assets/brand/icon/`.
+Généré le 2026-12-15 depuis les maquettes `design-handoff/maquettes/*Sombre` + logo `assets/brand/icon/`.
 
 ## Contenu
 

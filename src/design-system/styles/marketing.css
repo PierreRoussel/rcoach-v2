@@ -90,7 +90,7 @@
 
 .marketing-phone-frame--live {
   aspect-ratio: 9 / 17.5;
-  background: #1e232c;
+  background: var(--bg);
 }
 
 /* Les captures embarquent déjà leur propre mockup téléphone : simple carte, sans liseré. */
@@ -98,7 +98,7 @@
   border: 1px solid var(--line);
   border-radius: 24px;
   box-shadow: none;
-  background: #1e232c;
+  background: var(--bg);
 }
 
 .marketing-phone-frame img {
@@ -114,18 +114,19 @@
 }
 
 .mkt-demo {
-  /* Tokens dark sports-candy (Obsidienne) — pas de violet générique. */
-  --mkt-demo-bg: #1e232c;
-  --mkt-demo-surface: #272d38;
-  --mkt-demo-surface2: #313846;
-  --mkt-demo-text: #f3efe8;
-  --mkt-demo-muted: #ccc8bf;
-  --mkt-demo-accent: #d8b26e;
-  --mkt-demo-cta-fg: #1e232c;
-  --mkt-demo-line: #404858;
-  --mkt-demo-line-strong: #8791a3;
-  --mkt-demo-sage: #8dbfa3;
-  --mkt-demo-flame: #e58f5f;
+  /* Suit le thème actif (Crème en clair, Obsidienne en sombre). */
+  --mkt-demo-bg: var(--bg);
+  --mkt-demo-surface: var(--surface);
+  --mkt-demo-surface2: var(--surface2);
+  --mkt-demo-text: var(--text);
+  --mkt-demo-muted: var(--text2);
+  --mkt-demo-accent: var(--brand-accent);
+  --mkt-demo-cta-bg: var(--cta-bg);
+  --mkt-demo-cta-fg: var(--cta-fg);
+  --mkt-demo-line: var(--line);
+  --mkt-demo-line-strong: var(--line-strong);
+  --mkt-demo-sage: var(--sage);
+  --mkt-demo-flame: var(--flame);
   height: 100%;
   background: var(--mkt-demo-bg);
   color: var(--mkt-demo-text);
@@ -165,7 +166,7 @@
 }
 
 .mkt-demo-body-base {
-  fill: #2f2a4a;
+  fill: var(--mkt-demo-surface2);
 }
 
 .mkt-demo-muscle {
@@ -260,7 +261,7 @@
 }
 
 .mkt-demo-set.is-done {
-  background: color-mix(in srgb, #397059 22%, var(--mkt-demo-surface));
+  background: color-mix(in srgb, var(--mkt-demo-sage) 22%, var(--mkt-demo-surface));
 }
 
 .mkt-demo-set.is-pop {
@@ -309,7 +310,7 @@
 }
 
 .mkt-demo-btn-cta {
-  background: var(--mkt-demo-accent);
+  background: var(--mkt-demo-cta-bg);
   color: var(--mkt-demo-cta-fg);
 }
 
@@ -533,4 +534,5 @@
   .mkt-demo-bar.is-filled {
     height: var(--mkt-bar, 40%) !important;
   }
+
 }

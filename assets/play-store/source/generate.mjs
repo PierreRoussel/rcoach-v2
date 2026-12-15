@@ -1,12 +1,18 @@
 /**
  * Génère le kit Play Store RCoach (thème Obsidienne / Crème).
- * Usage : node assets/play-store/source/generate.mjs
+ * Usage :
+ *   node assets/play-store/source/generate.mjs           # kit Play (sombre) + captures site
+ *   node assets/play-store/source/generate.mjs --light   # captures site en Crème (clair)
+ *
+ * Les captures du site vitrine sont copiées dans `public/marketing/phone-*.png`
+ * (sombre) et `public/marketing/phone-*-light.png` (clair).
  */
 import { chromium } from 'playwright'
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
+  PALETTES,
   loadHumanBodySvg,
   promoFriendsHtml,
   promoOverloadHtml,
@@ -16,8 +22,10 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '../../..')
 const OUT = path.resolve(__dirname, '..')
-const RAW = path.join(OUT, '_raw')
-const SHOTS = path.join(OUT, 'screenshots')
+const MODE = process.argv.includes('--light') ? 'light' : 'dark'
+const RAW = path.join(OUT, MODE === 'light' ? '_raw-light' : '_raw')
+const SHOTS = path.join(OUT, MODE === 'light' ? 'screenshots-light' : 'screenshots')
+const MARKETING = path.join(ROOT, 'public/marketing')
 const MAQUETTES = path.join(ROOT, 'design-handoff/maquettes')
 const BRAND_ICON = path.join(ROOT, 'assets/brand/icon')
 
@@ -31,6 +39,30 @@ const COLORS = {
   cream: '#F2ECDF',
   creamMark: '#F3EFE8',
   ink: '#1A1B1F',
+}
+
+/** Couleurs du cadre téléphone (fond, titre, bezel) selon le mode. */
+const FRAME_COLORS = {
+  dark: {
+    bg: COLORS.bg,
+    text: COLORS.text,
+    accent: COLORS.accent,
+    bezel: COLORS.surface,
+  },
+  light: {
+    bg: PALETTES.light.bg,
+    text: PALETTES.light.text,
+    accent: PALETTES.light.accent,
+    bezel: PALETTES.light.surface2,
+  },
+}
+
+/** Captures Play réutilisées sur le site vitrine (`MARKETING_PHONE_SHOTS`). */
+const MARKETING_SHOTS = {
+  '01-home': 'phone-home',
+  '02-stats': 'phone-stats',
+  '03-overload': 'phone-overload',
+  '05-diet': 'phone-diet',
 }
 
 /** Monogramme officiel (C jauge + R) — même géométrie que `assets/brand/icon/`. */
@@ -128,7 +160,7 @@ async function captureMaquette(page, file, outPath) {
   })
 }
 
-function phoneFrameHtml({ shotDataUrl, eyebrow, title }) {
+function phoneFrameHtml({ shotDataUrl, eyebrow, title, frame = FRAME_COLORS.dark }) {
   const titleHtml = title
     .split('\n')
     .map((line) => `<div>${escapeHtml(line)}</div>`)
@@ -142,8 +174,8 @@ function phoneFrameHtml({ shotDataUrl, eyebrow, title }) {
   * { box-sizing: border-box; margin: 0; }
   body {
     width: 1080px; height: 1920px;
-    background: ${COLORS.bg};
-    color: ${COLORS.text};
+    background: ${frame.bg};
+    color: ${frame.text};
     font-family: 'Hanken Grotesk', system-ui, sans-serif;
     font-variant-numeric: tabular-nums;
     overflow: hidden;
@@ -159,7 +191,7 @@ function phoneFrameHtml({ shotDataUrl, eyebrow, title }) {
   .copy { width: 100%; text-align: center; }
   .eyebrow {
     font-size: 22px; font-weight: 600; letter-spacing: 0.14em;
-    color: ${COLORS.accent}; margin-bottom: 16px;
+    color: ${frame.accent}; margin-bottom: 16px;
   }
   .title {
     font-size: 56px; font-weight: 700; line-height: 1.12;
@@ -176,7 +208,7 @@ function phoneFrameHtml({ shotDataUrl, eyebrow, title }) {
   .bezel {
     width: 720px;
     height: 1480px;
-    background: ${COLORS.surface};
+    background: ${frame.bezel};
     border-radius: 56px;
     padding: 18px;
     display: flex;
@@ -185,7 +217,7 @@ function phoneFrameHtml({ shotDataUrl, eyebrow, title }) {
     flex: 1;
     border-radius: 40px;
     overflow: hidden;
-    background: ${COLORS.bg};
+    background: ${frame.bg};
   }
   .screen img {
     width: 100%;
@@ -376,23 +408,26 @@ async function main() {
   const pageExact = await browser.newPage({ deviceScaleFactor: 1 })
 
   const bodySvg = await loadHumanBodySvg(ROOT)
+  const palette = PALETTES[MODE]
 
   // 1) Raw captures (maquettes + écrans promo)
   await pageHi.setViewportSize({ width: 450, height: 900 })
   for (const screen of SCREENS) {
     const rawPath = path.join(RAW, `${screen.id}.png`)
     if (screen.maquette) {
-      console.log('maquette', screen.maquette)
-      await captureMaquette(pageHi, screen.maquette, rawPath)
+      const maquette =
+        MODE === 'light' ? screen.maquette.replace('Sombre', 'Lumiere') : screen.maquette
+      console.log('maquette', maquette)
+      await captureMaquette(pageHi, maquette, rawPath)
       continue
     }
     console.log('promo', screen.promo)
     const promoHtml =
       screen.promo === 'stats'
-        ? promoStatsBodyHtml(bodySvg)
+        ? promoStatsBodyHtml(bodySvg, palette)
         : screen.promo === 'overload'
-          ? promoOverloadHtml()
-          : promoFriendsHtml()
+          ? promoOverloadHtml(palette)
+          : promoFriendsHtml(palette)
     await pageHi.setViewportSize({ width: 390, height: 844 })
     await pageHi.setContent(promoHtml, { waitUntil: 'networkidle' })
     await pageHi.screenshot({ path: rawPath, type: 'png' })
@@ -408,10 +443,25 @@ async function main() {
       shotDataUrl: dataUrl,
       eyebrow: screen.eyebrow,
       title: screen.title,
+      frame: FRAME_COLORS[MODE],
     })
     const out = path.join(SHOTS, `${screen.id}.png`)
     console.log('frame', screen.id)
     await renderHtml(pageExact, html, out, { width: 1080, height: 1920 })
+    const marketingName = MARKETING_SHOTS[screen.id]
+    if (marketingName) {
+      const suffix = MODE === 'light' ? '-light' : ''
+      await copyFile(out, path.join(MARKETING, `${marketingName}${suffix}.png`))
+    }
+  }
+
+  if (MODE === 'light') {
+    // Kit Play = sombre uniquement ; le mode clair ne sert qu'au site vitrine.
+    await pageHi.close()
+    await pageExact.close()
+    await browser.close()
+    console.log('done (light) →', SHOTS, '+', MARKETING)
+    return
   }
 
   // 3) Feature graphic 1024x500 (taille imposée) — carte musculaire à droite

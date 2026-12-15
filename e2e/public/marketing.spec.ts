@@ -56,7 +56,36 @@ test.describe('marketing landing', () => {
     await expect(recap.getByRole('button', { name: /historique/i })).toHaveCount(0)
 
     await page.locator('#demo').scrollIntoViewIfNeeded()
+    await expect(page.locator('#demo img[src="/marketing/phone-home-light.png"]')).toBeVisible()
+    await expect(page.locator('#demo img[src="/marketing/phone-stats-light.png"]')).toBeVisible()
+  })
+
+  test('theme toggle switches site, hero demo and product screens to dark', async ({ page }) => {
+    await page.goto('/')
+    const html = page.locator('html')
+    await expect(html).not.toHaveClass(/\bdark\b/)
+    await expect(html).toHaveAttribute('data-accent', 'champagne')
+
+    const demo = page.locator('.mkt-demo').first()
+    const lightDemoBg = await demo.evaluate((el) => getComputedStyle(el).backgroundColor)
+
+    await page.getByRole('button', { name: 'Activer le mode sombre' }).first().click()
+
+    await expect(html).toHaveClass(/\bdark\b/)
+    await expect(html).toHaveAttribute('data-accent', 'champagne')
+    await expect(page.getByRole('button', { name: 'Activer le mode clair' }).first()).toBeVisible()
+    await expect
+      .poll(() => demo.evaluate((el) => getComputedStyle(el).backgroundColor))
+      .not.toBe(lightDemoBg)
+    await expect(demo).toHaveCSS('background-color', 'rgb(30, 35, 44)')
+
+    await page.locator('#demo').scrollIntoViewIfNeeded()
     await expect(page.locator('#demo img[src="/marketing/phone-home.png"]')).toBeVisible()
     await expect(page.locator('#demo img[src="/marketing/phone-stats.png"]')).toBeVisible()
+
+    // Préférence conservée au rechargement.
+    await page.reload()
+    await expect(html).toHaveClass(/\bdark\b/)
+    await expect(page.locator('#demo img[src="/marketing/phone-home.png"]')).toBeAttached()
   })
 })

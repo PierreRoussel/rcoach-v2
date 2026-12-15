@@ -1,21 +1,48 @@
 /**
- * Écrans promo Play Store (stats corps, surcharge, amis) — Obsidienne.
+ * Écrans promo Play Store (stats corps, surcharge, amis) — Obsidienne / Crème.
+ * Chaque générateur prend une palette (`PALETTES.dark` par défaut).
  */
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
-const COLORS = {
-  bg: '#1E232C',
-  surface: '#272D38',
-  surface2: '#313846',
-  line: '#404858',
-  text: '#F3EFE8',
-  text2: '#CCC8BF',
-  text3: '#B5B1A9',
-  accent: '#D8B26E',
-  sage: '#8DBFA3',
-  creamMark: '#F3EFE8',
+/** Tokens `src/design-system/themes/sports-candy.css` (sombre / clair). */
+export const PALETTES = {
+  dark: {
+    bg: '#1E232C',
+    surface: '#272D38',
+    surface2: '#313846',
+    line: '#404858',
+    lineStrong: '#8791A3',
+    text: '#F3EFE8',
+    text2: '#CCC8BF',
+    text3: '#B5B1A9',
+    /** Texte accent (eyebrow, onglet actif). */
+    accent: '#D8B26E',
+    ctaBg: '#D8B26E',
+    ctaFg: '#1E232C',
+    sage: '#8DBFA3',
+    silhouette: '#3A4250',
+    creamMark: '#F3EFE8',
+  },
+  light: {
+    bg: '#F2ECDF',
+    surface: '#FFFEFB',
+    surface2: '#EBE3D2',
+    line: '#DCD2BC',
+    lineStrong: '#8C8574',
+    text: '#1A1B1F',
+    text2: '#4C4942',
+    text3: '#5C5850',
+    accent: '#6F5423',
+    ctaBg: '#D8B26E',
+    ctaFg: '#1A1B1F',
+    sage: '#397059',
+    silhouette: '#F1EBDF',
+    creamMark: '#1A1B1F',
+  },
 }
+
+const COLORS = PALETTES.dark
 
 /** Intensités démo pour heatmap (clés stats). */
 const DEMO_INTENSITIES = {
@@ -49,16 +76,23 @@ const SVG_MUSCLE_TO_KEY = {
   calves: 'calves',
 }
 
-function accentMix(alpha) {
-  // Approximates color-mix(accent, surface2) for Playwright
+function hexToRgb(hex) {
+  const n = Number.parseInt(hex.replace('#', ''), 16)
+  return [(n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff]
+}
+
+function hexToRgbFromMix(rgb) {
+  return rgb.slice(4, -1).split(',').map(Number)
+}
+
+/** Approximates color-mix(accent, surface2) — même rampe que `muscle-region-map.ts`. */
+function accentMix(alpha, colors = COLORS) {
   const a = Math.min(1, Math.max(0, alpha))
   const mix = 0.14 + a * 0.76
+  const [ar, ag, ab] = hexToRgb(colors.accent)
+  const [br, bg, bb] = hexToRgb(colors.surface2)
   const hex = (c1, c2) => Math.round(c1 * mix + c2 * (1 - mix))
-  // accent #D8B26E, surface2 #313846
-  const r = hex(0xd8, 0x31)
-  const g = hex(0xb2, 0x38)
-  const b = hex(0x6e, 0x46)
-  return `rgb(${r},${g},${b})`
+  return `rgb(${hex(ar, br)},${hex(ag, bg)},${hex(ab, bb)})`
 }
 
 export async function loadHumanBodySvg(rootDir) {
@@ -81,7 +115,7 @@ export async function loadHumanBodySvg(rootDir) {
   return svg
 }
 
-function shellCss() {
+function shellCss(COLORS) {
   return `
   *{box-sizing:border-box;margin:0}
   body{
@@ -101,10 +135,10 @@ function shellCss() {
     padding:6px 12px;border-radius:12px;font-size:12px;font-weight:600;
     background:${COLORS.surface2};color:${COLORS.accent};
   }
-  .pill-sage{background:rgba(141,191,163,0.14);color:${COLORS.sage}}
+  .pill-sage{background:color-mix(in srgb, ${COLORS.sage} 14%, transparent);color:${COLORS.sage}}
   .cta{
     width:100%;min-height:56px;border:0;border-radius:28px;
-    background:${COLORS.accent};color:${COLORS.bg};
+    background:${COLORS.ctaBg};color:${COLORS.ctaFg};
     font-size:16px;font-weight:700;
     display:flex;align-items:center;justify-content:center;gap:8px;
   }
@@ -144,7 +178,7 @@ function bottomNav(active) {
     .join('')}</div>`
 }
 
-export function promoStatsBodyHtml(bodySvg) {
+export function promoStatsBodyHtml(bodySvg, COLORS = PALETTES.dark) {
   const intensitiesJson = JSON.stringify(DEMO_INTENSITIES)
   const mapJson = JSON.stringify(SVG_MUSCLE_TO_KEY)
   return `<!doctype html>
@@ -152,8 +186,8 @@ export function promoStatsBodyHtml(bodySvg) {
 <meta charset="utf-8"/>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@600;700&display=swap"/>
 <style>
-${shellCss()}
-.human-body-heatmap{--silhouette:#3a4250;--outline:#8791a3}
+${shellCss(COLORS)}
+.human-body-heatmap{--silhouette:${COLORS.silhouette};--outline:${COLORS.lineStrong}}
 .human-body-heatmap .human-body-svg{display:block;width:100%;height:auto}
 .human-body-heatmap .human-body-svg #body-back > path,
 .human-body-heatmap .human-body-svg #body-front > path{fill:var(--silhouette)}
@@ -189,12 +223,13 @@ ${shellCss()}
 (() => {
   const intensities = ${intensitiesJson};
   const map = ${mapJson};
+  // accentMix(a) est linéaire en a : interpolation entre a=0 et a=1.
+  const base = ${JSON.stringify(hexToRgbFromMix(accentMix(0, COLORS)))};
+  const fill = ${JSON.stringify(hexToRgbFromMix(accentMix(1, COLORS)))};
   const mix = (a) => {
-    const m = 0.14 + Math.min(1, Math.max(0, a)) * 0.76;
-    const r = Math.round(0xd8 * m + 0x31 * (1 - m));
-    const g = Math.round(0xb2 * m + 0x38 * (1 - m));
-    const b = Math.round(0x6e * m + 0x46 * (1 - m));
-    return 'rgb('+r+','+g+','+b+')';
+    const t = Math.min(1, Math.max(0, a));
+    const c = base.map((v, i) => Math.round(v + (fill[i] - v) * t));
+    return 'rgb(' + c.join(',') + ')';
   };
   document.querySelectorAll('.muscle').forEach((group) => {
     const key = map[group.id];
@@ -211,16 +246,16 @@ ${shellCss()}
 </body></html>`
 }
 
-export function promoOverloadHtml() {
+export function promoOverloadHtml(COLORS = PALETTES.dark) {
   return `<!doctype html>
 <html lang="fr"><head>
 <meta charset="utf-8"/>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@600;700&display=swap"/>
 <style>
-${shellCss()}
+${shellCss(COLORS)}
 .hint{
   margin-top:12px;padding:14px 16px;border-radius:16px;
-  background:rgba(216,178,110,0.14);
+  background:color-mix(in srgb, ${COLORS.ctaBg} 14%, transparent);
   display:flex;flex-direction:column;gap:10px;
 }
 .hint .msg{font-size:14px;font-weight:600;line-height:1.4}
@@ -274,7 +309,7 @@ ${shellCss()}
 </body></html>`
 }
 
-export function promoFriendsHtml() {
+export function promoFriendsHtml(COLORS = PALETTES.dark) {
   const friends = [
     { initial: 'L', name: 'Léa', streak: '12 sem.', emoji: '🔥', status: 'Envoyé' },
     { initial: 'M', name: 'Marc', streak: '7 sem.', emoji: '💪', status: 'Lu' },
@@ -302,7 +337,7 @@ export function promoFriendsHtml() {
 <meta charset="utf-8"/>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@600;700&display=swap"/>
 <style>
-${shellCss()}
+${shellCss(COLORS)}
 .friend{
   display:flex;align-items:center;gap:12px;
   background:${COLORS.surface};border-radius:20px;padding:16px;
@@ -320,16 +355,16 @@ ${shellCss()}
   min-height:48px;padding:6px 12px;display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:2px;min-width:72px;
 }
-.emo.ready{background:${COLORS.accent};color:${COLORS.bg}}
+.emo.ready{background:${COLORS.ctaBg};color:${COLORS.ctaFg}}
 .emo .face{font-size:20px;line-height:1}
 .emo .lbl{font-size:11px;font-weight:600}
-.emo.ready .lbl{color:${COLORS.bg}}
+.emo.ready .lbl{color:${COLORS.ctaFg}}
 .banner{
   background:${COLORS.surface};border-radius:20px;padding:20px;
   display:flex;flex-direction:column;gap:10px;
 }
 .toast{
-  background:${COLORS.surface2};border:1px solid #8791A3;border-radius:16px;
+  background:${COLORS.surface2};border:1px solid ${COLORS.lineStrong};border-radius:16px;
   padding:12px 14px;font-size:13px;color:${COLORS.text2};
 }
 </style>
