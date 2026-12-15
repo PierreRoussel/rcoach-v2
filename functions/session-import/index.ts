@@ -127,14 +127,10 @@ function buildUserContent(input: SessionImportRequest): Anthropic.ContentBlockPa
 }
 
 async function extract(input: SessionImportRequest) {
-  const model = modelForSource(input.source)
-  const isSonnet = model === 'claude-sonnet-5-5'
+  const model = modelForSource()
   const response = await anthropic().beta.messages.create({
     model,
     max_tokens: 16000,
-    ...(isSonnet
-      ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const }
-      : {}),
     output_config: {
       effort: 'low',
       format: { type: 'json_schema', schema: SESSION_IMPORT_OUTPUT_SCHEMA },
@@ -191,7 +187,7 @@ export default async function sessionImport(req: FunctionRequest, res: FunctionR
   }
 
   const startedAt = Date.now()
-  const model = modelForSource(input.source)
+  const model = modelForSource()
   try {
     const result = await extract(input)
     const parsed = importedSessionListSchema.safeParse(JSON.parse(result.text))
