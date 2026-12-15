@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 
 import { loginWithLocalAccount, readLocalTestAccount } from '../helpers/auth'
-import { prepareStablePage } from '../helpers/stable'
+import { dismissAccountDialogs, prepareStablePage } from '../helpers/stable'
 
 const account = readLocalTestAccount()
 
@@ -43,20 +43,6 @@ async function mockCommunityFoodSearch(page: Page) {
   await page.route(/openfoodfacts\.org|\/api\/off/, (route) =>
     route.fulfill({ json: { products: [], hits: [] } }),
   )
-}
-
-/** Modales liées au compte de test (rappel d'essai…) : hors périmètre du test. */
-async function dismissAccountDialogs(page: Page) {
-  await page.waitForLoadState('networkidle').catch(() => undefined)
-  const later = page.getByRole('button', { name: 'Plus tard' })
-  const shown = await later
-    .waitFor({ state: 'visible', timeout: 3_000 })
-    .then(() => true)
-    .catch(() => false)
-  if (shown) {
-    await later.click()
-    await expect(page.getByRole('dialog')).toBeHidden()
-  }
 }
 
 test.describe('nutrition — aliments partagés', () => {
