@@ -2,6 +2,7 @@ import { INSERT_WORKOUT } from '@/lib/graphql/operations'
 import { flushNutritionSyncQueue } from '@/lib/graphql/nutrition-sync-queue'
 import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import { db } from '@/lib/db/dexie'
+import { isGraphqlMissingFieldError } from '@/lib/graphql/schema-errors'
 import { normalizeInstanceEquipment } from '@/lib/workout/exercise-instance-key'
 import type { NhostClient } from '@nhost/nhost-js'
 
@@ -14,6 +15,54 @@ export async function enqueueWorkoutInsert(payload: object) {
   })
 }
 
+type WorkoutInsertObject = {
+  workout_exercises?: { data?: Array<{ sets?: { data?: Array<Record<string, unknown>> } }> }
+}
+
+/** Retire `completed_at` des séries (schéma Hasura pas encore migré). */
+export function stripSetCompletedAt<T extends object>(object: T): T {
+  const typed = object as WorkoutInsertObject
+  if (!typed.workout_exercises?.data) {
+    return object
+  }
+
+  return {
+    ...object,
+    workout_exercises: {
+      ...typed.workout_exercises,
+      data: typed.workout_exercises.data.map((exercise) => ({
+        ...exercise,
+        sets: exercise.sets?.data
+          ? {
+              ...exercise.sets,
+              data: exercise.sets.data.map((set) => {
+                const rest = { ...set }
+                delete rest.completed_at
+                return rest
+              }),
+            }
+          : exercise.sets,
+      })),
+    },
+  } as T
+}
+
+async function insertWorkoutObject(nhost: NhostClient, object: object) {
+  try {
+    return await graphqlRequestWithLineEquipmentFallback<{
+      insert_workouts_one: { id: string }
+    }>(nhost, INSERT_WORKOUT, { object })
+  } catch (error) {
+    if (!isGraphqlMissingFieldError(error, 'completed_at')) {
+      throw error
+    }
+
+    return graphqlRequestWithLineEquipmentFallback<{
+      insert_workouts_one: { id: string }
+    }>(nhost, INSERT_WORKOUT, { object: stripSetCompletedAt(object) })
+  }
+}
+
 export async function flushSyncQueue(nhost: NhostClient) {
   const pending = await db.syncQueue.orderBy('createdAt').toArray()
 
@@ -24,9 +73,7 @@ export async function flushSyncQueue(nhost: NhostClient) {
 
     try {
       const object = JSON.parse(item.payload) as object
-      await graphqlRequestWithLineEquipmentFallback(nhost, INSERT_WORKOUT, {
-        object,
-      })
+      await insertWorkoutObject(nhost, object)
       if (item.id != null) {
         await db.syncQueue.delete(item.id)
       }
@@ -60,6 +107,7 @@ export async function syncWorkoutDraft(
         reps: number | null
         rpe?: number | null
         durationSeconds?: number | null
+        completedAt?: string | null
       }>
     }>
   },
@@ -89,6 +137,7 @@ export async function syncWorkoutDraft(
             reps: set.reps,
             rpe: set.rpe ?? null,
             duration_seconds: set.durationSeconds ?? null,
+            completed_at: set.completedAt ?? null,
           })),
         },
       })),
@@ -96,9 +145,7 @@ export async function syncWorkoutDraft(
   }
 
   try {
-    const data = await graphqlRequestWithLineEquipmentFallback<{
-      insert_workouts_one: { id: string }
-    }>(nhost, INSERT_WORKOUT, { object })
+    const data = await insertWorkoutObject(nhost, object)
     return data.insert_workouts_one.id
   } catch {
     await enqueueWorkoutInsert(object)

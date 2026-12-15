@@ -3,6 +3,7 @@ import { WebPlugin } from '@capacitor/core'
 import type {
   HealthConnectAvailability,
   HealthConnectPlugin,
+  HeartRateSample,
   HeartRateSummary,
   ReadHeartRateSummaryOptions,
   WriteExerciseSessionOptions,
@@ -29,6 +30,12 @@ export class HealthConnectWeb extends WebPlugin implements HealthConnectPlugin {
     _options: ReadHeartRateSummaryOptions,
   ): Promise<HeartRateSummary> {
     return { sampleCount: 0 }
+  }
+
+  async readHeartRateSamples(
+    _options: ReadHeartRateSummaryOptions,
+  ): Promise<{ samples: HeartRateSample[] }> {
+    return { samples: [] }
   }
 
   async openHealthConnectSettings(): Promise<void> {

@@ -260,6 +260,74 @@ class HealthConnectPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun readHeartRateSamples(call: PluginCall) {
+        val startTime = call.getString("startTime")
+        val endTime = call.getString("endTime")
+
+        if (startTime.isNullOrBlank() || endTime.isNullOrBlank()) {
+            call.reject("startTime and endTime are required")
+            return
+        }
+
+        fun resolveEmpty() {
+            val result = JSObject()
+            result.put("samples", com.getcapacitor.JSArray())
+            call.resolve(result)
+        }
+
+        if (!isHealthConnectReady()) {
+            resolveEmpty()
+            return
+        }
+
+        CoroutineScope(Dispatchers.Main).launch {
+            try {
+                val client = HealthConnectClient.getOrCreate(context)
+                val granted = client.permissionController.getGrantedPermissions()
+                if (!granted.contains(heartRateReadPermission)) {
+                    resolveEmpty()
+                    return@launch
+                }
+
+                val startInstant = Instant.parse(startTime)
+                val endInstant = Instant.parse(endTime)
+                if (!endInstant.isAfter(startInstant)) {
+                    resolveEmpty()
+                    return@launch
+                }
+
+                val response = withContext(Dispatchers.IO) {
+                    client.readRecords(
+                        ReadRecordsRequest(
+                            recordType = HeartRateRecord::class,
+                            timeRangeFilter = TimeRangeFilter.between(startInstant, endInstant),
+                        ),
+                    )
+                }
+
+                val samples = response.records
+                    .flatMap { (it as HeartRateRecord).samples }
+                    .filter { !it.time.isBefore(startInstant) && !it.time.isAfter(endInstant) }
+                    .sortedBy { it.time }
+
+                val array = com.getcapacitor.JSArray()
+                for (sample in samples) {
+                    val item = JSObject()
+                    item.put("time", sample.time.toString())
+                    item.put("bpm", sample.beatsPerMinute.toInt())
+                    array.put(item)
+                }
+
+                val result = JSObject()
+                result.put("samples", array)
+                call.resolve(result)
+            } catch (_: Exception) {
+                resolveEmpty()
+            }
+        }
+    }
+
+    @PluginMethod
     fun openHealthConnectSettings(call: PluginCall) {
         if (!isHealthConnectReady()) {
             call.reject("Health Connect is not available on this device")
