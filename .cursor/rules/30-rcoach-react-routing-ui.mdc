@@ -27,6 +27,7 @@ export const Route = createFileRoute('/app/diet/')({
 - `cn()` pour classes Tailwind
 - **Design system détaillé** → rule `35-rcoach-design-system` (composants, cartes, tokens)
 - **Réutilisation / DRY** → rule `15-rcoach-dry`
+- **Responsive** → rule `31-rcoach-responsive` (APP mobile first, COACH web first + full responsive)
 
 ## Imports UI
 

@@ -26,6 +26,7 @@ Vérification UI : `profile?.role === 'coach' || profile?.role === 'both'`
 |---|--------|----------|
 | Layout | `max-w-lg`, bottom nav | Sidebar `md:` + bottom nav mobile |
 | Cible | Séances, nutrition, stats | Gestion clients, templates programmes |
+| Approche | Mobile first | **Web first**, mais **full responsive** jusqu'à 360 px — détail rule `31-rcoach-responsive` |
 
 ## Données
 
@@ -38,3 +39,4 @@ Vérification UI : `profile?.role === 'coach' || profile?.role === 'both'`
 - Mélanger navigation coach dans `AppBottomNav`
 - Supposer `role === 'coach'` sans gérer `both`
 - Nouvelle feature coach sans migration si nouvelle table
+- Écran ou action coach inutilisable sur mobile (tableau qui déborde, DnD sans alternative tactile, action au survol seul)

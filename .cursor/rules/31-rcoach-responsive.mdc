@@ -1,0 +1,85 @@
+---
+description: Responsive — APP mobile first (UX mobile à jour), COACH web first mais full responsive mobile
+globs: src/routes/**,src/components/**,src/design-system/**,src/hooks/**
+alwaysApply: false
+---
+
+# Responsive : mobile first (APP) / web first (COACH)
+
+| | APP `/app` (athlète) | COACH `/coach` |
+|---|---|---|
+| Cible principale | **Mobile** (Capacitor Android + PWA) | **Desktop web** (ERP) |
+| Conception | Mobile first : on part de 360 px, on élargit ensuite | Web first : on conçoit à ≥ 1024 px, puis on **dégrade proprement** jusqu'à 360 px |
+| Exigence mobile | Expérience native, meilleures pratiques UX mobile à jour | **Full responsive** : chaque écran et chaque action utilisables sur téléphone |
+| Layout | Colonne unique `max-w-lg`, `AppBottomNav` | Sidebar `md:` + `CoachBottomNav` < `md` |
+
+Breakpoints Tailwind par défaut (`md` = 768 = `useIsMobile()`). Largeurs de référence à vérifier : **360**, 390/412, 768, 1024, 1440.
+
+## Commun (APP + COACH)
+
+- Aucun débordement horizontal à 360 px (sauf conteneur de scroll voulu : `overflow-x-auto` + `snap`).
+- Cibles tactiles ≥ 44 px (rule 36) ; espacement entre cibles ≥ 8 px.
+- **Rien uniquement au survol** : actions, menus, infos visibles ou accessibles au tap / clavier (`hover:` = enrichissement seulement). Utiliser `@media (hover: hover)` si l'effet n'a pas de sens au doigt.
+- Hauteurs plein écran en `svh` / `dvh`, jamais `100vh`.
+- Safe areas : `env(safe-area-inset-*)` / `pt-safe` / `pb-safe` sur en-têtes, docks et navs (`viewport-fit=cover` déjà actif).
+- Préférer CSS (classes `md:` / `lg:`, container queries `@container`) à `useIsMobile()` ; le hook seulement quand le **composant** change (ex. `Dialog` ↔ `Drawer`).
+- Texte qui peut s'allonger (noms d'aliments, clients, exercices) : `min-w-0` + `truncate` / `line-clamp`, jamais de largeur fixe.
+
+## APP — mobile first & UX mobile à jour
+
+Écrire les classes de base pour le mobile, ajouter `sm:` / `md:` seulement si utile. Appliquer les standards actuels (Material 3 / HIG, WCAG 2.2) :
+
+**Ergonomie du pouce**
+- Action principale dans la zone du pouce : CTA pill ancrée en bas (au-dessus de la nav / dock), pas en haut d'écran.
+- Actions contextuelles et choix → **bottom sheet** (`Drawer` vaul) plutôt que modale centrée ou menu déroulant ; poignée + fermeture par glissement **et** bouton.
+- Navigation principale dans `AppBottomNav` ; pas de menu hamburger.
+
+**Saisie**
+- Champs ≥ 16 px de police (pas de zoom iOS) ; bon clavier : `inputMode` (`decimal`, `numeric`), `type`, `autoComplete`, `enterKeyHint`.
+- Le clavier ne doit jamais masquer le champ actif ni la CTA (`scrollIntoView` / `visualViewport`, docks en `dvh`).
+- Steppers / sliders pour les valeurs courantes (reps, charge, grammes) plutôt que saisie libre seule.
+
+**Gestes & retours**
+- Tout geste (swipe-to-delete, swipe d'onglets, glisser) a une **alternative visible** (bouton, menu).
+- Retour Android / geste back : ferme d'abord la feuille / le dialogue ouvert (`dialog-navigation`), puis navigue.
+- Retour haptique léger via bridge Capacitor sur validation de série, fin de repos, suppression (rule 50) ; jamais bloquant sur le web.
+- `touch-action: manipulation` sur les zones très tapées ; `overscroll-behavior: contain` dans les feuilles et listes internes.
+
+**Perception de vitesse**
+- UI optimiste + rollback (offline-first, rules 60/61) ; squelettes plutôt que spinners plein écran.
+- Feedback d'appui immédiat (`scale(.97)`, rule 36) ; toasts courts avec « Annuler » pour les actions destructives réversibles.
+- Transitions courtes (≤ 250 ms), respect de `prefers-reduced-motion`.
+
+**Contexte d'usage**
+- Séance active : utilisable d'une main, écran peu regardé — gros chiffres, minuteur visible, actions à 1 tap.
+- Orientation portrait prioritaire ; le paysage ne doit rien casser.
+
+## COACH — web first, full responsive
+
+Concevoir pour le desktop (densité, multi-panneaux, tableaux, DnD), **puis** définir explicitement le rendu < `md`. Aucun écran coach n'est « desktop only ».
+
+| Desktop | Mobile (< `md`) |
+|---|---|
+| Sidebar | `CoachBottomNav` (layout `route.tsx`) |
+| Tableau (`Table`) | Liste de cartes empilées (infos clés + action), ou scroll horizontal avec 1ʳᵉ colonne figée |
+| Deux panneaux (liste + détail, builder) | Un panneau à la fois : détail en `Sheet` / `Drawer` ou route dédiée, retour explicite |
+| `Dialog` large / formulaire en colonnes | `Drawer` plein écran ou colonne unique |
+| Glisser-déposer | **Alternative tactile obligatoire** : boutons « Ajouter / Déplacer », sélection puis tap sur la cible ; capteurs `TouchSensor` / délai d'appui si DnD conservé |
+| Barre d'outils / filtres | Filtres repliés dans une feuille, action principale conservée visible |
+| Calendrier multi-mois | Un mois / une semaine à la fois, navigation précédent / suivant |
+
+- Les tokens et règles du design system (rules 35/36) s'appliquent aussi au coach.
+- Densité desktop acceptable (cibles ≥ 32 px au pointeur), mais ≥ 44 px dès que < `md`.
+
+## Tests
+
+- Playwright a deux projets : `chromium-desktop` et `chromium-mobile` (Pixel 7). Une feature **APP** doit passer en mobile ; une feature **COACH** doit passer en desktop **et** en mobile (pas de `test.skip` mobile sans justification).
+- Vérifier visuellement 360 px et 1440 px avant de livrer un écran.
+
+## Anti-patterns
+
+- Coach : écran ou action inaccessible sur téléphone, DnD sans alternative, tableau qui déborde.
+- APP : classes desktop d'abord puis `max-md:` pour « réparer » le mobile.
+- Action ou info disponible uniquement au survol, clic droit ou raccourci clavier.
+- `100vh`, largeurs fixes en px sur conteneurs, padding qui ignore les safe areas.
+- Modale centrée pour un choix simple sur mobile, CTA principale en haut d'écran sur l'APP.

@@ -84,5 +84,6 @@ npm run build:android    # après changement Capacitor / natif
 - Logique métier dans `src/lib/<domain>/`, hooks fins dans `src/hooks/`
 - UI partagée : `@/design-system` ; primitives : `@/components/ui`
 - Texte utilisateur en **français**
+- **Toute feature** : tests **unitaires** (`src/**/*.test.ts`) **et** **e2e** (`e2e/**/*.spec.ts`) dans la même livraison — rule `80-rcoach-tests` (pas de follow-up « tests plus tard »)
 - Diff minimal : rule `15-rcoach-dry` (chercher avant d'ajouter)
 - UI cohérente : rule `35-rcoach-design-system`

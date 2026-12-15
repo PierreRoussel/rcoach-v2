@@ -92,6 +92,7 @@ Préconditions : `accepted` ; matrice sans `NEED_HUMAN`/`STALE_MIND` ouverts ; `
 Exécuter `us-to-mr` mode orchestré (`orchestrated: true`) :
 - Pas de re-questions §0 ; lire `## Resolution` comme décisions actées.
 - Réutiliser Explore sauf `[À REFETCH]`.
+- Gates tests **obligatoires** (rule `80-rcoach-tests`) : `npm test` **et** `npm run test:e2e` — unit + e2e livrés avec le code.
 - §5 léger ; §7 → **merge squash + push `<base>`** + SPEC `done` + checklist humaine (info).
 - **Ne pas** créer de PR ; **ne pas** re-demander validation avant merge.
 

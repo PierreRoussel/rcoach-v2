@@ -39,6 +39,7 @@ Premium, calme, lisible. L’UI s’efface devant le contenu. Une seule couleur 
 - Marges écran 20 ; gap cartes 16 ; padding carte 20 (16 si compacte).
 - Cibles ≥ 44 (principal 56, tonal 48, icône 44).
 - Une colonne mobile ; groupes 2 boutons ou 3 macros OK.
+- Responsive (APP mobile first, COACH web first + full responsive) → rule `31-rcoach-responsive`.
 - Nav bas : 84 px, pastille active `surface2` + `brand-accent` + libellé 700.
 
 ## États

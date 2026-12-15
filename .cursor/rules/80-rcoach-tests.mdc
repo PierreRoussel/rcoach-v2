@@ -6,9 +6,9 @@ alwaysApply: true
 
 # Tests
 
-## Obligation (nouvelles features)
+## Obligation (toutes les features)
 
-Toute **nouvelle feature** (SPEC, US, route, flux métier, RPC/UI produit) doit livrer **en parallèle** dans la **même PR** :
+**Toute feature** livrée (SPEC, US, route, flux métier, RPC/UI produit) — pas seulement les « grosses » — doit inclure **unitaires + e2e** **en parallèle** dans la **même PR** :
 
 | Couche | Minimum attendu |
 |--------|-----------------|

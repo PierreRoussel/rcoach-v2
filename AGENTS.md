@@ -11,6 +11,7 @@ Ce dépôt utilise des **Cursor rules** dans [`.cursor/rules/`](.cursor/rules/).
 | `15-rcoach-dry.mdc` | `src/**` | Chercher avant d'ajouter, extraire, anti-duplication |
 | `20-rcoach-graphql-nhost.mdc` | GraphQL, nutrition, workout, db, hooks, `nhost/` | Requêtes, migrations, offline |
 | `30-rcoach-react-routing-ui.mdc` | Routes, components, hooks, design-system | Router, UI, français |
+| `31-rcoach-responsive.mdc` | Routes, components, design-system, hooks | APP mobile first (UX mobile à jour), COACH web first + full responsive mobile |
 | `35-rcoach-design-system.mdc` | Routes, components, design-system | Tokens Obsidienne/Crème, Pill, PageHeader, patterns carte |
 | `36-rcoach-ui-ux-maquettes.mdc` | Routes, components, design-system | Règles UX maquettes (aplats, CTA, gabarits, checklist) |
 | `40-rcoach-auth.mdc` | Auth | Nhost, PKCE, OAuth Google |
