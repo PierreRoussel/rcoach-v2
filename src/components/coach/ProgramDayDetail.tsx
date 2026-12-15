@@ -1,6 +1,6 @@
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
-import { Plus, Trash2 } from 'lucide-react'
+import { FileInput, Plus, Trash2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -30,6 +30,8 @@ type ProgramDayDetailProps = {
   ) => void
   /** Mobile: opens the library sheet (the library is not on screen). */
   onAddSession?: () => void
+  /** Importer une séance (photo, texte, fichier) directement dans ce jour. */
+  onImportSession?: () => void
 }
 
 export function ProgramDayDetail({
@@ -43,6 +45,7 @@ export function ProgramDayDetail({
   onChangeTime,
   onExtendRecurrence,
   onAddSession,
+  onImportSession,
 }: ProgramDayDetailProps) {
   const heading = format(date, 'EEEE d MMMM', { locale: fr })
 
@@ -109,6 +112,13 @@ export function ProgramDayDetail({
         <Button type="button" variant="tonal" className="w-full" onClick={onAddSession}>
           <Plus className="size-4" />
           Ajouter une séance
+        </Button>
+      ) : null}
+
+      {inRange && onImportSession ? (
+        <Button type="button" variant="soft" className="w-full" onClick={onImportSession}>
+          <FileInput className="size-4" />
+          Importer une séance
         </Button>
       ) : null}
 
