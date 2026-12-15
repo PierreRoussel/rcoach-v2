@@ -26,3 +26,87 @@ test.describe('share import routes', () => {
     await expect(page.getByText(/something went wrong/i)).toHaveCount(0)
   })
 })
+
+const MOCK_SHARE_TOKEN = '00000000-0000-4000-8000-0000000000aa'
+
+test.describe('shared workout data story', () => {
+  test('anonymous visitor sees the data story without history tiles', async ({ page }) => {
+    await page.route(/graphql/, async (route) => {
+      const body = route.request().postData() ?? ''
+      if (body.includes('GetSharedWorkoutStoryExtras')) {
+        await route.fulfill({
+          json: {
+            data: {
+              workouts: [
+                {
+                  id: 'w-shared',
+                  workout_exercises: [
+                    {
+                      id: 'we-1',
+                      sets: [
+                        { set_index: 0, completed_at: '2026-03-02T18:05:00Z' },
+                        { set_index: 1, completed_at: '2026-03-02T18:09:00Z' },
+                      ],
+                    },
+                  ],
+                  heart_rate: null,
+                },
+              ],
+            },
+          },
+        })
+        return
+      }
+      if (body.includes('GetSharedWorkoutByToken')) {
+        await route.fulfill({
+          json: {
+            data: {
+              workouts: [
+                {
+                  id: 'w-shared',
+                  title: 'Push du lundi',
+                  started_at: '2026-03-02T18:00:00Z',
+                  ended_at: '2026-03-02T18:45:00Z',
+                  notes: null,
+                  share_token: MOCK_SHARE_TOKEN,
+                  user: { display_name: 'Alex' },
+                  workout_exercises: [
+                    {
+                      id: 'we-1',
+                      sort_order: 0,
+                      equipment: null,
+                      tracking_mode: null,
+                      exercise: {
+                        id: 'ex-1',
+                        name: 'Bench press',
+                        name_fr: 'Développé couché',
+                        muscle_group: 'chest',
+                        equipment: 'barbell',
+                      },
+                      sets: [
+                        { set_index: 0, weight_kg: 80, reps: 8, set_type: 'normal', duration_seconds: null, distance_km: null, rpe: null },
+                        { set_index: 1, weight_kg: 85, reps: 6, set_type: 'normal', duration_seconds: null, distance_km: null, rpe: null },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        })
+        return
+      }
+      await route.fallback()
+    })
+
+    await page.goto(`/share/workout/${MOCK_SHARE_TOKEN}`)
+    const story = page.getByTestId('story-data')
+    await expect(story).toBeVisible({ timeout: 30_000 })
+    await expect(story.getByText('Push du lundi')).toBeVisible()
+    await expect(story.getByText('Tonnage', { exact: true })).toBeVisible()
+    // Pas d'historique lisible en public : ni record ni progression.
+    await expect(story.getByText('Meilleure série')).toBeVisible()
+    await expect(story.getByText('Plus forte progression')).toHaveCount(0)
+    await expect(page.getByText(/something went wrong/i)).toHaveCount(0)
+  })
+})

@@ -5,8 +5,10 @@ import { Trophy } from 'lucide-react'
 
 import { WorkoutDetailContent } from '@/components/workout/WorkoutDetailContent'
 import { WorkoutDetailMenu } from '@/components/workout/WorkoutDetailMenu'
-import { WorkoutShareCard } from '@/components/workout/WorkoutShareCard'
+import { ScaledStory } from '@/components/workout/recap/ScaledStory'
+import { WorkoutStoryData } from '@/components/workout/recap/WorkoutStories'
 import { BrandLogo, PageHeader, Pill } from '@/design-system'
+import { useSharedWorkoutStory } from '@/hooks/useWorkoutRecap'
 import { useSharedWorkoutByToken } from '@/hooks/useWorkoutSharing'
 import {
   computeWorkoutVolume,
@@ -20,6 +22,7 @@ export const Route = createFileRoute('/share/workout/$shareToken')({
 function SharedWorkoutPage() {
   const { shareToken } = Route.useParams()
   const { data: workout, isLoading, error } = useSharedWorkoutByToken(shareToken)
+  const story = useSharedWorkoutStory(workout, shareToken)
 
   if (isLoading) {
     return (
@@ -57,13 +60,15 @@ function SharedWorkoutPage() {
     <div className="mx-auto min-h-svh max-w-lg bg-background p-4">
       <BrandLogo compact />
       <div className="mt-6 space-y-4">
-        <div className="flex justify-center">
-          <WorkoutShareCard
-            workout={workout}
-            authorName={workout.user?.display_name}
-            className="w-full max-w-[320px]"
-          />
-        </div>
+        {story.model && !story.isLoading ? (
+          <ScaledStory>
+            <WorkoutStoryData model={story.model} />
+          </ScaledStory>
+        ) : (
+          <p role="status" className="text-center text-sm text-muted-foreground">
+            Chargement de la story...
+          </p>
+        )}
 
         <div className="flex items-start justify-between gap-3">
           <PageHeader

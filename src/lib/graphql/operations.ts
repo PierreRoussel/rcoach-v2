@@ -1567,6 +1567,28 @@ export const GET_SHARED_WORKOUT_BY_TOKEN = `
   }
 `
 
+/** Horodatages + FC lisibles par le rôle public (story data de la page partagée). */
+export const GET_SHARED_WORKOUT_STORY_EXTRAS = `
+  query GetSharedWorkoutStoryExtras($token: uuid!) {
+    workouts(where: { share_token: { _eq: $token } }, limit: 1) {
+      id
+      workout_exercises {
+        id
+        sets {
+          set_index
+          completed_at
+        }
+      }
+      heart_rate {
+        per_minute
+        zone_minutes
+        avg_bpm
+        max_bpm
+      }
+    }
+  }
+`
+
 export const ENABLE_WORKOUT_SHARE = `
   mutation EnableWorkoutShare($id: uuid!, $shareToken: uuid!) {
     update_workouts_by_pk(
