@@ -93,6 +93,12 @@ export function isCoveredByPrerenderWildcard(routePath) {
   })
 }
 
+/** Hub `/blog` a aussi `/blog/*` — CF refuse `/blog/` (overlap Error 8000057). */
+export function isPrerenderWildcardHub(routePath) {
+  const normalized = routePath.replace(/\/$/, '')
+  return PRERENDER_DIR_WILDCARDS.includes(`${normalized}/*`)
+}
+
 function prerenderPathExcludes(paths) {
   const excludes = [...PRERENDER_DIR_WILDCARDS]
 
@@ -105,7 +111,8 @@ function prerenderPathExcludes(paths) {
     }
 
     excludes.push(routePath)
-    if (!routePath.endsWith('/')) {
+    // Trailing slash + sibling `/*` = règles qui se chevauchent côté Cloudflare.
+    if (!routePath.endsWith('/') && !isPrerenderWildcardHub(routePath)) {
       excludes.push(`${routePath}/`)
     }
   }

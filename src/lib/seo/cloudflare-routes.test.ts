@@ -6,6 +6,7 @@ import {
   PRERENDER_DIR_WILDCARDS,
   buildCloudflareRoutesJson,
   isCoveredByPrerenderWildcard,
+  isPrerenderWildcardHub,
 } from '../../../scripts/lib/seo-deploy.mjs'
 
 describe('buildCloudflareRoutesJson', () => {
@@ -42,8 +43,9 @@ describe('buildCloudflareRoutesJson', () => {
     expect(routes.exclude).not.toContain('/modeles-seance/full-body-debutant-30')
     expect(routes.exclude).not.toContain('/legal/privacy')
     expect(routes.exclude).toContain('/blog')
-    expect(routes.exclude).toContain('/blog/')
+    expect(routes.exclude).not.toContain('/blog/')
     expect(routes.exclude).toContain('/outils')
+    expect(routes.exclude).not.toContain('/outils/')
     expect(routes.exclude).toContain('/tarifs')
     expect(routes.exclude).toContain('/tarifs/')
   })
@@ -60,5 +62,13 @@ describe('isCoveredByPrerenderWildcard', () => {
     expect(isCoveredByPrerenderWildcard('/outils/bmr')).toBe(true)
     expect(isCoveredByPrerenderWildcard('/blog')).toBe(false)
     expect(isCoveredByPrerenderWildcard('/tarifs')).toBe(false)
+  })
+})
+
+describe('isPrerenderWildcardHub', () => {
+  it('detects hubs that already have a sibling /* exclude', () => {
+    expect(isPrerenderWildcardHub('/blog')).toBe(true)
+    expect(isPrerenderWildcardHub('/blog/')).toBe(true)
+    expect(isPrerenderWildcardHub('/tarifs')).toBe(false)
   })
 })
