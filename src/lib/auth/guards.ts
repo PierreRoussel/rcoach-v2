@@ -10,6 +10,7 @@ import {
 import { resolveSafePostAuthReturnPath } from '@/lib/auth/post-auth-redirect'
 import { isAuthSessionFailure } from '@/lib/auth/session-failure'
 import { ensureUserProfile } from '@/lib/onboarding/ensure-user-profile'
+import { COACH_LANDING_PATH, coachSectionRedirect } from '@/lib/coach/coach-access'
 import { isAdminProfile } from '@/lib/profile/roles'
 import { nhost } from '@/lib/nhost/AuthProvider'
 
@@ -50,6 +51,35 @@ export async function requireAuthenticatedUser() {
     // Soft-fail: avoid TanStack default "Something went wrong!" on cold-start
     // network blips; the profile row is usually already present for returning users.
     console.warn('ensureAuthenticatedProfile failed during route load', error)
+  }
+}
+
+/**
+ * ERP `/coach` : réservé aux coachs. Visiteurs et athlètes sont renvoyés vers la landing
+ * de conversion du site (`COACH_LANDING_PATH`), jamais vers le login.
+ */
+export async function requireCoachProfile() {
+  await waitForAuthBoot()
+  const userId = nhost.getUserSession()?.user?.id
+  if (!userId) {
+    throw redirect({ to: COACH_LANDING_PATH })
+  }
+
+  await requireAuthenticatedUser()
+
+  let profile: Awaited<ReturnType<typeof loadMyProfileCached>> = null
+  try {
+    profile = await loadMyProfileCached(nhost, userId)
+  } catch (error) {
+    if (isRouterRedirect(error)) {
+      throw error
+    }
+    // Fail closed : sans profil lisible, pas d'ERP.
+  }
+
+  const target = coachSectionRedirect({ hasSession: true, profile })
+  if (target) {
+    throw redirect({ to: target })
   }
 }
 

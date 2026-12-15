@@ -1,24 +1,25 @@
-import { createFileRoute, Link, Outlet, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, Link, Navigate, Outlet, useNavigate } from '@tanstack/react-router'
 
 import { Button } from '@/components/ui/button'
 import { BrandLogo, CoachBottomNav, ThemeToggle } from '@/design-system'
-import { requireAuthenticatedUser } from '@/lib/auth/guards'
+import { requireCoachProfile } from '@/lib/auth/guards'
 import { useAuth } from '@/lib/nhost/AuthProvider'
-import { isAdminProfile, isCoachProfile } from '@/lib/profile/roles'
+import { COACH_LANDING_PATH, resolveCoachAccess } from '@/lib/coach/coach-access'
+import { isAdminProfile } from '@/lib/profile/roles'
 import { useMyProfile } from '@/hooks/useProfile'
 import { PageMeta } from '@/lib/seo/PageMeta'
 import { createSectionNotFoundRedirect } from '@/lib/router/section-not-found-redirect'
 
 export const Route = createFileRoute('/coach')({
-  beforeLoad: requireAuthenticatedUser,
+  beforeLoad: requireCoachProfile,
   component: CoachLayout,
   notFoundComponent: createSectionNotFoundRedirect('/coach'),
 })
 
 function CoachLayout() {
-  const { nhost } = useAuth()
+  const { nhost, isAuthenticated, isLoading: authLoading } = useAuth()
   const navigate = useNavigate()
-  const { data: profile } = useMyProfile()
+  const { data: profile, isLoading: profileLoading } = useMyProfile()
 
   async function handleSignOut() {
     const session = nhost.getUserSession()
@@ -28,8 +29,19 @@ function CoachLayout() {
     await navigate({ to: '/auth/login' })
   }
 
-  const isCoach = isCoachProfile(profile)
+  const access = resolveCoachAccess({
+    isAuthenticated,
+    profile,
+    isLoading: authLoading || profileLoading,
+  })
   const showAdminNav = isAdminProfile(profile)
+
+  if (access === 'loading') {
+    return <div className="min-h-svh bg-background" aria-busy="true" />
+  }
+  if (access === 'landing') {
+    return <Navigate to={COACH_LANDING_PATH} replace />
+  }
 
   return (
     <div className="min-h-svh bg-background md:grid md:grid-cols-[260px_1fr]">
@@ -136,15 +148,6 @@ function CoachLayout() {
           <div className="mb-6 hidden items-center justify-end gap-2 md:flex">
             <ThemeToggle />
           </div>
-          {!isCoach ? (
-            <div className="mb-4 rounded-2xl border border-dashed border-border bg-soft-accent/40 p-6 text-sm text-muted-foreground">
-              Espace coach — passez votre profil en role coach ou both dans{' '}
-              <Link to="/app/profile" className="font-semibold text-primary">
-                votre profil
-              </Link>{' '}
-              pour debloquer la gestion clients et programmes.
-            </div>
-          ) : null}
           <Outlet />
         </main>
         <CoachBottomNav showAdminNav={showAdminNav} />

@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  COACH_LANDING_PATH,
+  coachActivationRole,
+  coachSectionRedirect,
+  resolveCoachAccess,
+} from '@/lib/coach/coach-access'
+
+describe('resolveCoachAccess', () => {
+  it('grants coach, both and admin', () => {
+    for (const role of ['coach', 'both', 'admin'] as const) {
+      expect(resolveCoachAccess({ isAuthenticated: true, profile: { role }, isLoading: false })).toBe('granted')
+    }
+  })
+
+  it('shows the landing to athletes', () => {
+    expect(resolveCoachAccess({ isAuthenticated: true, profile: { role: 'athlete' }, isLoading: false })).toBe(
+      'landing',
+    )
+  })
+
+  it('never grants while the profile is loading', () => {
+    expect(resolveCoachAccess({ isAuthenticated: true, profile: undefined, isLoading: true })).toBe('loading')
+  })
+
+  it('falls back to the landing when the profile is missing (error, no row)', () => {
+    expect(resolveCoachAccess({ isAuthenticated: true, profile: null, isLoading: false })).toBe('landing')
+    expect(resolveCoachAccess({ isAuthenticated: true, profile: undefined, isLoading: false })).toBe('landing')
+  })
+
+  it('keeps a cached athlete on the landing during a refetch', () => {
+    expect(resolveCoachAccess({ isAuthenticated: true, profile: { role: 'athlete' }, isLoading: true })).toBe(
+      'landing',
+    )
+  })
+})
+
+describe('resolveCoachAccess — visiteur anonyme', () => {
+  it('shows the landing instead of redirecting to login', () => {
+    expect(
+      resolveCoachAccess({ isAuthenticated: false, profile: undefined, isLoading: false }),
+    ).toBe('landing')
+  })
+
+  it('waits for auth boot before deciding', () => {
+    expect(
+      resolveCoachAccess({ isAuthenticated: false, profile: undefined, isLoading: true }),
+    ).toBe('loading')
+  })
+
+  it('ignores a stale coach profile once signed out', () => {
+    expect(
+      resolveCoachAccess({ isAuthenticated: false, profile: { role: 'coach' }, isLoading: false }),
+    ).toBe('landing')
+  })
+})
+
+describe('coachSectionRedirect', () => {
+  it('sends anonymous visitors to the website landing, not to login', () => {
+    expect(coachSectionRedirect({ hasSession: false, profile: undefined })).toBe('/pour-les-coachs')
+    expect(COACH_LANDING_PATH).toBe('/pour-les-coachs')
+  })
+
+  it('sends athletes and unreadable profiles to the landing', () => {
+    expect(coachSectionRedirect({ hasSession: true, profile: { role: 'athlete' } })).toBe(
+      COACH_LANDING_PATH,
+    )
+    expect(coachSectionRedirect({ hasSession: true, profile: null })).toBe(COACH_LANDING_PATH)
+  })
+
+  it('lets coach, both and admin into the ERP', () => {
+    for (const role of ['coach', 'both', 'admin'] as const) {
+      expect(coachSectionRedirect({ hasSession: true, profile: { role } })).toBeNull()
+    }
+  })
+
+  it('ignores a cached coach profile without session', () => {
+    expect(coachSectionRedirect({ hasSession: false, profile: { role: 'coach' } })).toBe(
+      COACH_LANDING_PATH,
+    )
+  })
+})
+
+describe('coachActivationRole', () => {
+  it('upgrades an athlete to both so /app stays available', () => {
+    expect(coachActivationRole('athlete')).toBe('both')
+    expect(coachActivationRole(undefined)).toBe('both')
+  })
+
+  it('leaves coaches and admins untouched', () => {
+    expect(coachActivationRole('coach')).toBeNull()
+    expect(coachActivationRole('both')).toBeNull()
+    expect(coachActivationRole('admin')).toBeNull()
+  })
+})

@@ -1,9 +1,15 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { CoachCockpitEntryLink } from '@/components/marketing/CoachCockpitEntryLink'
-import { ThematicMarketingView } from '@/components/marketing/ThematicMarketingView'
+import { CoachConversionLanding } from '@/components/marketing/CoachConversionLanding'
+import { JsonLdScript } from '@/components/marketing/JsonLdScript'
+import { COACH_LANDING_FAQ } from '@/content/marketing/coach-landing'
 import { COACH_PAGE } from '@/content/marketing/pages'
-import { PAGE_FEATURE_IDS } from '@/content/marketing/features-catalog'
+import {
+  faqPageJsonLd,
+  organizationJsonLd,
+  softwareApplicationJsonLd,
+} from '@/lib/seo/json-ld'
+import { PageMeta } from '@/lib/seo/PageMeta'
 
 export const Route = createFileRoute('/_marketing/pour-les-coachs')({
   component: CoachMarketingPage,
@@ -11,22 +17,20 @@ export const Route = createFileRoute('/_marketing/pour-les-coachs')({
 
 function CoachMarketingPage() {
   return (
-    <ThematicMarketingView
-      page={COACH_PAGE}
-      primaryFeatureIds={PAGE_FEATURE_IDS.coach}
-      primarySectionTitle="Un ERP léger pour les coachs sportifs"
-      primarySectionDescription="Clients, programmes et analytics — les données que vos athlètes saisissent dans RCoach, centralisées pour vous."
-      showFreePremium={false}
-      heroVariant="centered"
-      heroSecondaryCtaSlot={
-        <CoachCockpitEntryLink
-          variant="button"
-          buttonVariant="soft"
-          showArrow
-        >
-          Accéder au cockpit
-        </CoachCockpitEntryLink>
-      }
-    />
+    <>
+      <PageMeta
+        title={COACH_PAGE.title}
+        description={COACH_PAGE.metaDescription}
+        path={COACH_PAGE.path}
+      />
+      <JsonLdScript
+        data={[
+          softwareApplicationJsonLd(),
+          organizationJsonLd(),
+          faqPageJsonLd([...COACH_LANDING_FAQ]),
+        ]}
+      />
+      <CoachConversionLanding />
+    </>
   )
 }
