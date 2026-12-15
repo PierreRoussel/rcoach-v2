@@ -19,7 +19,11 @@ export function heartRateSettingsQueryKey(userId: string) {
 
 function isHeartRateSettingsSchemaError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error)
-  return message.includes('birth_year') || message.includes('max_heart_rate_override')
+  return (
+    message.includes('birth_year') ||
+    message.includes('max_heart_rate_override') ||
+    message.includes('profile_heart_rate_settings')
+  )
 }
 
 /** Lecture tolérante : schéma non migré → null (repli 190 bpm). */
@@ -29,9 +33,9 @@ export async function fetchMyHeartRateSettings(
 ): Promise<HeartRateSettings | null> {
   try {
     const data = await graphqlRequest<{
-      profiles_by_pk: (HeartRateSettings & { id: string }) | null
+      profile_heart_rate_settings: Array<HeartRateSettings & { id: string }>
     }>(nhost, GET_MY_HEART_RATE_SETTINGS, { userId })
-    const row = data.profiles_by_pk
+    const row = data.profile_heart_rate_settings[0] ?? null
     return row
       ? { birth_year: row.birth_year, max_heart_rate_override: row.max_heart_rate_override }
       : null
@@ -47,9 +51,11 @@ export async function updateMyHeartRateSettings(
 ): Promise<HeartRateSettings | null> {
   try {
     const data = await graphqlRequest<{
-      update_profiles_by_pk: (HeartRateSettings & { id: string }) | null
+      update_profile_heart_rate_settings: {
+        returning: Array<HeartRateSettings & { id: string }>
+      } | null
     }>(nhost, UPDATE_MY_HEART_RATE_SETTINGS, { id: userId, changes })
-    const row = data.update_profiles_by_pk
+    const row = data.update_profile_heart_rate_settings?.returning[0] ?? null
     return row
       ? { birth_year: row.birth_year, max_heart_rate_override: row.max_heart_rate_override }
       : null

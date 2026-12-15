@@ -95,8 +95,6 @@ select_permissions:
         - onboarding_completed_at
         - is_premium
         - goal_coaching_reminders_enabled
-        - birth_year
-        - max_heart_rate_override
       filter:
         _or:
           - id:
@@ -143,8 +141,6 @@ update_permissions:
         - exercise_locale
         - onboarding_completed_at
         - goal_coaching_reminders_enabled
-        - birth_year
-        - max_heart_rate_override
       filter:
         id:
           _eq: X-Hasura-User-Id

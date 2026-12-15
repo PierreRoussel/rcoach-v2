@@ -3963,7 +3963,7 @@ export type HeartRateSettings = {
 
 export const GET_MY_HEART_RATE_SETTINGS = `
   query GetMyHeartRateSettings($userId: uuid!) {
-    profiles_by_pk(id: $userId) {
+    profile_heart_rate_settings(where: { id: { _eq: $userId } }, limit: 1) {
       id
       birth_year
       max_heart_rate_override
@@ -3972,11 +3972,13 @@ export const GET_MY_HEART_RATE_SETTINGS = `
 `
 
 export const UPDATE_MY_HEART_RATE_SETTINGS = `
-  mutation UpdateMyHeartRateSettings($id: uuid!, $changes: profiles_set_input!) {
-    update_profiles_by_pk(pk_columns: { id: $id }, _set: $changes) {
-      id
-      birth_year
-      max_heart_rate_override
+  mutation UpdateMyHeartRateSettings($id: uuid!, $changes: profile_heart_rate_settings_set_input!) {
+    update_profile_heart_rate_settings(where: { id: { _eq: $id } }, _set: $changes) {
+      returning {
+        id
+        birth_year
+        max_heart_rate_override
+      }
     }
   }
 `
