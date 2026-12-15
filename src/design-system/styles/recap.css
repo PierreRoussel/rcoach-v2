@@ -1,0 +1,379 @@
+/*
+ * Récap de fin de séance (Bento) + stories de partage.
+ * Valeurs reprises à l'identique des artboards « Récap complet » / « Stories à partager ».
+ * Le récap est toujours sur fond Obsidienne, quel que soit le thème.
+ */
+:root {
+  --recap-bg: #1e232c;
+  --recap-tile: #272d38;
+  --recap-inset: #313846;
+  --recap-photo: #323946;
+  --recap-text: #f3efe8;
+  --recap-text2: #ccc8bf;
+  --recap-text3: #b5b1a9;
+  --recap-mute: #8b8a86;
+  --recap-gold: #d8b26e;
+  --recap-orange: #e58f5f;
+  --recap-green: #8dbfa3;
+  --recap-chip-green: #2e3c3a;
+  --recap-blue: #8fb0d9;
+  --recap-pink: #d98c93;
+  --recap-z1: var(--recap-blue);
+  --recap-z2: var(--recap-green);
+  --recap-z3: var(--recap-gold);
+  --recap-z4: var(--recap-orange);
+  --recap-z5: var(--recap-pink);
+}
+
+.rcp {
+  font-family: 'Hanken Grotesk', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  line-height: normal;
+  color: var(--recap-text);
+}
+.rcp *,
+.rcp *::before,
+.rcp *::after {
+  box-sizing: border-box;
+}
+
+/* ---- Écran ---- */
+.rcp-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 40; /* sous les overlays de célébration / badges */
+  overflow-y: auto;
+  background: var(--recap-bg);
+  -webkit-overflow-scrolling: touch;
+}
+.rcp-ph {
+  width: 100%;
+  max-width: 390px;
+  margin: 0 auto;
+  padding: 12px 20px calc(24px + env(safe-area-inset-bottom));
+  padding-top: calc(12px + env(safe-area-inset-top));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--recap-bg);
+}
+.rcp-topb {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.rcp-topb-title {
+  text-align: center;
+  min-width: 0;
+}
+.rcp-topb-name {
+  font-size: 15px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+.rcp-rb {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--recap-tile);
+  color: var(--recap-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  cursor: pointer;
+}
+.rcp-eb {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--recap-gold);
+}
+.rcp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: var(--recap-inset);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--recap-text2);
+  white-space: nowrap;
+  flex: none;
+  margin-top: 2px;
+}
+.rcp-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0 4px;
+}
+.rcp-hero .rcp-chip {
+  margin-top: 10px;
+}
+.rcp-hero-level {
+  font-size: 20px;
+  font-weight: 700;
+  margin-top: 6px;
+}
+.rcp-hero-level-btn {
+  background: none;
+  border: 0;
+  color: inherit;
+  font-family: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+.rcp-ringwrap {
+  position: relative;
+  width: 104px;
+  height: 104px;
+  margin: 6px auto 4px;
+}
+.rcp-ringv {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.rcp-ringv b {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+}
+.rcp-ringv span {
+  font-size: 11px;
+  color: var(--recap-text3);
+}
+.rcp-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: var(--recap-tile);
+  border-radius: 20px;
+  padding: 14px 6px;
+}
+.rcp-strip > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.rcp-strip b {
+  font-size: 19px;
+  font-weight: 800;
+}
+.rcp-strip span {
+  font-size: 11.5px;
+  color: var(--recap-text3);
+}
+
+/* ---- Bento ---- */
+.rcp-bento {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.rcp-tile {
+  background: var(--recap-tile);
+  border-radius: 20px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 150px;
+  min-width: 0;
+  text-align: left;
+  color: inherit;
+  border: 0;
+  font: inherit;
+}
+.rcp-span2 {
+  grid-column: span 2;
+  min-height: 0;
+}
+.rcp-tv {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  margin-top: 4px;
+}
+.rcp-tv small {
+  font-size: 15px;
+  color: var(--recap-text2);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.rcp-tl {
+  font-size: 11.5px;
+  color: var(--recap-text3);
+}
+.rcp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 12px;
+  background: var(--recap-chip-green);
+  color: var(--recap-green);
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 8px;
+}
+.rcp-waf {
+  display: grid;
+  grid-template-columns: repeat(29, 1fr);
+  gap: 3px;
+  margin: 12px 0 10px;
+}
+.rcp-waf i {
+  aspect-ratio: 1;
+  border-radius: 2.5px;
+  display: block;
+}
+.rcp-waf.rcp-w30 {
+  gap: 2px;
+}
+.rcp-wl {
+  display: flex;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--recap-text2);
+  flex-wrap: wrap;
+}
+.rcp-mb {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11.5px;
+  color: var(--recap-text2);
+}
+.rcp-mb div {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--recap-inset);
+}
+.rcp-mb i {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+}
+.rcp-zrows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rcp-zrows > div {
+  display: grid;
+  grid-template-columns: 28px 1fr 1fr 40px;
+  font-size: 13px;
+  align-items: baseline;
+}
+.rcp-zrows > div b:last-child {
+  text-align: right;
+}
+.rcp-zrows > div > span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rcp-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  gap: 8px;
+}
+.rcp-row b {
+  white-space: nowrap;
+  flex: none;
+}
+.rcp-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rcp-cta {
+  height: 56px;
+  border-radius: 28px;
+  border: 0;
+  background: var(--recap-gold);
+  color: var(--recap-bg);
+  font: 700 16px 'Hanken Grotesk', sans-serif;
+  cursor: pointer;
+}
+.rcp-cta2 {
+  height: 48px;
+  border-radius: 24px;
+  border: 0;
+  background: var(--recap-tile);
+  color: var(--recap-text);
+  font: 600 15px 'Hanken Grotesk', sans-serif;
+  margin-top: -6px;
+  cursor: pointer;
+}
+
+/* ---- Stories (360 × 640, export ×3) ---- */
+.rcp-story {
+  width: 360px;
+  height: 640px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  flex: none;
+}
+.rcp-story-photo {
+  background: var(--recap-photo);
+  color: var(--recap-text);
+}
+.rcp-story-photo img.rcp-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.rcp-photo-slot {
+  position: absolute;
+  inset: 0;
+  background: var(--recap-photo);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 200px;
+  color: var(--recap-mute);
+  font-size: 14px;
+}
+.rcp-story-data {
+  background: var(--recap-bg);
+  color: var(--recap-text);
+  padding: 18px 16px 14px;
+  gap: 6px;
+}
+.rcp-story-data > * {
+  flex-shrink: 0;
+}
+.rcp-s-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--recap-text3);
+}
+.rcp-s-top b {
+  letter-spacing: 0.2em;
+  color: var(--recap-text);
+}
+.rcp-s-ft {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--recap-text3);
+}

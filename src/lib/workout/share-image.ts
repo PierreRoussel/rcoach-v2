@@ -2,9 +2,20 @@ import { Capacitor } from '@capacitor/core'
 import { Share } from '@capacitor/share'
 import { toBlob } from 'html-to-image'
 
-export async function exportShareCardElement(element: HTMLElement): Promise<Blob> {
+/** Stories : maquette 360 × 640, export 1080 × 1920. */
+export const STORY_EXPORT_PIXEL_RATIO = 3
+
+export async function exportShareCardElement(
+  element: HTMLElement,
+  options: { pixelRatio?: number } = {},
+): Promise<Blob> {
+  // La police doit être chargée avant la capture, sinon repli système dans l'image.
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    await document.fonts.ready
+  }
+
   const blob = await toBlob(element, {
-    pixelRatio: 2,
+    pixelRatio: options.pixelRatio ?? 2,
     cacheBust: true,
     skipFonts: false,
   })
@@ -62,4 +73,14 @@ export async function shareWorkoutImage(
   }
 
   await downloadShareImage(blob)
+}
+
+/** Convertit un fichier image en data URL (une URL blob: donnerait une image vide à l'export). */
+export function readFileAsDataUrl(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(reader.error ?? new Error('Lecture de la photo impossible.'))
+    reader.readAsDataURL(file)
+  })
 }
