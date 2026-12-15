@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { ArrowLeft, BarChart2, Dumbbell } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { z } from 'zod'
 
 import {
   ExerciseStatsDrawer,
@@ -14,6 +15,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { StoredWorkoutRecapScreen } from '@/components/workout/recap/StoredWorkoutRecapScreen'
 import { WorkoutDetailMenu } from '@/components/workout/WorkoutDetailMenu'
 import { WorkoutRecordsDrawer } from '@/components/workout/WorkoutRecordsDrawer'
 import { WorkoutSummaryHeader } from '@/components/workout/WorkoutSummaryHeader'
@@ -26,14 +28,24 @@ import {
   detectWorkoutPersonalRecords,
   formatWorkoutDuration,
 } from '@/lib/stats/workout-metrics'
+import { parseRecapSearchFlag } from '@/lib/workout/recap-history'
 import { formatSetPerformanceSummary } from '@/lib/workout/format-set-performance'
 
 export const Route = createFileRoute('/app/workouts/$workoutId')({
+  validateSearch: z.object({
+    /** Deep-link `?recap=1` : rouvre le récap Bento de la séance. */
+    recap: z
+      .unknown()
+      .transform((value) => (parseRecapSearchFlag(value) ? 1 : undefined))
+      .optional(),
+  }),
   component: WorkoutDetailPage,
 })
 
 function WorkoutDetailPage() {
   const { workoutId } = Route.useParams()
+  const { recap } = Route.useSearch()
+  const navigate = useNavigate()
   const { data: workout, isLoading, error } = useWorkoutById(workoutId)
   const { data: profile } = useMyProfile()
   const { data: allWorkouts } = useMyWorkouts()
@@ -80,6 +92,19 @@ function WorkoutDetailPage() {
         recordsCount={personalRecords.length}
         onRecordsClick={() => setRecordsDrawerOpen(true)}
         actions={<WorkoutDetailMenu workout={workout} />}
+      />
+
+      <StoredWorkoutRecapScreen
+        open={recap === 1}
+        workout={workout}
+        onClose={() =>
+          void navigate({
+            to: '/app/workouts/$workoutId',
+            params: { workoutId },
+            search: {},
+            replace: true,
+          })
+        }
       />
 
       <WorkoutRecordsDrawer

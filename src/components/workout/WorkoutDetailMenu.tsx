@@ -1,5 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { BookmarkPlus, CalendarClock, MoreVertical, Share2, Trash2 } from 'lucide-react'
+import { BarChart3, BookmarkPlus, CalendarClock, MoreVertical, Share2, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
 import { SessionNameDialog } from '@/components/workout/SessionNameDialog'
@@ -164,6 +164,16 @@ export function WorkoutDetailMenu({
         <DropdownMenuContent align="end" className="w-56">
           {!isSharedView ? (
             <>
+              <DropdownMenuItem asChild>
+                <Link
+                  to="/app/workouts/$workoutId"
+                  params={{ workoutId: workout.id }}
+                  search={{ recap: 1 }}
+                >
+                  <BarChart3 className="size-4" />
+                  Voir le récap
+                </Link>
+              </DropdownMenuItem>
               <DropdownMenuItem
                 disabled={isBusy}
                 onClick={() => setShareDialogOpen(true)}

@@ -36,6 +36,7 @@ import {
   type HeartRateHistoryEntry,
   type RecapModel,
 } from '@/lib/workout/recap-metrics'
+import { resolveStoredRecapStatus } from '@/lib/workout/recap-history'
 
 const FOUR_WEEKS_MS = 28 * 86_400_000
 
@@ -176,7 +177,11 @@ export function buildRecapFromStoredWorkout(input: {
 /** Modèle du récap pour une séance déjà enregistrée (partage depuis l'historique). */
 export function useStoredWorkoutRecap(workout: WorkoutDetail | WorkoutSummary, enabled: boolean) {
   const { nhost, isAuthenticated } = useAuth()
-  const { workouts: history } = useStatsWorkouts('all')
+  const {
+    workouts: history,
+    isLoadingAll: historyLoading,
+    error: historyError,
+  } = useStatsWorkouts('all')
   const bodyWeightKg = useCurrentWeightKg()
   const maxHeartRate = useMaxHeartRate()
 
@@ -194,7 +199,7 @@ export function useStoredWorkoutRecap(workout: WorkoutDetail | WorkoutSummary, e
     staleTime: 60_000,
   })
 
-  return useMemo(
+  const built = useMemo(
     () =>
       buildRecapFromStoredWorkout({
         workout,
@@ -206,4 +211,11 @@ export function useStoredWorkoutRecap(workout: WorkoutDetail | WorkoutSummary, e
       }),
     [workout, extrasQuery.data, history, bodyWeightKg, maxHeartRate, heartHistoryQuery.data],
   )
+
+  const status = resolveStoredRecapStatus({
+    historyLoading: historyLoading || extrasQuery.isLoading,
+    historyError,
+  })
+
+  return { ...built, status, error: historyError }
 }
