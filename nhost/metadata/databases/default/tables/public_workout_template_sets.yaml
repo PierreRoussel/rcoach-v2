@@ -18,6 +18,11 @@ select_permissions:
         - set_type
         - duration_seconds
         - target_rpe
+        - reps_max
+        - tempo
+        - target_percent_1rm
+        - is_amrap
+        - distance_m
       filter:
         template_exercise:
           template:
@@ -51,6 +56,11 @@ select_permissions:
         - set_type
         - duration_seconds
         - target_rpe
+        - reps_max
+        - tempo
+        - target_percent_1rm
+        - is_amrap
+        - distance_m
       filter:
         template_exercise:
           template:
@@ -77,6 +87,11 @@ insert_permissions:
         - set_type
         - duration_seconds
         - target_rpe
+        - reps_max
+        - tempo
+        - target_percent_1rm
+        - is_amrap
+        - distance_m
 update_permissions:
   - role: user
     permission:
@@ -88,6 +103,11 @@ update_permissions:
         - set_type
         - duration_seconds
         - target_rpe
+        - reps_max
+        - tempo
+        - target_percent_1rm
+        - is_amrap
+        - distance_m
       filter:
         template_exercise:
           template:

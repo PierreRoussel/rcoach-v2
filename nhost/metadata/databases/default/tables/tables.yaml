@@ -56,3 +56,5 @@
 - "!include public_graphql_uuid_result.yaml"
 - "!include storage_buckets.yaml"
 - "!include storage_files.yaml"
+- "!include public_session_imports.yaml"
+- "!include public_exercise_import_aliases.yaml"

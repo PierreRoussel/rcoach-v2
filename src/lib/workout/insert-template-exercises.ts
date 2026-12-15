@@ -5,8 +5,12 @@ import {
   INSERT_WORKOUT_TEMPLATE_SETS,
 } from '@/lib/graphql/operations'
 import { graphqlRequest } from '@/lib/graphql/request'
+import { isPrescriptionFieldsSchemaError } from '@/lib/graphql/prescription-fields-schema'
 import { isGraphqlMissingFieldError } from '@/lib/graphql/schema-errors'
-import { buildTemplateExerciseInsertObjects } from '@/lib/workout/template-insert'
+import {
+  buildSetPrescriptionColumns,
+  buildTemplateExerciseInsertObjects,
+} from '@/lib/workout/template-insert'
 
 type TemplateExerciseInsertInput = Parameters<
   typeof buildTemplateExerciseInsertObjects
@@ -28,6 +32,7 @@ type TemplateInsertOptions = {
   includeEquipment?: boolean
   includeTrackingMode?: boolean
   includeTargetRpe?: boolean
+  includePrescriptionFields?: boolean
 }
 
 const FULL_TEMPLATE_INSERT_OPTIONS: TemplateInsertOptions = {
@@ -41,6 +46,7 @@ const FULL_TEMPLATE_INSERT_OPTIONS: TemplateInsertOptions = {
   includeEquipment: true,
   includeTrackingMode: true,
   includeTargetRpe: true,
+  includePrescriptionFields: true,
 }
 
 function buildExerciseRows(
@@ -105,7 +111,7 @@ function buildSetRows(
     set_type?: string
     duration_seconds?: number | null
     target_rpe?: number | null
-  }> = []
+  } & Record<string, unknown>> = []
 
   for (let sortOrder = 0; sortOrder < exercises.length; sortOrder += 1) {
     const inserted = insertedBySortOrder.get(sortOrder)
@@ -142,6 +148,10 @@ function buildSetRows(
 
       if (options?.includeTargetRpe && set.targetRpe != null) {
         row.target_rpe = set.targetRpe
+      }
+
+      if (options?.includePrescriptionFields) {
+        Object.assign(row, buildSetPrescriptionColumns(set))
       }
 
       rows.push(row)
@@ -251,6 +261,13 @@ function degradeTemplateInsertOptions(
     return { ...options, includeTrackingMode: false }
   }
 
+  if (
+    options.includePrescriptionFields &&
+    isPrescriptionFieldsSchemaError(error)
+  ) {
+    return { ...options, includePrescriptionFields: false }
+  }
+
   return null
 }
 
@@ -261,7 +278,7 @@ async function insertWithDegradingOptions(
   let options = { ...initialOptions }
   let lastError: unknown
 
-  for (let attemptIndex = 0; attemptIndex < 5; attemptIndex += 1) {
+  for (let attemptIndex = 0; attemptIndex < 6; attemptIndex += 1) {
     try {
       await attempt(options)
       return
