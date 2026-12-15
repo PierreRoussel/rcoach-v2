@@ -66,6 +66,7 @@ select_permissions:
               _in:
                 - open_food_facts
                 - ciqual
+                - user
 insert_permissions:
   - role: user
     permission:

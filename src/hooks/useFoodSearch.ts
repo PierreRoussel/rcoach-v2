@@ -9,6 +9,7 @@ import { resolveOffDraftFromBarcode } from '@/lib/nutrition/off-product-lookup'
 import {
   OFF_CATALOG_DB_MIN_LENGTH,
   searchFoodsInDatabase,
+  shouldSearchOffLive,
   USER_FOOD_SEARCH_MIN_LENGTH,
 } from '@/lib/nutrition/food-search'
 import {
@@ -75,7 +76,7 @@ export function useFoodSearch(
     isAuthenticated && enabled && trimmed.length >= USER_FOOD_SEARCH_MIN_LENGTH && !isBarcode
 
   const dbQuery = useQuery({
-    queryKey: ['food-search-db', trimmed],
+    queryKey: ['food-search-db', trimmed, user?.id],
     enabled: dbSearchEnabled,
     queryFn: async () => {
       try {
@@ -102,8 +103,8 @@ export function useFoodSearch(
     trimmed.length >= USER_FOOD_SEARCH_MIN_LENGTH &&
     (searchOffExternally ||
       (dbQuery.isSuccess &&
-        (dbQuery.data?.length ?? 0) === 0 &&
-        trimmed.length >= OFF_MIN_QUERY_LENGTH))
+        trimmed.length >= OFF_MIN_QUERY_LENGTH &&
+        shouldSearchOffLive(dbQuery.data ?? [], trimmed)))
 
   const barcodeQuery = useQuery({
     queryKey: ['food-search-barcode', trimmed],
@@ -112,7 +113,7 @@ export function useFoodSearch(
       const food = await findFoodByBarcodeInDatabase(nhost, trimmed)
       if (food) {
         await cacheFood(food)
-        return [mapFoodToSearchResult(food)]
+        return [mapFoodToSearchResult(food, undefined, user?.id)]
       }
 
       const draft = await resolveOffDraftFromBarcode(nhost, trimmed)
@@ -153,7 +154,7 @@ export function useFoodSearch(
       const key = food.ciqual_code
         ? `ciqual:${food.ciqual_code}`
         : (food.off_product_id ?? food.id)
-      merged.set(key, mapFoodToSearchResult(food))
+      merged.set(key, mapFoodToSearchResult(food, undefined, user?.id))
     }
 
     for (const draft of offQuery.data ?? []) {
@@ -175,7 +176,7 @@ export function useFoodSearch(
         barcode: result.barcode,
       }),
     )
-  }, [barcodeQuery.data, dbQuery.data, isBarcode, offQuery.data, trimmed])
+  }, [barcodeQuery.data, dbQuery.data, isBarcode, offQuery.data, trimmed, user?.id])
 
   return {
     results,

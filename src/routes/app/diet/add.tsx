@@ -384,7 +384,7 @@ function AddFoodPage() {
       const existingFood = await findFoodByBarcodeInDatabase(nhost, barcode)
       if (existingFood) {
         await cacheFood(existingFood)
-        await handleSelect(mapFoodToSearchResult(existingFood))
+        await handleSelect(mapFoodToSearchResult(existingFood, undefined, user?.id))
         return
       }
 

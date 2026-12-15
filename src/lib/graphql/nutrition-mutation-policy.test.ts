@@ -53,3 +53,18 @@ describe('isUnrecoverableNutritionSyncError', () => {
     expect(isUnrecoverableNutritionSyncError(new Error('Not authenticated'))).toBe(true)
   })
 })
+
+describe('food deletion blocked by shared usage', () => {
+  const fkError = new Error(
+    'Foreign key violation. update or delete on table "foods" violates foreign key constraint "meal_log_entries_food_id_fkey" on table "meal_log_entries"',
+  )
+
+  it('never queues a delete refused because the food is used elsewhere', () => {
+    vi.stubGlobal('navigator', { onLine: true })
+    expect(shouldQueueNutritionMutation(fkError)).toBe(false)
+  })
+
+  it('treats it as unrecoverable during sync', () => {
+    expect(isUnrecoverableNutritionSyncError(fkError)).toBe(true)
+  })
+})

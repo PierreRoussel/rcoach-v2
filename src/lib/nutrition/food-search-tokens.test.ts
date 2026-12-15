@@ -76,8 +76,58 @@ describe('sortFoodSearchResultsGrouped', () => {
     expect(sorted.map((item) => item.name)).toEqual([
       'Tomate ronde, crue',
       'Sauce tomate, préemballée',
-      'Tomate cerise bio',
       'Ma tomate maison',
+      'Tomate cerise bio',
     ])
+  })
+
+  it('breaks score ties with layer order: mine → community → OFF base → OFF live', () => {
+    const items = [
+      { source: 'open_food_facts_live', name: 'Riz basmati', brand: null, barcode: null },
+      { source: 'open_food_facts', name: 'Riz basmati', brand: null, barcode: null },
+      { source: 'community', name: 'Riz basmati', brand: null, barcode: null },
+      { source: 'user', name: 'Riz basmati', brand: null, barcode: null },
+    ]
+
+    const sorted = sortFoodSearchResultsGrouped(items, 'riz', ['riz'], (item) => item)
+
+    expect(sorted.map((item) => item.source)).toEqual([
+      'user',
+      'community',
+      'open_food_facts',
+      'open_food_facts_live',
+    ])
+  })
+})
+
+describe('scoreCiqualFoodMatch — féculents', () => {
+  const ciqualRiceNames = [
+    'Riz cantonais, plat préparé',
+    'Riz au lait, préemballé',
+    'Riz blanc, cru',
+    'Galette de riz soufflé',
+    'Riz complet, cuit, non salé',
+    'Salade de riz, préemballée',
+    'Riz blanc, cuit, non salé',
+    'Riz basmati, cru',
+  ]
+
+  it('ranks « Riz blanc, cuit » first for the query « riz »', () => {
+    const ranked = [...ciqualRiceNames].sort(
+      (left, right) =>
+        scoreCiqualFoodMatch(right, 'riz', ['riz']) - scoreCiqualFoodMatch(left, 'riz', ['riz']),
+    )
+
+    expect(ranked[0]).toBe('Riz blanc, cuit, non salé')
+    expect(ranked.indexOf('Riz cantonais, plat préparé')).toBeGreaterThan(
+      ranked.indexOf('Riz blanc, cru'),
+    )
+  })
+
+  it('still prefers raw vegetables over cooked ones', () => {
+    const raw = scoreCiqualFoodMatch('Tomate, crue', 'tomate', ['tomate'])
+    const cooked = scoreCiqualFoodMatch('Tomate, cuite', 'tomate', ['tomate'])
+
+    expect(raw).toBeGreaterThan(cooked)
   })
 })

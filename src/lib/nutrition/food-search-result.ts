@@ -2,6 +2,11 @@ import type { OffFoodDraft } from '@/lib/nutrition/open-food-facts'
 import type { PortionInput } from '@/lib/nutrition/nutrient-math'
 import type { Food } from '@/lib/nutrition/types'
 
+/** `community` = aliment `user` créé par un autre utilisateur (ou orphelin). */
+export type FoodSearchResultSource = Food['source'] | 'community' | 'open_food_facts_live'
+
+export const COMMUNITY_FOOD_LABEL = 'Ajouté par la communauté'
+
 export type FoodSearchResult = {
   id: string
   name: string
@@ -12,7 +17,7 @@ export type FoodSearchResult = {
   fatG: number
   servingSizeG: number
   servingLabel: string
-  source: Food['source'] | 'open_food_facts_live'
+  source: FoodSearchResultSource
   barcode?: string | null
   offProductId?: string | null
   food?: Food
@@ -40,9 +45,26 @@ export function normalizeFoodNutrients(food: Food): Food {
   }
 }
 
+export function resolveFoodSearchSource(
+  food: Pick<Food, 'source'> & { user_id?: string | null },
+  currentUserId: string | null | undefined,
+): FoodSearchResultSource {
+  // `user_id` absent de la sélection GraphQL (ex. favoris) → propriétaire inconnu, pas de badge.
+  if (food.source !== 'user' || !currentUserId || food.user_id === undefined) {
+    return food.source
+  }
+
+  if (food.user_id !== currentUserId) {
+    return 'community'
+  }
+
+  return food.source
+}
+
 export function mapFoodToSearchResult(
   food: Food,
   quickAddPortion?: PortionInput,
+  currentUserId?: string | null,
 ): FoodSearchResult {
   const normalized = normalizeFoodNutrients(food)
 
@@ -56,7 +78,7 @@ export function mapFoodToSearchResult(
     fatG: normalized.fat_g,
     servingSizeG: normalized.serving_size_g,
     servingLabel: normalized.serving_label,
-    source: normalized.source,
+    source: resolveFoodSearchSource(normalized, currentUserId),
     barcode: normalized.barcode,
     offProductId: normalized.off_product_id,
     food: normalized,

@@ -2599,8 +2599,27 @@ ${FOOD_SEARCH_FIELDS}
   }
 `
 
+/** Aliments `user` créés par les autres utilisateurs (+ orphelins `user_id` NULL). */
+export const SEARCH_COMMUNITY_FOODS = `
+  query SearchCommunityFoods($userId: uuid!, $pattern: String!, $limit: Int = 10) {
+    foods(
+      where: {
+        _and: [
+          { source: { _eq: user } }
+          { _or: [{ user_id: { _neq: $userId } }, { user_id: { _is_null: true } }] }
+          ${FOOD_TEXT_MATCH('$pattern')}
+        ]
+      }
+      order_by: [{ name: asc }]
+      limit: $limit
+    ) {
+${FOOD_SEARCH_FIELDS}
+    }
+  }
+`
+
 export const SEARCH_CIQUAL_FOODS = `
-  query SearchCiqualFoods($namePrefix: String!, $containsPattern: String!, $limit: Int = 3) {
+  query SearchCiqualFoods($namePrefix: String!, $containsPattern: String!, $limit: Int = 8) {
     foods(
       where: {
         _and: [

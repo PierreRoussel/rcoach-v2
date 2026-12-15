@@ -1,5 +1,7 @@
 import { FetchError } from '@nhost/nhost-js/fetch'
 
+import { isFoodInUseError } from '@/lib/nutrition/shared-foods'
+
 function errorMessage(error: unknown) {
   if (error instanceof Error) {
     return error.message.toLowerCase()
@@ -52,7 +54,8 @@ export function isUnrecoverableNutritionSyncError(error: unknown) {
     message.includes('unauthorized') ||
     message.includes('permission denied') ||
     message.includes('invalid input syntax') ||
-    message.includes('violates check constraint')
+    message.includes('violates check constraint') ||
+    isFoodInUseError(error)
   )
 }
 
@@ -70,6 +73,11 @@ export function shouldQueueNutritionMutation(
 
   if (isOfflineLikeError(error)) {
     return true
+  }
+
+  // Aliment encore utilisé (partagé) : contrainte définitive, jamais rejouée.
+  if (isFoodInUseError(error)) {
+    return false
   }
 
   const message = errorMessage(error)

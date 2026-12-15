@@ -4,6 +4,7 @@ import { Barcode, Clock, History, Leaf, Plus, Star, Utensils } from 'lucide-reac
 import { Button } from '@/components/ui/button'
 import { QuickAddIconButton } from '@/components/ui/quick-add-icon-button'
 import type { FoodSearchResult } from '@/hooks/useFoodSearch'
+import { COMMUNITY_FOOD_LABEL } from '@/lib/nutrition/food-search-result'
 import { formatFoodPortionPreview } from '@/lib/nutrition/frequent-portion'
 import type { MealType } from '@/lib/nutrition/types'
 import { cn } from '@/lib/utils'
@@ -123,6 +124,14 @@ export function FoodSearchList({
               <div className="text-xs text-muted-foreground">
                 {[result.brand, formatPortionLine(result)].filter(Boolean).join(' · ')}
               </div>
+              {result.source === 'community' ? (
+                <div
+                  className="text-[11px] text-text2"
+                  data-testid="food-search-community-badge"
+                >
+                  {COMMUNITY_FOOD_LABEL}
+                </div>
+              ) : null}
             </button>
             {onToggleFavorite && favoriteId ? (
               <Button

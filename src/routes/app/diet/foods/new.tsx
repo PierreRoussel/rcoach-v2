@@ -21,6 +21,10 @@ import type { ParsedNutritionLabel, ParsedNutritionFieldHintKey } from '@/lib/nu
 import { resolveOffDraftFromBarcode } from '@/lib/nutrition/off-product-lookup'
 import { findFoodByBarcodeInDatabase } from '@/lib/nutrition/barcode-lookup'
 import { cacheFood } from '@/lib/nutrition/offline-food'
+import {
+  describeExistingBarcodeFood,
+  USER_FOOD_SHARING_NOTICE,
+} from '@/lib/nutrition/shared-foods'
 import { mapOffDraftToFoodInsert } from '@/lib/nutrition/open-food-facts'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { toDateKey } from '@/lib/nutrition/dates'
@@ -239,6 +243,16 @@ function NewFoodPage() {
       return
     }
 
+    if (barcode.trim()) {
+      const existingFood = await findFoodByBarcodeInDatabase(nhost, barcode.trim())
+      if (existingFood) {
+        await cacheFood(existingFood)
+        setFeedback({ text: describeExistingBarcodeFood(existingFood), variant: 'success' })
+        setCreatedFood(existingFood)
+        return
+      }
+    }
+
     const offDraft = barcode.trim()
       ? {
           barcode: barcode.trim(),
@@ -317,6 +331,9 @@ function NewFoodPage() {
           </h1>
           <p className="text-sm leading-[1.45] text-text2">
             Renseignez les informations nutritionnelles.
+          </p>
+          <p className="mt-1 text-xs leading-[1.45] text-text2" data-testid="food-sharing-notice">
+            {USER_FOOD_SHARING_NOTICE}
           </p>
         </div>
       </div>

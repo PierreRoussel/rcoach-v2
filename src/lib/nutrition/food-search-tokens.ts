@@ -114,6 +114,25 @@ export function scoreFoodSearchMatch(
   return score
 }
 
+/** Aliments consignés cuits : « riz » doit remonter « Riz blanc, cuit » avant le cru. */
+const COOKED_STAPLE_TOKENS = new Set([
+  'riz',
+  'pates',
+  'pate',
+  'spaghetti',
+  'quinoa',
+  'semoule',
+  'boulgour',
+  'lentilles',
+  'lentille',
+  'haricots',
+  'pois',
+  'flageolets',
+  'ble',
+])
+
+const CIQUAL_SHORT_NAME_BONUS_MAX = 24
+
 export function scoreCiqualFoodMatch(name: string, query: string, tokens: string[]) {
   const haystack = buildFoodSearchHaystack(name)
   let score = scoreFoodSearchMatch(haystack, query, tokens, { sourceBoost: 50 })
@@ -133,9 +152,17 @@ export function scoreCiqualFoodMatch(name: string, query: string, tokens: string
     score += 25
   }
 
-  if (/\bcrue\b|\bcru\b/i.test(name)) {
+  const prefersCooked = tokens.length > 0 && COOKED_STAPLE_TOKENS.has(tokens[0]!)
+  const isCooked = /\bcuite?s?\b/.test(nameLower)
+  const isRaw = /\bcrue?s?\b/.test(nameLower)
+
+  if (prefersCooked ? isCooked : isRaw) {
     score += 15
   }
+
+  // Nom court = aliment de base (« Riz blanc ») plutôt qu'un plat composé.
+  const head = nameLower.split(',')[0]!.trim()
+  score += Math.max(0, CIQUAL_SHORT_NAME_BONUS_MAX - head.length)
 
   if (/\b(sauce|préemball|appertis|purée|concentré|jus de)\b/i.test(name)) {
     score -= 20
@@ -183,6 +210,18 @@ export function scoreFoodSearchItem(
     : scoreFoodSearchMatch(haystack, query, tokens)
 }
 
+/** Départage à score égal : mes aliments → communauté → OFF base → OFF live. */
+const FOOD_SEARCH_SOURCE_RANK: Record<string, number> = {
+  user: 0,
+  community: 1,
+  open_food_facts: 2,
+  open_food_facts_live: 3,
+}
+
+function foodSearchSourceRank(source: string) {
+  return FOOD_SEARCH_SOURCE_RANK[source] ?? 4
+}
+
 export function sortFoodSearchResultsGrouped<T>(
   items: T[],
   query: string,
@@ -202,11 +241,19 @@ export function sortFoodSearchResultsGrouped<T>(
   }
 
   const sortGroup = (group: T[]) =>
-    [...group].sort(
-      (left, right) =>
-        scoreFoodSearchItem(getSortInput(right), query, tokens) -
-        scoreFoodSearchItem(getSortInput(left), query, tokens),
-    )
+    [...group].sort((left, right) => {
+      const leftInput = getSortInput(left)
+      const rightInput = getSortInput(right)
+      const scoreDelta =
+        scoreFoodSearchItem(rightInput, query, tokens) -
+        scoreFoodSearchItem(leftInput, query, tokens)
+
+      if (scoreDelta !== 0) {
+        return scoreDelta
+      }
+
+      return foodSearchSourceRank(leftInput.source) - foodSearchSourceRank(rightInput.source)
+    })
 
   return [...sortGroup(ciqualItems), ...sortGroup(otherItems)]
 }
