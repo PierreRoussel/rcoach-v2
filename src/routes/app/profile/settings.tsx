@@ -106,7 +106,7 @@ function AccountSettingsPage() {
         </CardHeader>
         <CardContent>
           <Button variant="soft" asChild>
-            <Link to="/app/import">Importer depuis Hevy</Link>
+            <Link to="/app/import">Importer mon historique (Hevy)</Link>
           </Button>
         </CardContent>
       </Card>

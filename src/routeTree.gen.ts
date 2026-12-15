@@ -67,6 +67,7 @@ import { Route as AppWorkoutsWorkoutIdRouteImport } from './routes/app/workouts/
 import { Route as AppWorkoutAddExerciseRouteImport } from './routes/app/workout/add-exercise'
 import { Route as AppWorkoutActiveRouteImport } from './routes/app/workout/active'
 import { Route as AppSessionsNewRouteImport } from './routes/app/sessions/new'
+import { Route as AppSessionsImportRouteImport } from './routes/app/sessions/import'
 import { Route as AppSessionsTemplateIdRouteImport } from './routes/app/sessions/$templateId'
 import { Route as AppProfileSubscriptionRouteImport } from './routes/app/profile/subscription'
 import { Route as AppProfileSettingsRouteImport } from './routes/app/profile/settings'
@@ -382,6 +383,11 @@ const AppSessionsNewRoute = AppSessionsNewRouteImport.update({
   path: '/sessions/new',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppSessionsImportRoute = AppSessionsImportRouteImport.update({
+  id: '/sessions/import',
+  path: '/sessions/import',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppSessionsTemplateIdRoute = AppSessionsTemplateIdRouteImport.update({
   id: '/sessions/$templateId',
   path: '/sessions/$templateId',
@@ -520,6 +526,7 @@ export interface FileRoutesByFullPath {
   '/app/profile/settings': typeof AppProfileSettingsRoute
   '/app/profile/subscription': typeof AppProfileSubscriptionRoute
   '/app/sessions/$templateId': typeof AppSessionsTemplateIdRoute
+  '/app/sessions/import': typeof AppSessionsImportRoute
   '/app/sessions/new': typeof AppSessionsNewRoute
   '/app/workout/active': typeof AppWorkoutActiveRoute
   '/app/workout/add-exercise': typeof AppWorkoutAddExerciseRoute
@@ -593,6 +600,7 @@ export interface FileRoutesByTo {
   '/app/profile/settings': typeof AppProfileSettingsRoute
   '/app/profile/subscription': typeof AppProfileSubscriptionRoute
   '/app/sessions/$templateId': typeof AppSessionsTemplateIdRoute
+  '/app/sessions/import': typeof AppSessionsImportRoute
   '/app/sessions/new': typeof AppSessionsNewRoute
   '/app/workout/active': typeof AppWorkoutActiveRoute
   '/app/workout/add-exercise': typeof AppWorkoutAddExerciseRoute
@@ -672,6 +680,7 @@ export interface FileRoutesById {
   '/app/profile/settings': typeof AppProfileSettingsRoute
   '/app/profile/subscription': typeof AppProfileSubscriptionRoute
   '/app/sessions/$templateId': typeof AppSessionsTemplateIdRoute
+  '/app/sessions/import': typeof AppSessionsImportRoute
   '/app/sessions/new': typeof AppSessionsNewRoute
   '/app/workout/active': typeof AppWorkoutActiveRoute
   '/app/workout/add-exercise': typeof AppWorkoutAddExerciseRoute
@@ -751,6 +760,7 @@ export interface FileRouteTypes {
     | '/app/profile/settings'
     | '/app/profile/subscription'
     | '/app/sessions/$templateId'
+    | '/app/sessions/import'
     | '/app/sessions/new'
     | '/app/workout/active'
     | '/app/workout/add-exercise'
@@ -824,6 +834,7 @@ export interface FileRouteTypes {
     | '/app/profile/settings'
     | '/app/profile/subscription'
     | '/app/sessions/$templateId'
+    | '/app/sessions/import'
     | '/app/sessions/new'
     | '/app/workout/active'
     | '/app/workout/add-exercise'
@@ -902,6 +913,7 @@ export interface FileRouteTypes {
     | '/app/profile/settings'
     | '/app/profile/subscription'
     | '/app/sessions/$templateId'
+    | '/app/sessions/import'
     | '/app/sessions/new'
     | '/app/workout/active'
     | '/app/workout/add-exercise'
@@ -1368,6 +1380,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSessionsNewRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/app/sessions/import': {
+      id: '/app/sessions/import'
+      path: '/sessions/import'
+      fullPath: '/app/sessions/import'
+      preLoaderRoute: typeof AppSessionsImportRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/app/sessions/$templateId': {
       id: '/app/sessions/$templateId'
       path: '/sessions/$templateId'
@@ -1602,6 +1621,7 @@ interface AppRouteRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
   AppFriendsFriendIdRoute: typeof AppFriendsFriendIdRoute
   AppSessionsTemplateIdRoute: typeof AppSessionsTemplateIdRoute
+  AppSessionsImportRoute: typeof AppSessionsImportRoute
   AppSessionsNewRoute: typeof AppSessionsNewRoute
   AppWorkoutActiveRoute: typeof AppWorkoutActiveRoute
   AppWorkoutAddExerciseRoute: typeof AppWorkoutAddExerciseRoute
@@ -1624,6 +1644,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppIndexRoute: AppIndexRoute,
   AppFriendsFriendIdRoute: AppFriendsFriendIdRoute,
   AppSessionsTemplateIdRoute: AppSessionsTemplateIdRoute,
+  AppSessionsImportRoute: AppSessionsImportRoute,
   AppSessionsNewRoute: AppSessionsNewRoute,
   AppWorkoutActiveRoute: AppWorkoutActiveRoute,
   AppWorkoutAddExerciseRoute: AppWorkoutAddExerciseRoute,

@@ -1,0 +1,50 @@
+table:
+  name: exercise_import_aliases
+  schema: public
+object_relationships:
+  - name: exercise
+    using:
+      foreign_key_constraint_on: exercise_id
+insert_permissions:
+  - role: user
+    permission:
+      check:
+        user_id:
+          _eq: X-Hasura-User-Id
+      set:
+        user_id: x-hasura-User-Id
+      columns:
+        - alias_normalized
+        - exercise_id
+        - equipment
+select_permissions:
+  - role: user
+    permission:
+      columns:
+        - id
+        - alias_normalized
+        - exercise_id
+        - equipment
+        - updated_at
+      filter:
+        user_id:
+          _eq: X-Hasura-User-Id
+update_permissions:
+  - role: user
+    permission:
+      columns:
+        - exercise_id
+        - equipment
+        - updated_at
+      filter:
+        user_id:
+          _eq: X-Hasura-User-Id
+      check:
+        user_id:
+          _eq: X-Hasura-User-Id
+delete_permissions:
+  - role: user
+    permission:
+      filter:
+        user_id:
+          _eq: X-Hasura-User-Id
