@@ -32,9 +32,9 @@ describe('quota et modèle', () => {
     expect(startOfUtcMonth(new Date('2026-12-15T10:00:00Z'))).toBe('2026-12-01T00:00:00.000Z')
   })
 
-  it('choisit Haiku pour les tableaux et Sonnet sinon', () => {
-    expect(modelForSource('table')).toBe('claude-haiku-5-5')
-    expect(modelForSource('image')).toBe('claude-sonnet-5-5')
+  it('utilise Haiku 5.5 pour toutes les sources', () => {
+    expect(modelForSource()).toBe('claude-haiku-5-5')
+    expect(modelForSource()).toBe('claude-haiku-5-5')
   })
 })
 
