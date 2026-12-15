@@ -3921,3 +3921,55 @@ export const ADMIN_DELETE_CATALOG_TEMPLATE = `
     }
   }
 `
+
+/** Données du récap Bento : horodatage des séries + FC minute par minute (migration workout_recap_timeline). */
+export const GET_WORKOUT_RECAP_EXTRAS = `
+  query GetWorkoutRecapExtras($id: uuid!) {
+    workouts_by_pk(id: $id) {
+      id
+      session_mode
+      workout_exercises {
+        id
+        sets {
+          set_index
+          completed_at
+        }
+      }
+      heart_rate {
+        per_minute
+        zone_minutes
+        avg_bpm
+        max_bpm
+      }
+    }
+  }
+`
+
+export type WorkoutRecapExtras = {
+  id: string
+  session_mode: string | null
+  workout_exercises: Array<{
+    id: string
+    sets: Array<{ set_index: number; completed_at: string | null }>
+  }>
+  heart_rate: {
+    per_minute: number[] | string
+    zone_minutes: number[] | string
+    avg_bpm: number | null
+    max_bpm: number | null
+  } | null
+}
+
+export const UPSERT_WORKOUT_HEART_RATE = `
+  mutation UpsertWorkoutHeartRate($object: workout_heart_rate_insert_input!) {
+    insert_workout_heart_rate_one(
+      object: $object
+      on_conflict: {
+        constraint: workout_heart_rate_pkey
+        update_columns: [per_minute, zone_minutes, avg_bpm, max_bpm]
+      }
+    ) {
+      workout_id
+    }
+  }
+`

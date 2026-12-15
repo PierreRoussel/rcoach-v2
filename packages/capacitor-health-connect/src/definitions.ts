@@ -24,11 +24,20 @@ export interface HeartRateSummary {
   sampleCount: number
 }
 
+export interface HeartRateSample {
+  /** ISO-8601 */
+  time: string
+  bpm: number
+}
+
 export interface HealthConnectPlugin {
   isAvailable(): Promise<{ status: HealthConnectAvailability }>
   getPermissionStatus(): Promise<{ granted: boolean }>
   requestHealthPermissions(): Promise<{ granted: boolean }>
   writeExerciseSession(options: WriteExerciseSessionOptions): Promise<void>
   readHeartRateSummary(options: ReadHeartRateSummaryOptions): Promise<HeartRateSummary>
+  readHeartRateSamples(
+    options: ReadHeartRateSummaryOptions,
+  ): Promise<{ samples: HeartRateSample[] }>
   openHealthConnectSettings(): Promise<void>
 }
