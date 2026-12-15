@@ -1,0 +1,17 @@
+table:
+  name: public_catalog_jsonb_result
+  schema: public
+# Type de retour des fonctions du catalogue public (list_public_exercises).
+# Table toujours vide : le select `public` ne sert qu'à exposer ces fonctions
+# aux visiteurs anonymes (Hasura exige la lecture de la table de retour).
+select_permissions:
+  - role: public
+    permission:
+      columns:
+        - value
+      filter: {}
+  - role: user
+    permission:
+      columns:
+        - value
+      filter: {}
