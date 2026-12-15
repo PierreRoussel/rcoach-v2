@@ -170,7 +170,11 @@ function PlanningPage() {
 
   return (
     <div className="space-y-4 pb-8">
-      <AthleteGreetingHeader displayName={displayName} />
+      <AthleteGreetingHeader
+        displayName={displayName}
+        avatarUrl={profile?.avatar_url}
+        isPremium={profile?.is_premium ?? false}
+      />
 
       <Link
         to="/app"
