@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { subWeeks } from 'date-fns'
-import { CalendarDays, Play, Plus } from 'lucide-react'
+import { CalendarDays, Play, Plus, FileUp } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { AthleteGreetingHeader } from '@/components/app/AthleteGreetingHeader'
@@ -449,15 +449,23 @@ function CatalogTab() {
               ) : null}
             </p>
           </div>
-          <Button
-            variant="soft"
-            size="sm"
-            className="shrink-0"
-            onClick={requestNewTemplate}
-          >
-            <Plus className="size-4" />
-            Nouveau
-          </Button>
+          <div className="flex shrink-0 gap-2">
+            <Button variant="soft" size="sm" asChild>
+              <Link to="/app/sessions/import" data-testid="sessions-import-entry">
+                <FileUp className="size-4" />
+                Importer
+              </Link>
+            </Button>
+            <Button
+              variant="soft"
+              size="sm"
+              className="shrink-0"
+              onClick={requestNewTemplate}
+            >
+              <Plus className="size-4" />
+              Nouveau
+            </Button>
+          </div>
         </div>
         <div>
           {isLoading ? (

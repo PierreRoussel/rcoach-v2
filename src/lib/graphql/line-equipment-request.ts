@@ -7,6 +7,12 @@ import {
   stripLineEquipmentSelection,
   stripLineEquipmentVariables,
 } from '@/lib/graphql/line-equipment-schema'
+import {
+  isPrescriptionFieldsSchemaAvailable,
+  isPrescriptionFieldsSchemaError,
+  markPrescriptionFieldsSchemaAvailable,
+  stripPrescriptionFieldsSelection,
+} from '@/lib/graphql/prescription-fields-schema'
 import { publicGraphqlRequest } from '@/lib/graphql/public-request'
 import { graphqlRequest } from '@/lib/graphql/request'
 
@@ -18,11 +24,35 @@ export {
   stripLineEquipmentVariables,
 } from '@/lib/graphql/line-equipment-schema'
 
-async function requestWithFallback<T>(
+async function requestWithPrescriptionFallback<T>(
   run: (query: string, variables?: Record<string, unknown>) => Promise<T>,
   query: string,
   variables?: Record<string, unknown>,
 ): Promise<T> {
+  if (!isPrescriptionFieldsSchemaAvailable()) {
+    return run(stripPrescriptionFieldsSelection(query), variables)
+  }
+
+  try {
+    return await run(query, variables)
+  } catch (error) {
+    if (!isPrescriptionFieldsSchemaError(error)) {
+      throw error
+    }
+
+    markPrescriptionFieldsSchemaAvailable(false)
+    return run(stripPrescriptionFieldsSelection(query), variables)
+  }
+}
+
+async function requestWithFallback<T>(
+  rawRun: (query: string, variables?: Record<string, unknown>) => Promise<T>,
+  query: string,
+  variables?: Record<string, unknown>,
+): Promise<T> {
+  const run = (nextQuery: string, nextVariables?: Record<string, unknown>) =>
+    requestWithPrescriptionFallback(rawRun, nextQuery, nextVariables)
+
   if (!isLineEquipmentSchemaAvailable()) {
     return run(
       stripLineEquipmentSelection(query),

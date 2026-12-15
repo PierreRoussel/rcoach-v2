@@ -103,6 +103,11 @@ export type WorkoutTemplateSet = {
   set_type?: string
   duration_seconds?: number | null
   target_rpe?: number | null
+  reps_max?: number | null
+  tempo?: string | null
+  target_percent_1rm?: number | null
+  is_amrap?: boolean | null
+  distance_m?: number | null
 }
 
 export type WorkoutTemplateExercise = {
@@ -116,6 +121,7 @@ export type WorkoutTemplateExercise = {
   target_reps?: number | null
   target_weight_kg?: number | null
   emom_group_id?: number | null
+  notes?: string | null
   /** Null when Hasura hides a private catalog exercise the user cannot select. */
   exercise: Exercise | null
   workout_template_sets: WorkoutTemplateSet[]
@@ -1675,6 +1681,7 @@ export const LIST_MY_WORKOUT_TEMPLATES = `
         emom_group_id
         equipment
         tracking_mode
+        notes
         exercise {
           id
           name
@@ -1691,6 +1698,11 @@ export const LIST_MY_WORKOUT_TEMPLATES = `
           set_type
           duration_seconds
           target_rpe
+          reps_max
+          tempo
+          target_percent_1rm
+          is_amrap
+          distance_m
         }
       }
     }
@@ -1721,6 +1733,7 @@ export const GET_WORKOUT_TEMPLATE = `
         emom_group_id
         equipment
         tracking_mode
+        notes
         exercise {
           id
           name
@@ -1736,6 +1749,12 @@ export const GET_WORKOUT_TEMPLATE = `
           rest_seconds
           set_type
           duration_seconds
+          target_rpe
+          reps_max
+          tempo
+          target_percent_1rm
+          is_amrap
+          distance_m
         }
       }
     }
