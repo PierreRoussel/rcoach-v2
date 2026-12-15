@@ -2,7 +2,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { listCatalogSessionPrerenderPaths } from './catalog-session-slugs.mjs'
+import {
+  fetchCatalogSessionPrerenderPaths,
+  listCatalogSessionPrerenderPaths,
+} from './catalog-session-slugs.mjs'
 import {
   EXERCISE_CATALOG_GROUP_PATHS,
   fetchExerciseCatalogPrerenderPaths,
@@ -49,25 +52,41 @@ export function listExerciseCatalogStaticPaths() {
   return ['/exercices', ...EXERCISE_CATALOG_GROUP_PATHS]
 }
 
-export function listPublicPrerenderPaths() {
+/**
+ * Chemins publics (sitemap, _routes.json). `catalogSessionPaths` : chemins
+ * `/modeles-seance/<slug>` résolus au build (fallback statique par défaut).
+ */
+export function listPublicPrerenderPaths(
+  catalogSessionPaths = listCatalogSessionPrerenderPaths(),
+) {
   const blogPaths = listBlogSlugs().map((slug) => `/blog/${slug}`)
   return [
-    ...MARKETING_STATIC_PATHS,
-    ...listExerciseCatalogStaticPaths(),
-    ...blogPaths,
-    ...listCatalogSessionPrerenderPaths(),
+    ...new Set([
+      ...MARKETING_STATIC_PATHS,
+      ...listExerciseCatalogStaticPaths(),
+      ...blogPaths,
+      ...catalogSessionPaths,
+    ]),
   ]
 }
 
+/** Comme `listPublicPrerenderPaths`, avec les slugs publiés du catalogue lus dans Hasura. */
+export async function listPublicSitemapPathsAsync() {
+  return listPublicPrerenderPaths(await fetchCatalogSessionPrerenderPaths())
+}
+
 export async function listPublicPrerenderPathsAsync() {
-  const catalogPaths = await fetchExerciseCatalogPrerenderPaths()
+  const [catalogPaths, catalogSessionPaths] = await Promise.all([
+    fetchExerciseCatalogPrerenderPaths(),
+    fetchCatalogSessionPrerenderPaths(),
+  ])
   const blogPaths = listBlogSlugs().map((slug) => `/blog/${slug}`)
   return [
     ...new Set([
       ...MARKETING_STATIC_PATHS,
       ...catalogPaths,
       ...blogPaths,
-      ...listCatalogSessionPrerenderPaths(),
+      ...catalogSessionPaths,
     ]),
   ]
 }

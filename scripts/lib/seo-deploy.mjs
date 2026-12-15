@@ -30,9 +30,9 @@ function xmlEscape(value) {
     .replaceAll("'", '&apos;')
 }
 
-export function buildSitemapXml(siteUrl) {
+export function buildSitemapXml(siteUrl, paths = listPublicPrerenderPaths()) {
   const baseUrl = siteUrl.replace(/\/$/, '')
-  const urls = listPublicPrerenderPaths().map((pathname) => {
+  const urls = paths.map((pathname) => {
     const loc = pathname === '/' ? baseUrl : `${baseUrl}${pathname}`
     const changefreq = pathname.startsWith('/blog/')
       ? 'monthly'
@@ -82,13 +82,13 @@ function prerenderPathExcludes(paths) {
   return excludes
 }
 
-export function buildCloudflareRoutesJson() {
+export function buildCloudflareRoutesJson(paths = listPublicPrerenderPaths()) {
   return {
     version: 1,
     include: ['/*'],
     exclude: [
       ...STATIC_ASSET_EXCLUDES,
-      ...prerenderPathExcludes(listPublicPrerenderPaths()),
+      ...prerenderPathExcludes(paths),
     ],
   }
 }
