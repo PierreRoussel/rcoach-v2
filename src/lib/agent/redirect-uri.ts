@@ -12,7 +12,7 @@ export function isRedirectUriAllowed(redirectUri: string, allowlist: string[]): 
 
     if (entry.endsWith(':*')) {
       const m = /^(https?:)\/\/([^/:]+):\*$/.exec(entry)
-      if (m && parsed.protocol === `${m[1]}:` && parsed.hostname === m[2]) {
+      if (m && parsed.protocol === m[1] && parsed.hostname === m[2]) {
         return true
       }
     }
