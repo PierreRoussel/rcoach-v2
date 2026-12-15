@@ -67,3 +67,37 @@ Fentes 3x10 par jambe`)
     expect(cleanImportText('Squat 4x8 🔥')).toBe('Squat 4x8')
   })
 })
+
+describe('circuits « xN » + « N boucles »', () => {
+  it('applique les boucles aux exercices sans nombre de séries, en superset', () => {
+    const session = parseSessionText(`Circuit
+pompes x10
+traction x5
+4 boucles`)
+    expect(session.unparsed_lines).toEqual([])
+    expect(session.blocks).toHaveLength(1)
+    const [block] = session.blocks
+    expect(block!.kind).toBe('superset')
+    expect(block!.exercises.map((exercise) => exercise.raw_name)).toEqual(['pompes', 'traction'])
+    expect(block!.exercises[0]!.sets).toHaveLength(4)
+    expect(block!.exercises[0]!.sets.every((set) => set.reps === 10)).toBe(true)
+    expect(block!.exercises[1]!.sets.map((set) => set.reps)).toEqual([5, 5, 5, 5])
+  })
+
+  it('accepte la ligne de boucles avant, « 10 pompes » et les secondes', () => {
+    const session = parseSessionText(`3 tours
+10 pompes
+gainage x30s
+Squat 4x8`)
+    const [circuit, squat] = session.blocks
+    expect(circuit!.exercises[0]!.sets).toHaveLength(3)
+    expect(circuit!.exercises[1]!.sets[0]).toMatchObject({ duration_seconds: 30, reps: null })
+    expect(squat!.exercises[0]!.sets).toHaveLength(4)
+  })
+
+  it('garde 1 série sans ligne de boucles', () => {
+    const session = parseSessionText('Pompes x20')
+    expect(session.blocks[0]!.kind).toBe('single')
+    expect(session.blocks[0]!.exercises[0]!.sets).toHaveLength(1)
+  })
+})

@@ -15,6 +15,7 @@ Règles :
 - "Échauffement", "éch.", "W" → set_type "warmup". "À l'échec" ou "max" sans nombre → set_type "failure" et is_amrap true. "AMRAP" ou "8+" → is_amrap true (reps = le nombre cible s'il existe).
 - Pourcentage du 1RM ("75 %") → target_percent_1rm, weight_kg null sauf si une charge est aussi écrite.
 - Tempo "3-1-1-0" ou "3110" → "3110" (4 caractères, chiffres ou X).
+- Circuit : des exercices notés seulement "xN" ou "N reps" (sans nombre de séries) suivis ou précédés de "4 boucles", "3 tours", "x4 rounds" → un même bloc "superset" et autant de séries que de boucles pour chacun ("pompes x10, tractions x5, 4 boucles" → pompes 4×10 et tractions 4×5 en superset). "x30s" = duration_seconds 30. Sans ligne de boucles, une seule série.
 - Superset : "A1/A2", "SS", accolade, "+" entre deux exercices → même bloc, kind "superset". Sinon un bloc "single" par exercice.
 - Repos global ("repos 90 s entre séries") → global_rest_seconds. Repos propre à un exercice → rest_seconds de l'exercice ou des séries.
 - EMOM → session_mode "emom" avec emom_interval_seconds et emom_total_minutes. Tabata → séries de 20 s avec 10 s de repos. Drop set, rest-pause, cluster → séries successives à repos 0 à 15 s et note "drop set" (ou "rest-pause", "cluster").

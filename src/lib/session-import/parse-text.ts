@@ -10,6 +10,7 @@ import {
   parseDistanceToMeters,
   parseDurationToSeconds,
   parseLoadSpec,
+  parseRepsSpec,
   parseTempo,
   repsSpecToSet,
   type LoadSpec,
@@ -114,6 +115,53 @@ function isUnilateral(text: string) {
 type ParsedLine = {
   exercise: ImportedExercise
   supersetKey: string | null
+  /** « pompes x10 » : reps sans nombre de séries, à fixer par « N boucles ». */
+  roundsPending?: boolean
+}
+
+/** « 4 boucles », « 3 tours », « x4 rounds », « à faire 3 fois ». */
+const ROUNDS_LINE =
+  /^(?:[àa] faire\s+)?(?:x\s*)?(\d+)\s*(?:x\s*)?(?:boucles?|tours?|rounds?|circuits?|fois|séries?|series?)\b/i
+
+/** « pompes x10 », « tractions ×5 », « gainage x30s », « squat 12 reps ». */
+const REPS_ONLY = /(?:^|\s)(?:x|×)\s*(\d+(?:\s*(?:-|–|à)\s*\d+)?\+?)\s*(s|sec|secondes?)?\b|\b(\d+)\s*(?:reps?|rép(?:étition)?s?)\b/i
+/** « 10 pompes », « 15 squats sautés ». */
+const REPS_FIRST = /^(\d+)\s+([a-zà-ÿ].*)$/i
+
+function parseRepsOnlyLine(line: string, warmup: boolean): ImportedExercise | null {
+  let name: string | null = null
+  let repsRaw: string | null = null
+  let seconds = false
+  let rest = ''
+
+  const match = line.match(REPS_ONLY)
+  if (match && match.index != null) {
+    name = stripName(line.slice(0, match.index))
+    repsRaw = match[1] ?? match[3] ?? null
+    seconds = Boolean(match[2])
+    rest = line.slice(match.index + match[0].length)
+  } else {
+    const first = line.match(REPS_FIRST)
+    if (first) {
+      repsRaw = first[1]!
+      name = stripName(first[2]!)
+    }
+  }
+
+  if (!name || !repsRaw || !/[a-zà-ÿ]/i.test(name)) return null
+  const spec = parseRepsSpec(repsRaw)
+  if (!spec) return null
+
+  const extras = parseExtras(rest)
+  const loads = parseLoads(rest.replace(/\brpe\s*\d+(?:[.,]5)?/i, ''))
+  const set = seconds
+    ? emptySet({ duration_seconds: spec.reps, set_type: warmup ? 'warmup' : 'normal' })
+    : repsSpecToSet(spec, {
+        set_type: warmup ? 'warmup' : 'normal',
+        target_rpe: extras.target_rpe ?? null,
+        tempo: extras.tempo ?? null,
+      })
+  return buildExercise(name, applyLoadsToSets([set], loads), line, extras.notes, extras.rest_seconds ?? null)
 }
 
 function buildExercise(
@@ -194,7 +242,9 @@ function parseExerciseLine(rawLine: string): ParsedLine | null {
   const notation = line.match(SETS_PATTERN)
   if (!notation || notation.index == null) {
     const cardio = parseCardioLine(line, warmup)
-    return cardio ? { exercise: cardio, supersetKey } : null
+    if (cardio) return { exercise: cardio, supersetKey }
+    const repsOnly = parseRepsOnlyLine(line, warmup)
+    return repsOnly ? { exercise: repsOnly, supersetKey, roundsPending: true } : null
   }
 
   const name = stripName(line.slice(0, notation.index))
@@ -222,6 +272,34 @@ function parseExerciseLine(rawLine: string): ParsedLine | null {
   }
 }
 
+/**
+ * « N boucles » fixe le nombre de séries des exercices « xN » voisins :
+ * le bloc juste avant la ligne, sinon le bloc juste après.
+ */
+function applyRounds(
+  events: Array<{ kind: 'block'; block: ImportedBlock } | { kind: 'rounds'; count: number }>,
+) {
+  const assigned = new Set<ImportedBlock>()
+  events.forEach((event, index) => {
+    if (event.kind !== 'rounds') return
+    const before = events[index - 1]
+    const after = events[index + 1]
+    const target =
+      before?.kind === 'block' && !assigned.has(before.block)
+        ? before.block
+        : after?.kind === 'block' && !assigned.has(after.block)
+          ? after.block
+          : null
+    if (!target) return
+    assigned.add(target)
+    for (const exercise of target.exercises) {
+      const template = exercise.sets[0]
+      if (!template) continue
+      exercise.sets = Array.from({ length: event.count }, () => ({ ...template }))
+    }
+  })
+}
+
 export function parseSessionText(raw: string): ImportedSession {
   const lines = cleanImportText(raw).split('\n').filter(Boolean)
   const blocks: ImportedBlock[] = []
@@ -232,8 +310,18 @@ export function parseSessionText(raw: string): ImportedSession {
   let emomTotalMinutes: number | null = null
   let currentSupersetKey: string | null = null
   let pendingJoin = false
+  /** Blocs « xN » sans séries, et lignes « N boucles », dans l'ordre de lecture. */
+  const roundsEvents: Array<{ kind: 'block'; block: ImportedBlock } | { kind: 'rounds'; count: number }> = []
+  let openRoundsBlock: ImportedBlock | null = null
 
   lines.forEach((line, index) => {
+    const rounds = line.match(ROUNDS_LINE)
+    if (rounds && !SETS_PATTERN.test(line)) {
+      roundsEvents.push({ kind: 'rounds', count: Math.min(20, Number(rounds[1])) })
+      openRoundsBlock = null
+      return
+    }
+
     const emom = line.match(EMOM)
     if (emom && !SETS_PATTERN.test(line)) {
       sessionMode = 'emom'
@@ -263,6 +351,20 @@ export function parseSessionText(raw: string): ImportedSession {
       const exercises = parsed.map((item) => item.exercise)
       const key = parsed[0]!.supersetKey
 
+      if (parsed.every((item) => item.roundsPending) && !key) {
+        // Exercices enchaînés sans nombre de séries : un même bloc (circuit / superset).
+        if (openRoundsBlock) {
+          openRoundsBlock.exercises.push(...exercises)
+        } else {
+          openRoundsBlock = { kind: 'superset', exercises }
+          blocks.push(openRoundsBlock)
+          roundsEvents.push({ kind: 'block', block: openRoundsBlock })
+        }
+        currentSupersetKey = null
+        return
+      }
+      openRoundsBlock = null
+
       const last = blocks.at(-1)
       if (parts.length > 1) {
         blocks.push({ kind: 'superset', exercises })
@@ -280,6 +382,7 @@ export function parseSessionText(raw: string): ImportedSession {
 
     pendingJoin = false
     currentSupersetKey = null
+    openRoundsBlock = null
     if (index === 0 && !title && line.length <= 120) {
       title = line.replace(/[:\s]+$/, '')
       return
@@ -287,6 +390,8 @@ export function parseSessionText(raw: string): ImportedSession {
 
     unparsed.push(line)
   })
+
+  applyRounds(roundsEvents)
 
   // Un « bloc » superset d'un seul exercice redevient simple.
   for (const block of blocks) {
