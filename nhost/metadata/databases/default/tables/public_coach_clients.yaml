@@ -27,13 +27,18 @@ select_permissions:
 insert_permissions:
   - role: user
     permission:
+      # athlete_id is never client-supplied: a coach could otherwise create
+      # an active relation with any profile and read that user's workouts.
+      # Linking + athlete acceptance: rcoach-mind spec coach-athlete-consent.
       check:
-        coach_id:
-          _eq: X-Hasura-User-Id
+        _and:
+          - coach_id:
+              _eq: X-Hasura-User-Id
+          - status:
+              _eq: pending
       set:
         coach_id: x-hasura-User-Id
       columns:
-        - athlete_id
         - invited_email
         - status
 update_permissions:
