@@ -25,7 +25,7 @@ describe('runPostLoginCatalogImport', () => {
 
   it('imports via RPC when available', async () => {
     vi.mocked(graphqlRequest).mockResolvedValue({
-      import_catalog_template: { template_id: 'tpl-1' },
+      import_catalog_template: { id: 'tpl-1' },
     })
 
     const outcome = await runPostLoginCatalogImport({} as never, 'full-body-debutant-45')

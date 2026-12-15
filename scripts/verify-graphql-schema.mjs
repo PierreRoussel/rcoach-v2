@@ -64,6 +64,7 @@ const REQUIRED_QUERY_FIELDS = [
   'scheduled_sessions',
   'friendships',
   'friend_motivations',
+  'catalog_session_templates',
 ]
 
 const REQUIRED_FUNCTION_FIELDS = []
@@ -79,6 +80,7 @@ const REQUIRED_MUTATION_FIELDS = [
   'reconcile_my_subscription',
   'start_my_premium_trial',
   'cancel_my_subscription',
+  'import_catalog_template',
 ]
 
 async function introspect(headers = {}) {

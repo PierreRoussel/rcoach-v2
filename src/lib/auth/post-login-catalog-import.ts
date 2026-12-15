@@ -5,7 +5,7 @@ import {
   clearPendingCatalogSlug,
   setCatalogImportToastMessage,
 } from '@/lib/catalog/workout-generator-storage'
-import { IMPORT_CATALOG_TEMPLATE } from '@/lib/graphql/operations'
+import { IMPORT_CATALOG_SESSION_TEMPLATE } from '@/lib/graphql/operations'
 import { graphqlRequest } from '@/lib/graphql/request'
 import { isGraphqlMissingFieldError } from '@/lib/graphql/schema-errors'
 
@@ -20,9 +20,9 @@ async function importCatalogTemplateByRpc(
 ): Promise<string | null> {
   try {
     const data = await graphqlRequest<{
-      import_catalog_template: { template_id: string }
-    }>(nhost, IMPORT_CATALOG_TEMPLATE, { slug })
-    return data.import_catalog_template.template_id
+      import_catalog_template: { id: string } | null
+    }>(nhost, IMPORT_CATALOG_SESSION_TEMPLATE, { slug })
+    return data.import_catalog_template?.id ?? null
   } catch (error) {
     if (isGraphqlMissingFieldError(error, 'import_catalog_template')) {
       return null

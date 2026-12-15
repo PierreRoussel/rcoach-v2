@@ -18,6 +18,7 @@ select_permissions:
         - goal_tags
         - sort_order
         - source_workout_template_id
+        - is_published
       filter:
         is_published:
           _eq: true
@@ -34,6 +35,18 @@ select_permissions:
         - sort_order
         - source_workout_template_id
         - is_published
+        - updated_at
       filter:
-        is_published:
-          _eq: true
+        # Admins also see unpublished entries (dashboard admin, onglet Catalogue).
+        _or:
+          - is_published:
+              _eq: true
+          - _exists:
+              _table:
+                name: profiles
+                schema: public
+              _where:
+                id:
+                  _eq: X-Hasura-User-Id
+                role:
+                  _eq: admin

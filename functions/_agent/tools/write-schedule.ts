@@ -28,7 +28,7 @@ export async function runCreateScheduledSession(
 
   if (workout_template_id) {
     const check = await graphqlUserRequest<{
-      workout_templates_by_pk: { id: string; user_id: string } | null
+      workout_templates_by_pk: { id: string; user_id: string | null } | null
     }>(
       `query AgentTemplateOwned($id: uuid!) {
         workout_templates_by_pk(id: $id) { id user_id }
@@ -36,7 +36,8 @@ export async function runCreateScheduledSession(
       ctx.accessToken,
       { id: workout_template_id },
     )
-    if (!check.workout_templates_by_pk) {
+    // user_id NULL = modèle système du catalogue : à importer avant de planifier.
+    if (!check.workout_templates_by_pk?.user_id) {
       throw new BoundsError(400, 'Template introuvable.')
     }
   }

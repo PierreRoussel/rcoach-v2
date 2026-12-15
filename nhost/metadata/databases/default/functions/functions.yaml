@@ -11,3 +11,5 @@
 - "!include public_delete_my_account.yaml"
 - "!include public_list_public_exercises.yaml"
 - "!include public_import_catalog_template.yaml"
+- "!include public_admin_save_catalog_template.yaml"
+- "!include public_admin_delete_catalog_template.yaml"

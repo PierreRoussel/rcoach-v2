@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { AdminAnalyticsTab } from '@/components/admin/AdminAnalyticsTab'
 import { AdminBadgesTab } from '@/components/admin/AdminBadgesTab'
+import { AdminCatalogTab } from '@/components/admin/AdminCatalogTab'
 import { AdminOverviewTab } from '@/components/admin/AdminOverviewTab'
 import { AdminSubscriptionsTab } from '@/components/admin/AdminSubscriptionsTab'
 import { AdminSupportTab } from '@/components/admin/AdminSupportTab'
@@ -30,7 +31,15 @@ const RANGE_OPTIONS: Array<{ value: AdminMetricsRange; label: string }> = [
   { value: '12m', label: '12 mois' },
 ]
 
-const ADMIN_TABS = ['overview', 'analytics', 'users', 'subscriptions', 'support', 'badges'] as const
+const ADMIN_TABS = [
+  'overview',
+  'analytics',
+  'users',
+  'subscriptions',
+  'support',
+  'badges',
+  'catalog',
+] as const
 type AdminTab = (typeof ADMIN_TABS)[number]
 
 function parseAdminTab(value: unknown): AdminTab {
@@ -39,7 +48,8 @@ function parseAdminTab(value: unknown): AdminTab {
     value === 'users' ||
     value === 'subscriptions' ||
     value === 'support' ||
-    value === 'badges'
+    value === 'badges' ||
+    value === 'catalog'
   ) {
     return value
   }
@@ -163,6 +173,9 @@ function AdminPlatformDashboardPage() {
           <TabsTrigger value="badges" className="rounded-xl">
             Badges
           </TabsTrigger>
+          <TabsTrigger value="catalog" className="rounded-xl">
+            Catalogue
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="mt-6">
@@ -225,6 +238,10 @@ function AdminPlatformDashboardPage() {
 
         <TabsContent value="badges" className="mt-6">
           <AdminBadgesTab />
+        </TabsContent>
+
+        <TabsContent value="catalog" className="mt-6">
+          <AdminCatalogTab />
         </TabsContent>
       </Tabs>
     </div>

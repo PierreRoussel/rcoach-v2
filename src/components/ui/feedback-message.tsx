@@ -26,7 +26,9 @@ function FeedbackMessage({
         className,
       )}
       {...props}
-    />
+    >
+      {children}
+    </p>
   )
 }
 

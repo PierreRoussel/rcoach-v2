@@ -681,15 +681,6 @@ export const COMPLETE_MY_ONBOARDING = `
   }
 `
 
-/** Catalogue modèles officiels (spec session-templates) — optionnel tant que non déployé. */
-export const IMPORT_CATALOG_TEMPLATE = `
-  mutation ImportCatalogTemplate($slug: String!) {
-    import_catalog_template(slug: $slug) {
-      template_id
-    }
-  }
-`
-
 /** Fallback when onboarding_completed_at migration is not deployed yet. */
 export const GET_MY_PROFILE_ONBOARDING_LEGACY = `
   query GetMyProfileOnboardingLegacy($userId: uuid!) {
@@ -1661,7 +1652,8 @@ export const GET_TEMPLATE_BY_SOURCE_WORKOUT = `
 
 export const LIST_MY_WORKOUT_TEMPLATES = `
   query ListMyWorkoutTemplates {
-    workout_templates(order_by: { updated_at: desc }) {
+    # user_id NULL = modèle système du catalogue (lisible via la permission catalogue) : à exclure.
+    workout_templates(where: { user_id: { _is_null: false } }, order_by: { updated_at: desc }) {
       id
       name
       folder_name
@@ -3714,7 +3706,7 @@ export type CatalogSessionTemplate = {
   } | null
 }
 
-export type CatalogSessionTemplateDetail = CatalogSessionTemplate & {
+export type CatalogSessionTemplateDetail = Omit<CatalogSessionTemplate, 'source_workout_template'> & {
   source_workout_template: WorkoutTemplate
 }
 
@@ -3814,3 +3806,99 @@ export const IMPORT_CATALOG_SESSION_TEMPLATE = `
   }
 `
 
+
+/** Dashboard admin — toutes les entrées du catalogue (publiées ou non, rôle admin). */
+export type AdminCatalogSessionTemplate = Omit<CatalogSessionTemplate, 'source_workout_template'> & {
+  is_published: boolean
+  updated_at: string
+  source_workout_template: {
+    id: string
+    workout_template_exercises: Array<{
+      exercise: { muscle_group?: string | null } | null
+    }>
+  } | null
+}
+
+export const LIST_ADMIN_CATALOG_SESSION_TEMPLATES = `
+  query ListAdminCatalogSessionTemplates {
+    catalog_session_templates(order_by: [{ sort_order: asc }, { title_fr: asc }]) {
+      id
+      slug
+      title_fr
+      description_fr
+      level
+      duration_minutes
+      goal_tags
+      sort_order
+      is_published
+      updated_at
+      source_workout_template_id
+      source_workout_template {
+        id
+        workout_template_exercises(order_by: { sort_order: asc }) {
+          exercise {
+            muscle_group
+          }
+        }
+      }
+    }
+  }
+`
+
+/** Exercices d'un modèle perso avant publication (refus des exercices privés). */
+export const GET_TEMPLATE_EXERCISE_VISIBILITY = `
+  query GetTemplateExerciseVisibility($id: uuid!) {
+    workout_templates_by_pk(id: $id) {
+      id
+      workout_template_exercises {
+        exercise {
+          name
+          name_fr
+          is_public
+        }
+      }
+    }
+  }
+`
+
+export const ADMIN_SAVE_CATALOG_TEMPLATE = `
+  mutation AdminSaveCatalogTemplate(
+    $slug: String!
+    $titleFr: String!
+    $descriptionFr: String
+    $level: String!
+    $durationMinutes: Int
+    $goalTags: jsonb!
+    $sortOrder: Int!
+    $isPublished: Boolean!
+    $sourceTemplateId: uuid
+  ) {
+    admin_save_catalog_template(
+      args: {
+        p_slug: $slug
+        p_title_fr: $titleFr
+        p_description_fr: $descriptionFr
+        p_level: $level
+        p_duration_minutes: $durationMinutes
+        p_goal_tags: $goalTags
+        p_sort_order: $sortOrder
+        p_is_published: $isPublished
+        p_source_template_id: $sourceTemplateId
+      }
+    ) {
+      id
+      slug
+      title_fr
+      is_published
+    }
+  }
+`
+
+export const ADMIN_DELETE_CATALOG_TEMPLATE = `
+  mutation AdminDeleteCatalogTemplate($slug: String!) {
+    admin_delete_catalog_template(args: { p_slug: $slug }) {
+      id
+      slug
+    }
+  }
+`

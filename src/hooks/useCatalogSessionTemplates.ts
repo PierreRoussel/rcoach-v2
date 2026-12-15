@@ -1,7 +1,14 @@
 import type { NhostClient } from '@nhost/nhost-js'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { fetchPublishedCatalogSessionTemplates } from '@/lib/catalog/fetch-catalog-session-templates'
+import {
+  CATALOG_NOT_DEPLOYED_MESSAGE,
+  toCatalogImportError,
+} from '@/lib/catalog/catalog-import-errors'
+import {
+  fetchCatalogSessionTemplateDetailBySlug,
+  fetchPublishedCatalogSessionTemplates,
+} from '@/lib/catalog/fetch-catalog-session-templates'
 import { getCatalogSessionTemplateViewFromManifest } from '@/lib/catalog/session-templates'
 import {
   DEFAULT_GLOBAL_REST_SECONDS,
@@ -21,7 +28,8 @@ import { graphqlRequest } from '@/lib/graphql/request'
 import { isGraphqlMissingFieldError } from '@/lib/graphql/schema-errors'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 
-const catalogListKey = ['catalog-session-templates'] as const
+export const CATALOG_LIST_QUERY_KEY = ['catalog-session-templates'] as const
+const catalogListKey = CATALOG_LIST_QUERY_KEY
 
 export function useCatalogSessionTemplates() {
   const { nhost, isAuthenticated } = useAuth()
@@ -30,6 +38,17 @@ export function useCatalogSessionTemplates() {
     queryKey: catalogListKey,
     enabled: isAuthenticated,
     queryFn: () => fetchPublishedCatalogSessionTemplates(nhost),
+  })
+}
+
+/** Détail d'un modèle publié (modèle source + exercices + séries), `null` si non déployé. */
+export function useCatalogSessionTemplateDetail(slug: string | null) {
+  const { nhost, isAuthenticated } = useAuth()
+
+  return useQuery({
+    queryKey: [...catalogListKey, 'detail', slug] as const,
+    enabled: isAuthenticated && Boolean(slug),
+    queryFn: () => fetchCatalogSessionTemplateDetailBySlug(slug!, nhost),
   })
 }
 
@@ -47,9 +66,7 @@ async function importCatalogTemplateClientCopy(
   if (!source) {
     const manifest = getCatalogSessionTemplateViewFromManifest(slug)
     if (manifest) {
-      throw new Error(
-        'Catalogue officiel non déployé sur le backend. Réessayez après le déploiement Nhost.',
-      )
+      throw new Error(CATALOG_NOT_DEPLOYED_MESSAGE)
     }
     throw new Error('Modèle officiel introuvable.')
   }
@@ -97,10 +114,14 @@ export function useImportCatalogSessionTemplate() {
         return data.import_catalog_template
       } catch (error) {
         if (!isGraphqlMissingFieldError(error, 'import_catalog_template')) {
-          throw error
+          throw toCatalogImportError(error)
         }
 
-        return importCatalogTemplateClientCopy(nhost, slug)
+        try {
+          return await importCatalogTemplateClientCopy(nhost, slug)
+        } catch (fallbackError) {
+          throw toCatalogImportError(fallbackError)
+        }
       }
     },
     onSuccess: async () => {

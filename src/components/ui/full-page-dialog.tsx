@@ -12,6 +12,10 @@ type FullPageDialogProps = {
   title: string
   description?: string
   children: ReactNode
+  /** Action principale ancrée en bas (CTA pill), hors zone scrollable. */
+  footer?: ReactNode
+  /** Libellé du bouton retour (« Fermer » par défaut, « Retour » pour une vue imbriquée). */
+  closeLabel?: string
   className?: string
 }
 
@@ -25,6 +29,8 @@ export function FullPageDialog({
   title,
   description,
   children,
+  footer,
+  closeLabel = 'Fermer',
   className,
 }: FullPageDialogProps) {
   return (
@@ -44,7 +50,7 @@ export function FullPageDialog({
         >
           <div className="mx-auto flex w-full max-w-lg items-start gap-3 px-5 pt-[calc(env(safe-area-inset-top)+16px)] pb-3">
             <DialogPrimitive.Close asChild>
-              <Button variant="ghost" size="icon" className="size-11 shrink-0" aria-label="Fermer">
+              <Button variant="ghost" size="icon" className="size-11 shrink-0" aria-label={closeLabel}>
                 <ArrowLeft className="size-5" strokeWidth={1.75} />
               </Button>
             </DialogPrimitive.Close>
@@ -62,10 +68,20 @@ export function FullPageDialog({
             </div>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            <div className="mx-auto w-full max-w-lg px-5 pb-[calc(env(safe-area-inset-bottom)+24px)]">
+            <div
+              className={cn(
+                'mx-auto w-full max-w-lg px-5',
+                footer ? 'pb-4' : 'pb-[calc(env(safe-area-inset-bottom)+24px)]',
+              )}
+            >
               {children}
             </div>
           </div>
+          {footer ? (
+            <div className="mx-auto w-full max-w-lg px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+20px)]">
+              {footer}
+            </div>
+          ) : null}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

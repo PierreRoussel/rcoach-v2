@@ -1,7 +1,8 @@
 import { useNavigate } from '@tanstack/react-router'
-import { BookmarkPlus, LibraryBig } from 'lucide-react'
+import { BookmarkPlus, ChevronRight, LibraryBig } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
+import { CatalogTemplateDetailDialog } from '@/components/sessions/CatalogTemplateDetailDialog'
 import { TemplateLimitDialog } from '@/components/subscription/TemplateLimitDialog'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -14,6 +15,11 @@ import {
 import { useEntitlement } from '@/hooks/useSubscription'
 import { useWorkoutTemplates } from '@/hooks/useWorkoutTemplates'
 import { useMyWorkouts } from '@/hooks/useWorkouts'
+import {
+  CATALOG_NOT_DEPLOYED_MESSAGE,
+  CatalogImportError,
+} from '@/lib/catalog/catalog-import-errors'
+import type { CatalogSessionTemplateView } from '@/lib/catalog/session-templates'
 import {
   formatCatalogEntryMeta,
   formatCatalogGoalTags,
@@ -81,6 +87,7 @@ function CatalogTemplatesBrowser({ onBeforeNavigate }: { onBeforeNavigate: () =>
   const [limitDialogOpen, setLimitDialogOpen] = useState(false)
   const [importingSlug, setImportingSlug] = useState<string | null>(null)
   const [importError, setImportError] = useState<string | null>(null)
+  const [selectedEntry, setSelectedEntry] = useState<CatalogSessionTemplateView | null>(null)
 
   const frozenTemplateIds = useMemo(() => {
     if (!templates) {
@@ -97,9 +104,16 @@ function CatalogTemplatesBrowser({ onBeforeNavigate }: { onBeforeNavigate: () =>
   const atTemplateLimit =
     !hasUnlimitedTemplates && activeTemplateCount >= FREE_WORKOUT_TEMPLATES
 
-  async function handleImport(slug: string) {
+  async function handleImport(entry: CatalogSessionTemplateView) {
+    const { slug } = entry
     if (atTemplateLimit) {
       setLimitDialogOpen(true)
+      return
+    }
+
+    // Liste issue du manifeste local : rien à copier côté serveur.
+    if (entry.source === 'manifest') {
+      setImportError(CATALOG_NOT_DEPLOYED_MESSAGE)
       return
     }
 
@@ -108,6 +122,7 @@ function CatalogTemplatesBrowser({ onBeforeNavigate }: { onBeforeNavigate: () =>
 
     try {
       const created = await importCatalog.mutateAsync(slug)
+      setSelectedEntry(null)
       onBeforeNavigate()
       await waitForDialogClose()
       await navigate({
@@ -116,6 +131,9 @@ function CatalogTemplatesBrowser({ onBeforeNavigate }: { onBeforeNavigate: () =>
         viewTransition: false,
       })
     } catch (importFailure) {
+      if (importFailure instanceof CatalogImportError && importFailure.capReached) {
+        setLimitDialogOpen(true)
+      }
       setImportError(
         importFailure instanceof Error
           ? importFailure.message
@@ -128,7 +146,11 @@ function CatalogTemplatesBrowser({ onBeforeNavigate }: { onBeforeNavigate: () =>
 
   return (
     <div className="space-y-3">
-      {importError ? <p className="text-sm text-destructive">{importError}</p> : null}
+      {importError && !selectedEntry ? (
+        <p role="alert" className="text-sm text-destructive">
+          {importError}
+        </p>
+      ) : null}
       {isLoading ? <p className="text-sm text-text2">Chargement...</p> : null}
       {error ? (
         <p className="text-sm text-destructive">
@@ -139,22 +161,33 @@ function CatalogTemplatesBrowser({ onBeforeNavigate }: { onBeforeNavigate: () =>
         {catalog.map((entry) => (
           <li key={entry.slug} className="rounded-[12px] bg-surface2 p-4">
             <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-base font-bold">{entry.title}</p>
-                <p className="mt-1 text-sm text-text2">{formatCatalogEntryMeta(entry)}</p>
+              <button
+                type="button"
+                className="min-w-0 flex-1 rounded-[12px] text-left outline-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
+                aria-label={`Voir le détail : ${entry.title}`}
+                onClick={() => {
+                  setImportError(null)
+                  setSelectedEntry(entry)
+                }}
+              >
+                <span className="flex items-center gap-1 text-base font-bold">
+                  {entry.title}
+                  <ChevronRight className="size-4 shrink-0 text-text3" aria-hidden />
+                </span>
+                <span className="mt-1 block text-sm text-text2">{formatCatalogEntryMeta(entry)}</span>
                 {entry.goalTags.length > 0 ? (
-                  <div className="mt-2 flex flex-wrap gap-2">
+                  <span className="mt-2 flex flex-wrap gap-2">
                     <Pill tone="default">{formatCatalogGoalTags(entry.goalTags)}</Pill>
-                  </div>
+                  </span>
                 ) : null}
-              </div>
+              </button>
               <Button
                 type="button"
                 variant="soft"
                 size="sm"
                 className="shrink-0"
                 disabled={importCatalog.isPending}
-                onClick={() => void handleImport(entry.slug)}
+                onClick={() => void handleImport(entry)}
               >
                 <BookmarkPlus className="size-4" />
                 {importingSlug === entry.slug ? 'Ajout...' : 'Ajouter'}
@@ -163,6 +196,17 @@ function CatalogTemplatesBrowser({ onBeforeNavigate }: { onBeforeNavigate: () =>
           </li>
         ))}
       </ul>
+      <CatalogTemplateDetailDialog
+        entry={selectedEntry}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSelectedEntry(null)
+          }
+        }}
+        onImport={(entry) => void handleImport(entry)}
+        isImporting={importingSlug != null && importingSlug === selectedEntry?.slug}
+        importError={selectedEntry ? importError : null}
+      />
       <TemplateLimitDialog open={limitDialogOpen} onOpenChange={setLimitDialogOpen} />
     </div>
   )
