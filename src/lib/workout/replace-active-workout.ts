@@ -26,3 +26,21 @@ export async function confirmReplaceActiveWorkout(
   await cancelWorkout()
   return true
 }
+
+export const SIGN_OUT_ACTIVE_WORKOUT_MESSAGE =
+  'Une séance est en cours : elle sera abandonnée si vous vous déconnectez.'
+
+/** RS-P2-04 : avertit avant une déconnexion qui abandonnerait la séance en cours. */
+export async function confirmSignOutWithActiveWorkout(
+  confirm: (message: string) => boolean | Promise<boolean> = (message) =>
+    requestConfirm({
+      title: 'Séance en cours',
+      description: message,
+      confirmLabel: 'Se déconnecter',
+      cancelLabel: 'Rester connecté',
+      destructive: true,
+    }),
+): Promise<boolean> {
+  if (!useActiveWorkoutStore.getState().startedAt) return true
+  return Boolean(await confirm(SIGN_OUT_ACTIVE_WORKOUT_MESSAGE))
+}

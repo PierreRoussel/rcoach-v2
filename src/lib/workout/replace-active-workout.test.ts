@@ -41,3 +41,16 @@ describe('confirmReplaceActiveWorkout', () => {
     expect(cancelWorkout).toHaveBeenCalledOnce()
   })
 })
+
+describe('confirmSignOutWithActiveWorkout (RS-P2-04)', () => {
+  it('ne demande rien sans séance, demande sinon', async () => {
+    const { confirmSignOutWithActiveWorkout } = await import('@/lib/workout/replace-active-workout')
+    useActiveWorkoutStore.setState({ startedAt: null })
+    const confirm = vi.fn(() => false)
+    await expect(confirmSignOutWithActiveWorkout(confirm)).resolves.toBe(true)
+    expect(confirm).not.toHaveBeenCalled()
+    useActiveWorkoutStore.setState({ startedAt: new Date().toISOString() })
+    await expect(confirmSignOutWithActiveWorkout(confirm)).resolves.toBe(false)
+    await expect(confirmSignOutWithActiveWorkout(() => true)).resolves.toBe(true)
+  })
+})

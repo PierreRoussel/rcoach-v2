@@ -39,6 +39,7 @@ import { WorkoutCalendarPanel } from '@/components/schedule/CalendarDayDetail'
 import { useMyProfile, useUpdateProfile } from '@/hooks/useProfile'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { signOutAndClearLocalData } from '@/lib/auth/sign-out'
+import { confirmSignOutWithActiveWorkout } from '@/lib/workout/replace-active-workout'
 import { queryClient } from '@/lib/query-client'
 export const Route = createFileRoute('/app/profile/')({
   component: ProfilePage,
@@ -98,6 +99,7 @@ function LogoutSection() {
   const { nhost } = useAuth()
 
   async function handleSignOut() {
+    if (!(await confirmSignOutWithActiveWorkout())) return
     await signOutAndClearLocalData({ nhost, queryClient })
     window.location.href = '/auth/login'
   }
