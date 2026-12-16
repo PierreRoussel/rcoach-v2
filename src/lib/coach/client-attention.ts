@@ -13,14 +13,15 @@ export type AttentionClient = {
 
 export function clientsNeedingAttention(
   clients: Array<{ athlete_id: string | null; status: string; invited_email?: string | null; athlete?: { display_name?: string | null } | null }>,
-  workouts: Array<{ started_at: string; user: { id: string } }>,
+  /** Dernière séance par athlète (LIST_CLIENTS_LAST_WORKOUT) ; plusieurs lignes tolérées. */
+  workouts: Array<{ started_at: string; user_id: string }>,
   now = new Date(),
   thresholdDays = CLIENT_INACTIVITY_DAYS,
 ): AttentionClient[] {
   const last = new Map<string, string>()
   for (const workout of workouts) {
-    const previous = last.get(workout.user.id)
-    if (!previous || workout.started_at > previous) last.set(workout.user.id, workout.started_at)
+    const previous = last.get(workout.user_id)
+    if (!previous || workout.started_at > previous) last.set(workout.user_id, workout.started_at)
   }
   return clients
     .filter((client) => client.status === 'active' && client.athlete_id)

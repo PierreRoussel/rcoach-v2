@@ -1586,6 +1586,24 @@ export const UPDATE_COACH_PRESCRIPTION_SET = `
   }
 `
 
+/**
+ * P2-09 — dernière séance de chaque client actif (une ligne par athlète via
+ * distinct_on), indépendante du volume des autres clients.
+ */
+export const LIST_CLIENTS_LAST_WORKOUT = `
+  query ListClientsLastWorkout($athleteIds: [uuid!]!) {
+    workouts(
+      where: { user_id: { _in: $athleteIds } }
+      distinct_on: user_id
+      order_by: [{ user_id: asc }, { started_at: desc }]
+    ) {
+      id
+      started_at
+      user_id
+    }
+  }
+`
+
 export const LIST_CLIENT_WORKOUTS = `
   query ListClientWorkouts($limit: Int = 50) {
     workouts(

@@ -20,6 +20,7 @@ import {
 import { PageHeader, Pill, StatCard } from '@/design-system'
 import {
   computeWeeklyVolumeByClient,
+  useClientsLastWorkout,
   useClientWorkouts,
   useCoachClients,
 } from '@/hooks/useCoach'
@@ -37,7 +38,11 @@ function CoachAnalyticsPage() {
     clients?.filter((client) => client.status === 'active').length ?? 0
   const volumeByClient = computeWeeklyVolumeByClient(workouts ?? [])
   const totalSessions = workouts?.length ?? 0
-  const attention = clientsNeedingAttention(clients ?? [], workouts ?? [])
+  const activeAthleteIds = (clients ?? [])
+    .filter((client) => client.status === 'active' && client.athlete_id)
+    .map((client) => client.athlete_id!)
+  const { data: lastWorkouts, isLoading: lastLoading } = useClientsLastWorkout(activeAthleteIds)
+  const attention = clientsNeedingAttention(clients ?? [], lastWorkouts ?? [])
 
   return (
     <div className="space-y-4">
@@ -78,7 +83,7 @@ function CoachAnalyticsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
-          {!isLoading && attention.length === 0 ? (
+          {!lastLoading && attention.length === 0 ? (
             <p className="text-sm text-muted-foreground">Tous vos clients actifs s’entraînent.</p>
           ) : null}
           {attention.map((client) => (
