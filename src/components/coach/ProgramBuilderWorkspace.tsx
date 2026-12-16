@@ -393,7 +393,7 @@ export function ProgramBuilderWorkspace({
       onDragEnd={handleDragEnd}
       onDragCancel={() => setActiveDragLabel(null)}
     >
-      <div className="grid gap-4 lg:grid-cols-[minmax(300px,360px)_minmax(0,1fr)] lg:items-start">
+      <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)] 2xl:grid-cols-[340px_minmax(0,1fr)] lg:items-start">
         {isWide ? (
           // Colonne bibliothèque : collante, à hauteur d'écran, avec son propre défilement.
           <div
@@ -408,7 +408,7 @@ export function ProgramBuilderWorkspace({
           </div>
         ) : null}
 
-        <div className="min-w-0 space-y-4 xl:grid xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start xl:gap-4 xl:space-y-0">
+        <div className="min-w-0 space-y-4 xl:grid xl:grid-cols-[minmax(0,1fr)_280px] 2xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start xl:gap-4 xl:space-y-0">
           <ProgramRangeCalendar
             key={`${startDate}:${durationWeeks}`}
             startDate={startDate}
