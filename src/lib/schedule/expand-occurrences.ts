@@ -1,3 +1,4 @@
+import type { Program, ProgramSession } from '@/lib/graphql/operations'
 import {
   addYears,
   eachDayOfInterval,
@@ -35,6 +36,12 @@ export type ScheduleOccurrence = {
   workoutTemplateId: string | null
   workoutTemplateName: string | null
   timeLocal: string | null
+  /** Séance prescrite par un coach (programme), démarrée depuis son snapshot. */
+  coach?: {
+    program: Program
+    session: ProgramSession
+    coachName: string
+  }
 }
 
 function parseDateOnly(value: string): Date {

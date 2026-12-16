@@ -5,6 +5,7 @@ import {
   DEFAULT_GLOBAL_REST_SECONDS,
   templateToDraft,
 } from '@/hooks/useWorkoutTemplates'
+import { useStartPrescribedSession } from '@/hooks/useStartPrescribedSession'
 import { GET_WORKOUT_TEMPLATE } from '@/lib/graphql/operations'
 import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import type { ScheduleOccurrence } from '@/lib/schedule/expand-occurrences'
@@ -21,8 +22,15 @@ export function useStartPlannedSession() {
     (state) => state.startWorkoutFromTemplate,
   )
   const [isStarting, setIsStarting] = useState(false)
+  const prescribed = useStartPrescribedSession()
 
   async function startPlannedSession(occurrence: ScheduleOccurrence) {
+    // Séance coach : démarrée depuis le snapshot figé du coach, jamais depuis son modèle.
+    if (occurrence.coach) {
+      await prescribed.startPrescribedSession(occurrence.coach.program, occurrence.coach.session)
+      return
+    }
+
     setIsStarting(true)
 
     try {
@@ -75,5 +83,5 @@ export function useStartPlannedSession() {
     }
   }
 
-  return { startPlannedSession, isStarting }
+  return { startPlannedSession, isStarting: isStarting || prescribed.isStarting }
 }

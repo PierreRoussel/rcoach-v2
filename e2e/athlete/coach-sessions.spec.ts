@@ -26,4 +26,19 @@ test.describe('Séances coach côté athlète', () => {
     await expect(page.getByTestId('coach-session-preview')).toBeVisible()
     await expect(page.getByText('Séance définie par votre coach.', { exact: false })).toBeVisible()
   })
+  test('les séances coach apparaissent dans le Planning', async ({ page }) => {
+    test.skip(!account, 'Pas de .local/test-account.md')
+    await prepareStablePage(page)
+    await loginWithLocalAccount(page, account!)
+    await page.goto('/app/sessions')
+    await dismissAccountDialogs(page)
+    const rows = page.getByTestId('coach-session-row')
+    test.skip((await rows.count()) === 0, 'Compte de test sans programme coach')
+    const title = (await rows.first().locator('p').first().textContent())?.trim() ?? ''
+
+    await page.goto('/app/planning')
+    await dismissAccountDialogs(page)
+    await expect(page.getByText('Chargement du calendrier...')).toHaveCount(0)
+    await expect(page.getByText(/Coach .* · /).first().or(page.getByText(title).first())).toBeAttached()
+  })
 })

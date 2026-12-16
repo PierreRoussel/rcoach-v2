@@ -1,8 +1,10 @@
 import { useMemo } from 'react'
 
+import { useAssignedCoachPrograms } from '@/hooks/useCoachPrograms'
 import { useNutritionCalendarMonth } from '@/hooks/useNutritionStreak'
 import { useScheduledSessions } from '@/hooks/useScheduledSessions'
 import { useMyWorkoutsInRange, useWorkoutStreakDates } from '@/hooks/useWorkouts'
+import { coachProgramOccurrences } from '@/lib/athlete/coach-sessions'
 import type { NutritionDayAggregate } from '@/lib/nutrition/streak'
 import {
   buildCalendarMarkers,
@@ -55,6 +57,13 @@ export function useCalendarData(options?: CalendarDataOptions) {
     nutritionEnabled,
   )
 
+  // Séances prescrites par le coach : affichées dans le calendrier (best-effort).
+  const { data: coachPrograms } = useAssignedCoachPrograms()
+  const coachOccurrences = useMemo(
+    () => coachProgramOccurrences(coachPrograms ?? []),
+    [coachPrograms],
+  )
+
   const sessions = sessionsResult?.sessions ?? []
   const scheduleDeployed = sessionsResult?.deployed ?? true
 
@@ -66,8 +75,9 @@ export function useCalendarData(options?: CalendarDataOptions) {
         monthRange.start,
         monthRange.end,
         now,
+        coachOccurrences,
       ),
-    [monthWorkouts, sessions, monthRange.start, monthRange.end, now],
+    [monthWorkouts, sessions, monthRange.start, monthRange.end, now, coachOccurrences],
   )
 
   const weeklyStreak = useMemo(

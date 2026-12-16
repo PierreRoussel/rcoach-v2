@@ -64,6 +64,7 @@ export function buildCalendarMarkers(
   rangeStart: Date,
   rangeEnd: Date,
   now = new Date(),
+  extraOccurrences: ScheduleOccurrence[] = [],
 ): CalendarMarkers {
   const markers = new Map<string, DayMarker>()
   const today = startOfDay(now)
@@ -75,7 +76,13 @@ export function buildCalendarMarkers(
     markers.set(date, marker)
   }
 
-  const planned = expandAllOccurrences(sessions, rangeStart, rangeEnd)
+  const planned = [
+    ...expandAllOccurrences(sessions, rangeStart, rangeEnd),
+    ...extraOccurrences.filter((occurrence) => {
+      const day = parseISO(`${occurrence.date}T12:00:00`)
+      return !isBefore(day, startOfDay(rangeStart)) && !isAfter(day, rangeEnd)
+    }),
+  ]
   const consumedFulfillmentWorkouts = new Set<string>()
 
   for (const occurrence of planned) {

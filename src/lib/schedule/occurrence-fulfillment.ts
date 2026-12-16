@@ -10,6 +10,7 @@ export type WorkoutOccurrenceCheck = {
   started_at: string
   ended_at: string | null
   workout_template_id?: string | null
+  program_session_id?: string | null
 }
 
 export function workoutOccurrenceKey(workout: WorkoutOccurrenceCheck): string {
@@ -66,6 +67,11 @@ export function workoutFulfillsOccurrence(
 ): boolean {
   if (!isCompletedWorkout(workout)) {
     return false
+  }
+
+  // Séance coach : liée explicitement, quel que soit le jour de réalisation.
+  if (occurrence.coach) {
+    return workout.program_session_id === occurrence.coach.session.id
   }
 
   const plannedDay = occurrencePlannedDay(occurrence)

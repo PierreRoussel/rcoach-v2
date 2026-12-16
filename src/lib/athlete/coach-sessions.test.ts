@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   buildCoachSessionGroups,
+  coachProgramOccurrences,
   formatPrescribedSet,
   relativeDueLabel,
 } from '@/lib/athlete/coach-sessions'
@@ -115,5 +116,15 @@ describe('formatPrescribedSet', () => {
     expect(formatPrescribedSet({ weightKg: 80, reps: 8, durationSeconds: null, targetRpe: 8 })).toBe('80 kg × 8 · RPE 8')
     expect(formatPrescribedSet({ weightKg: null, reps: null, durationSeconds: 45, targetRpe: null })).toBe('45 s')
     expect(formatPrescribedSet({ weightKg: null, reps: 10, durationSeconds: null, targetRpe: null })).toBe('10 reps')
+  })
+})
+
+describe('coachProgramOccurrences', () => {
+  it('place les séances coach à leur date dans le calendrier', () => {
+    const [occ] = coachProgramOccurrences([program({ id: 'p', program_sessions: [session('s1', 0, 4)] })])
+    expect(occ.date).toBe('2026-12-18')
+    expect(occ.sessionId).toBe('coach-s1')
+    expect(occ.workoutTemplateId).toBeNull()
+    expect(occ.coach?.session.id).toBe('s1')
   })
 })
