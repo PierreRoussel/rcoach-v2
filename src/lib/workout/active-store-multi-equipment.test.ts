@@ -8,7 +8,7 @@ vi.mock('sonner', () => ({ toast: toastMock }))
 vi.mock('@/lib/db/dexie', () => ({
   db: {
     activeDraft: {
-      get: vi.fn(async () => draftStore.current),
+      get: vi.fn(async (key: string) => (key === 'current' ? draftStore.current : undefined)),
       put: vi.fn(async (value: unknown) => {
         draftStore.current = value
       }),
@@ -110,6 +110,9 @@ describe('restauration d’un brouillon Dexie sans lineKey', () => {
   it('complète les lineKey au chargement et les persiste', async () => {
     // Démarrage de l'app : aucune séance en mémoire (sinon hydrate ne l'écrase pas).
     useActiveWorkoutStore.setState({ startedAt: null, exercises: [] })
+    // Laisse se terminer les écritures de brouillon encore en vol des tests précédents
+    // (sinon elles écrasent le brouillon de test sur une CI plus lente).
+    await new Promise((resolve) => setTimeout(resolve, 20))
     draftStore.current = {
       id: 'current',
       title: 'Ancienne séance',
