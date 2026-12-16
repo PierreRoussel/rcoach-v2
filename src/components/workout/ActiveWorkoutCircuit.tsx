@@ -2,6 +2,7 @@ import { Check } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { ActiveSetOptionsDrawer } from '@/components/workout/ActiveSetOptionsDrawer'
+import { deviationReasonLabel } from '@/lib/workout/prescription-deviation'
 import { CoachExerciseDrawer } from '@/components/workout/CoachExerciseDrawer'
 import { ExerciseDetailDrawer } from '@/components/workout/ExerciseDetailDrawer'
 import { ExerciseOverloadHint } from '@/components/workout/ExerciseOverloadHint'
@@ -506,6 +507,19 @@ export function ActiveWorkoutCircuit({
 
           return (
             <div className="flex w-full flex-col gap-3">
+              {exercise.prescribedSummary || exercise.prescribedExerciseId ? (
+                <p className="text-[13px] text-text2" data-testid="exercise-prescribed-target">
+                  {exercise.prescribedExerciseId
+                    ? `Remplace l'exercice prévu${
+                        deviationReasonLabel(exercise.deviationReason)
+                          ? ` (${deviationReasonLabel(exercise.deviationReason)!.toLowerCase()})`
+                          : ''
+                      }`
+                    : null}
+                  {exercise.prescribedExerciseId && exercise.prescribedSummary ? ' · ' : null}
+                  {exercise.prescribedSummary ? `Prévu ${exercise.prescribedSummary}` : null}
+                </p>
+              ) : null}
               {exercise.notes ? (
                 <p
                   className="whitespace-pre-line rounded-xl bg-surface2 px-3 py-2 text-[13px] leading-snug text-text2"

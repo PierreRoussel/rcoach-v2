@@ -51,7 +51,43 @@ export function stripSetCompletedAt<T extends object>(object: T): T {
   } as T
 }
 
-async function insertWorkoutObject(nhost: NhostClient, object: object) {
+const DEVIATION_FIELDS = ['prescribed_exercise_id', 'deviation_reason', 'skipped'] as const
+
+/** Retire les colonnes d'écart coach (schéma Hasura pas encore migré) et les lignes sautées. */
+export function stripDeviationFields<T extends object>(object: T): T {
+  const typed = object as { workout_exercises?: { data?: Array<Record<string, unknown>> } }
+  if (!typed.workout_exercises?.data) {
+    return object
+  }
+  return {
+    ...object,
+    workout_exercises: {
+      ...typed.workout_exercises,
+      data: typed.workout_exercises.data
+        .filter((line) => !line.skipped)
+        .map((line) => {
+          const rest = { ...line }
+          for (const field of DEVIATION_FIELDS) delete rest[field]
+          return rest
+        }),
+    },
+  } as T
+}
+
+async function insertWorkoutObject(nhost: NhostClient, object: object): Promise<{
+  insert_workouts_one: { id: string }
+}> {
+  try {
+    return await insertWorkoutObjectCompat(nhost, object)
+  } catch (error) {
+    if (!DEVIATION_FIELDS.some((field) => isGraphqlMissingFieldError(error, field))) {
+      throw error
+    }
+    return insertWorkoutObjectCompat(nhost, stripDeviationFields(object))
+  }
+}
+
+async function insertWorkoutObjectCompat(nhost: NhostClient, object: object) {
   try {
     return await graphqlRequestWithLineEquipmentFallback<{
       insert_workouts_one: { id: string }
@@ -108,6 +144,9 @@ export async function syncWorkoutDraft(
       exerciseId: string
       equipment?: string | null
       trackingMode?: string | null
+      prescribedExerciseId?: string | null
+      deviationReason?: string | null
+      skipped?: boolean
       sets: Array<{
         setIndex: number
         setType: string
@@ -137,6 +176,12 @@ export async function syncWorkoutDraft(
         ...(exercise.trackingMode
           ? { tracking_mode: exercise.trackingMode }
           : {}),
+        // Écarts séance coach : envoyés seulement s'ils existent (compat schéma non migré).
+        ...(exercise.prescribedExerciseId
+          ? { prescribed_exercise_id: exercise.prescribedExerciseId }
+          : {}),
+        ...(exercise.deviationReason ? { deviation_reason: exercise.deviationReason } : {}),
+        ...(exercise.skipped ? { skipped: true } : {}),
         sets: {
           data: exercise.sets.map((set) => ({
             set_index: set.setIndex,

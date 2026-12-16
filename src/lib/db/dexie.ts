@@ -66,6 +66,12 @@ export type ActiveExerciseDraft = {
     illustrationFileId?: string | null
     illustrationSource?: 'catalog_demo' | 'catalog_poster' | 'coach_upload' | null
   }
+  /** Séance coach : exercice prévu quand l'athlète l'a remplacé. */
+  prescribedExerciseId?: string | null
+  /** Séance coach : raison de l'écart (douleur, matériel…). */
+  deviationReason?: string | null
+  /** Séance coach : cible prescrite affichée en gris (« 3 × 80 kg × 8 »). */
+  prescribedSummary?: string | null
   sets: ActiveSetDraft[]
 }
 

@@ -16,6 +16,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/design-system'
 import { useProgram } from '@/hooks/useCoach'
+import { PrescriptionOutcomesTile } from '@/components/coach/insights/PrescriptionOutcomesTile'
 import { useProgramWorkouts } from '@/hooks/useCoachPrograms'
 import {
   computeSetsPerFortnight,
@@ -82,6 +83,12 @@ function ProgramAnalyticsPage() {
         title={program.name}
         description="Prévisionnel (prescription) et réalisé lorsque des séances sont liées."
       />
+
+      <div className="rcp rcp-coach">
+        <div className="rcp-cgrid">
+          <PrescriptionOutcomesTile programId={programId} />
+        </div>
+      </div>
 
       <section className="rounded-[20px] bg-surface p-5">
         <h2 className="text-base font-bold">Groupes musculaires / semaine</h2>

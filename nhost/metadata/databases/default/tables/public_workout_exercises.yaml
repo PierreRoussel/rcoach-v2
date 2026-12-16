@@ -28,6 +28,9 @@ select_permissions:
         - notes
         - equipment
         - tracking_mode
+        - prescribed_exercise_id
+        - deviation_reason
+        - skipped
       filter:
         _or:
           - workout:
@@ -84,6 +87,9 @@ insert_permissions:
         - notes
         - equipment
         - tracking_mode
+        - prescribed_exercise_id
+        - deviation_reason
+        - skipped
 update_permissions:
   - role: user
     permission:

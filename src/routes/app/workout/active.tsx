@@ -24,6 +24,8 @@ import {
 import { lineKeyOf } from '@/lib/workout/line-key'
 import { Toaster } from 'sonner'
 import type { ReplaceExerciseSelection } from '@/lib/workout/replace-exercise'
+import { DeviationReasonDialog } from '@/components/workout/DeviationReasonDialog'
+import { findSkippedPrescribedExercises } from '@/lib/workout/prescription-deviation'
 import { UpdateTemplateFromWorkoutDialog } from '@/components/workout/UpdateTemplateFromWorkoutDialog'
 import { WorkoutRecapScreen } from '@/components/workout/recap/WorkoutRecapScreen'
 import { WorkoutShareDialog } from '@/components/workout/WorkoutShareDialog'
@@ -280,11 +282,28 @@ function ActiveWorkoutPage() {
     (profile?.rpe_enabled ?? false) ||
     activeExercisesHaveCoachTargetRpe(activeExercises)
 
+  const setExerciseDeviationReason = useActiveWorkoutStore(
+    (state) => state.setExerciseDeviationReason,
+  )
+  const [reasonExerciseIndex, setReasonExerciseIndex] = useState<number | null>(null)
+
+  /** Séance coach : après un remplacement, on demande la raison (le coach la verra). */
+  async function replaceExerciseWithReason(
+    index: number,
+    exercise: Parameters<typeof replaceExercise>[1],
+  ) {
+    await replaceExercise(index, exercise)
+    const line = useActiveWorkoutStore.getState().exercises[index]
+    if (useActiveWorkoutStore.getState().programSessionId && line?.prescribedExerciseId) {
+      setReasonExerciseIndex(index)
+    }
+  }
+
   useApplyExercisePickerNavigationState()
 
   useExercisePickerConsumer({
     onAdd: (exercise) => addExercise(exercise),
-    onReplace: (index, exercise) => replaceExercise(index, exercise),
+    onReplace: (index, exercise) => replaceExerciseWithReason(index, exercise),
   })
 
   const startHold = useActiveWorkoutStore((state) => state.startHold)
@@ -530,10 +549,13 @@ function ActiveWorkoutPage() {
           workoutTemplateId: draft.sourceTemplateId,
           coachProgramId: draft.coachProgramId,
           programSessionId: draft.programSessionId,
-          exercises: validatedExercises.map((exercise) => ({
+          exercises: [
+            ...validatedExercises.map((exercise) => ({
             exerciseId: exercise.exerciseId,
             equipment: exercise.equipment,
             trackingMode: exercise.trackingMode,
+            prescribedExerciseId: draft.programSessionId ? exercise.prescribedExerciseId ?? null : null,
+            deviationReason: draft.programSessionId ? exercise.deviationReason ?? null : null,
             sets: exercise.sets.map((set) => ({
               setIndex: set.setIndex,
               setType: set.setType ?? 'normal',
@@ -544,6 +566,18 @@ function ActiveWorkoutPage() {
               completedAt: set.completedAt ?? null,
             })),
           })),
+            // Séance coach : exercices prévus non faits, gardés avec 0 série.
+            ...(draft.programSessionId
+              ? findSkippedPrescribedExercises(
+                  draft.sourceTemplateExerciseLineup ?? [],
+                  validatedExercises,
+                ).map((exerciseId) => ({
+                  exerciseId,
+                  skipped: true,
+                  sets: [],
+                }))
+              : []),
+          ],
         })
         setFinishedWorkoutId(workoutId)
         savedWorkoutId = workoutId
@@ -805,6 +839,16 @@ function ActiveWorkoutPage() {
         isResting || isHolding ? 'space-y-3 pb-44' : 'space-y-3 pb-24'
       }
     >
+      <DeviationReasonDialog
+        open={reasonExerciseIndex !== null}
+        onSelect={(reason) => {
+          if (reasonExerciseIndex !== null) {
+            void setExerciseDeviationReason(reasonExerciseIndex, reason)
+          }
+          setReasonExerciseIndex(null)
+        }}
+        onSkip={() => setReasonExerciseIndex(null)}
+      />
       <Toaster position="top-center" />
       {wearSyncEnabled ? (
         needsWearInstall ? (
@@ -952,7 +996,7 @@ function ActiveWorkoutPage() {
         onReorderExercises={(from, to) => void reorderExercises(from, to)}
         onRemoveExercise={(index) => void removeExercise(index)}
         onReplaceExercise={(exerciseIndex, exercise) =>
-          void replaceExercise(exerciseIndex, exercise)
+          void replaceExerciseWithReason(exerciseIndex, exercise)
         }
         onSwapEquipment={(exerciseIndex, equipment) =>
           void setExerciseEquipment(exerciseIndex, equipment)

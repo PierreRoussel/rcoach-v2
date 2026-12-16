@@ -19,6 +19,7 @@ import {
   WeightTile,
 } from '@/components/coach/insights/ClientInsightTiles'
 import { BodyMetricsDialog, MaintenanceTile, type BodyView } from '@/components/coach/insights/BodyMetricsDialog'
+import { PrescriptionOutcomesTile } from '@/components/coach/insights/PrescriptionOutcomesTile'
 import { ClientBillingTile } from '@/components/coach/client-record/ClientBillingTile'
 import { ClientIdentityTile } from '@/components/coach/client-record/ClientIdentityTile'
 import { Button } from '@/components/ui/button'
@@ -193,6 +194,7 @@ function CoachClientDetailPage() {
             <MusclesTile muscles={insights.muscles} />
             <MaintenanceTile estimate={insights.maintenance} bmr={insights.bmr} />
             <RecentSessionsTile workouts={data.workouts} />
+            <PrescriptionOutcomesTile athleteId={athleteId} />
           </div>
           <BodyMetricsDialog
             open={bodyView != null}
