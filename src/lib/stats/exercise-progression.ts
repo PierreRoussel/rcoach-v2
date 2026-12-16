@@ -16,7 +16,6 @@ import { formatSetPerformanceSummary } from '@/lib/workout/format-set-performanc
 import {
   bestHighRpeOneRm,
   bestHighRpeSet,
-  bestSetByOneRm,
   bestHighlightSet,
   buildHighRpeComparison,
   isWorkingSet,
@@ -143,16 +142,17 @@ function getExerciseEntries(
 
   for (const workout of workouts) {
     for (const exercise of workout.workout_exercises) {
-      if (exercise.exercise.id !== exerciseId) {
+      const catalog = exercise.exercise
+      if (!catalog || catalog.id !== exerciseId) {
         continue
       }
 
       entries.push({
         workout,
         sets: exercise.sets,
-        exerciseName: exercise.exercise.name,
-        muscleGroup: exercise.exercise.muscle_group,
-        equipment: exercise.exercise.equipment,
+        exerciseName: catalog.name,
+        muscleGroup: catalog.muscle_group,
+        equipment: catalog.equipment,
       })
     }
   }
@@ -245,16 +245,20 @@ export function buildExerciseCatalog(
 
   for (const workout of workouts) {
     for (const exercise of workout.workout_exercises) {
-      const id = exercise.exercise.id
+      const catalog = exercise.exercise
+      if (!catalog) {
+        continue
+      }
+      const id = catalog.id
       const existing = byExercise.get(id)
 
       if (!existing) {
         byExercise.set(id, {
           exerciseId: id,
-          name: exercise.exercise.name,
-          nameFr: exercise.exercise.name_fr ?? null,
-          muscleGroup: exercise.exercise.muscle_group,
-          equipment: exercise.exercise.equipment,
+          name: catalog.name,
+          nameFr: catalog.name_fr ?? null,
+          muscleGroup: catalog.muscle_group,
+          equipment: catalog.equipment,
           sessionCount: 1,
           lastDate: workout.started_at,
           lastSets: exercise.sets,

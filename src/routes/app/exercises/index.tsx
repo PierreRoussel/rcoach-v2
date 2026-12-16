@@ -22,7 +22,6 @@ import {
 } from '@/hooks/useExercises'
 import { MUSCLE_GROUP_LABELS } from '@/lib/stats/muscle-groups'
 import {
-  familyGroupMetaLabel,
   groupExercisesByFamily,
 } from '@/lib/workout/exercise-equipment-family'
 import { EQUIPMENT, MUSCLE_GROUPS, inferExerciseMeta } from '@/lib/workout/exercise-meta'

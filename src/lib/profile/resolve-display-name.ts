@@ -1,7 +1,7 @@
 type AuthUserLike = {
   displayName?: string | null
   email?: string | null
-} | null
+} | null | undefined
 
 export function resolveDisplayName(
   profileName: string | null | undefined,

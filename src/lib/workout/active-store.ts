@@ -34,7 +34,6 @@ import {
   normalizeInstanceEquipment,
 } from '@/lib/workout/exercise-instance-key'
 import {
-  getExerciseTrackingKind,
   isHoldCapableExercise,
 } from '@/lib/workout/exercise-tracking'
 import {
@@ -358,8 +357,16 @@ async function persistDraft(
   get: () => ActiveWorkoutState,
   state: Omit<
     PersistableState,
-    'sourceTemplateId' | 'sourceTemplateExerciseLineup' | 'coachProgramId' | 'programSessionId' | 'coachPrescriptionId'
+    | 'sourceTemplateId'
+    | 'sourceTemplateExerciseLineup'
+    | 'coachProgramId'
+    | 'programSessionId'
+    | 'coachPrescriptionId'
+    | 'sessionMode'
+    | 'emom'
   > & {
+    sessionMode?: SessionMode
+    emom?: ActiveEmomState | null
     sourceTemplateId?: string | null
     sourceTemplateExerciseLineup?: TemplateExerciseLineSnapshot[] | null
     coachProgramId?: string | null
@@ -397,7 +404,7 @@ async function persistDraft(
     title: state.title,
     startedAt: state.startedAt,
     sessionMode: state.sessionMode ?? get().sessionMode,
-    emom: state.emom !== undefined ? state.emom : get().emom ?? undefined,
+    emom: (state.emom !== undefined ? state.emom : get().emom) ?? undefined,
     defaultRestSeconds: state.defaultRestSeconds,
     sourceTemplateId,
     sourceTemplateExerciseLineup,
@@ -593,7 +600,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       const secondsLeft = syncEmomSecondsLeft(draft.emom.emomEndsAt)
       set({
         emom: {
-          ...draft.emom,
+          ...normalizeEmomState(draft.emom),
           secondsLeftInMinute: secondsLeft,
         },
       })
@@ -1473,7 +1480,8 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       return
     }
 
-    if (!get().isHolding || !get().holdingStep) {
+    const holdingStep = get().holdingStep
+    if (!get().isHolding || !holdingStep) {
       return
     }
 
@@ -1481,7 +1489,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       1,
       get().holdTargetSeconds - syncHoldSecondsLeft(get().holdEndsAt),
     )
-    const { exerciseIndex, setIndex } = get().holdingStep
+    const { exerciseIndex, setIndex } = holdingStep
 
     set(clearHoldTimerState())
 

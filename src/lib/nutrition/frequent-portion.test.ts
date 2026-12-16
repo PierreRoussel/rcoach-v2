@@ -19,6 +19,7 @@ const skyr = {
   serving_label: '100 g',
   source: 'open_food_facts' as const,
   off_product_id: null,
+  ciqual_code: null,
   user_id: null,
   barcode: null,
   salt_g: null,

@@ -54,6 +54,7 @@ export function openExercisePicker(session: ExercisePickerSession) {
     },
     pendingAdds: [],
     completedResult: null,
+    scrollTargetExerciseId: null,
   }
 }
 

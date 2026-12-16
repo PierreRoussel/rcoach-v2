@@ -35,7 +35,7 @@ export function exerciseInstanceKey(
 
 export function resolveEquipmentOptions(
   exercise: Pick<
-    { equipment: string | null; equipment_options?: string[] | null },
+    { equipment?: string | null; equipment_options?: string[] | null },
     'equipment' | 'equipment_options'
   >,
 ): Equipment[] {
@@ -52,7 +52,7 @@ export function resolveEquipmentOptions(
 
 export function defaultLineEquipment(
   exercise: Pick<
-    { equipment: string | null; equipment_options?: string[] | null },
+    { equipment?: string | null; equipment_options?: string[] | null },
     'equipment' | 'equipment_options'
   >,
 ): Equipment {
@@ -125,7 +125,7 @@ export function resolveCatalogExerciseForEquipment(
 
 export function exerciseOptionsIncludeEquipment(
   exercise: Pick<
-    { equipment: string | null; equipment_options?: string[] | null },
+    { equipment?: string | null; equipment_options?: string[] | null },
     'equipment' | 'equipment_options'
   >,
   query: string,

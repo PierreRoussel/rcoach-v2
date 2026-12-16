@@ -1,8 +1,5 @@
-import {
-  BarcodeScanner,
-  LensFacing,
-  type PluginListenerHandle,
-} from '@capacitor-mlkit/barcode-scanning'
+import { BarcodeScanner, LensFacing } from '@capacitor-mlkit/barcode-scanning'
+import type { PluginListenerHandle } from '@capacitor/core'
 import { useEffect, useRef, useState } from 'react'
 
 import { BarcodeScannerShell } from '@/components/nutrition/BarcodeScannerShell'

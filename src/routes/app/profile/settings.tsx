@@ -58,7 +58,7 @@ function AccountSettingsPage() {
         </p>
       ) : null}
 
-      {profile ? <ProfileIdentitySection profile={profile} /> : null}
+      {profile ? <ProfileIdentitySection /> : null}
 
       <HeartRateSettingsCard />
 

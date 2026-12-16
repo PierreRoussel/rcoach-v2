@@ -33,7 +33,7 @@ type OverloadGateState = {
 }
 
 type ExerciseOverloadHintProps = {
-  exercise: Pick<Exercise, 'id' | 'name' | 'equipment' | 'muscle_group'>
+  exercise: Pick<Exercise, 'id' | 'name' | 'equipment' | 'muscle_group' | 'tracking_mode'>
   bodyWeightKg?: number | null
   rpeEnabled?: boolean
   hidden?: boolean

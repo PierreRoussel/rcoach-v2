@@ -373,7 +373,7 @@ export function getFeaturesByTier(tier: MarketingFeatureTier): CatalogFeature[] 
   return MARKETING_FEATURES_CATALOG.filter((feature) => feature.tier === tier)
 }
 
-export function getFeaturesByIds(ids: string[]): CatalogFeature[] {
+export function getFeaturesByIds(ids: readonly string[]): CatalogFeature[] {
   return ids
     .map((id) => catalogById.get(id))
     .filter((feature): feature is CatalogFeature => feature != null)

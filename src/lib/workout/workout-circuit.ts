@@ -295,7 +295,7 @@ export function getStepExerciseDisplayName(
   )
 }
 
-export function getValidatedExercisesForSync(exercises: CircuitExercise[]) {
+export function getValidatedExercisesForSync<T extends CircuitExercise>(exercises: T[]) {
   return exercises
     .map((exercise) => ({
       ...exercise,

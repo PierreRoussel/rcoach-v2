@@ -31,7 +31,7 @@ describe('canStartPlannedOccurrence', () => {
 
   it('returns false for a past day', () => {
     expect(
-      canStartPlannedOccurrence(new Date(2026, 5, 24), undefined, now),
+      canStartPlannedOccurrence(new Date(2026, 5, 24), undefined, undefined, now),
     ).toBe(false)
   })
 

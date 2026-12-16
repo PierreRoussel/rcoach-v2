@@ -32,7 +32,7 @@ function formatExerciseSummary(
   const setCount = entry.sets.length
 
   if (!entry.exercise) {
-    return { setCount, suffix: '', exercise: null as const }
+    return { setCount, suffix: '', exercise: null }
   }
 
   const equipment = entry.exercise.equipment

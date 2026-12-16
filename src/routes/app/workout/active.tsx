@@ -635,7 +635,7 @@ function ActiveWorkoutPage() {
       const celebrations = buildWorkoutCelebrations({
         sessions: scheduledSessions,
         existingWorkouts: streakWorkouts,
-        workoutTemplateId: draft.sourceTemplateId,
+        workoutTemplateId: draft.sourceTemplateId ?? null,
         startedAt: draft.startedAt,
       })
 

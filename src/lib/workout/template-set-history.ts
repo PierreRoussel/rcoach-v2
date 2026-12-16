@@ -96,7 +96,7 @@ export function buildExerciseSetHistoryFromWorkouts(
   workouts: Array<{
     started_at: string
     workout_exercises: Array<{
-      exercise: { id: string }
+      exercise: { id: string } | null
       sets: HistoricalSet[]
     }>
   }>,

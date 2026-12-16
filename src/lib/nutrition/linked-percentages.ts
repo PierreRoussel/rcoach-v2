@@ -4,7 +4,7 @@ export function mealCaloriesFromPercent(dailyCalories: number, percent: number) 
 
 export function adjustLinkedPercentages<T extends string>(
   current: Record<T, number>,
-  changedKey: T,
+  changedKey: NoInfer<T>,
   nextValue: number,
   minPerItem = 5,
 ): Record<T, number> {
@@ -13,7 +13,8 @@ export function adjustLinkedPercentages<T extends string>(
   const maxForChanged = 100 - minPerItem * others.length
   const clamped = Math.max(minPerItem, Math.min(maxForChanged, Math.round(nextValue)))
 
-  const result = { ...current, [changedKey]: clamped }
+  const result: Record<T, number> = { ...current }
+  result[changedKey] = clamped
   const targetOthersTotal = 100 - clamped
   const previousOthersTotal = others.reduce((sum, key) => sum + current[key], 0)
 

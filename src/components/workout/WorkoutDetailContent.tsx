@@ -12,6 +12,7 @@ import {
 import { Pill } from '@/design-system'
 import { DisplayExercise } from '@/components/workout/DisplayExerciseName'
 import type { WorkoutDetail } from '@/lib/graphql/operations'
+import { MISSING_EXERCISE } from '@/lib/workout/translate-exercise-name'
 import { formatSetPerformanceSummary } from '@/lib/workout/format-set-performance'
 
 type WorkoutDetailContentProps = {
@@ -73,7 +74,7 @@ export function WorkoutDetailContent({
                 <div>
                   <p className="font-display font-black">
                     <DisplayExercise
-                      exercise={entry.exercise}
+                      exercise={entry.exercise ?? MISSING_EXERCISE}
                       className="font-display font-black"
                     />
                   </p>

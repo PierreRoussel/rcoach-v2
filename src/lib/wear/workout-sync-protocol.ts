@@ -69,7 +69,7 @@ export type WatchCompleteStepCommand = {
 }
 
 /** @deprecated Use completeStep */
-export type WatchLogSetCommand = WatchCompleteStepCommand & { type: 'logSet' }
+export type WatchLogSetCommand = Omit<WatchCompleteStepCommand, 'type'> & { type: 'logSet' }
 
 export type WatchCommand =
   | WatchCompleteStepCommand

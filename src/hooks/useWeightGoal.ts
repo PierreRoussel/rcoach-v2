@@ -92,7 +92,7 @@ export function useUpsertWeightGoal() {
 
       void queryClient.invalidateQueries({ queryKey: ['weight-goal'] })
 
-      if (user?.id && record.goal_type !== 'maintain') {
+      if (user?.id && record && record.goal_type !== 'maintain') {
         try {
           await syncWeightGoalProjection(
             nhost,

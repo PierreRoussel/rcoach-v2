@@ -66,7 +66,7 @@ export function computeMuscleVolumeStats(
     const musclesInSession = new Set<MuscleGroup>()
 
     for (const entry of workout.workout_exercises) {
-      const muscle = normalizeMuscleGroup(entry.exercise.muscle_group)
+      const muscle = normalizeMuscleGroup(entry.exercise?.muscle_group ?? null)
 
       for (const set of entry.sets) {
         if (!isWorkingSet(set)) {
@@ -125,12 +125,16 @@ export function computeTopExerciseByZone(
 
   for (const workout of workouts ?? []) {
     for (const entry of workout.workout_exercises) {
-      const muscle = normalizeMuscleGroup(entry.exercise.muscle_group)
+      const exercise = entry.exercise
+      if (!exercise) {
+        continue
+      }
+      const muscle = normalizeMuscleGroup(exercise.muscle_group)
       const exerciseMap = byMuscle.get(muscle) ?? new Map<string, ExerciseAccumulator>()
-      const current = exerciseMap.get(entry.exercise.id) ?? {
-        exerciseId: entry.exercise.id,
-        name: entry.exercise.name,
-        nameFr: entry.exercise.name_fr ?? null,
+      const current = exerciseMap.get(exercise.id) ?? {
+        exerciseId: exercise.id,
+        name: exercise.name,
+        nameFr: exercise.name_fr ?? null,
         sets: 0,
         volume: 0,
         bestWeightKg: 0,
@@ -153,7 +157,7 @@ export function computeTopExerciseByZone(
         }
       }
 
-      exerciseMap.set(entry.exercise.id, current)
+      exerciseMap.set(exercise.id, current)
       byMuscle.set(muscle, exerciseMap)
     }
   }

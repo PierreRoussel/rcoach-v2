@@ -96,3 +96,6 @@ export function exerciseNameMatchesQuery(
 
   return candidates.some((candidate) => foldAccents(candidate).includes(normalized))
 }
+
+/** Exercice supprimé du catalogue : la ligne de séance reste affichable. */
+export const MISSING_EXERCISE: ExerciseDisplayInput = { id: null, name: 'Exercice supprimé' }

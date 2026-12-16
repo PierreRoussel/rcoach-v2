@@ -41,7 +41,10 @@ function parseDateOnly(value: string): Date {
   return startOfDay(parseISO(value.length === 10 ? `${value}T12:00:00` : value))
 }
 
-function isWithinRuleBounds(date: Date, session: ScheduledSession): boolean {
+function isWithinRuleBounds(
+  date: Date,
+  session: Pick<ScheduledSession, 'start_date' | 'end_date'>,
+): boolean {
   const start = parseDateOnly(session.start_date)
   if (isBefore(date, start)) {
     return false

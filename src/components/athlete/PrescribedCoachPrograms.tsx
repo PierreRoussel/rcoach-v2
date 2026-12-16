@@ -47,7 +47,7 @@ export function PrescribedCoachPrograms() {
 
   return (
     <section className="space-y-3 rounded-[20px] bg-surface p-5">
-      <motionHeader />
+      <ProgramsHeader />
       {programs.map((program) => {
         const sessions = [...(program.program_sessions ?? [])].sort((a, b) => {
           const dateA = scheduledDateForSession(
@@ -116,7 +116,7 @@ export function PrescribedCoachPrograms() {
   )
 }
 
-function motionHeader() {
+function ProgramsHeader() {
   return (
     <>
       <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-accent">

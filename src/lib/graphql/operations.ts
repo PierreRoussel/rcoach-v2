@@ -84,6 +84,8 @@ export type WorkoutSummary = {
       reps: number | null
       set_type: string
       rpe: number | null
+      duration_seconds?: number | null
+      distance_km?: number | null
     }>
   }>
 }

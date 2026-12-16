@@ -2,11 +2,11 @@ export const CALORIE_TARGET_MIN = 800
 export const CALORIE_TARGET_MAX = 6000
 
 export class BoundsError extends Error {
-  constructor(
-    readonly statusCode: number,
-    message: string,
-  ) {
+  readonly statusCode: number
+
+  constructor(statusCode: number, message: string) {
     super(message)
+    this.statusCode = statusCode
     this.name = 'BoundsError'
   }
 }
