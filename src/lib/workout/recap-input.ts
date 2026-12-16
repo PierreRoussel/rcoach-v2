@@ -142,6 +142,7 @@ export function recentHeartRateRowsToHistory(
             workoutId: row.workout_id,
             startedAt: row.workout.started_at,
             perMinute: parsePgIntArray(row.per_minute),
+            maxHeartRate: row.reference_max_bpm ?? undefined,
           },
         ]
       : [],

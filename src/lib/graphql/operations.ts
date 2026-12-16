@@ -1620,6 +1620,7 @@ export const GET_SHARED_WORKOUT_STORY_EXTRAS = `
         zone_minutes
         avg_bpm
         max_bpm
+        reference_max_bpm
       }
     }
   }
@@ -4033,6 +4034,7 @@ export const GET_WORKOUT_RECAP_EXTRAS = `
         zone_minutes
         avg_bpm
         max_bpm
+        reference_max_bpm
       }
     }
   }
@@ -4047,6 +4049,7 @@ export const GET_RECENT_WORKOUT_HEART_RATES = `
     ) {
       workout_id
       per_minute
+      reference_max_bpm
       workout {
         started_at
       }
@@ -4057,6 +4060,8 @@ export const GET_RECENT_WORKOUT_HEART_RATES = `
 export type RecentWorkoutHeartRateRow = {
   workout_id: string
   per_minute: number[] | string | null
+  /** FC max de référence au moment de la séance (P1-08), null pour l'historique ancien. */
+  reference_max_bpm?: number | null
   workout: { started_at: string } | null
 }
 
@@ -4072,6 +4077,7 @@ export type WorkoutRecapExtras = {
     zone_minutes: number[] | string
     avg_bpm: number | null
     max_bpm: number | null
+    reference_max_bpm?: number | null
   } | null
 }
 
@@ -4081,7 +4087,7 @@ export const UPSERT_WORKOUT_HEART_RATE = `
       object: $object
       on_conflict: {
         constraint: workout_heart_rate_pkey
-        update_columns: [per_minute, zone_minutes, avg_bpm, max_bpm]
+        update_columns: [per_minute, zone_minutes, avg_bpm, max_bpm, reference_max_bpm]
       }
     ) {
       workout_id

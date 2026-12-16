@@ -78,4 +78,12 @@ describe('recentHeartRateRowsToHistory', () => {
       ]),
     ).toEqual([{ workoutId: 'w1', startedAt: '2026-12-01T10:00:00Z', perMinute: [120, 130] }])
   })
+
+  it('reprend la FC max figée à la séance (P1-08)', () => {
+    expect(
+      recentHeartRateRowsToHistory([
+        { workout_id: 'w1', per_minute: [120], reference_max_bpm: 192, workout: { started_at: '2026-12-01T10:00:00Z' } },
+      ])[0]?.maxHeartRate,
+    ).toBe(192)
+  })
 })

@@ -615,6 +615,7 @@ function ActiveWorkoutPage() {
           zoneMinutes: model.heart.zoneMinutes,
           avgBpm: model.heart.avgBpm,
           maxBpm: model.heart.maxBpm,
+          referenceMaxBpm: maxHeartRate,
         })
       }
 

@@ -312,7 +312,13 @@ export function effortScoreFromPerMinute(perMinute: number[], maxHeartRate: numb
   return scoreOn21(edwardsTrimp(zoneMinutesFromPerMinute(perMinute, maxHeartRate)), DEFAULT_EFFORT_K)
 }
 
-export type HeartRateHistoryEntry = { workoutId: string; startedAt: string; perMinute: number[] }
+export type HeartRateHistoryEntry = {
+  workoutId: string
+  startedAt: string
+  perMinute: number[]
+  /** FC max de référence figée à la séance (P1-08) ; absente → FC max actuelle. */
+  maxHeartRate?: number
+}
 
 /**
  * Moyenne de l'Effort des séances avec FC des 4 semaines précédant `startedAt`
@@ -331,7 +337,7 @@ export function averageEffortLastFourWeeks(
       return entry.workoutId !== current.id && at >= start && at < end
     })
     .filter((entry) => hasWearData({ avgBpm: 0, maxBpm: 0, perMinute: entry.perMinute }))
-    .map((entry) => effortScoreFromPerMinute(entry.perMinute, maxHeartRate))
+    .map((entry) => effortScoreFromPerMinute(entry.perMinute, entry.maxHeartRate ?? maxHeartRate))
   if (scores.length === 0) {
     return null
   }
