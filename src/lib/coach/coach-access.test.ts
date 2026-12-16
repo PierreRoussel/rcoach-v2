@@ -94,3 +94,13 @@ describe('coachActivationRole', () => {
     expect(coachActivationRole('admin')).toBeNull()
   })
 })
+
+describe('retour coach → athlète (P2-05)', () => {
+  it('bloqué tant que des clients sont actifs', async () => {
+    const { canLeaveCoachRole, isCoachDowngradeBlockedError } = await import('./coach-access')
+    expect(canLeaveCoachRole(2)).toBe(false)
+    expect(canLeaveCoachRole(0)).toBe(true)
+    expect(isCoachDowngradeBlockedError(new Error('database error: coach_has_active_clients: ...'))).toBe(true)
+    expect(isCoachDowngradeBlockedError(new Error('autre'))).toBe(false)
+  })
+})

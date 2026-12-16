@@ -53,3 +53,17 @@ export function coachActivationRole(
   if (current === 'admin' || current === 'coach' || current === 'both') return null
   return 'both'
 }
+
+/** P2-05 : refus serveur du passage coach → athlète avec clients actifs. */
+export const COACH_DOWNGRADE_BLOCKED_MESSAGE =
+  'Archivez vos clients actifs avant de quitter l’espace coach : leurs programmes en cours seront clôturés.'
+
+export function isCoachDowngradeBlockedError(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error ?? '')
+  return message.includes('coach_has_active_clients')
+}
+
+/** Garde-fou côté client avant de proposer le retour en athlète seul. */
+export function canLeaveCoachRole(activeClientCount: number) {
+  return activeClientCount === 0
+}
