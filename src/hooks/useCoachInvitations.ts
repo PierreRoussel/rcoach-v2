@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { COACH_RELATION_QUERY_KEYS } from '@/lib/coach/relation-query-keys'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { postNhostFunction } from '@/lib/nhost/function-request'
 
@@ -72,8 +73,11 @@ export function useRespondCoachInvitation() {
       )
     },
     onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['coach-invitations'] })
-      await queryClient.invalidateQueries({ queryKey: ['coach'] })
+      await Promise.all(
+        COACH_RELATION_QUERY_KEYS.map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey: [...queryKey] }),
+        ),
+      )
     },
   })
 }

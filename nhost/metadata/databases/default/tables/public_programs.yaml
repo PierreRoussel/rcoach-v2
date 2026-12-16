@@ -41,8 +41,16 @@ select_permissions:
         _or:
           - coach_id:
               _eq: X-Hasura-User-Id
-          - athlete_id:
-              _eq: X-Hasura-User-Id
+          # Athlète : uniquement tant que la relation avec ce coach est active (audit P0-03).
+          - _and:
+              - athlete_id:
+                  _eq: X-Hasura-User-Id
+              - coach:
+                  coach_clients_as_coach:
+                    athlete_id:
+                      _eq: X-Hasura-User-Id
+                    status:
+                      _eq: active
 insert_permissions:
   - role: user
     permission:
