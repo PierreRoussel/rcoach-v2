@@ -9,6 +9,9 @@ describe('parseInviteAction', () => {
     expect(parseInviteAction({ action: 'accept' })).toBeNull()
     expect(parseInviteAction({ action: 'drop', clientId: 'x' })).toBeNull()
     expect(parseInviteAction(null)).toBeNull()
+    expect(parseInviteAction({ action: 'coaches' })).toEqual({ action: 'coaches' })
+    expect(parseInviteAction({ action: 'leave', clientId: 'x' })).toEqual({ action: 'leave', clientId: 'x' })
+    expect(parseInviteAction({ action: 'leave' })).toBeNull()
   })
 })
 

@@ -30,12 +30,39 @@ export function useReceivedCoachInvitations() {
   })
 }
 
+export type MyCoach = {
+  id: string
+  coachName: string
+  avatarUrl: string | null
+  since: string
+}
+
+/** Coaches the signed-in athlete is actively linked to. */
+export function useMyCoaches() {
+  const { nhost, isAuthenticated, user } = useAuth()
+
+  return useQuery({
+    queryKey: ['coach-invitations', 'my-coaches', user?.id],
+    enabled: isAuthenticated && Boolean(user?.id),
+    queryFn: async () => {
+      const token = nhost.getUserSession()?.accessToken
+      if (!token) return []
+      const data = await postNhostFunction<{ coaches: MyCoach[] }>(
+        token,
+        'coach-invite-respond',
+        { action: 'coaches' },
+      )
+      return data.coaches ?? []
+    },
+  })
+}
+
 export function useRespondCoachInvitation() {
   const { nhost } = useAuth()
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (input: { clientId: string; action: 'accept' | 'decline' }) => {
+    mutationFn: async (input: { clientId: string; action: 'accept' | 'decline' | 'leave' }) => {
       const token = nhost.getUserSession()?.accessToken
       if (!token) throw new Error('Session expirée, reconnectez-vous.')
       return postNhostFunction<{ ok: true; status: string }>(
