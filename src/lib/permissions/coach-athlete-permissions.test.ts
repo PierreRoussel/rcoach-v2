@@ -66,6 +66,7 @@ const ATHLETE_DATA: Array<[string, string]> = [
   ['sets', 's1'],
   ['meal_log_entries', 'm1'],
   ['weight_entries', 'we-1'],
+  ['workout_heart_rate', 'hr1'],
 ]
 
 describe('athlete data visibility', () => {

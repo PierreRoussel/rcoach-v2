@@ -10,6 +10,7 @@ import { SegmentRing } from '@/components/workout/recap/SegmentRing'
 import {
   RISK_LABELS,
   TIME_SLOTS,
+  averageWorkoutHeartRate,
   buildMonthCalendar,
   completedPrescriptions,
   type AdherenceSummary,
@@ -157,6 +158,25 @@ export function FrequencyTile({ risk, lastWorkoutAt }: { risk: EngagementRisk; l
               risk.daysSinceLastWorkout != null ? ` (J-${risk.daysSinceLastWorkout})` : ''
             }`
           : 'Aucune séance sur la période'}
+      </span>
+    </InsightTile>
+  )
+}
+
+/** Fréquence cardiaque des séances mesurées par la montre (audit P1-05). */
+export function HeartRateTile({ workouts }: { workouts: InsightWorkout[] }) {
+  const heart = averageWorkoutHeartRate(workouts)
+  return (
+    <InsightTile testId="client-tile-heart-rate">
+      <Eyebrow>FC des séances</Eyebrow>
+      <div className="rcp-tv">
+        {heart.avgBpm ?? '—'}
+        <small> bpm moy.</small>
+      </div>
+      <span className="rcp-tl" style={{ marginTop: 'auto' }}>
+        {heart.measuredCount > 0
+          ? `${heart.measuredCount} séance(s) mesurée(s)${heart.maxBpm ? ` · max ${heart.maxBpm} bpm` : ''}`
+          : 'Aucune séance mesurée par une montre'}
       </span>
     </InsightTile>
   )

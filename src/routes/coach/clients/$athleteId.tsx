@@ -9,6 +9,7 @@ import {
   DietTile,
   FrequencyTile,
   HabitsTile,
+  HeartRateTile,
   MusclesTile,
   ProgramCalendarTile,
   RecentSessionsTile,
@@ -130,6 +131,7 @@ function CoachClientDetailPage() {
             <RiskTile risk={insights.risk} />
             <AdherenceTile adherence={insights.adherence} />
             <FrequencyTile risk={insights.risk} lastWorkoutAt={insights.lastWorkoutAt} />
+            <HeartRateTile workouts={data.workouts} />
 
             <ProgramCalendarTile
               programName={insights.program?.name ?? null}

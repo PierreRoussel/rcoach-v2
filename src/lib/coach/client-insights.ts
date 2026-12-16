@@ -34,6 +34,7 @@ export type InsightWorkout = {
   program_session_id?: string | null
   coach_prescription_id?: string | null
   coach_prescription?: { id: string; title: string } | null
+  heart_rate?: { avg_bpm: number | null; max_bpm: number | null } | null
   workout_exercises: Array<{
     exercise?: { name: string; muscle_group: string | null } | null
     sets: InsightSet[]
@@ -715,4 +716,17 @@ export function completedPrescriptions(workouts: InsightWorkout[]): CompletedPre
     })
   }
   return [...latest.values()].sort((a, b) => b.completedAt.localeCompare(a.completedAt))
+}
+
+/** FC moyenne des séances mesurées (montre) sur la période, arrondie (audit P1-05). */
+export function averageWorkoutHeartRate(workouts: InsightWorkout[]): {
+  avgBpm: number | null
+  maxBpm: number | null
+  measuredCount: number
+} {
+  const measured = workouts.filter((workout) => workout.heart_rate?.avg_bpm != null)
+  if (measured.length === 0) return { avgBpm: null, maxBpm: null, measuredCount: 0 }
+  const avg = measured.reduce((sum, workout) => sum + (workout.heart_rate?.avg_bpm ?? 0), 0) / measured.length
+  const max = Math.max(...measured.map((workout) => workout.heart_rate?.max_bpm ?? 0))
+  return { avgBpm: Math.round(avg), maxBpm: max > 0 ? max : null, measuredCount: measured.length }
 }

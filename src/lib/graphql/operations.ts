@@ -4145,6 +4145,10 @@ const COACH_INSIGHT_WORKOUT_FIELDS = `
         id
         title
       }
+      heart_rate {
+        avg_bpm
+        max_bpm
+      }
       workout_exercises {
         exercise {
           name

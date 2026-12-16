@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildDietSummary,
   buildHabitGrid,
+  averageWorkoutHeartRate,
   buildMonthCalendar,
   completedPrescriptions,
   buildWeeklyAttendance,
@@ -183,5 +184,18 @@ describe('completedPrescriptions', () => {
       { prescriptionId: 'p1', title: 'Haut du corps', workoutId: 'w2', completedAt: '2026-12-05T11:00:00.000Z' },
       { prescriptionId: 'p2', title: 'Jambes', workoutId: 'w3', completedAt: '2026-12-03T10:00:00.000Z' },
     ])
+  })
+})
+
+describe('averageWorkoutHeartRate (P1-05)', () => {
+  it('averages measured workouts only', () => {
+    expect(
+      averageWorkoutHeartRate([
+        { id: 'a', started_at: '', workout_exercises: [], heart_rate: { avg_bpm: 120, max_bpm: 160 } },
+        { id: 'b', started_at: '', workout_exercises: [], heart_rate: { avg_bpm: 131, max_bpm: 172 } },
+        { id: 'c', started_at: '', workout_exercises: [], heart_rate: null },
+      ]),
+    ).toEqual({ avgBpm: 126, maxBpm: 172, measuredCount: 2 })
+    expect(averageWorkoutHeartRate([]).avgBpm).toBeNull()
   })
 })
