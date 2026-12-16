@@ -83,6 +83,22 @@ describe('buildCoachSessionGroups', () => {
     expect(max.visible[0].status).toBe('today')
   })
 
+  it('masque le retard au-delà de 7 jours', () => {
+    const [group] = buildCoachSessionGroups(
+      [
+        program({
+          id: 'p',
+          start_date: '2026-11-30',
+          program_sessions: [session('old', 0, 0), session('recent', 1, 2)], // 30 nov, 9 déc
+        }),
+      ],
+      new Set(),
+      today,
+    )
+    expect(group.visible.map((i) => i.session.id)).toEqual(['recent'])
+    expect(group.all).toHaveLength(2)
+  })
+
   it('range les programmes terminés à part', () => {
     const [group] = buildCoachSessionGroups(
       [program({ id: 'p', status: 'completed', program_sessions: [session('x', 0, 4)] })],

@@ -6,6 +6,8 @@ import type { Program, ProgramSession } from '@/lib/graphql/operations'
 
 /** Fenêtre par défaut de la liste athlète (en jours après aujourd'hui). */
 export const COACH_SESSIONS_WINDOW_DAYS = 7
+/** Retard max affiché : au-delà, la séance ne reste que dans le calendrier. */
+export const COACH_SESSIONS_OVERDUE_MAX_DAYS = 7
 
 export type CoachSessionStatus = 'upcoming' | 'today' | 'overdue' | 'done'
 
@@ -159,7 +161,8 @@ export function buildCoachSessionGroups(
     const visible = all.filter((item) => {
       if (item.status === 'done') return false
       if (!item.date) return true
-      return dayDiff(item.date, today) <= windowDays
+      const diff = dayDiff(item.date, today)
+      return diff >= -COACH_SESSIONS_OVERDUE_MAX_DAYS && diff <= windowDays
     })
     return { ...group, all, visible }
   })
