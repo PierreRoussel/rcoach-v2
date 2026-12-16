@@ -33,6 +33,8 @@ export type CoachClientInsightsData = {
   calorieTarget: number | null
   weights: InsightWeight[]
   programs: InsightProgram[]
+  /** Mensurations saisies par l'athlète (métabolisme de base). */
+  measurements: { sex: 'male' | 'female' | null; age: number | null; height_cm: number | null } | null
 }
 
 export function useCoachClientInsights(athleteId: string) {
@@ -47,6 +49,7 @@ export function useCoachClientInsights(athleteId: string) {
         workouts: InsightWorkout[]
         meal_log_entries: InsightMeal[]
         nutrition_settings_by_pk: { daily_calorie_target: number | null } | null
+        user_measurements_by_pk: CoachClientInsightsData['measurements']
         weight_entries: InsightWeight[]
         programs: InsightProgram[]
       }>(nhost, GET_COACH_CLIENT_INSIGHTS, {
@@ -65,6 +68,7 @@ export function useCoachClientInsights(athleteId: string) {
           weight_kg: Number(entry.weight_kg),
         })),
         programs: data.programs,
+        measurements: data.user_measurements_by_pk ?? null,
       }
     },
   })

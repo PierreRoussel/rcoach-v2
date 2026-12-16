@@ -40,8 +40,8 @@ import {
   programEndDate,
   type RiskLevel,
 } from '@/lib/coach/client-insights'
-import { estimateMaintenance } from '@/lib/coach/body-metrics'
-import { clientFullName } from '@/lib/coach/client-identity'
+import { estimateBmr, estimateMaintenance } from '@/lib/coach/body-metrics'
+import { ageFromBirthDate, clientFullName } from '@/lib/coach/client-identity'
 import { scheduledDateForSession } from '@/lib/coach/program-builder'
 
 export const Route = createFileRoute('/coach/clients/$athleteId')({
@@ -104,8 +104,15 @@ function CoachClientDetailPage() {
       weight: buildWeightTrend(data.weights, now),
       muscles: muscleSetShare(data.workouts, now),
       maintenance: estimateMaintenance(data.meals, data.weights, now),
+      // Âge : date de naissance de la fiche (coach) en priorité, sinon l'âge saisi par l'athlète.
+      bmr: estimateBmr({
+        sex: data.measurements?.sex,
+        age: ageFromBirthDate(relation?.birth_date, now) ?? data.measurements?.age,
+        heightCm: data.measurements?.height_cm,
+        weightKg: data.weights.at(-1)?.weight_kg,
+      }),
     }
-  }, [data, clientSince])
+  }, [data, clientSince, relation?.birth_date])
 
   const name = isSelf
     ? data?.profile?.display_name || 'Moi-même'
@@ -184,7 +191,7 @@ function CoachClientDetailPage() {
 
             <WeightTile weight={insights.weight} onOpen={() => setBodyView('weight')} />
             <MusclesTile muscles={insights.muscles} />
-            <MaintenanceTile estimate={insights.maintenance} />
+            <MaintenanceTile estimate={insights.maintenance} bmr={insights.bmr} />
             <RecentSessionsTile workouts={data.workouts} />
           </div>
           <BodyMetricsDialog

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildBodySeries,
   dailyKcal,
+  estimateBmr,
   estimateMaintenance,
   intakeForWeeklyChange,
   pearson,
@@ -104,5 +105,19 @@ describe('outils', () => {
 
   it('apport pour une variation hebdo', () => {
     expect(intakeForWeeklyChange(2500, -0.5)).toBe(1950)
+  })
+})
+
+describe('estimateBmr', () => {
+  it('Mifflin-St Jeor', () => {
+    const est = estimateBmr({ sex: 'male', age: 30, heightCm: 180, weightKg: 80 })
+    expect(est).toMatchObject({ status: 'ok', bmr: 1780 })
+  })
+
+  it('liste les informations manquantes', () => {
+    expect(estimateBmr({ sex: null, age: 30, heightCm: null, weightKg: 70 })).toEqual({
+      status: 'missing',
+      missing: ['sexe', 'taille'],
+    })
   })
 })

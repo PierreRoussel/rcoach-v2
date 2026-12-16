@@ -10,6 +10,7 @@ import {
   buildBodySeries,
   intakeForWeeklyChange,
   type BodyBucket,
+  type BmrEstimate,
   type BodyRange,
   type TdeeEstimate,
 } from '@/lib/coach/body-metrics'
@@ -316,7 +317,7 @@ function Key({ color, label, line, dashed }: { color: string; label: string; lin
 // Tuile « Maintien calorique »
 // ---------------------------------------------------------------------------
 
-export function MaintenanceTile({ estimate }: { estimate: TdeeEstimate }) {
+export function MaintenanceTile({ estimate, bmr }: { estimate: TdeeEstimate; bmr: BmrEstimate }) {
   if (estimate.status === 'insufficient') {
     return (
       <section className="rcp-tile rcp-span2" data-testid="client-tile-maintenance">
@@ -333,6 +334,7 @@ export function MaintenanceTile({ estimate }: { estimate: TdeeEstimate }) {
             </span>
           ))}
         </div>
+        <BmrLine bmr={bmr} maintenance={null} />
         <span className="rcp-tl" style={{ marginTop: 'auto' }}>
           Calcul sur les {estimate.windowDays} derniers jours : apport moyen des jours saisis et tendance des pesées.
         </span>
@@ -367,6 +369,14 @@ export function MaintenanceTile({ estimate }: { estimate: TdeeEstimate }) {
         </span>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8, marginTop: 8 }}>
+        <Stat
+          label="Métabolisme de base"
+          value={bmr.status === 'ok' ? `${fmt(bmr.bmr)} kcal/j` : 'profil incomplet'}
+        />
+        <Stat
+          label="Niveau d’activité réel"
+          value={bmr.status === 'ok' ? `× ${fmt(estimate.maintenance / bmr.bmr, 2)} le métabolisme` : '—'}
+        />
         <Stat label="Apport moyen" value={`${fmt(estimate.avgIntake)} kcal/j`} />
         <Stat
           label="Tendance poids"
@@ -385,8 +395,26 @@ export function MaintenanceTile({ estimate }: { estimate: TdeeEstimate }) {
         {format(new Date(`${estimate.to}T12:00:00`), 'd MMM', { locale: fr })} · {estimate.loggedDays}/
         {estimate.windowDays} j saisis · {estimate.weighIns} pesées. Suppose que les jours saisis sont complets ; les
         jours à 0 kcal sont exclus.
+        {bmr.status === 'ok'
+          ? ` Métabolisme de base : Mifflin-St Jeor (${bmr.sex === 'male' ? 'homme' : 'femme'}, ${bmr.age} ans, ${fmt(bmr.heightCm)} cm, ${fmt(bmr.weightKg, 1)} kg).`
+          : ` Métabolisme de base indisponible : ${bmr.missing.join(', ')} non renseigné(s).`}
       </span>
     </section>
+  )
+}
+
+function BmrLine({ bmr }: { bmr: BmrEstimate; maintenance: null }) {
+  return (
+    <div style={{ marginTop: 10 }}>
+      <Stat
+        label="Métabolisme de base (Mifflin-St Jeor)"
+        value={
+          bmr.status === 'ok'
+            ? `${fmt(bmr.bmr)} kcal/j · ${bmr.sex === 'male' ? 'homme' : 'femme'}, ${bmr.age} ans, ${fmt(bmr.heightCm)} cm, ${fmt(bmr.weightKg, 1)} kg`
+            : `Manque : ${bmr.missing.join(', ')}`
+        }
+      />
+    </div>
   )
 }
 

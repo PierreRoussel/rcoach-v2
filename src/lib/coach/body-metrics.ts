@@ -1,6 +1,8 @@
 import { addDays, addMonths, differenceInCalendarDays, format, startOfMonth, subDays, subMonths } from 'date-fns'
 import { fr } from 'date-fns/locale'
 
+import { calculateBmr } from '@/lib/nutrition/tdee'
+
 import { dateKey, type InsightMeal, type InsightWeight } from './client-insights'
 
 /**
@@ -351,4 +353,33 @@ export const TDEE_CONFIDENCE_LABELS: Record<TdeeConfidence, string> = {
 /** Apport cible pour une variation de poids hebdomadaire donnée (kg/sem). */
 export function intakeForWeeklyChange(maintenance: number, kgPerWeek: number) {
   return Math.round((maintenance + (kgPerWeek * KCAL_PER_KG) / 7) / 10) * 10
+}
+
+// ---------------------------------------------------------------------------
+// Métabolisme de base (Mifflin-St Jeor)
+// ---------------------------------------------------------------------------
+
+export type BmrEstimate =
+  | { status: 'ok'; bmr: number; sex: 'male' | 'female'; age: number; heightCm: number; weightKg: number }
+  | { status: 'missing'; missing: string[] }
+
+export function estimateBmr(input: {
+  sex: 'male' | 'female' | null | undefined
+  age: number | null | undefined
+  heightCm: number | null | undefined
+  weightKg: number | null | undefined
+}): BmrEstimate {
+  const missing: string[] = []
+  if (input.sex !== 'male' && input.sex !== 'female') missing.push('sexe')
+  if (!input.age || input.age <= 0) missing.push('âge')
+  if (!input.heightCm || input.heightCm <= 0) missing.push('taille')
+  if (!input.weightKg || input.weightKg <= 0) missing.push('poids')
+  if (missing.length) return { status: 'missing', missing }
+  const values = {
+    sex: input.sex as 'male' | 'female',
+    age: input.age!,
+    heightCm: Number(input.heightCm),
+    weightKg: input.weightKg!,
+  }
+  return { status: 'ok', bmr: Math.round(calculateBmr(values)), ...values }
 }
