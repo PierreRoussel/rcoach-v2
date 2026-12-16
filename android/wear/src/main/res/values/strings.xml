@@ -22,4 +22,10 @@
     <string name="wear_previous_set_reps_only">précéd. x %1$s</string>
     <string name="wear_picker_confirm">Valider</string>
     <string name="wear_picker_cancel">Annuler</string>
+    <string name="wear_label_rpe">RPE</string>
+    <string name="wear_rpe_none">—</string>
+    <string name="wear_set_type_normal">Normale</string>
+    <string name="wear_set_type_warmup">Échauffement</string>
+    <string name="wear_set_type_failure">Échec</string>
+    <string name="wear_set_type_change">Changer le type de série</string>
 </resources>

@@ -4,6 +4,7 @@ import {
   buildIdleWorkoutSnapshot,
   buildWorkoutSnapshot,
   isStaleWatchSetCommand,
+  sanitizeWatchSetEdits,
   type WatchCommand,
 } from '@/lib/wear/workout-sync-protocol'
 import {
@@ -152,11 +153,13 @@ export function useWearWorkoutSync(enabled = true) {
           return
         }
 
+        // P2-07 : RPE et type de série édités sur la montre, bornés ici.
+        const edits = sanitizeWatchSetEdits(command)
         await state.completeStep(command.exerciseIndex, command.setIndex, {
           weightKg: command.weightKg,
           reps: command.reps,
-          rpe: command.rpe,
-          setType: command.setType,
+          rpe: edits.rpe,
+          setType: edits.setType,
         })
         break
       }

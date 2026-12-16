@@ -301,3 +301,23 @@ export function isStaleWatchSetCommand(
   if (!exercise || command.setIndex < 0 || command.setIndex >= exercise.sets.length) return true
   return command.exerciseId != null && command.exerciseId !== exercise.exerciseId
 }
+
+const WATCH_SET_TYPES = new Set(['normal', 'warmup', 'failure'])
+
+/**
+ * P2-07 — la montre édite RPE et type de série : valeurs reçues bornées
+ * (RPE 1–10 par pas de 0,5, sinon null ; type inconnu → normal).
+ */
+export function sanitizeWatchSetEdits(command: Pick<WatchCompleteStepCommand, 'rpe' | 'setType'>): {
+  /** undefined : vieille montre sans RPE, valeur du téléphone conservée. */
+  rpe: number | null | undefined
+  setType: WatchCompleteStepCommand['setType']
+} {
+  const rpe = command.rpe
+  const validRpe =
+    typeof rpe === 'number' && Number.isFinite(rpe) && rpe >= 1 && rpe <= 10 && Number.isInteger(rpe * 2)
+  return {
+    rpe: rpe === undefined ? undefined : validRpe ? (rpe as number) : null,
+    setType: WATCH_SET_TYPES.has(command.setType) ? command.setType : 'normal',
+  }
+}

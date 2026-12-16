@@ -12,6 +12,7 @@ import {
   encodeWorkoutSnapshot,
   formatWearPrescriptionLabel,
   getSuggestedSetValues,
+  sanitizeWatchSetEdits,
 } from '@/lib/wear/workout-sync-protocol'
 
 describe('workout-sync-protocol', () => {
@@ -147,5 +148,16 @@ describe('isStaleWatchSetCommand (RS-P1-04)', () => {
     expect(isStaleWatchSetCommand({ ...command, exerciseId: 'bench' }, state)).toBe(true)
     expect(isStaleWatchSetCommand({ ...command, setIndex: 5 }, state)).toBe(true)
     expect(isStaleWatchSetCommand(command, { ...state, startedAt: null })).toBe(true)
+  })
+})
+
+describe('sanitizeWatchSetEdits (P2-07)', () => {
+  it('borne le RPE et le type de série envoyés par la montre', () => {
+    expect(sanitizeWatchSetEdits({ rpe: 8.5, setType: 'failure' })).toEqual({ rpe: 8.5, setType: 'failure' })
+    expect(sanitizeWatchSetEdits({ rpe: 8.3, setType: 'normal' }).rpe).toBeNull()
+    expect(sanitizeWatchSetEdits({ rpe: 12, setType: 'normal' }).rpe).toBeNull()
+    expect(sanitizeWatchSetEdits({ rpe: null, setType: 'normal' }).rpe).toBeNull()
+    expect(sanitizeWatchSetEdits({ setType: 'normal' }).rpe).toBeUndefined()
+    expect(sanitizeWatchSetEdits({ rpe: 7, setType: 'drop' as 'normal' }).setType).toBe('normal')
   })
 })

@@ -40,7 +40,35 @@ data class WearUiState(
     val activeStepIndex: Int = 0,
     val canGoPrev: Boolean = false,
     val canGoNext: Boolean = false,
+    // P2-07 : consignes éditables au poignet (renvoyées avec completeStep).
+    val rpe: Double? = null,
+    val setType: String = WearSetTypes.NORMAL,
 )
+
+/** P2-07 : types de série acceptés par le téléphone (sanitizeWatchSetEdits). */
+object WearSetTypes {
+    const val NORMAL = "normal"
+    const val WARMUP = "warmup"
+    const val FAILURE = "failure"
+    private val ORDER = listOf(NORMAL, WARMUP, FAILURE)
+
+    fun next(current: String): String {
+        val index = ORDER.indexOf(current)
+        return ORDER[(if (index < 0) 0 else index + 1) % ORDER.size]
+    }
+}
+
+/** P2-07 : RPE 1–10 par pas de 0,5 ; null = non renseigné. */
+object WearRpe {
+    val VALUES: List<Double> = (2..20).map { it / 2.0 }
+
+    fun sanitize(value: Double?): Double? {
+        if (value == null || value.isNaN()) return null
+        if (value < 1.0 || value > 10.0) return null
+        val doubled = value * 2.0
+        return if (doubled == Math.rint(doubled)) value else null
+    }
+}
 
 class WearWorkoutViewModel(
     private val repository: WearSyncRepository,
@@ -126,6 +154,19 @@ class WearWorkoutViewModel(
             }
         }
 
+        val rpe = if (currentStep != null && currentStep.has("rpe") && !currentStep.isNull("rpe")) {
+            WearRpe.sanitize(currentStep.optDouble("rpe"))
+        } else {
+            null
+        }
+
+        // Le type de série n'est pas dans le snapshot : conservé tant que la série ne change pas.
+        val previous = _uiState.value
+        val sameStep = previous.sessionId == sessionId &&
+            previous.activeExerciseIndex == exerciseIndex &&
+            previous.activeSetIndex == setIndex
+        val setType = if (sameStep) previous.setType else WearSetTypes.NORMAL
+
         val prescriptionLabel = if (currentStep != null && currentStep.has("prescriptionLabel") && !currentStep.isNull("prescriptionLabel")) {
             currentStep.optString("prescriptionLabel", "").ifBlank { null }
         } else {
@@ -166,6 +207,8 @@ class WearWorkoutViewModel(
             activeStepIndex = activeStepIndex,
             canGoPrev = activeStepIndex > 0,
             canGoNext = totalSteps > 0 && activeStepIndex < totalSteps - 1,
+            rpe = rpe,
+            setType = setType,
         )
 
         if (isResting) {
@@ -182,6 +225,15 @@ class WearWorkoutViewModel(
 
     fun setReps(reps: Int) {
         _uiState.value = _uiState.value.copy(reps = reps.coerceAtLeast(0))
+    }
+
+    fun setRpe(rpe: Double?) {
+        _uiState.value = _uiState.value.copy(rpe = WearRpe.sanitize(rpe))
+    }
+
+    fun cycleSetType() {
+        val current = _uiState.value
+        _uiState.value = current.copy(setType = WearSetTypes.next(current.setType))
     }
 
     fun adjustRest(deltaSeconds: Int) {
@@ -205,7 +257,8 @@ class WearWorkoutViewModel(
             .put("exerciseId", current.activeExerciseId ?: JSONObject.NULL)
             .put("weightKg", current.weightKg)
             .put("reps", current.reps)
-            .put("setType", "normal")
+            .put("rpe", current.rpe ?: JSONObject.NULL)
+            .put("setType", current.setType)
 
         viewModelScope.launch {
             repository.sendCommand(command.toString())
