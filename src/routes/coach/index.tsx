@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { useState } from 'react'
 import { Activity, AlertTriangle, Eye, LayoutDashboard, Users } from 'lucide-react'
 
 import { CoachClientPortfolio } from '@/components/coach/insights/CoachClientPortfolio'
@@ -9,6 +10,7 @@ import { PageHeader, StatCard } from '@/design-system'
 import { useCoachPortfolio } from '@/hooks/useCoachClientInsights'
 import { useCoachDashboard } from '@/hooks/useCoachDashboard'
 import { useMyProfile } from '@/hooks/useProfile'
+import { RISK_LABELS, type RiskLevel } from '@/lib/coach/client-insights'
 import { summarizePortfolio } from '@/lib/coach/client-portfolio'
 import { isAdminProfile } from '@/lib/profile/roles'
 
@@ -22,6 +24,11 @@ function CoachHomePage() {
   const { recentWorkouts, pendingCount } = useCoachDashboard()
   const { rows, isLoading, error } = useCoachPortfolio()
   const summary = summarizePortfolio(rows)
+  const [filter, setFilter] = useState<RiskLevel | null>(null)
+  const toggle = (level: RiskLevel | null) => setFilter((current) => (current === level ? null : level))
+  const visibleRows = filter ? rows.filter((row) => row.risk.level === filter) : rows
+  const scrollToSessions = () =>
+    document.getElementById('coach-recent-sessions')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
   return (
     <div className="mx-auto w-full max-w-[1400px] space-y-4">
@@ -50,19 +57,22 @@ function CoachHomePage() {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={<Users className="size-4" />} label="Clients actifs" value={String(summary.total)} tone="primary" />
+        <StatCard icon={<Users className="size-4" />} label="Clients actifs" value={String(summary.total)} tone="primary" onClick={() => setFilter(null)} active={filter === null} />
         <StatCard
           icon={<AlertTriangle className="size-4" />}
           label="Décrochent"
           value={String(summary.risk)}
           tone="purple"
+          onClick={() => toggle('risk')}
+          active={filter === 'risk'}
         />
-        <StatCard icon={<Eye className="size-4" />} label="À surveiller" value={String(summary.watch)} tone="accent" />
+        <StatCard icon={<Eye className="size-4" />} label="À surveiller" value={String(summary.watch)} tone="accent" onClick={() => toggle('watch')} active={filter === 'watch'} />
         <StatCard
           icon={<Activity className="size-4" />}
           label="Séances 7 jours"
           value={String(summary.sessionsLast7Days)}
           tone="secondary"
+          onClick={scrollToSessions}
         />
       </div>
 
@@ -85,8 +95,13 @@ function CoachHomePage() {
       <section className="rcp rcp-coach" aria-labelledby="portfolio-title">
         <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3">
           <h2 id="portfolio-title" className="text-base font-bold">
-            Mes clients
+            {filter ? `Clients : ${RISK_LABELS[filter].toLowerCase()}` : 'Mes clients'}
           </h2>
+          {filter ? (
+            <button type="button" className="rcp-tl underline" onClick={() => setFilter(null)}>
+              Voir tous les clients ({rows.length})
+            </button>
+          ) : null}
           <span className="rcp-tl">Score de décrochage sur 14 jours · cliquez pour ouvrir la fiche</span>
         </div>
         {isLoading ? <p className="rcp-tl pb-2">Chargement…</p> : null}
@@ -95,10 +110,15 @@ function CoachHomePage() {
             {error instanceof Error ? error.message : 'Erreur de chargement'}
           </p>
         ) : null}
-        {!isLoading ? <CoachClientPortfolio rows={rows} /> : null}
+        {!isLoading && filter && visibleRows.length === 0 ? (
+          <p className="rcp-tl pb-2">Aucun client dans cette catégorie.</p>
+        ) : null}
+        {!isLoading && (!filter || visibleRows.length > 0) ? <CoachClientPortfolio rows={visibleRows} /> : null}
       </section>
 
-      <CoachRecentSessions workouts={recentWorkouts} />
+      <div id="coach-recent-sessions" className="scroll-mt-4">
+        <CoachRecentSessions workouts={recentWorkouts} />
+      </div>
     </div>
   )
 }
