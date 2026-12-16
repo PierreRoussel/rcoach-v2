@@ -22,6 +22,7 @@ export const CLIENT_MEAL_DAYS = 42
 export const CLIENT_WEIGHT_DAYS = 120
 export const PORTFOLIO_WORKOUT_DAYS = 56
 export const PORTFOLIO_MEAL_DAYS = 35
+const RECENT_SESSIONS_LIMIT = 8
 
 export type CoachClientInsightsData = {
   profile: { id: string; display_name: string } | null
@@ -103,14 +104,28 @@ export function useCoachPortfolio() {
           athleteId: client.athlete_id!,
           label: getClientLabel(client),
           email: client.invited_email,
+          since: client.created_at,
         })),
         portfolioQuery.data ?? { workouts: [], meal_log_entries: [], programs: [] },
       ),
     [activeClients, portfolioQuery.data],
   )
 
+  // Activité récente dérivée de la même requête (plus de second appel ListClientWorkouts).
+  const recentWorkouts = useMemo(() => {
+    const labels = new Map(activeClients.map((c) => [c.athlete_id!, getClientLabel(c)]))
+    return [...(portfolioQuery.data?.workouts ?? [])]
+      .sort((a, b) => b.started_at.localeCompare(a.started_at))
+      .slice(0, RECENT_SESSIONS_LIMIT).map((workout) => ({
+      ...workout,
+      user: { id: workout.user_id, display_name: labels.get(workout.user_id) ?? 'Client' },
+    }))
+  }, [activeClients, portfolioQuery.data])
+
   return {
     clients: clientsQuery.data ?? [],
+    recentWorkouts,
+    pendingCount: (clientsQuery.data ?? []).filter((c) => c.status === 'pending').length,
     rows,
     isLoading: clientsQuery.isLoading || portfolioQuery.isLoading,
     error: clientsQuery.error ?? portfolioQuery.error ?? null,

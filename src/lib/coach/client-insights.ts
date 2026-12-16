@@ -448,6 +448,9 @@ export type EngagementRisk = {
   sessionsPerWeekBaseline: number | null
 }
 
+/** Un client sans séance n'est pas signalé pendant ses 14 premiers jours. */
+export const NEW_CLIENT_GRACE_DAYS = 14
+
 export const RISK_THRESHOLDS = { watch: 25, risk: 50 } as const
 
 export function riskLevelOf(score: number): RiskLevel {
@@ -470,6 +473,8 @@ export function computeEngagementRisk(input: {
   workouts: InsightWorkout[]
   planned?: PlannedSession[]
   mealDates?: string[]
+  /** Début du suivi (date d'ajout du client) : période de grâce si aucune séance. */
+  clientSince?: string | null
   now?: Date
 }): EngagementRisk {
   const now = input.now ?? new Date()
@@ -483,21 +488,26 @@ export function computeEngagementRisk(input: {
     : null
 
   // 1. Inactivité
-  if (daysSinceLastWorkout == null) {
+  const daysAsClient = input.clientSince
+    ? differenceInCalendarDays(now, new Date(input.clientSince))
+    : null
+  const inGracePeriod =
+    daysSinceLastWorkout == null && daysAsClient != null && daysAsClient < NEW_CLIENT_GRACE_DAYS
+  if (daysSinceLastWorkout == null && !inGracePeriod) {
     signals.push({
       id: 'inactivity',
       label: 'Aucune séance',
       detail: 'Aucune séance enregistrée',
       points: 40,
     })
-  } else if (daysSinceLastWorkout > 14) {
+  } else if (daysSinceLastWorkout != null && daysSinceLastWorkout > 14) {
     signals.push({
       id: 'inactivity',
       label: 'Inactif',
       detail: `Dernière séance il y a ${daysSinceLastWorkout} jours`,
       points: 50,
     })
-  } else if (daysSinceLastWorkout > 7) {
+  } else if (daysSinceLastWorkout != null && daysSinceLastWorkout > 7) {
     signals.push({
       id: 'inactivity',
       label: 'Inactif',

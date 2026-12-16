@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { PageHeader, StatCard } from '@/design-system'
 import { useCoachPortfolio } from '@/hooks/useCoachClientInsights'
-import { useCoachDashboard } from '@/hooks/useCoachDashboard'
 import { useMyProfile } from '@/hooks/useProfile'
 import { RISK_LABELS, type RiskLevel } from '@/lib/coach/client-insights'
 import { summarizePortfolio } from '@/lib/coach/client-portfolio'
@@ -21,8 +20,7 @@ export const Route = createFileRoute('/coach/')({
 function CoachHomePage() {
   const { data: profile } = useMyProfile()
   const isAdmin = isAdminProfile(profile)
-  const { recentWorkouts, pendingCount } = useCoachDashboard()
-  const { rows, isLoading, error } = useCoachPortfolio()
+  const { rows, recentWorkouts, pendingCount, isLoading, error } = useCoachPortfolio()
   const summary = summarizePortfolio(rows)
   const [filter, setFilter] = useState<RiskLevel | null>(null)
   const toggle = (level: RiskLevel | null) => setFilter((current) => (current === level ? null : level))

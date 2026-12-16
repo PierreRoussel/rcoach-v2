@@ -142,4 +142,9 @@ describe('client-insights', () => {
     expect(byKey.get('2026-06-19')).toBe('missed')
     expect(byKey.get('2026-06-24')).toBe('planned')
   })
+
+  it('gives new clients without sessions a grace period', () => {
+    expect(computeEngagementRisk({ workouts: [], clientSince: '2026-06-12T10:00:00', now }).score).toBe(0)
+    expect(computeEngagementRisk({ workouts: [], clientSince: '2026-05-01T10:00:00', now }).level).not.toBe('ok')
+  })
 })
