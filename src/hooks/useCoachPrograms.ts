@@ -331,6 +331,8 @@ export function useUpdateCoachProgram() {
       athleteId: string
       durationWeeks: number
       startDate: string
+      /** Ancien programme « jours » : bascule en programme client calendrier. */
+      convertFromTemplate?: boolean
     }) => {
       const data = await graphqlRequest<{ update_programs_by_pk: Program }>(
         nhost,
@@ -342,6 +344,7 @@ export function useUpdateCoachProgram() {
             athlete_id: input.athleteId,
             duration_weeks: input.durationWeeks,
             start_date: input.startDate,
+            ...(input.convertFromTemplate ? { is_template: false, status: 'active' } : {}),
           },
         },
       )

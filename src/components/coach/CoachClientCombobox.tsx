@@ -18,6 +18,8 @@ export type CoachClientOption = {
   athleteId: string
   label: string
   secondary?: string | null
+  /** Client actif sans compte athlète lié : visible mais non sélectionnable. */
+  disabledReason?: string | null
 }
 
 type CoachClientComboboxProps = {
@@ -40,7 +42,7 @@ export function CoachClientCombobox({
   const [open, setOpen] = useState(false)
 
   const selected = useMemo(
-    () => clients.find((client) => client.athleteId === value) ?? null,
+    () => clients.find((client) => Boolean(value) && client.athleteId === value) ?? null,
     [clients, value],
   )
 
@@ -74,8 +76,10 @@ export function CoachClientCombobox({
               {clients.map((client) => (
                 <CommandItem
                   key={client.id}
-                  value={`${client.label} ${client.secondary ?? ''}`}
+                  value={`${client.label} ${client.secondary ?? ''} ${client.id}`}
+                  disabled={Boolean(client.disabledReason)}
                   onSelect={() => {
+                    if (client.disabledReason) return
                     onChange(client.athleteId)
                     setOpen(false)
                   }}
@@ -84,16 +88,16 @@ export function CoachClientCombobox({
                   <Check
                     className={cn(
                       'size-4 shrink-0',
-                      value === client.athleteId ? 'opacity-100' : 'opacity-0',
+                      value && value === client.athleteId ? 'opacity-100' : 'opacity-0',
                     )}
                   />
                   <span className="min-w-0">
                     <span className="block truncate font-semibold text-text">
                       {client.label}
                     </span>
-                    {client.secondary ? (
+                    {client.secondary || client.disabledReason ? (
                       <span className="block truncate text-[13px] text-text2">
-                        {client.secondary}
+                        {client.disabledReason ?? client.secondary}
                       </span>
                     ) : null}
                   </span>

@@ -37,6 +37,8 @@ type ProgramEditorProps = {
   submitLabel: string
   submitPendingLabel: string
   submitPending: boolean
+  /** Bandeau d'information sous l'en-tête (ex. conversion d'un ancien programme). */
+  notice?: string | null
   /** Erreur de validation ou d'API renvoyée par la page. */
   error?: string | null
   onSubmit: (values: ProgramEditorHeaderValues) => void
@@ -55,6 +57,7 @@ export function ProgramEditor({
   submitPendingLabel,
   submitPending,
   error,
+  notice,
   onSubmit,
   workspace,
 }: ProgramEditorProps) {
@@ -62,12 +65,18 @@ export function ProgramEditor({
   const clientOptions = useMemo(
     () =>
       (clients ?? [])
-        .filter((client) => client.status === 'active' && client.athlete_id)
+        // Un client « actif » peut ne pas encore avoir de compte athlète lié
+        // (statut passé à actif côté coach) : on l'affiche, désactivé, plutôt
+        // que de le masquer et laisser croire que la liste est vide.
+        .filter((client) => client.status === 'active')
         .map((client) => ({
           id: client.id,
-          athleteId: client.athlete_id!,
+          athleteId: client.athlete_id ?? '',
           label: client.athlete?.display_name ?? client.invited_email ?? 'Client',
           secondary: client.athlete?.display_name ? client.invited_email : null,
+          disabledReason: client.athlete_id
+            ? null
+            : 'Compte athlète non lié : le client doit accepter l’invitation',
         })),
     [clients],
   )
@@ -91,6 +100,7 @@ export function ProgramEditor({
   const values: ProgramEditorHeaderValues = { name, athleteId, durationWeeks, startDate }
   const dirty =
     mode === 'create' ||
+    Boolean(notice) ||
     name !== (initialValues?.name ?? '') ||
     athleteId !== (initialValues?.athleteId ?? '') ||
     durationWeeks !== initialWeeks ||
@@ -213,6 +223,8 @@ export function ProgramEditor({
           />
         </div>
       </div>
+
+      {notice ? <FeedbackMessage variant="info">{notice}</FeedbackMessage> : null}
 
       {error ? <FeedbackMessage variant="error">{error}</FeedbackMessage> : null}
 
