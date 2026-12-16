@@ -67,3 +67,19 @@ export function isCoachDowngradeBlockedError(error: unknown) {
 export function canLeaveCoachRole(activeClientCount: number) {
   return activeClientCount === 0
 }
+
+/**
+ * P2-05 — état du bouton « Repasser en athlète seul » (paramètres du compte).
+ * `hidden` : pas coach (ou admin, rôle géré ailleurs) ; `loading` : clients pas
+ * encore chargés ; `blocked` : clients actifs (le trigger serveur refuserait).
+ */
+export type CoachLeaveState = 'hidden' | 'loading' | 'blocked' | 'allowed'
+
+export function coachLeaveState(
+  role: ProfileRole | null | undefined,
+  activeClientCount: number | null,
+): CoachLeaveState {
+  if (role !== 'coach' && role !== 'both') return 'hidden'
+  if (activeClientCount == null) return 'loading'
+  return canLeaveCoachRole(activeClientCount) ? 'allowed' : 'blocked'
+}

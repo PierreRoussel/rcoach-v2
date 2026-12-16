@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 
+import { CoachRoleSection } from '@/components/profile/CoachRoleSection'
 import { ChangePasswordForm } from '@/components/profile/ChangePasswordForm'
 import { AccountLegalSupportSection } from '@/components/profile/AccountLegalSupportSection'
 import { HeartRateSettingsCard } from '@/components/profile/HeartRateSettingsCard'
@@ -113,6 +114,8 @@ function AccountSettingsPage() {
           </Button>
         </CardContent>
       </Card>
+
+      <CoachRoleSection />
 
       <Card>
         <CardHeader>
