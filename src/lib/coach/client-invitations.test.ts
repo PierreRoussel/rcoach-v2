@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  countArchivedClients,
+  filterClientsByArchive,
+  findLiveClientByEmail,
+  isDuplicateInviteError,
+  isValidInviteEmail,
+  normalizeInviteEmail,
+} from './client-invitations'
+
+const clients = [
+  { id: '1', invited_email: 'Pierre.Roussel@free.fr', status: 'archived' as const },
+  { id: '2', invited_email: 'pierre.roussel@free.fr ', status: 'pending' as const },
+  { id: '3', invited_email: 'autre@free.fr', status: 'active' as const },
+]
+
+describe('client invitations', () => {
+  it('normalizes and validates emails', () => {
+    expect(normalizeInviteEmail('  A@B.FR ')).toBe('a@b.fr')
+    expect(isValidInviteEmail('a@b.fr')).toBe(true)
+    expect(isValidInviteEmail('pierre.roussel@01 @free.fr')).toBe(false)
+  })
+
+  it('finds the live relation for an email, ignoring archived ones', () => {
+    expect(findLiveClientByEmail(clients, 'PIERRE.roussel@free.fr')?.id).toBe('2')
+    expect(findLiveClientByEmail(clients.slice(0, 1), 'pierre.roussel@free.fr')).toBeNull()
+    expect(findLiveClientByEmail(clients, '')).toBeNull()
+  })
+
+  it('hides archived clients unless asked', () => {
+    expect(filterClientsByArchive(clients, false).map((c) => c.id)).toEqual(['2', '3'])
+    expect(filterClientsByArchive(clients, true)).toHaveLength(3)
+    expect(countArchivedClients(clients)).toBe(1)
+  })
+
+  it('recognizes the unique index violation', () => {
+    expect(
+      isDuplicateInviteError(new Error('Uniqueness violation. duplicate key value violates unique constraint "coach_clients_coach_email_live_uidx"')),
+    ).toBe(true)
+    expect(isDuplicateInviteError(new Error('network'))).toBe(false)
+  })
+})

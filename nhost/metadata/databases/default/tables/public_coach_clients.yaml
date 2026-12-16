@@ -18,6 +18,9 @@ select_permissions:
         - invited_email
         - status
         - created_at
+        - archived_at
+        - last_invited_at
+        - invite_count
       filter:
         _or:
           - coach_id:
@@ -52,3 +55,16 @@ update_permissions:
       check:
         coach_id:
           _eq: X-Hasura-User-Id
+delete_permissions:
+  - role: user
+    permission:
+      # Only invitations (pending) and archived relations can be deleted;
+      # an active client must be archived first.
+      filter:
+        _and:
+          - coach_id:
+              _eq: X-Hasura-User-Id
+          - status:
+              _in:
+                - pending
+                - archived

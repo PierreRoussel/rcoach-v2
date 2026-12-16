@@ -28,6 +28,7 @@ export const Route = createFileRoute('/auth/register')({
   beforeLoad: ({ search }) => redirectIfAuthenticatedWithReturn(search.returnTo),
   validateSearch: z.object({
     returnTo: z.string().optional(),
+    email: z.string().optional(),
   }),
   component: RegisterPage,
 })
@@ -37,7 +38,7 @@ function RegisterPage() {
   const navigate = useNavigate()
   const search = Route.useSearch()
   const [displayName, setDisplayName] = useState('')
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(search.email ?? '')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [awaitingEmailVerification, setAwaitingEmailVerification] = useState(false)
