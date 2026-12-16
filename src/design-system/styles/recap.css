@@ -381,10 +381,23 @@
 }
 
 /* ---- Coach : fiche client & dashboard (bento élargi, même langage que le récap) ---- */
+/* Contrairement au récap (toujours Obsidienne), l'espace coach suit le thème :
+   on remappe les variables du récap sur les jetons Obsidienne / Crème. */
 .rcp-coach {
-  background: var(--recap-bg);
-  border-radius: 24px;
-  padding: 12px;
+  --recap-bg: var(--bg);
+  --recap-tile: var(--surface);
+  --recap-inset: var(--surface2);
+  --recap-text: var(--text);
+  --recap-text2: var(--text2);
+  --recap-text3: var(--text3);
+  --recap-mute: var(--text3);
+  --recap-gold: var(--accent-ui);
+  --recap-orange: var(--flame);
+  --recap-green: var(--sage);
+  --recap-blue: var(--prot);
+  --recap-pink: var(--fat);
+  --recap-chip-green: color-mix(in srgb, var(--sage) 16%, var(--surface));
+  --recap-chip-pink: color-mix(in srgb, var(--fat) 16%, var(--surface));
 }
 .rcp-cgrid {
   display: grid;

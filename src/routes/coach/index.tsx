@@ -83,15 +83,15 @@ function CoachHomePage() {
       ) : null}
 
       <section className="rcp rcp-coach" aria-labelledby="portfolio-title">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 px-2 pb-3 pt-1">
-          <h2 id="portfolio-title" className="text-base font-bold" style={{ color: 'var(--recap-text)' }}>
+        <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3">
+          <h2 id="portfolio-title" className="text-base font-bold">
             Mes clients
           </h2>
           <span className="rcp-tl">Score de décrochage sur 14 jours · cliquez pour ouvrir la fiche</span>
         </div>
-        {isLoading ? <p className="rcp-tl px-2 pb-2">Chargement…</p> : null}
+        {isLoading ? <p className="rcp-tl pb-2">Chargement…</p> : null}
         {error ? (
-          <p className="px-2 pb-2 text-sm text-destructive">
+          <p className="pb-2 text-sm text-destructive">
             {error instanceof Error ? error.message : 'Erreur de chargement'}
           </p>
         ) : null}
