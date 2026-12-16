@@ -8,7 +8,7 @@ import {
   getSetPerformanceColumnLabels,
   SetPerformanceInputs,
 } from '@/components/workout/SetPerformanceInputs'
-import { SetPrescriptionChips } from '@/components/workout/SetPrescriptionChips'
+import { SetPrescriptionExtras } from '@/components/workout/SetPrescriptionExtras'
 import { SetPrescriptionFields } from '@/components/workout/SetPrescriptionFields'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils'
 import { applyOverloadToWorkingSets } from '@/lib/workout/progressive-overload'
 import { getExerciseTrackingKind } from '@/lib/workout/exercise-tracking'
 import { getLastSetSummary } from '@/lib/workout/template-set-history'
+import { formatSetTargetHints } from '@/lib/workout/set-prescription'
 
 type TemplateExerciseSetsEditorProps = {
   exercise: TemplateExerciseDraft
@@ -37,6 +38,17 @@ type PropagatePrompt = {
   setIndex: number
   field: PropagateField
   value: number
+}
+
+/** Cibles affichées sous leur colonne (fourchette sous reps, % 1RM sous kg). */
+function columnHints(set: TemplateSetDraft) {
+  const hints = formatSetTargetHints(set)
+  return { weightKg: hints.weight, reps: hints.reps }
+}
+
+function hasColumnHints(set: TemplateSetDraft) {
+  const hints = columnHints(set)
+  return Boolean(hints.weightKg || hints.reps)
 }
 
 type FocusSnapshot = {
@@ -55,7 +67,6 @@ export function TemplateExerciseSetsEditor({
     null,
   )
   const [selectedSetIndex, setSelectedSetIndex] = useState<number | null>(null)
-  const [expandedSetIndex, setExpandedSetIndex] = useState<number | null>(null)
   const focusSnapshot = useRef<FocusSnapshot | null>(null)
   const { history: templateSetHistory } = useLastTemplateSetHistory(templateId, {
     includeRpe: includeRpeInHistory,
@@ -200,7 +211,17 @@ export function TemplateExerciseSetsEditor({
     tracking_mode: exercise.trackingMode,
   })
   const columnLabels = getSetPerformanceColumnLabels(trackingKind)
-  const performanceColumnCount = columnLabels.length
+  // En-tête et lignes partagent la même grille : les cibles (« 8–12 », « 72,5 % 1RM »)
+  // tombent pile sous leur colonne.
+  const setGridTemplate = [
+    '2rem',
+    showLastColumn ? 'minmax(4.25rem,0.9fr)' : null,
+    ...columnLabels.map(() => 'minmax(0,1fr)'),
+    includeRpeInHistory ? 'minmax(0,1fr)' : null,
+    'minmax(0,1fr)',
+  ]
+    .filter(Boolean)
+    .join(' ')
 
   const notesControl = (
     <div className="space-y-1">
@@ -286,16 +307,8 @@ export function TemplateExerciseSetsEditor({
       />
       <div className="space-y-1.5">
         <div
-          className={cn(
-            'grid w-full gap-1.5 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-text3',
-            showLastColumn
-              ? performanceColumnCount === 1
-                ? 'grid-cols-[2rem_minmax(4.25rem,0.9fr)_1fr_1fr]'
-                : 'grid-cols-[2rem_minmax(4.25rem,0.9fr)_1fr_1fr_1fr]'
-              : performanceColumnCount === 1
-                ? 'grid-cols-[2rem_1fr_1fr]'
-                : 'grid-cols-[2rem_1fr_1fr_1fr]',
-          )}
+          className="grid w-full gap-1.5 px-2 py-1 text-center text-[10px] font-semibold uppercase tracking-wide text-text3"
+          style={{ gridTemplateColumns: setGridTemplate }}
         >
           <span>#</span>
           {showLastColumn ? <span>Dern.</span> : null}
@@ -307,8 +320,16 @@ export function TemplateExerciseSetsEditor({
         </div>
         {exercise.sets.map((set, index) => (
           <div key={set.setIndex} className="w-full space-y-1">
-            <div className="-mx-2 rounded-xl px-2 py-1.5">
-              <div className="flex w-full min-w-0 items-center gap-1.5">
+            <div
+              className={cn(
+                '-mx-2 rounded-xl px-2 py-1.5',
+                hasColumnHints(set) && 'pb-4',
+              )}
+            >
+              <div
+                className="grid w-full min-w-0 items-center gap-1.5"
+                style={{ gridTemplateColumns: setGridTemplate }}
+              >
                 <button
                   type="button"
                   className={cn(
@@ -321,7 +342,7 @@ export function TemplateExerciseSetsEditor({
                   {set.setType === 'warmup' ? 'É' : index + 1}
                 </button>
                 {showLastColumn ? (
-                  <div className="min-w-[4.25rem] max-w-[5.5rem] shrink-0 basis-[22%]">
+                  <div className="min-w-0">
                     <LastSetPerformanceHint
                       summary={getLastSetSummary(
                         templateSetHistory,
@@ -338,6 +359,7 @@ export function TemplateExerciseSetsEditor({
                     reps: set.reps,
                     durationSeconds: set.durationSeconds,
                   }}
+                  hints={columnHints(set)}
                   onChange={(patch) => updateSet(index, patch)}
                   onFieldFocus={(field) =>
                     handleFieldFocus(
@@ -401,30 +423,10 @@ export function TemplateExerciseSetsEditor({
                 />
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5 pl-10">
-              <SetPrescriptionChips set={set} />
-              <button
-                type="button"
-                className="text-xs font-semibold text-text3 underline-offset-2 hover:underline"
-                aria-expanded={expandedSetIndex === index}
-                aria-controls={`prescription-${exercise.exerciseId}-${index}`}
-                onClick={() =>
-                  setExpandedSetIndex((current) => (current === index ? null : index))
-                }
-              >
-                {expandedSetIndex === index ? "Moins d'options" : "Plus d'options"}
-              </button>
-            </div>
-            {expandedSetIndex === index ? (
-              <div id={`prescription-${exercise.exerciseId}-${index}`}>
-                <SetPrescriptionFields
-                  idPrefix={`prescription-${exercise.exerciseId}-${index}`}
-                  setLabel={`série ${index + 1}`}
-                  value={set}
-                  onChange={(patch) => updateSet(index, patch)}
-                />
-              </div>
-            ) : null}
+            <SetPrescriptionExtras
+              extras={formatSetTargetHints(set).extras}
+              className="pr-1"
+            />
             {propagatePrompt?.setIndex === index ? (
               <div className="flex flex-wrap items-center gap-2 rounded-xl bg-surface2 px-2.5 py-1.5 text-xs text-text2">
                 <span>{formatPropagateMessage(propagatePrompt)}</span>
@@ -465,6 +467,25 @@ export function TemplateExerciseSetsEditor({
         onDeleteSet={handleRemoveSet}
         onReorderSets={handleReorderSets}
         onUpdateSetType={handleUpdateSetType}
+        renderSelectedSetExtras={(selectedIndex) => {
+          const selectedSet = exercise.sets[selectedIndex]
+          if (!selectedSet) {
+            return null
+          }
+          return (
+            <section className="space-y-2" aria-label="Cibles de la série">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Cibles
+              </p>
+              <SetPrescriptionFields
+                idPrefix={`prescription-${exercise.exerciseId}-${selectedIndex}`}
+                setLabel={`série ${selectedIndex + 1}`}
+                value={selectedSet}
+                onChange={(patch) => updateSet(selectedIndex, patch)}
+              />
+            </section>
+          )
+        }}
       />
     </div>
   )

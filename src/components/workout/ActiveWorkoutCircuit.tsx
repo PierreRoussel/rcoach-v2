@@ -22,8 +22,8 @@ import {
   SetPerformanceInputs,
 } from '@/components/workout/SetPerformanceInputs'
 import { cn } from '@/lib/utils'
-import { SetPrescriptionChips } from '@/components/workout/SetPrescriptionChips'
-import { hasSetPrescription } from '@/lib/workout/set-prescription'
+import { SetPrescriptionExtras } from '@/components/workout/SetPrescriptionExtras'
+import { formatSetTargetHints } from '@/lib/workout/set-prescription'
 import type { ActiveExerciseEntry, ActiveSet } from '@/lib/workout/active-store'
 import {
   getExerciseTrackingKind,
@@ -285,13 +285,16 @@ export function ActiveWorkoutCircuit({
         ? onStartHold(exerciseIndex, setIndex)
         : handleCompleteStep(exerciseIndex, setIndex)
 
-    const prescriptionChips = hasSetPrescription(set) ? (
-      <SetPrescriptionChips
-        key={`${exerciseIndex}-${setIndex}-prescription`}
-        set={set}
-        className={cn('-mt-1 pl-10', isCompleted && 'opacity-60')}
-      />
-    ) : null
+    const targetHints = formatSetTargetHints(set)
+    const hasColumnHints = Boolean(targetHints.reps || targetHints.weight)
+    const prescriptionExtras =
+      targetHints.extras.length > 0 ? (
+        <SetPrescriptionExtras
+          key={`${exerciseIndex}-${setIndex}-prescription`}
+          extras={targetHints.extras}
+          className={cn('-mt-1 pr-1', isCompleted && 'opacity-60')}
+        />
+      ) : null
 
     return [
       <div
@@ -301,6 +304,7 @@ export function ActiveWorkoutCircuit({
           '-mx-2 grid items-center gap-1.5 rounded-xl px-2 py-1.5 text-center text-base transition-colors',
           rowState === 'done' && 'bg-sage/10',
           rowState === 'active' && 'shadow-[0_0_0_2px_var(--accent-ui)]',
+          hasColumnHints && 'pb-4',
         )}
         style={{
           gridTemplateColumns: buildSetGridTemplate({ showLastSetColumn, fieldCount }),
@@ -336,6 +340,7 @@ export function ActiveWorkoutCircuit({
             reps: set.reps,
             durationSeconds: set.durationSeconds,
           }}
+          hints={{ weightKg: targetHints.weight, reps: targetHints.reps }}
           disabled={isCompleted}
           onChange={(patch) => onUpdateSet(exerciseIndex, setIndex, patch)}
         />
@@ -380,7 +385,7 @@ export function ActiveWorkoutCircuit({
           />
         )}
       </div>,
-      prescriptionChips,
+      prescriptionExtras,
     ]
   }
 

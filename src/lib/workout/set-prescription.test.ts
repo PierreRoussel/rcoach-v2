@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   bestEstimatedOneRepMaxByExercise,
   buildPercent1rmPrefillPatches,
-  formatSetPrescriptionChips,
+  formatSetTargetHints,
   hasSetPrescription,
   normalizeTempoInput,
   parseOptionalNumber,
@@ -14,10 +14,10 @@ import {
 import { buildSetPrescriptionColumns } from '@/lib/workout/template-insert'
 import { templateExercisesToActive } from '@/lib/workout/template-mapper'
 
-describe('formatSetPrescriptionChips', () => {
-  it('formate toutes les cibles', () => {
+describe('formatSetTargetHints', () => {
+  it('range chaque cible sous sa colonne', () => {
     expect(
-      formatSetPrescriptionChips({
+      formatSetTargetHints({
         reps: 8,
         repsMax: 12,
         isAmrap: true,
@@ -25,12 +25,17 @@ describe('formatSetPrescriptionChips', () => {
         tempo: '3010',
         distanceM: 400,
       }),
-    ).toEqual(['8–12', 'AMRAP', '72,5 % 1RM', 'Tempo 3010', '400 m'])
+    ).toEqual({
+      reps: '8–12 · AMRAP',
+      weight: '72,5 % 1RM',
+      extras: ['Tempo 3010', '400 m'],
+    })
   })
 
   it('distance en km quand ronde, vide sans prescription', () => {
-    expect(formatSetPrescriptionChips({ distanceM: 2000 })).toEqual(['2 km'])
-    expect(formatSetPrescriptionChips({ reps: 5 })).toEqual([])
+    expect(formatSetTargetHints({ distanceM: 2000 }).extras).toEqual(['2 km'])
+    expect(formatSetTargetHints({ reps: 5 })).toEqual({ reps: null, weight: null, extras: [] })
+    expect(formatSetTargetHints({ repsMax: 12 }).reps).toBe('≤ 12')
     expect(hasSetPrescription({ isAmrap: false, tempo: null })).toBe(false)
   })
 })

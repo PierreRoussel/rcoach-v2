@@ -269,13 +269,10 @@ function ActiveWorkoutPage() {
     }
   }, [activeExercises, oneRmByExerciseId, sessionMode, startedAt, updatePlannedSet])
 
-  const coachPrescriptionId = useActiveWorkoutStore(
-    (state) => state.coachPrescriptionId,
-  )
+  // Une cible RPE (coach ou modèle) affiche la colonne RPE même si le profil l'a masquée.
   const rpeEnabled =
     (profile?.rpe_enabled ?? false) ||
-    (Boolean(coachPrescriptionId) &&
-      activeExercisesHaveCoachTargetRpe(activeExercises))
+    activeExercisesHaveCoachTargetRpe(activeExercises)
 
   useApplyExercisePickerNavigationState()
 

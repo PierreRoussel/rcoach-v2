@@ -92,31 +92,45 @@ function formatNumberFr(value: number) {
   return String(value).replace('.', ',')
 }
 
-/** Chips compactes : « 8–12 », « AMRAP », « 75 % 1RM », « Tempo 3010 », « 400 m ». */
-export function formatSetPrescriptionChips(
+export type SetTargetHints = {
+  /** Sous la colonne charge : « 75 % 1RM ». */
+  weight: string | null
+  /** Sous la colonne reps : « 8–12 », « AMRAP », « 8–12 · AMRAP ». */
+  reps: string | null
+  /** Ligne secondaire alignée à droite : « Tempo 3010 », « 400 m ». */
+  extras: string[]
+}
+
+function formatDistance(distanceM: number) {
+  return distanceM >= 1000 && distanceM % 100 === 0
+    ? `${formatNumberFr(distanceM / 1000)} km`
+    : `${distanceM} m`
+}
+
+/** Cibles rangées par colonne (reps, charge) + ligne secondaire. */
+export function formatSetTargetHints(
   set: SetPrescription & { reps?: number | null },
-): string[] {
-  const chips: string[] = []
+): SetTargetHints {
+  const repsParts: string[] = []
   if (set.repsMax != null) {
-    chips.push(set.reps != null ? `${set.reps}–${set.repsMax}` : `≤ ${set.repsMax}`)
+    repsParts.push(set.reps != null ? `${set.reps}–${set.repsMax}` : `≤ ${set.repsMax}`)
   }
   if (set.isAmrap) {
-    chips.push('AMRAP')
+    repsParts.push('AMRAP')
   }
-  if (set.targetPercent1rm != null) {
-    chips.push(`${formatNumberFr(set.targetPercent1rm)} % 1RM`)
-  }
+  const extras: string[] = []
   if (set.tempo) {
-    chips.push(`Tempo ${set.tempo}`)
+    extras.push(`Tempo ${set.tempo}`)
   }
   if (set.distanceM != null) {
-    chips.push(
-      set.distanceM >= 1000 && set.distanceM % 100 === 0
-        ? `${formatNumberFr(set.distanceM / 1000)} km`
-        : `${set.distanceM} m`,
-    )
+    extras.push(formatDistance(set.distanceM))
   }
-  return chips
+  return {
+    weight:
+      set.targetPercent1rm != null ? `${formatNumberFr(set.targetPercent1rm)} % 1RM` : null,
+    reps: repsParts.length > 0 ? repsParts.join(' · ') : null,
+    extras,
+  }
 }
 
 /** Champ numérique optionnel : '' → null, sinon nombre (NaN → null). */
