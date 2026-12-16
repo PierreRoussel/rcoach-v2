@@ -1,0 +1,34 @@
+import { expect, test } from '@playwright/test'
+
+import { loginWithLocalAccount, loginWithLocalCoachAccount, readLocalCoachPair } from '../helpers/auth'
+
+/**
+ * Parcours réel coach ↔ athlète (audit P0-08), sans mock réseau.
+ * Prérequis : `node scripts/seed-e2e-coach.mjs` puis les 4 lignes de la paire
+ * dans `.local/test-account.md` (voir e2e/README.md). Absent → skip.
+ */
+const pair = readLocalCoachPair()
+
+test.describe('coach ↔ athlete real pair', () => {
+  test.skip(!pair, 'Paire coach/athlète absente de .local/test-account.md')
+
+  test('athlete sees and starts the coach session, coach sees the client file', async ({ browser }) => {
+    const athleteContext = await browser.newContext()
+    const athletePage = await athleteContext.newPage()
+    await loginWithLocalAccount(athletePage, pair!.athlete)
+    await athletePage.goto('/app/sessions')
+    await expect(athletePage.getByText('E2E — Programme coach')).toBeVisible({ timeout: 20_000 })
+    await athletePage.getByRole('button', { name: /Démarrer/ }).first().click()
+    await athletePage.waitForURL(/\/app\/workout\/active/, { timeout: 20_000 })
+    await athleteContext.close()
+
+    const coachContext = await browser.newContext()
+    const coachPage = await coachContext.newPage()
+    await loginWithLocalCoachAccount(coachPage, pair!.coach)
+    await coachPage.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
+    await coachPage.goto('/coach/clients')
+    await coachPage.getByRole('link', { name: /Athlète E2E/ }).first().click()
+    await expect(coachPage.getByTestId('coach-client-detail')).toBeVisible({ timeout: 20_000 })
+    await coachContext.close()
+  })
+})
