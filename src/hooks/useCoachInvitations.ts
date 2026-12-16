@@ -84,3 +84,37 @@ export function useRespondCoachInvitation() {
     },
   })
 }
+
+/** P2-02 — l'athlète saisit le code transmis par son coach (autre adresse email). */
+export function useClaimCoachInvite() {
+  const { nhost } = useAuth()
+
+  return useMutation({
+    mutationFn: async (code: string) => {
+      const token = nhost.getUserSession()?.accessToken
+      if (!token) throw new Error('Session expirée, reconnectez-vous.')
+      return postNhostFunction<{ ok: true; status: 'claimed'; coachName: string }>(
+        token,
+        'coach-invite-respond',
+        { action: 'claim', code },
+      )
+    },
+  })
+}
+
+/** P2-02 — le coach confirme ou refuse le compte qui a saisi le code. */
+export function useResolveCoachInviteClaim() {
+  const { nhost } = useAuth()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (input: { clientId: string; action: 'confirm-claim' | 'reject-claim' }) => {
+      const token = nhost.getUserSession()?.accessToken
+      if (!token) throw new Error('Session expirée, reconnectez-vous.')
+      return postNhostFunction<{ ok: true; status: string }>(token, 'coach-invite-respond', input)
+    },
+    onSettled: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['coach', 'clients'] })
+    },
+  })
+}

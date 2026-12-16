@@ -988,6 +988,11 @@ export type CoachClient = {
   birth_date?: string | null
   phone?: string | null
   contact_email?: string | null
+  /** P2-02 : code d'invitation à transmettre (autre adresse email). */
+  invite_code?: string | null
+  /** P2-02 : adresse du compte qui a saisi le code, à confirmer par le coach. */
+  claimed_email?: string | null
+  claimed_at?: string | null
   athlete: { id: string; display_name: string } | null
 }
 
@@ -1071,6 +1076,9 @@ export const LIST_MY_COACH_CLIENTS = `
       birth_date
       phone
       contact_email
+      invite_code
+      claimed_email
+      claimed_at
       athlete {
         id
         display_name

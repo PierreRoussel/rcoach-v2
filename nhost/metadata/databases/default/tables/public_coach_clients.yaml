@@ -37,6 +37,10 @@ select_permissions:
         - birth_date
         - phone
         - contact_email
+        # P2-02 : code à transmettre et réclamation à confirmer (coach seul).
+        - invite_code
+        - claimed_email
+        - claimed_at
       # Audit P1-15 : seules les lignes du coach sont lisibles en GraphQL.
       # L'athlète ne lit plus invited_email / invite_count / last_invited_at :
       # ses invitations et coachs passent par la fonction coach-invite-respond

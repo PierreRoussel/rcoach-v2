@@ -27,6 +27,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { PendingInviteCodeClaim } from '@/components/coach/PendingInviteCodeClaim'
 import { FeedbackMessage } from '@/components/ui/feedback-message'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -422,6 +423,7 @@ export function CoachClientsPage() {
                     </>
                   ) : null}
                 </div>
+                <PendingInviteCodeClaim client={client} />
               </div>
             )
           })}

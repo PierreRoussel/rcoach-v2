@@ -69,3 +69,16 @@ export function restoreInviteMessage(
     text: `Invitation restaurée, mais l'email n'est pas parti (${result.error}). Cliquez sur « Renvoyer » plus tard.`,
   }
 }
+
+/** P2-02 — affichage lisible du code (ABCDE-12345). */
+export function formatInviteCode(code: string | null | undefined): string | null {
+  if (!code) return null
+  const clean = code.replace(/[\s-]/g, '').toUpperCase()
+  return clean.length === 10 ? `${clean.slice(0, 5)}-${clean.slice(5)}` : clean
+}
+
+/** P2-02 — saisie côté athlète : null tant que le code n'a pas le bon format. */
+export function parseInviteCodeInput(value: string): string | null {
+  const code = value.replace(/[\s-]/g, '').toUpperCase()
+  return /^[0-9A-F]{10}$/.test(code) ? code : null
+}

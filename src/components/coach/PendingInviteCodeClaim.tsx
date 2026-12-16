@@ -1,0 +1,61 @@
+import { useState } from 'react'
+
+import { Button } from '@/components/ui/button'
+import { FeedbackMessage } from '@/components/ui/feedback-message'
+import { useResolveCoachInviteClaim } from '@/hooks/useCoachInvitations'
+import { formatInviteCode } from '@/lib/coach/client-invitations'
+import type { CoachClient } from '@/lib/graphql/operations'
+
+/**
+ * P2-02 — invitation en attente : code à transmettre si l'athlète utilise une
+ * autre adresse, puis confirmation explicite du compte qui l'a saisi.
+ */
+export function PendingInviteCodeClaim({ client }: { client: CoachClient }) {
+  const resolve = useResolveCoachInviteClaim()
+  const [error, setError] = useState<string | null>(null)
+  const code = formatInviteCode(client.invite_code)
+  if (client.status !== 'pending' || (!code && !client.claimed_email)) return null
+
+  async function handle(action: 'confirm-claim' | 'reject-claim') {
+    setError(null)
+    try {
+      await resolve.mutateAsync({ clientId: client.id, action })
+    } catch (resolveError) {
+      setError(resolveError instanceof Error ? resolveError.message : 'Action impossible.')
+    }
+  }
+
+  return (
+    <div className="w-full space-y-2 text-xs text-muted-foreground" data-testid="pending-invite-code">
+      {code ? (
+        <p>
+          Autre adresse ? Transmettez le code{' '}
+          <span className="font-mono font-bold text-foreground">{code}</span> : l’athlète le saisit dans
+          Profil → Rejoindre un coach, puis vous confirmez.
+        </p>
+      ) : null}
+      {client.claimed_email ? (
+        <div
+          className="flex flex-wrap items-center gap-2 rounded-xl bg-surface2 p-2"
+          data-testid="pending-invite-claim"
+        >
+          <span className="text-foreground">
+            Le compte <strong>{client.claimed_email}</strong> a saisi ce code.
+          </span>
+          <Button size="sm" disabled={resolve.isPending} onClick={() => void handle('confirm-claim')}>
+            Confirmer
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={resolve.isPending}
+            onClick={() => void handle('reject-claim')}
+          >
+            Refuser
+          </Button>
+        </div>
+      ) : null}
+      {error ? <FeedbackMessage variant="error">{error}</FeedbackMessage> : null}
+    </div>
+  )
+}

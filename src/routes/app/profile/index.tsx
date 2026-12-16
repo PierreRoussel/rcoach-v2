@@ -29,6 +29,7 @@ import { LEGAL_PATHS } from '@/lib/legal/config'
 import { ProfileSubscriptionHighlightCard } from '@/components/profile/ProfileSubscriptionHighlightCard'
 import { UserMeasurementsSection } from '@/components/profile/UserMeasurementsSection'
 import { WearWatchSetupCard } from '@/components/wear/WearWatchSetupCard'
+import { ClaimCoachInviteCard } from '@/components/profile/ClaimCoachInviteCard'
 import { MyCoachCard } from '@/components/profile/MyCoachCard'
 import { FriendsSection } from '@/components/social/FriendsSection'
 import { ProfileIdentitySection } from '@/components/profile/ProfileIdentitySection'
@@ -151,6 +152,7 @@ function ProfilePage() {
       <ProfileIdentitySection />
 
       <MyCoachCard />
+      <ClaimCoachInviteCard />
 
       <FriendsSection />
 

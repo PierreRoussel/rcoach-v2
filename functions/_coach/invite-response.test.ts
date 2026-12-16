@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { invitationMatchesUser, mapMyCoachRow, parseInviteAction } from './invite-response'
+import {
+  claimDecision,
+  invitationMatchesUser,
+  mapMyCoachRow,
+  normalizeInviteCode,
+  parseInviteAction,
+} from './invite-response'
 
 describe('parseInviteAction', () => {
   it('accepts list, and accept/decline with a client id', () => {
@@ -61,5 +67,38 @@ describe('mapMyCoachRow', () => {
     const mapped = mapMyCoachRow({ id: 'l', created_at: 'd', coach: null })
     expect(mapped.coachName).toBe('Coach')
     expect(Object.values(mapped.identity).every((value) => value === null)).toBe(true)
+  })
+})
+
+describe('invitation par code (P2-02)', () => {
+  it('parse claim / confirm-claim / reject-claim', () => {
+    expect(parseInviteAction({ action: 'claim', code: 'ab12-cd 34ef' })).toEqual({ action: 'claim', code: 'AB12CD34EF' })
+    expect(parseInviteAction({ action: 'claim', code: 'trop-court' })).toBeNull()
+    expect(parseInviteAction({ action: 'claim' })).toBeNull()
+    expect(parseInviteAction({ action: 'confirm-claim', clientId: 'x' })).toEqual({ action: 'confirm-claim', clientId: 'x' })
+    expect(parseInviteAction({ action: 'reject-claim' })).toBeNull()
+  })
+
+  it('normalise le code', () => {
+    expect(normalizeInviteCode(' 0a1b2c3d4e ')).toBe('0A1B2C3D4E')
+    expect(normalizeInviteCode('0A1B2C3D4G')).toBeNull()
+    expect(normalizeInviteCode(42)).toBeNull()
+  })
+
+  const pending = { coach_id: 'coach', status: 'pending', claimed_by: null }
+  const athlete = { id: 'ath', emailVerified: true }
+
+  it('autorise la réclamation d’une invitation en attente, sans créer la relation', () => {
+    expect(claimDecision(pending, athlete)).toEqual({ ok: true })
+    // Re-saisie par le même athlète : idempotent.
+    expect(claimDecision({ ...pending, claimed_by: 'ath' }, athlete)).toEqual({ ok: true })
+  })
+
+  it('refuse email non vérifié, code inconnu, invitation traitée, soi-même, déjà réclamée par un autre', () => {
+    expect(claimDecision(pending, { ...athlete, emailVerified: false })).toMatchObject({ ok: false, status: 403 })
+    expect(claimDecision(null, athlete)).toMatchObject({ ok: false, status: 404 })
+    expect(claimDecision({ ...pending, status: 'active' }, athlete)).toMatchObject({ ok: false, status: 404 })
+    expect(claimDecision({ ...pending, coach_id: 'ath' }, athlete)).toMatchObject({ ok: false, status: 409 })
+    expect(claimDecision({ ...pending, claimed_by: 'other' }, athlete)).toMatchObject({ ok: false, status: 409 })
   })
 })
