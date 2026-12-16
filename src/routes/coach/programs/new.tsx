@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { ProgramEditor, type ProgramEditorHeaderValues } from '@/components/coach/ProgramEditor'
 import { useCatalogSessionTemplates, useImportCatalogSessionTemplate } from '@/hooks/useCatalogSessionTemplates'
 import { useCreateCoachProgram } from '@/hooks/useCoachPrograms'
-import { useWorkoutTemplates } from '@/hooks/useWorkoutTemplates'
+import { useCoachSessionTemplates } from '@/hooks/useCoachSessionTemplates'
 import type { ProgramSessionRecord } from '@/lib/coach/program-builder'
 import {
   buildProgramTemplateSnapshot,
@@ -31,12 +31,14 @@ function CoachProgramWizardPage() {
   const navigate = useNavigate()
   const { editTemplate } = Route.useSearch()
   const { nhost } = useAuth()
-  const { data: templates = [] } = useWorkoutTemplates()
   const { data: catalogItems = [] } = useCatalogSessionTemplates()
   const importCatalog = useImportCatalogSessionTemplate()
   const createProgram = useCreateCoachProgram()
 
   const [localSessions, setLocalSessions] = useState<LocalProgramSession[]>([])
+  const { data: templates } = useCoachSessionTemplates({
+    assignedTemplateIds: localSessions.map((session) => session.workout_template_id),
+  })
   const [catalogBusySlug, setCatalogBusySlug] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -87,7 +89,7 @@ function CoachProgramWizardPage() {
   async function handleImportCatalog(slug: string) {
     setCatalogBusySlug(slug)
     try {
-      const created = await importCatalog.mutateAsync(slug)
+      const created = await importCatalog.mutateAsync({ slug, scope: 'coach' })
       return created.id
     } finally {
       setCatalogBusySlug(null)
