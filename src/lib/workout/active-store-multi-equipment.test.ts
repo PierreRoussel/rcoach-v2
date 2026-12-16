@@ -108,6 +108,8 @@ describe('séance active — même mouvement, plusieurs équipements', () => {
 
 describe('restauration d’un brouillon Dexie sans lineKey', () => {
   it('complète les lineKey au chargement et les persiste', async () => {
+    // Démarrage de l'app : aucune séance en mémoire (sinon hydrate ne l'écrase pas).
+    useActiveWorkoutStore.setState({ startedAt: null, exercises: [] })
     draftStore.current = {
       id: 'current',
       title: 'Ancienne séance',
