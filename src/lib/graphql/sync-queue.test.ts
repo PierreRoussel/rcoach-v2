@@ -41,7 +41,9 @@ vi.mock('@/lib/graphql/nutrition-sync-queue', () => ({
 }))
 
 import {
+  buildWorkoutInsertObject,
   enqueueWorkoutInsert,
+  stripUnknownWorkoutColumns,
   flushSyncQueue,
   sanitizeSetValuesForSync,
   syncWorkoutDraft,
@@ -208,5 +210,30 @@ describe('syncWorkoutDraft / flushSyncQueue', () => {
     await enqueueWorkoutInsert({ title: 'B' }, 'u1')
     await flushSyncQueue(nhostFor('u1'))
     expect(insert).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('buildWorkoutInsertObject — coach prescription link (P0-04)', () => {
+  it('persists the coach prescription id', () => {
+    const object = buildWorkoutInsertObject(
+      { ...draft, coachPrescriptionId: 'presc-1' },
+      '2026-12-16T23:30:00.000Z',
+    )
+    expect(object.coach_prescription_id).toBe('presc-1')
+  })
+
+  it('defaults to null outside a prescription', () => {
+    expect(buildWorkoutInsertObject(draft, '2026-12-16T23:30:00.000Z').coach_prescription_id).toBeNull()
+  })
+
+  it('strips the column when the deployed schema does not know it yet', () => {
+    const object = buildWorkoutInsertObject({ ...draft, coachPrescriptionId: 'p' }, 'x')
+    const stripped = stripUnknownWorkoutColumns(
+      object,
+      new Error("field 'coach_prescription_id' not found in type: 'workouts_insert_input'"),
+    )
+    expect(stripped).not.toBeNull()
+    expect('coach_prescription_id' in (stripped as object)).toBe(false)
+    expect(stripUnknownWorkoutColumns(object, new Error('network'))).toBeNull()
   })
 })

@@ -49,7 +49,32 @@ export function stripSetCompletedAt<T extends object>(object: T): T {
   } as T
 }
 
-async function insertWorkoutObject(nhost: NhostClient, object: object) {
+/** Colonnes ajoutées récemment : retirées si le schéma déployé ne les connaît pas encore. */
+const OPTIONAL_WORKOUT_COLUMNS = ['coach_prescription_id'] as const
+
+export function stripUnknownWorkoutColumns(object: object, error: unknown): object | null {
+  const missing = OPTIONAL_WORKOUT_COLUMNS.filter(
+    (column) => column in object && isGraphqlMissingFieldError(error, column),
+  )
+  if (missing.length === 0) return null
+  const next: Record<string, unknown> = { ...object }
+  for (const column of missing) delete next[column]
+  return next
+}
+
+async function insertWorkoutObject(nhost: NhostClient, object: object): Promise<{
+  insert_workouts_one: { id: string }
+}> {
+  try {
+    return await insertWorkoutObjectWithSetFallback(nhost, object)
+  } catch (error) {
+    const stripped = stripUnknownWorkoutColumns(object, error)
+    if (!stripped) throw error
+    return insertWorkoutObjectWithSetFallback(nhost, stripped)
+  }
+}
+
+async function insertWorkoutObjectWithSetFallback(nhost: NhostClient, object: object) {
   try {
     return await graphqlRequestWithLineEquipmentFallback<{
       insert_workouts_one: { id: string }
@@ -140,33 +165,33 @@ export function sanitizeSetValuesForSync(set: {
   }
 }
 
-export async function syncWorkoutDraft(
-  nhost: NhostClient,
-  draft: {
-    title: string
-    startedAt: string
-    sessionMode?: string
-    workoutTemplateId?: string | null
-    coachProgramId?: string | null
-    programSessionId?: string | null
-    exercises: Array<{
-      exerciseId: string
-      equipment?: string | null
-      trackingMode?: string | null
-      sets: Array<{
-        setIndex: number
-        setType: string
-        weightKg: number | null
-        reps: number | null
-        rpe?: number | null
-        durationSeconds?: number | null
-        completedAt?: string | null
-      }>
+export type WorkoutDraftForSync = {
+  title: string
+  startedAt: string
+  sessionMode?: string
+  workoutTemplateId?: string | null
+  coachProgramId?: string | null
+  programSessionId?: string | null
+  coachPrescriptionId?: string | null
+  exercises: Array<{
+    exerciseId: string
+    equipment?: string | null
+    trackingMode?: string | null
+    sets: Array<{
+      setIndex: number
+      setType: string
+      weightKg: number | null
+      reps: number | null
+      rpe?: number | null
+      durationSeconds?: number | null
+      completedAt?: string | null
     }>
-  },
-): Promise<string> {
-  const endedAt = new Date().toISOString()
-  const object = {
+  }>
+}
+
+/** Objet `workouts_insert_input` envoyé à Hasura (pur, testable). */
+export function buildWorkoutInsertObject(draft: WorkoutDraftForSync, endedAt: string) {
+  return {
     title: draft.title,
     started_at: draft.startedAt,
     ended_at: endedAt,
@@ -174,6 +199,7 @@ export async function syncWorkoutDraft(
     workout_template_id: draft.workoutTemplateId ?? null,
     coach_program_id: draft.coachProgramId ?? null,
     program_session_id: draft.programSessionId ?? null,
+    coach_prescription_id: draft.coachPrescriptionId ?? null,
     workout_exercises: {
       data: draft.exercises.map((exercise, sortOrder) => ({
         sort_order: sortOrder,
@@ -193,6 +219,13 @@ export async function syncWorkoutDraft(
       })),
     },
   }
+}
+
+export async function syncWorkoutDraft(
+  nhost: NhostClient,
+  draft: WorkoutDraftForSync,
+): Promise<string> {
+  const object = buildWorkoutInsertObject(draft, new Date().toISOString())
 
   try {
     const data = await insertWorkoutObject(nhost, object)

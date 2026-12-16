@@ -4,6 +4,7 @@ import {
   buildDietSummary,
   buildHabitGrid,
   buildMonthCalendar,
+  completedPrescriptions,
   buildWeeklyAttendance,
   computeAdherence,
   computeEngagementRisk,
@@ -146,5 +147,41 @@ describe('client-insights', () => {
   it('gives new clients without sessions a grace period', () => {
     expect(computeEngagementRisk({ workouts: [], clientSince: '2026-06-12T10:00:00', now }).score).toBe(0)
     expect(computeEngagementRisk({ workouts: [], clientSince: '2026-05-01T10:00:00', now }).level).not.toBe('ok')
+  })
+})
+
+describe('completedPrescriptions', () => {
+  it('lists each completed prescription once, latest first', () => {
+    const result = completedPrescriptions([
+      {
+        id: 'w1',
+        started_at: '2026-12-01T10:00:00.000Z',
+        ended_at: '2026-12-01T11:00:00.000Z',
+        coach_prescription_id: 'p1',
+        coach_prescription: { id: 'p1', title: 'Haut du corps' },
+        workout_exercises: [],
+      },
+      {
+        id: 'w2',
+        started_at: '2026-12-05T10:00:00.000Z',
+        ended_at: '2026-12-05T11:00:00.000Z',
+        coach_prescription_id: 'p1',
+        coach_prescription: { id: 'p1', title: 'Haut du corps' },
+        workout_exercises: [],
+      },
+      {
+        id: 'w3',
+        started_at: '2026-12-03T10:00:00.000Z',
+        coach_prescription_id: 'p2',
+        coach_prescription: null,
+        title: 'Jambes',
+        workout_exercises: [],
+      },
+      { id: 'w4', started_at: '2026-12-04T10:00:00.000Z', workout_exercises: [] },
+    ])
+    expect(result).toEqual([
+      { prescriptionId: 'p1', title: 'Haut du corps', workoutId: 'w2', completedAt: '2026-12-05T11:00:00.000Z' },
+      { prescriptionId: 'p2', title: 'Jambes', workoutId: 'w3', completedAt: '2026-12-03T10:00:00.000Z' },
+    ])
   })
 })

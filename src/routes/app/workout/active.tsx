@@ -527,6 +527,7 @@ function ActiveWorkoutPage() {
           workoutTemplateId: draft.sourceTemplateId,
           coachProgramId: draft.coachProgramId,
           programSessionId: draft.programSessionId,
+          coachPrescriptionId: draft.coachPrescriptionId ?? null,
           exercises: validatedExercises.map((exercise) => ({
             exerciseId: exercise.exerciseId,
             equipment: exercise.equipment,

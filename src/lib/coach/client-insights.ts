@@ -32,6 +32,8 @@ export type InsightWorkout = {
   started_at: string
   ended_at?: string | null
   program_session_id?: string | null
+  coach_prescription_id?: string | null
+  coach_prescription?: { id: string; title: string } | null
   workout_exercises: Array<{
     exercise?: { name: string; muscle_group: string | null } | null
     sets: InsightSet[]
@@ -684,4 +686,33 @@ export function muscleSetShare(
   return [...counts.entries()]
     .map(([muscle, sets]) => ({ muscle, sets, pct: max > 0 ? Math.round((sets / max) * 100) : 0 }))
     .sort((a, b) => b.sets - a.sets)
+}
+
+export type CompletedPrescription = {
+  prescriptionId: string
+  title: string
+  workoutId: string
+  completedAt: string
+}
+
+/**
+ * Prescriptions réalisées (séance liée via `workouts.coach_prescription_id`),
+ * la plus récente d'abord, une entrée par prescription (audit P0-04).
+ */
+export function completedPrescriptions(workouts: InsightWorkout[]): CompletedPrescription[] {
+  const latest = new Map<string, CompletedPrescription>()
+  for (const workout of workouts) {
+    const prescriptionId = workout.coach_prescription_id ?? workout.coach_prescription?.id
+    if (!prescriptionId) continue
+    const completedAt = workout.ended_at ?? workout.started_at
+    const existing = latest.get(prescriptionId)
+    if (existing && existing.completedAt >= completedAt) continue
+    latest.set(prescriptionId, {
+      prescriptionId,
+      title: workout.coach_prescription?.title ?? workout.title ?? 'Prescription',
+      workoutId: workout.id,
+      completedAt,
+    })
+  }
+  return [...latest.values()].sort((a, b) => b.completedAt.localeCompare(a.completedAt))
 }

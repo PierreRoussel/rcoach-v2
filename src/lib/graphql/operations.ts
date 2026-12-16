@@ -4127,6 +4127,11 @@ const COACH_INSIGHT_WORKOUT_FIELDS = `
       started_at
       ended_at
       program_session_id
+      coach_prescription_id
+      coach_prescription {
+        id
+        title
+      }
       workout_exercises {
         exercise {
           name

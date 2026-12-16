@@ -17,6 +17,9 @@ object_relationships:
   - name: program_session
     using:
       foreign_key_constraint_on: program_session_id
+  - name: coach_prescription
+    using:
+      foreign_key_constraint_on: coach_prescription_id
   - name: heart_rate
     using:
       foreign_key_constraint_on:
@@ -50,6 +53,7 @@ select_permissions:
         - session_mode
         - coach_program_id
         - program_session_id
+        - coach_prescription_id
       filter:
         _or:
           - user_id:
@@ -88,8 +92,16 @@ insert_permissions:
   - role: user
     permission:
       check:
-        user_id:
-          _eq: X-Hasura-User-Id
+        _and:
+          - user_id:
+              _eq: X-Hasura-User-Id
+          # Une séance ne peut être liée qu'à une prescription adressée à son auteur.
+          - _or:
+              - coach_prescription_id:
+                  _is_null: true
+              - coach_prescription:
+                  athlete_id:
+                    _eq: X-Hasura-User-Id
       set:
         user_id: x-hasura-User-Id
       columns:
@@ -102,6 +114,7 @@ insert_permissions:
         - session_mode
         - coach_program_id
         - program_session_id
+        - coach_prescription_id
 update_permissions:
   - role: user
     permission:

@@ -10,6 +10,7 @@ import {
   RISK_LABELS,
   TIME_SLOTS,
   buildMonthCalendar,
+  completedPrescriptions,
   type AdherenceSummary,
   type CalendarDayStatus,
   type DietSummary,
@@ -587,6 +588,9 @@ export function RecentSessionsTile({ workouts }: { workouts: InsightWorkout[] })
                 {workout.program_session_id ? (
                   <span style={{ color: RC.gold, fontWeight: 600 }}> · programme</span>
                 ) : null}
+                {workout.coach_prescription_id ? (
+                  <span style={{ color: RC.gold, fontWeight: 600 }}> · prescription</span>
+                ) : null}
               </span>
               <span style={{ color: RC.text2 }}>
                 {[
@@ -601,6 +605,25 @@ export function RecentSessionsTile({ workouts }: { workouts: InsightWorkout[] })
           )
         })}
       </div>
+      <CompletedPrescriptionsList workouts={workouts} />
     </InsightTile>
+  )
+}
+
+function CompletedPrescriptionsList({ workouts }: { workouts: InsightWorkout[] }) {
+  const done = completedPrescriptions(workouts).slice(0, 5)
+  if (done.length === 0) return null
+  return (
+    <div style={{ marginTop: 12 }} data-testid="client-completed-prescriptions">
+      <Eyebrow>Prescriptions réalisées</Eyebrow>
+      <ul style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 6, fontSize: 13 }}>
+        {done.map((item) => (
+          <li key={item.prescriptionId}>
+            Prescription « {item.title} » réalisée le{' '}
+            {format(new Date(item.completedAt), 'd MMM yyyy', { locale: fr })}
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

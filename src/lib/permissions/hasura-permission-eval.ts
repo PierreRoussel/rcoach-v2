@@ -91,7 +91,7 @@ export function getPermission(
   return meta[`${kind}_permissions`]?.find((entry) => entry.role === role)?.permission ?? null
 }
 
-function resolveValue(value: unknown, userId: string) {
+function resolveValue(value: unknown, userId: string): unknown {
   if (typeof value === 'string' && value.toLowerCase() === 'x-hasura-user-id') {
     return userId
   }
