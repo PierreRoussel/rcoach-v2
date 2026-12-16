@@ -7,7 +7,7 @@ import Anthropic from '@anthropic-ai/sdk'
 
 import { readBearerToken, readUserIdFromAccessToken } from '../_billing/auth.ts'
 import { graphqlAdminRequest } from '../_exercise/hasura.ts'
-import { consumeRateLimit } from '../_agent/rate-limit.ts'
+import { consumePersistentRateLimit } from '../_agent/rate-limit.ts'
 import { buildUserContent } from '../_session-import/user-content.ts'
 import { sharedAnthropicClient } from '../_shared/anthropic.ts'
 import { applyFunctionCors, handleFunctionCorsPreflight } from '../_shared/cors.ts'
@@ -189,7 +189,7 @@ export default async function sessionImport(req: FunctionRequest, res: FunctionR
     return
   }
 
-  const rate = consumeRateLimit(`session-import:${userId}`, { limit: 10, windowMs: 60_000 })
+  const rate = await consumePersistentRateLimit(`session-import:${userId}`, { limit: 10, windowMs: 60_000 })
   if (!rate.ok) {
     res.status(429).json({ error: 'Trop de demandes, réessayez dans une minute.' })
     return

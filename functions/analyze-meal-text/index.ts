@@ -9,7 +9,7 @@ import type Anthropic from '@anthropic-ai/sdk'
 
 import { readBearerToken, readUserIdFromAccessToken } from '../_billing/auth.ts'
 import { graphqlAdminRequest } from '../_exercise/hasura.ts'
-import { consumeRateLimit } from '../_agent/rate-limit.ts'
+import { consumePersistentRateLimit, rateLimitKey } from '../_agent/rate-limit.ts'
 import {
   AI_FUNCTIONS_MODEL,
   isAnthropicUnavailableError,
@@ -128,7 +128,10 @@ export default async function analyzeMealText(req: FunctionRequest, res: Functio
   }
 
   const token = readBearerToken(req.headers)
-  const rate = consumeRateLimit(`analyze-meal-text:${token ?? 'anonymous'}`, { limit: 10, windowMs: 60_000 })
+  const rate = await consumePersistentRateLimit(
+    await rateLimitKey('analyze-meal-text', token ?? 'anonymous'),
+    { limit: 10, windowMs: 60_000 },
+  )
   if (!rate.ok) {
     res.status(429).json({ error: 'Trop de demandes, réessaie dans une minute.' })
     return

@@ -1,0 +1,6 @@
+function:
+  name: consume_rate_limit
+  schema: public
+configuration:
+  exposed_as: mutation
+# Aucune permission de rôle : appelée uniquement par les fonctions Nhost (admin secret).
