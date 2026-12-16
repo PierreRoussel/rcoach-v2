@@ -24,7 +24,7 @@ import {
 } from '@/lib/coach/program-analytics'
 import { MUSCLE_GROUP_LABELS, RADAR_MUSCLE_GROUPS } from '@/lib/stats/muscle-groups'
 
-export const Route = createFileRoute('/coach/programs/$programId/analytics')({
+export const Route = createFileRoute('/coach/programs/$programId_/analytics')({
   component: ProgramAnalyticsPage,
 })
 
