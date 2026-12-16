@@ -58,6 +58,7 @@ private val WearBackground = Color.Black
 private val WearBlue = Color(0xFF3B82F6)
 private val WearBoxBackground = Color(0xFF1C1C1E)
 private val WearMuted = Color(0xFF8E8E93)
+private val WearGold = Color(0xFFD4A84B)
 
 private enum class PickerMode {
     None,
@@ -227,6 +228,21 @@ private fun WorkoutStepPanel(
             overflow = TextOverflow.Visible,
             lineHeight = 16.sp,
         )
+
+        state.prescriptionLabel?.let { label ->
+            Text(
+                text = label,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .basicMarquee(iterations = Int.MAX_VALUE),
+                color = WearGold,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Visible,
+            )
+        }
 
         Spacer(modifier = Modifier.height(4.dp))
 
