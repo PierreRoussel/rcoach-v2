@@ -1,3 +1,9 @@
+import {
+  formatSetTargetHints,
+  hasSetPrescription,
+  type SetPrescription,
+} from '@/lib/workout/set-prescription'
+
 export const WEAR_SNAPSHOT_PATH = '/rcoach/workout_snapshot'
 export const WEAR_COMMAND_PATH = '/rcoach/watch_command'
 export const WEAR_OPEN_SESSION_PATH = '/rcoach/open_session'
@@ -23,6 +29,8 @@ export type WorkoutSnapshotCurrentStep = {
   reps: number | null
   rpe?: number | null
   previousSet?: WorkoutSnapshotPreviousSet | null
+  /** Consignes de la série (« 8–12 · AMRAP · Tempo 3010 »), absentes des vieux snapshots. */
+  prescriptionLabel?: string | null
 }
 
 export type WorkoutSnapshotExercise = {
@@ -85,7 +93,7 @@ export type ActiveWorkoutSnapshotSource = {
       reps: number | null
       rpe?: number | null
       completedAt?: string | null
-    }>
+    } & SetPrescription>
   }>
   activeStepIndex: number
   restTargetSeconds: number
@@ -152,6 +160,16 @@ export function getSuggestedSetValues(
   }
 }
 
+/** Une ligne courte pour l'écran rond de la montre ; `null` sans consigne. */
+export function formatWearPrescriptionLabel(
+  set: (SetPrescription & { reps?: number | null }) | null,
+): string | null {
+  if (!set || !hasSetPrescription(set)) return null
+  const hints = formatSetTargetHints(set)
+  const parts = [hints.reps, hints.weight, ...hints.extras].filter(Boolean)
+  return parts.length > 0 ? parts.join(' · ') : null
+}
+
 export function buildWorkoutSnapshot(
   source: ActiveWorkoutSnapshotSource,
   options?: {
@@ -185,6 +203,7 @@ export function buildWorkoutSnapshot(
           previousSet: currentExercise
             ? getPreviousSetValues(currentExercise.sets, currentStep.setIndex)
             : null,
+          prescriptionLabel: formatWearPrescriptionLabel(currentSet ?? null),
         }
       : null,
     nextStepLabel: options?.nextStepLabel ?? null,
