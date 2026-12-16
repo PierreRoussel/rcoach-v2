@@ -20,6 +20,8 @@ export type PortfolioClient = {
   email: string | null
   /** Date d'ajout du client (période de grâce). */
   since?: string | null
+  /** Profil sportif du coach lui-même (entrée virtuelle, sans suivi client). */
+  isSelf?: boolean
 }
 
 export type PortfolioRow = PortfolioClient & {
@@ -72,13 +74,16 @@ export function buildPortfolioRows(
     })
     .sort(
       (a, b) =>
+        Number(Boolean(b.isSelf)) - Number(Boolean(a.isSelf)) ||
         RISK_ORDER[a.risk.level] - RISK_ORDER[b.risk.level] ||
         b.risk.score - a.risk.score ||
         a.label.localeCompare(b.label),
     )
 }
 
-export function summarizePortfolio(rows: PortfolioRow[]) {
+/** Le profil « Moi-même » est exclu des compteurs de suivi client. */
+export function summarizePortfolio(allRows: PortfolioRow[]) {
+  const rows = allRows.filter((r) => !r.isSelf)
   return {
     total: rows.length,
     risk: rows.filter((r) => r.risk.level === 'risk').length,

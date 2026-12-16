@@ -4,6 +4,7 @@ import { ChevronRight } from 'lucide-react'
 import { RISK_COLORS } from '@/components/coach/insights/risk-colors'
 import { RC } from '@/components/workout/recap/colors'
 import { Button } from '@/components/ui/button'
+import { Pill } from '@/design-system'
 import { formatRelativeWorkoutDate } from '@/lib/coach/client-dashboard'
 import { RISK_LABELS } from '@/lib/coach/client-insights'
 import type { PortfolioRow } from '@/lib/coach/client-portfolio'
@@ -64,30 +65,42 @@ export function CoachClientPortfolio({ rows }: { rows: PortfolioRow[] }) {
       </div>
       {rows.map((row) => {
         const color = RISK_COLORS[row.risk.level]
-        const topSignal = row.risk.signals[0]
+        const topSignal = row.isSelf ? null : row.risk.signals[0]
         return (
           <Link
             key={row.athleteId}
             to="/coach/clients/$athleteId"
             params={{ athleteId: row.athleteId }}
             className="rcp-row"
-            data-risk={row.risk.level}
+            data-risk={row.isSelf ? undefined : row.risk.level}
+            data-self={row.isSelf ? 'true' : undefined}
             data-testid="coach-portfolio-row"
           >
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontWeight: 700, fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {row.label}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                <span style={{ fontWeight: 700, fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {row.label}
+                </span>
+                {row.isSelf ? (
+                  <Pill tone="primary" className="shrink-0 text-xs">
+                    Moi-même
+                  </Pill>
+                ) : null}
               </div>
               <div className="rcp-tl" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {topSignal ? topSignal.detail : row.programName ?? 'Sans programme assigné'}
               </div>
             </div>
             <Cell label="Statut">
+              {row.isSelf ? (
+                <span style={{ fontSize: 13, color: RC.text3 }}>Mon profil sportif</span>
+              ) : (
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 13, color }}>
                 <i style={{ width: 8, height: 8, borderRadius: 4, background: color, display: 'inline-block' }} />
                 {RISK_LABELS[row.risk.level]}
                 <span style={{ color: RC.text3, fontWeight: 600 }}>{row.risk.score}</span>
               </span>
+              )}
             </Cell>
             <Cell label="Dernière séance" className="rcp-row-x">
               <span style={{ fontSize: 13 }}>{formatRelativeWorkoutDate(row.lastWorkoutAt)}</span>

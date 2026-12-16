@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button'
 import { PageHeader, Pill } from '@/design-system'
 import { useCoachClients } from '@/hooks/useCoach'
 import { useCoachClientInsights } from '@/hooks/useCoachClientInsights'
+import { useAuth } from '@/lib/nhost/AuthProvider'
 import {
   RISK_LABELS,
   buildDietSummary,
@@ -55,12 +56,17 @@ function CoachClientDetailPage() {
   const { athleteId } = Route.useParams()
   const { data, isLoading, error } = useCoachClientInsights(athleteId)
   const { data: clients } = useCoachClients()
+  const { user } = useAuth()
+  // Profil sportif du coach : même fiche, sans suivi client (identité, facturation, décrochage).
+  const isSelf = Boolean(user?.id) && user?.id === athleteId
   const relation = useMemo(
     () =>
-      clients?.find((c) => c.athlete_id === athleteId && c.status === 'active') ??
+      isSelf
+        ? null
+        : clients?.find((c) => c.athlete_id === athleteId && c.status === 'active') ??
       clients?.find((c) => c.athlete_id === athleteId) ??
       null,
-    [clients, athleteId],
+    [clients, athleteId, isSelf],
   )
   const clientSince = relation?.created_at ?? null
 
@@ -97,7 +103,9 @@ function CoachClientDetailPage() {
     }
   }, [data, clientSince])
 
-  const name = clientFullName(relation, data?.profile?.display_name ?? 'Client')
+  const name = isSelf
+    ? data?.profile?.display_name || 'Moi-même'
+    : clientFullName(relation, data?.profile?.display_name ?? 'Client')
 
   return (
     <div className="mx-auto w-full max-w-[1400px] space-y-4">
@@ -109,8 +117,20 @@ function CoachClientDetailPage() {
       </Button>
 
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <PageHeader eyebrow="Fiche client" title={name} description="Tout le suivi du client sur une page : assiduité, habitudes, diète, programme et signaux de décrochage." />
-        {insights ? (
+        {isSelf ? (
+          <PageHeader
+            eyebrow="Mon profil sportif"
+            title={name}
+            description="Vos propres statistiques, comme pour un client : assiduité, habitudes, diète et programme."
+          />
+        ) : (
+          <PageHeader eyebrow="Fiche client" title={name} description="Tout le suivi du client sur une page : assiduité, habitudes, diète, programme et signaux de décrochage." />
+        )}
+        {isSelf ? (
+          <Pill tone="primary" className="shrink-0 text-sm">
+            Moi-même
+          </Pill>
+        ) : insights ? (
           <Pill tone={RISK_TONE[insights.risk.level]} className="shrink-0 text-sm">
             {RISK_LABELS[insights.risk.level]} · {insights.risk.score}/100
           </Pill>
@@ -123,7 +143,7 @@ function CoachClientDetailPage() {
           {error instanceof Error ? error.message : 'Erreur de chargement'}
         </p>
       ) : null}
-      {data && !data.profile ? (
+      {data && !data.profile && !isSelf ? (
         <p className="text-sm text-text2">Ce client n&apos;est pas (ou plus) rattaché à votre compte coach.</p>
       ) : null}
 
@@ -139,7 +159,7 @@ function CoachClientDetailPage() {
       {insights && data?.profile ? (
         <div className="rcp rcp-coach" data-testid="coach-client-detail">
           <div className="rcp-cgrid">
-            <RiskTile risk={insights.risk} />
+            {isSelf ? null : <RiskTile risk={insights.risk} />}
             <AdherenceTile adherence={insights.adherence} />
             <FrequencyTile risk={insights.risk} lastWorkoutAt={insights.lastWorkoutAt} />
 
