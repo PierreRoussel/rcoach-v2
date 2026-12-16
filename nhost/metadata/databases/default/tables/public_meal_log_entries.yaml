@@ -31,6 +31,12 @@ select_permissions:
           - user_id:
               _eq: X-Hasura-User-Id
           - user:
+              coach_clients_as_athlete:
+                coach_id:
+                  _eq: X-Hasura-User-Id
+                status:
+                  _eq: active
+          - user:
               friendships_as_addressee:
                 requester_id:
                   _eq: X-Hasura-User-Id
