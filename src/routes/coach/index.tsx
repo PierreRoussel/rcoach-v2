@@ -24,7 +24,7 @@ function CoachHomePage() {
   const summary = summarizePortfolio(rows)
   const [filter, setFilter] = useState<RiskLevel | null>(null)
   const toggle = (level: RiskLevel | null) => setFilter((current) => (current === level ? null : level))
-  const visibleRows = filter ? rows.filter((row) => row.risk.level === filter) : rows
+  const visibleRows = filter ? rows.filter((row) => !row.isSelf && row.risk.level === filter) : rows
   const scrollToSessions = () =>
     document.getElementById('coach-recent-sessions')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
@@ -97,7 +97,7 @@ function CoachHomePage() {
           </h2>
           {filter ? (
             <button type="button" className="rcp-tl underline" onClick={() => setFilter(null)}>
-              Voir tous les clients ({rows.length})
+              Voir tous les clients ({summary.total})
             </button>
           ) : null}
           <span className="rcp-tl">Score de décrochage sur 14 jours · cliquez pour ouvrir la fiche</span>
