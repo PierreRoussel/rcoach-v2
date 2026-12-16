@@ -401,10 +401,12 @@ export function useDuplicateWorkoutTemplate(options?: {
         emomIntervalSeconds: draft.emomIntervalSeconds,
         emomTotalMinutes: draft.emomTotalMinutes,
         exercises: draft.exercises,
+        // Scope dans la même étape compensatoire : pas de modèle partiel (P1-10).
+        finalize:
+          scope !== 'personal'
+            ? (templateId) => setWorkoutTemplateScope(nhost, templateId, scope)
+            : undefined,
       })
-      if (scope !== 'personal') {
-        await setWorkoutTemplateScope(nhost, created.id, scope)
-      }
       return created
     },
     onSuccess: async () => {
