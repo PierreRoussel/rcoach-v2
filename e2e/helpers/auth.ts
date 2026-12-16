@@ -12,10 +12,23 @@ export type LocalCoachTestAccount = LocalTestAccount
 
 const ACCOUNT_RELATIVE = path.join('.local', 'test-account.md')
 
-/** Parse `.local/test-account.md` (table Email / Mot de passe). Returns null if missing. */
+/** Compte e2e via variables d'environnement (CI / sessions cloud) ; null si incomplet. */
+export function readEnvTestAccount(env: NodeJS.ProcessEnv = process.env): LocalTestAccount | null {
+  const email = env.RCOACH_E2E_EMAIL?.trim()
+  const password = env.RCOACH_E2E_PASSWORD?.trim()
+  if (!email || !password) return null
+  return { email, password }
+}
+
+/**
+ * Compte athlète e2e : `RCOACH_E2E_EMAIL` / `RCOACH_E2E_PASSWORD` d'abord, sinon
+ * `.local/test-account.md` (table Email / Mot de passe). Null si aucun des deux.
+ */
 export function readLocalTestAccount(
   cwd = process.cwd(),
 ): LocalTestAccount | null {
+  const fromEnv = readEnvTestAccount()
+  if (fromEnv) return fromEnv
   const filePath = path.join(cwd, ACCOUNT_RELATIVE)
   if (!fs.existsSync(filePath)) return null
 
