@@ -10,7 +10,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,7 +45,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
-import androidx.wear.compose.material.Button
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.wear.compose.material.ButtonDefaults
+import androidx.wear.compose.material.Chip
+import androidx.wear.compose.material.CompactButton
+import androidx.wear.compose.material.CompactChip
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.wear.compose.material.MaterialTheme
+import androidx.wear.compose.material.PositionIndicator
 import androidx.wear.compose.material.Text
 import kotlinx.coroutines.delay
 import java.text.DecimalFormat
@@ -92,6 +101,42 @@ fun WearActiveWorkoutScreen(
 ) {
     var pickerMode by remember { mutableStateOf(PickerMode.None) }
 
+    when (pickerMode) {
+        PickerMode.Weight -> PickerFrame {
+            WeightPickerOverlay(
+                currentWeight = state.weightKg,
+                onConfirm = { weight ->
+                    onWeightChange(weight)
+                    pickerMode = PickerMode.None
+                },
+                onDismiss = { pickerMode = PickerMode.None },
+            )
+        }
+
+        PickerMode.Reps -> PickerFrame {
+            RepsPickerOverlay(
+                currentReps = state.reps,
+                onConfirm = { reps ->
+                    onRepsChange(reps)
+                    pickerMode = PickerMode.None
+                },
+                onDismiss = { pickerMode = PickerMode.None },
+            )
+        }
+
+        PickerMode.None -> ActiveWorkoutContent(
+            state = state,
+            onWeightTap = { pickerMode = PickerMode.Weight },
+            onRepsTap = { pickerMode = PickerMode.Reps },
+            onLogSet = onLogSet,
+            onPrevStep = onPrevStep,
+            onNextStep = onNextStep,
+        )
+    }
+}
+
+@Composable
+private fun PickerFrame(content: @Composable () -> Unit) {
     Scaffold(
         vignette = { Vignette(vignettePosition = VignettePosition.TopAndBottom) },
     ) {
@@ -101,34 +146,7 @@ fun WearActiveWorkoutScreen(
                 .background(WearBackground)
                 .wearRoundSafePadding(),
         ) {
-            when (pickerMode) {
-                PickerMode.Weight -> WeightPickerOverlay(
-                    currentWeight = state.weightKg,
-                    onConfirm = { weight ->
-                        onWeightChange(weight)
-                        pickerMode = PickerMode.None
-                    },
-                    onDismiss = { pickerMode = PickerMode.None },
-                )
-
-                PickerMode.Reps -> RepsPickerOverlay(
-                    currentReps = state.reps,
-                    onConfirm = { reps ->
-                        onRepsChange(reps)
-                        pickerMode = PickerMode.None
-                    },
-                    onDismiss = { pickerMode = PickerMode.None },
-                )
-
-                PickerMode.None -> ActiveWorkoutContent(
-                    state = state,
-                    onWeightTap = { pickerMode = PickerMode.Weight },
-                    onRepsTap = { pickerMode = PickerMode.Reps },
-                    onLogSet = onLogSet,
-                    onPrevStep = onPrevStep,
-                    onNextStep = onNextStep,
-                )
-            }
+            content()
         }
     }
 }
@@ -158,48 +176,82 @@ private fun ActiveWorkoutContent(
         navDirection = 0
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(bottom = 50.dp),
-            contentAlignment = Alignment.Center,
-        ) {
+    // Contenu défilable : sur petit écran rond (192dp) ou avec une grande taille de police,
+    // rien n'est tronqué, l'utilisateur fait défiler (doigt ou couronne).
+    WearScrollableScreen {
+        item {
             AnimatedContent(
                 targetState = stepKey,
                 modifier = Modifier.fillMaxWidth(),
                 transitionSpec = {
-                val towardsNext = navDirection >= 0
-                val enterOffset: (Int) -> Int = { width -> if (towardsNext) width else -width }
-                val exitOffset: (Int) -> Int = { width -> if (towardsNext) -width else width }
-                (slideInHorizontally(animationSpec = tween(280), initialOffsetX = enterOffset) +
-                    fadeIn(animationSpec = tween(220))) togetherWith
-                    (slideOutHorizontally(animationSpec = tween(280), targetOffsetX = exitOffset) +
-                        fadeOut(animationSpec = tween(220)))
-            },
-            label = "wearStepCarousel",
-        ) {
-            WorkoutStepPanel(
-                state = state,
-                onWeightTap = onWeightTap,
-                onRepsTap = onRepsTap,
-            )
-        }
+                    val towardsNext = navDirection >= 0
+                    val enterOffset: (Int) -> Int = { width -> if (towardsNext) width else -width }
+                    val exitOffset: (Int) -> Int = { width -> if (towardsNext) -width else width }
+                    (slideInHorizontally(animationSpec = tween(280), initialOffsetX = enterOffset) +
+                        fadeIn(animationSpec = tween(220))) togetherWith
+                        (slideOutHorizontally(animationSpec = tween(280), targetOffsetX = exitOffset) +
+                            fadeOut(animationSpec = tween(220)))
+                },
+                label = "wearStepCarousel",
+            ) {
+                WorkoutStepPanel(
+                    state = state,
+                    onWeightTap = onWeightTap,
+                    onRepsTap = onRepsTap,
+                )
+            }
         }
 
-        BottomActionBar(
-            modifier = Modifier.align(Alignment.BottomCenter),
-            canGoPrev = state.canGoPrev,
-            canGoNext = state.canGoNext,
-            onLogSet = onLogSet,
-            onPrevStep = {
-                navDirection = -1
-                onPrevStep()
-            },
-            onNextStep = {
-                navDirection = 1
-                onNextStep()
-            },
+        item {
+            BottomActionBar(
+                canGoPrev = state.canGoPrev,
+                canGoNext = state.canGoNext,
+                onLogSet = onLogSet,
+                onPrevStep = {
+                    navDirection = -1
+                    onPrevStep()
+                },
+                onNextStep = {
+                    navDirection = 1
+                    onNextStep()
+                },
+            )
+        }
+    }
+}
+
+/**
+ * Liste défilable adaptée aux écrans ronds : marges latérales proportionnelles à la largeur
+ * (zone sûre du cercle), marges haute/basse pour que le premier et le dernier élément puissent
+ * être centrés, défilement couronne (focus automatique dans wear-compose 1.4).
+ */
+@Composable
+internal fun WearScrollableScreen(
+    content: androidx.wear.compose.foundation.lazy.ScalingLazyListScope.() -> Unit,
+) {
+    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
+    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+    val horizontal = maxOf(WearRoundHorizontalPadding, screenWidth * 0.1f)
+    Scaffold(
+        modifier = Modifier.background(WearBackground),
+        positionIndicator = { PositionIndicator(scalingLazyListState = listState) },
+    ) {
+        ScalingLazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(WearBackground),
+            state = listState,
+            // Pas d'auto-centrage : la liste démarre en haut, le contenu long reste lisible.
+            autoCentering = null,
+            contentPadding = PaddingValues(
+                start = horizontal,
+                end = horizontal,
+                top = WearRoundTopPadding,
+                bottom = WearRoundBottomPadding,
+            ),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            content = content,
         )
     }
 }
@@ -214,19 +266,30 @@ private fun WorkoutStepPanel(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // Texte sur plusieurs lignes (plus de marquee sur une seule ligne qui coupait le texte).
         Text(
             text = state.exerciseName,
-            modifier = Modifier
-                .fillMaxWidth()
-                .basicMarquee(iterations = Int.MAX_VALUE),
+            modifier = Modifier.fillMaxWidth(),
             color = Color.White,
-            fontSize = 13.sp,
+            fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Visible,
-            lineHeight = 16.sp,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
         )
+
+        state.prescriptionLabel?.let { label ->
+            Text(
+                text = label,
+                modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                color = WearGold,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
 
         Spacer(modifier = Modifier.height(4.dp))
 
@@ -240,9 +303,7 @@ private fun WorkoutStepPanel(
         Spacer(modifier = Modifier.height(6.dp))
 
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 160.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         ) {
             ValueBox(
@@ -267,6 +328,7 @@ private fun WorkoutStepPanel(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StatsRow(
     setNumber: Int,
@@ -274,10 +336,11 @@ private fun StatsRow(
     heartRateBpm: Int?,
     estimatedKcal: Int?,
 ) {
-    Row(
+    // FlowRow : passe à la ligne au lieu de couper quand la police système est agrandie.
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(
             text = if (totalSets > 0) "$setNumber/$totalSets" else setNumber.toString(),
@@ -313,8 +376,11 @@ private fun ValueBox(
         Text(
             text = label,
             color = WearBlue,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
         Spacer(modifier = Modifier.height(2.dp))
         Box(
@@ -362,7 +428,7 @@ private fun PreviousSetLine(previousSet: WearPreviousSet?) {
             fontSize = 10.sp,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -506,6 +572,9 @@ private fun PickerOverlay(
             color = WearBlue,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
 
         Spacer(modifier = Modifier.height(4.dp))
@@ -529,17 +598,26 @@ private fun PickerOverlay(
             }
         }
 
-        Button(
-            onClick = onConfirm,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 2.dp),
+        Row(
+            modifier = Modifier.padding(top = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.wear_picker_confirm))
-        }
-
-        Button(onClick = onDismiss) {
-            Text(stringResource(R.string.wear_picker_cancel))
+            val cancelLabel = stringResource(R.string.wear_picker_cancel)
+            val confirmLabel = stringResource(R.string.wear_picker_confirm)
+            CompactButton(
+                onClick = onDismiss,
+                colors = ButtonDefaults.secondaryButtonColors(),
+                modifier = Modifier.semantics { contentDescription = cancelLabel },
+            ) {
+                Text("✕", maxLines = 1)
+            }
+            CompactButton(
+                onClick = onConfirm,
+                modifier = Modifier.semantics { contentDescription = confirmLabel },
+            ) {
+                Text("✓", maxLines = 1)
+            }
         }
     }
 }
@@ -551,31 +629,51 @@ fun WearRestScreen(
     onAdjustRest: (Int) -> Unit,
     onSkipRest: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(WearBackground)
-            .padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            stringResource(R.string.wear_rest_label, restSecondsLeft),
-            textAlign = TextAlign.Center,
-            color = Color.White,
-        )
+    WearScrollableScreen {
+        item {
+            Text(
+                stringResource(R.string.wear_rest_label, restSecondsLeft),
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+                color = Color.White,
+                style = MaterialTheme.typography.title2,
+            )
+        }
         nextStepLabel?.let { label ->
-            Text(label, textAlign = TextAlign.Center, color = WearMuted)
+            item {
+                Text(
+                    label,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                    color = WearMuted,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Button(onClick = { onAdjustRest(-15) }) { Text("-15s") }
-            Button(onClick = { onAdjustRest(15) }) { Text("+15s") }
+        item {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CompactChip(onClick = { onAdjustRest(-15) }, label = { Text("-15s", maxLines = 1) })
+                CompactChip(onClick = { onAdjustRest(15) }, label = { Text("+15s", maxLines = 1) })
+            }
         }
-        Button(onClick = onSkipRest) {
-            Text(stringResource(R.string.wear_skip_rest))
+        item {
+            Chip(
+                onClick = onSkipRest,
+                modifier = Modifier.fillMaxWidth(),
+                label = {
+                    Text(
+                        stringResource(R.string.wear_skip_rest),
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+            )
         }
     }
 }
