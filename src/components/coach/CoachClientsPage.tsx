@@ -1,0 +1,460 @@
+import { Link } from '@tanstack/react-router'
+import { useMemo, useState } from 'react'
+import {
+  Archive,
+  ArchiveRestore,
+  Mail,
+  Send,
+  Trash2,
+  X,
+} from 'lucide-react'
+
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
+import { FeedbackMessage } from '@/components/ui/feedback-message'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
+import { PageHeader, Pill } from '@/design-system'
+import {
+  useCoachClients,
+  useDeleteCoachClient,
+  useInviteCoachClient,
+  useResendCoachInvite,
+  useUpdateCoachClientStatus,
+} from '@/hooks/useCoach'
+import {
+  COACH_CLIENT_STATUS_LABELS,
+  countArchivedClients,
+  filterClientsByArchive,
+  findLiveClientByEmail,
+  isDuplicateInviteError,
+  isValidInviteEmail,
+  restoreInviteMessage,
+} from '@/lib/coach/client-invitations'
+import type { CoachClient } from '@/lib/graphql/operations'
+import { useCoachEvents } from '@/hooks/useCoachEvents'
+import { coachEventBadgeLabel } from '@/lib/coach/coach-events'
+
+type PendingAction = {
+  kind: 'cancel' | 'delete'
+  client: CoachClient
+}
+
+function clientLabel(client: CoachClient): string {
+  return client.athlete?.display_name ?? client.invited_email ?? 'Client'
+}
+
+function formatDate(value: string | null | undefined): string | null {
+  if (!value) return null
+  return new Date(value).toLocaleDateString('fr-FR', {
+    day: 'numeric',
+    month: 'short',
+  })
+}
+
+/** Page « Clients » de l'espace coach (P2-12 : sortie du fichier de route). */
+export function CoachClientsPage() {
+  const { data: clients, isLoading, error } = useCoachClients()
+  const { byAthlete: coachEvents } = useCoachEvents()
+  const inviteClient = useInviteCoachClient()
+  const resendInvite = useResendCoachInvite()
+  const updateStatus = useUpdateCoachClientStatus()
+  const deleteClient = useDeleteCoachClient()
+  const [email, setEmail] = useState('')
+  const [showArchived, setShowArchived] = useState(false)
+  const [successMessage, setSuccessMessage] = useState<string | null>(null)
+  const [formError, setFormError] = useState<string | null>(null)
+  const [listMessage, setListMessage] = useState<{
+    variant: 'success' | 'error'
+    text: string
+  } | null>(null)
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null)
+
+  const allClients = useMemo(() => clients ?? [], [clients])
+  const visibleClients = useMemo(
+    () => filterClientsByArchive(allClients, showArchived),
+    [allClients, showArchived],
+  )
+  const archivedCount = countArchivedClients(allClients)
+  const duplicate = email.trim() ? findLiveClientByEmail(allClients, email) : null
+
+  async function handleInvite() {
+    setSuccessMessage(null)
+    setFormError(null)
+    if (!email.trim()) {
+      setFormError('Indiquez une adresse email.')
+      return
+    }
+    if (!isValidInviteEmail(email)) {
+      setFormError("Cette adresse email n'est pas valide.")
+      return
+    }
+    if (duplicate) {
+      setFormError(
+        duplicate.status === 'pending'
+          ? 'Ce client est déjà invité. Utilisez « Renvoyer » dans la liste.'
+          : 'Ce client est déjà dans votre liste.',
+      )
+      return
+    }
+
+    try {
+      const result = await inviteClient.mutateAsync(email)
+      setEmail('')
+      if (result.email.sent) {
+        setSuccessMessage(`Invitation envoyée à ${result.client.invited_email}.`)
+      } else {
+        setFormError(
+          `Invitation enregistrée, mais l'email n'est pas parti : ${result.email.error}`,
+        )
+      }
+    } catch (inviteError) {
+      setFormError(
+        isDuplicateInviteError(inviteError)
+          ? 'Ce client est déjà invité. Utilisez « Renvoyer » dans la liste.'
+          : inviteError instanceof Error
+            ? inviteError.message
+            : "Impossible d'inviter ce client.",
+      )
+    }
+  }
+
+  async function handleResend(duplicateClient: CoachClient) {
+    setListMessage(null)
+    setFormError(null)
+    try {
+      await resendInvite.mutateAsync(duplicateClient.id)
+      setListMessage({
+        variant: 'success',
+        text: `Invitation renvoyée à ${duplicateClient.invited_email}.`,
+      })
+      if (duplicate?.id === duplicateClient.id) setEmail('')
+    } catch (resendError) {
+      setListMessage({
+        variant: 'error',
+        text:
+          resendError instanceof Error
+            ? resendError.message
+            : "L'invitation n'a pas pu être renvoyée.",
+      })
+    }
+  }
+
+  async function handleStatus(client: CoachClient, status: CoachClient['status']) {
+    setListMessage(null)
+    try {
+      await updateStatus.mutateAsync({ id: client.id, status })
+      if (status === 'pending' && client.status === 'archived') {
+        // P1-14 : « Restaurer » renvoie l'invitation (cooldown appliqué côté serveur).
+        const email = await resendInvite
+          .mutateAsync(client.id)
+          .then(() => ({ sent: true as const }))
+          .catch((resendError: unknown) => ({
+            sent: false as const,
+            error: resendError instanceof Error ? resendError.message : 'envoi impossible',
+          }))
+        setListMessage(restoreInviteMessage(client.invited_email, email))
+      }
+    } catch (statusError) {
+      setListMessage({
+        variant: 'error',
+        text: isDuplicateInviteError(statusError)
+          ? 'Une autre relation existe déjà avec cette adresse. Supprimez-la ou archivez-la d’abord.'
+          : statusError instanceof Error
+            ? statusError.message
+            : 'Modification impossible.',
+      })
+    }
+  }
+
+  async function confirmPendingAction() {
+    if (!pendingAction) return
+    const { client } = pendingAction
+    setPendingAction(null)
+    setListMessage(null)
+    try {
+      await deleteClient.mutateAsync(client.id)
+      setListMessage({
+        variant: 'success',
+        text:
+          pendingAction.kind === 'cancel'
+            ? `Invitation de ${clientLabel(client)} annulée.`
+            : `${clientLabel(client)} supprimé.`,
+      })
+    } catch (deleteError) {
+      setListMessage({
+        variant: 'error',
+        text:
+          deleteError instanceof Error ? deleteError.message : 'Suppression impossible.',
+      })
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        eyebrow="Coach"
+        title="Clients"
+        description="Invitez des athlètes et suivez le statut de la relation coach-client."
+      />
+
+      <Card className="rounded-2xl border-border">
+        <CardHeader>
+          <CardTitle className="font-display font-black">
+            Inviter un client
+          </CardTitle>
+          <CardDescription>
+            L'athlète reçoit un email pour créer son compte avec cette adresse.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="space-y-2">
+            <Label htmlFor="clientEmail">Email</Label>
+            <Input
+              id="clientEmail"
+              type="email"
+              placeholder="athlète@example.com"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </div>
+          {duplicate ? (
+            <div
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface2 p-3 text-sm"
+              data-testid="invite-duplicate"
+            >
+              <span>
+                {duplicate.status === 'pending'
+                  ? 'Ce client est déjà invité.'
+                  : 'Ce client est déjà dans votre liste.'}
+              </span>
+              {duplicate.status === 'pending' ? (
+                <Button
+                  size="sm"
+                  variant="soft"
+                  disabled={resendInvite.isPending}
+                  onClick={() => void handleResend(duplicate)}
+                >
+                  <Send className="size-4" />
+                  Renvoyer l'invitation
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+          <Button
+            variant="pill"
+            onClick={() => void handleInvite()}
+            disabled={inviteClient.isPending || Boolean(duplicate)}
+          >
+            {inviteClient.isPending ? 'Envoi...' : 'Inviter'}
+          </Button>
+          {successMessage ? (
+            <FeedbackMessage variant="success">{successMessage}</FeedbackMessage>
+          ) : null}
+          {formError ? <FeedbackMessage variant="error">{formError}</FeedbackMessage> : null}
+        </CardContent>
+      </Card>
+
+      <Card className="rounded-2xl border-border">
+        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
+          <div className="space-y-1.5">
+            <CardTitle className="font-display font-black">Liste</CardTitle>
+            <CardDescription>
+              {visibleClients.length} relation(s) coach-client
+              {!showArchived && archivedCount > 0
+                ? `, ${archivedCount} archivée(s) masquée(s)`
+                : ''}
+              .
+            </CardDescription>
+          </div>
+          <div className="flex items-center gap-2">
+            <Switch
+              id="showArchived"
+              checked={showArchived}
+              onCheckedChange={setShowArchived}
+            />
+            <Label htmlFor="showArchived" className="text-sm">
+              Afficher les archivés
+            </Label>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {listMessage ? (
+            <FeedbackMessage variant={listMessage.variant}>
+              {listMessage.text}
+            </FeedbackMessage>
+          ) : null}
+          {isLoading ? (
+            <p className="text-sm text-muted-foreground">Chargement...</p>
+          ) : null}
+          {error ? (
+            <p className="text-sm text-destructive">
+              {error instanceof Error ? error.message : 'Erreur'}
+            </p>
+          ) : null}
+          {!isLoading && visibleClients.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Aucun client pour le moment.
+            </p>
+          ) : null}
+          {visibleClients.map((client) => {
+            const invitedOn = formatDate(client.last_invited_at)
+            const eventLabel = client.athlete_id
+              ? coachEventBadgeLabel(coachEvents.get(client.athlete_id))
+              : null
+            return (
+              <div
+                key={client.id}
+                data-testid="coach-client-row"
+                className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3 ${
+                  client.status === 'archived' ? 'opacity-60' : ''
+                }`}
+              >
+                <div className="space-y-1">
+                  {client.status === 'active' && client.athlete_id ? (
+                    <Link
+                      to="/coach/clients/$athleteId"
+                      params={{ athleteId: client.athlete_id }}
+                      className="font-display font-bold hover:underline"
+                      data-testid="coach-client-detail-link"
+                    >
+                      {clientLabel(client)}
+                    </Link>
+                  ) : (
+                    <p className="font-display font-bold">{clientLabel(client)}</p>
+                  )}
+                  <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <Mail className="size-3" />
+                    {client.invited_email ?? '—'}
+                    {client.status === 'pending' && invitedOn
+                      ? ` · email envoyé le ${invitedOn}`
+                      : ''}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {eventLabel ? (
+                    <Pill tone="solid-accent" data-testid="coach-client-event-badge">
+                      {eventLabel}
+                    </Pill>
+                  ) : null}
+                  <Pill
+                    tone={
+                      client.status === 'active'
+                        ? 'primary'
+                        : client.status === 'pending'
+                          ? 'accent'
+                          : 'default'
+                    }
+                  >
+                    {COACH_CLIENT_STATUS_LABELS[client.status]}
+                  </Pill>
+                  {client.status === 'pending' ? (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="soft"
+                        disabled={resendInvite.isPending}
+                        onClick={() => void handleResend(client)}
+                      >
+                        <Send className="size-4" />
+                        Renvoyer
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label="Annuler l'invitation"
+                        onClick={() => setPendingAction({ kind: 'cancel', client })}
+                      >
+                        <X className="size-4" />
+                        Annuler
+                      </Button>
+                    </>
+                  ) : null}
+                  {client.status === 'active' ? (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => void handleStatus(client, 'archived')}
+                    >
+                      <Archive className="size-4" />
+                      Archiver
+                    </Button>
+                  ) : null}
+                  {client.status === 'archived' ? (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="soft"
+                        onClick={() =>
+                          // Restaurer = ré-inviter : l'athlète doit de nouveau accepter.
+                          void handleStatus(client, 'pending')
+                        }
+                      >
+                        <ArchiveRestore className="size-4" />
+                        Restaurer
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label="Supprimer définitivement"
+                        onClick={() => setPendingAction({ kind: 'delete', client })}
+                      >
+                        <Trash2 className="size-4" />
+                        Supprimer
+                      </Button>
+                    </>
+                  ) : null}
+                </div>
+              </div>
+            )
+          })}
+        </CardContent>
+      </Card>
+
+      <AlertDialog
+        open={pendingAction !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingAction(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {pendingAction?.kind === 'cancel'
+                ? "Annuler l'invitation ?"
+                : 'Supprimer ce client ?'}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingAction?.kind === 'cancel'
+                ? `L'invitation de ${pendingAction ? clientLabel(pendingAction.client) : ''} sera retirée. Vous pourrez l'inviter à nouveau plus tard.`
+                : `La relation avec ${pendingAction ? clientLabel(pendingAction.client) : ''} sera supprimée définitivement. Ses séances et programmes ne sont pas effacés.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Retour</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void confirmPendingAction()}>
+              {pendingAction?.kind === 'cancel' ? "Annuler l'invitation" : 'Supprimer'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  )
+}
