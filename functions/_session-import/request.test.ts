@@ -3,9 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { importedSessionListSchema } from '../../src/lib/session-import/schema.ts'
 import { SESSION_IMPORT_OUTPUT_SCHEMA } from './prompt.ts'
 import {
+  aiImportQuotaExceededMessage,
+  buildAiImportQuota,
+  FREE_LIFETIME_AI_IMPORTS,
+  isQuotaRequest,
   modelForSource,
-  monthlyImportLimit,
   parseSessionImportRequest,
+  PREMIUM_MONTHLY_AI_IMPORTS,
   startOfUtcMonth,
 } from './request.ts'
 
@@ -26,10 +30,36 @@ describe('parseSessionImportRequest', () => {
 })
 
 describe('quota et modèle', () => {
-  it('applique 3 imports gratuits et 100 en Premium', () => {
-    expect(monthlyImportLimit(false)).toBe(3)
-    expect(monthlyImportLimit(true)).toBe(100)
-    expect(startOfUtcMonth(new Date('2026-12-15T10:00:00Z'))).toBe('2026-12-01T00:00:00.000Z')
+  const now = new Date('2026-12-15T10:00:00Z')
+
+  it('gratuit : 1 import IA à vie, sans remise à zéro', () => {
+    expect(FREE_LIFETIME_AI_IMPORTS).toBe(1)
+    const fresh = buildAiImportQuota(false, 0, now)
+    expect(fresh).toMatchObject({ period: 'lifetime', limit: 1, remaining: 1, since: null, resetsAt: null })
+    const spent = buildAiImportQuota(false, 1, now)
+    expect(spent.remaining).toBe(0)
+    expect(aiImportQuotaExceededMessage(spent)).toMatch(/quota.*Premium/i)
+  })
+
+  it('Premium : 30 imports IA par mois UTC', () => {
+    expect(PREMIUM_MONTHLY_AI_IMPORTS).toBe(30)
+    const quota = buildAiImportQuota(true, 12, now)
+    expect(quota).toMatchObject({
+      period: 'month',
+      limit: 30,
+      remaining: 18,
+      since: '2026-12-01T00:00:00.000Z',
+      resetsAt: '2027-01-01T00:00:00.000Z',
+    })
+    expect(buildAiImportQuota(true, 45, now).remaining).toBe(0)
+    expect(aiImportQuotaExceededMessage(buildAiImportQuota(true, 30, now))).toMatch(/quota.*par mois/i)
+    expect(startOfUtcMonth(now)).toBe('2026-12-01T00:00:00.000Z')
+  })
+
+  it('reconnaît la lecture du quota', () => {
+    expect(isQuotaRequest({ action: 'quota' })).toBe(true)
+    expect(isQuotaRequest('{"action":"quota"}')).toBe(true)
+    expect(isQuotaRequest({ source: 'text', text: 'x' })).toBe(false)
   })
 
   it('utilise Haiku 5.5 pour toutes les sources', () => {

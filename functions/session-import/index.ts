@@ -14,11 +14,14 @@ import {
   SESSION_IMPORT_SYSTEM_PROMPT,
 } from '../_session-import/prompt.ts'
 import {
+  aiImportQuotaExceededMessage,
+  aiImportQuotaWindow,
+  buildAiImportQuota,
+  isQuotaRequest,
   modelForSource,
-  monthlyImportLimit,
   parseSessionImportRequest,
   SessionImportError,
-  startOfUtcMonth,
+  type AiImportQuota,
   type SessionImportRequest,
 } from '../_session-import/request.ts'
 import { importedSessionListSchema } from '../../src/lib/session-import/schema.ts'
@@ -49,29 +52,36 @@ function anthropic() {
   return client
 }
 
-async function assertQuota(userId: string) {
+/**
+ * Quota côté serveur : seuls les imports IA réussis (status « success ») comptent.
+ * Gratuit = à vie, Premium = mois UTC (voir _session-import/request.ts).
+ */
+async function readQuota(userId: string): Promise<AiImportQuota> {
+  const profile = await graphqlAdminRequest<{ profiles_by_pk: { is_premium: boolean } | null }>(
+    `query SessionImportPlan($userId: uuid!) { profiles_by_pk(id: $userId) { is_premium } }`,
+    { userId },
+  )
+  const isPremium = Boolean(profile.profiles_by_pk?.is_premium)
+  const window = aiImportQuotaWindow(isPremium)
+  const where: Record<string, unknown> = { user_id: { _eq: userId }, status: { _eq: 'success' } }
+  if (window.since) where.created_at = { _gte: window.since }
   const data = await graphqlAdminRequest<{
-    profiles_by_pk: { is_premium: boolean } | null
     session_imports_aggregate: { aggregate: { count: number } | null }
   }>(
-    `query SessionImportQuota($userId: uuid!, $since: timestamptz!) {
-      profiles_by_pk(id: $userId) { is_premium }
-      session_imports_aggregate(
-        where: { user_id: { _eq: $userId }, created_at: { _gte: $since }, status: { _eq: "success" } }
-      ) { aggregate { count } }
+    `query SessionImportUsage($where: session_imports_bool_exp!) {
+      session_imports_aggregate(where: $where) { aggregate { count } }
     }`,
-    { userId, since: startOfUtcMonth() },
+    { where },
   )
-  const limit = monthlyImportLimit(Boolean(data.profiles_by_pk?.is_premium))
-  const used = data.session_imports_aggregate.aggregate?.count ?? 0
-  if (used >= limit) {
-    throw new SessionImportError(
-      429,
-      data.profiles_by_pk?.is_premium
-        ? `Quota d'import atteint (${limit} par mois).`
-        : `Quota d'import gratuit atteint (${limit} par mois). Passez Premium pour continuer.`,
-    )
+  return buildAiImportQuota(isPremium, data.session_imports_aggregate.aggregate?.count ?? 0)
+}
+
+async function assertQuota(userId: string) {
+  const quota = await readQuota(userId)
+  if (quota.remaining <= 0) {
+    throw new SessionImportError(429, aiImportQuotaExceededMessage(quota), quota)
   }
+  return quota
 }
 
 async function recordImport(row: {
@@ -176,13 +186,26 @@ export default async function sessionImport(req: FunctionRequest, res: FunctionR
     return
   }
 
+  if (isQuotaRequest(req.body)) {
+    try {
+      res.status(200).json({ quota: await readQuota(userId) })
+    } catch {
+      res.status(500).json({ error: 'Quota indisponible.' })
+    }
+    return
+  }
+
   let input: SessionImportRequest
+  let quota: AiImportQuota
   try {
     input = parseSessionImportRequest(req.body)
-    await assertQuota(userId)
+    quota = await assertQuota(userId)
   } catch (error) {
     const status = error instanceof SessionImportError ? error.statusCode : 500
-    res.status(status).json({ error: error instanceof Error ? error.message : 'Erreur.' })
+    res.status(status).json({
+      error: error instanceof Error ? error.message : 'Erreur.',
+      ...(error instanceof SessionImportError && error.quota ? { code: 'ai_import_quota', quota: error.quota } : {}),
+    })
     return
   }
 
@@ -207,7 +230,11 @@ export default async function sessionImport(req: FunctionRequest, res: FunctionR
       userId, source: input.source, model, latencyMs, status: empty ? 'empty' : 'success',
       inputTokens: result.usage.input_tokens, outputTokens: result.usage.output_tokens,
     })
-    res.status(200).json({ sessions: empty ? [] : parsed.data.sessions })
+    const used = quota.used + (empty ? 0 : 1)
+    res.status(200).json({
+      sessions: empty ? [] : parsed.data.sessions,
+      quota: { ...quota, used, remaining: Math.max(0, quota.limit - used) },
+    })
   } catch (error) {
     await recordImport({
       userId, source: input.source, model, latencyMs: Date.now() - startedAt, status: 'error',

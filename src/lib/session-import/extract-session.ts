@@ -30,6 +30,7 @@ export type ExtractionInput =
 export type ExtractionResult = {
   sessions: ImportedSession[]
   engine: 'local' | 'ai'
+  quota?: AiImportQuota | null
 }
 
 export type SessionExtractor = (input: ExtractionInput) => Promise<ExtractionResult>
@@ -39,6 +40,56 @@ export class ImportQuotaError extends Error {
     super(message)
     this.name = 'ImportQuotaError'
   }
+}
+
+/** Quota d'imports IA renvoyé par la fonction `session-import` (source de vérité serveur). */
+export type AiImportQuota = {
+  isPremium: boolean
+  period: 'lifetime' | 'month'
+  limit: number
+  used: number
+  remaining: number
+  since: string | null
+  resetsAt: string | null
+}
+
+export function readAiImportQuota(payload: unknown): AiImportQuota | null {
+  const quota = (payload as { quota?: unknown } | null)?.quota as Partial<AiImportQuota> | undefined
+  if (!quota || typeof quota.remaining !== 'number' || typeof quota.limit !== 'number') return null
+  if (quota.period !== 'lifetime' && quota.period !== 'month') return null
+  return {
+    isPremium: Boolean(quota.isPremium),
+    period: quota.period,
+    limit: quota.limit,
+    used: typeof quota.used === 'number' ? quota.used : quota.limit - quota.remaining,
+    remaining: quota.remaining,
+    since: quota.since ?? null,
+    resetsAt: quota.resetsAt ?? null,
+  }
+}
+
+/** Lecture du quota restant, sans appel IA. Null si indisponible. */
+export async function fetchAiImportQuota(nhost: NhostClient): Promise<AiImportQuota | null> {
+  const token = nhost.getUserSession()?.accessToken
+  if (!token) return null
+  try {
+    return readAiImportQuota(await postNhostFunction<unknown>(token, 'session-import', { action: 'quota' }))
+  } catch {
+    return null
+  }
+}
+
+/** Texte court affiché au-dessus des sources IA. */
+export function describeAiImportQuota(quota: AiImportQuota) {
+  if (quota.remaining <= 0) {
+    return quota.isPremium
+      ? `Vous avez utilisé vos ${quota.limit} imports IA du mois. Ils se renouvellent le 1er du mois.`
+      : 'Votre import IA offert est utilisé. Passez Premium pour 30 imports IA par mois.'
+  }
+  if (quota.period === 'lifetime') {
+    return `${quota.remaining} import IA offert (photo ou texte analysé). Le gabarit Excel reste illimité.`
+  }
+  return `${quota.remaining}/${quota.limit} imports IA restants ce mois-ci.`
 }
 
 function finalize(sessions: ImportedSession[], engine: ExtractionResult['engine']) {
@@ -84,6 +135,6 @@ export function createAiExtractor(nhost: NhostClient): SessionExtractor {
     }
 
     const parsed = importedSessionListSchema.parse(payload)
-    return finalize(parsed.sessions, 'ai')
+    return { ...finalize(parsed.sessions, 'ai'), quota: readAiImportQuota(payload) }
   }
 }

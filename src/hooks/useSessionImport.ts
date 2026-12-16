@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { graphqlRequest } from '@/lib/graphql/request'
+import { fetchAiImportQuota } from '@/lib/session-import/extract-session'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import {
   normalizeImportName,
@@ -83,5 +84,18 @@ export function useSaveImportAliases() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['exercise-import-aliases'] })
     },
+  })
+}
+
+export const AI_IMPORT_QUOTA_KEY = 'ai-import-quota'
+
+/** Quota d'imports IA restant (gratuit : 1 à vie ; Premium : 30/mois). */
+export function useAiImportQuota() {
+  const { nhost, isAuthenticated, user } = useAuth()
+  return useQuery({
+    queryKey: [AI_IMPORT_QUOTA_KEY, user?.id],
+    enabled: isAuthenticated && Boolean(user?.id),
+    staleTime: 60_000,
+    queryFn: () => fetchAiImportQuota(nhost),
   })
 }
