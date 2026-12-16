@@ -43,7 +43,11 @@ vi.mock('@/lib/graphql/nutrition-sync-queue', () => ({
 }))
 
 import {
+  MAX_WORKOUT_SYNC_ATTEMPTS,
   buildWorkoutInsertObject,
+  classifyWorkoutSyncError,
+  nextSyncItemStateAfterError,
+  retryFailedWorkoutSync,
   enqueueWorkoutInsert,
   stripUnknownWorkoutColumns,
   flushSyncQueue,
@@ -206,6 +210,21 @@ describe('syncWorkoutDraft / flushSyncQueue', () => {
     expect([...queue.rows.values()][0].attempts).toBe(2)
   })
 
+  it('erreur permanente : marquée en échec et plus rejouée (RS-P1-03)', async () => {
+    await enqueueWorkoutInsert({ title: 'A' }, 'u1')
+    insert.mockRejectedValue(new Error('Check constraint violation. new row violates check constraint'))
+    await flushSyncQueue(nhostFor('u1'))
+    await flushSyncQueue(nhostFor('u1'))
+    const row = [...queue.rows.values()][0]
+    expect(row).toMatchObject({ failed: true, attempts: 1 })
+    expect(row.lastError).toContain('violates')
+    expect(insert).toHaveBeenCalledTimes(1)
+
+    insert.mockResolvedValue({ insert_workouts_one: { id: 'w' } })
+    await retryFailedWorkoutSync(nhostFor('u1'), row.id!)
+    expect(queue.rows.size).toBe(0)
+  })
+
   it('un flush terminé n’empêche pas le suivant', async () => {
     insert.mockResolvedValue({ insert_workouts_one: { id: 'w' } })
     await flushSyncQueue(nhostFor('u1'))
@@ -288,5 +307,51 @@ describe('idempotent workout save (RS-P0-01)', () => {
     plainRequest.mockResolvedValue({ workouts: [] })
     await expect(syncWorkoutDraft(nhostFor('u2'), { ...draft, clientId: 'c-1' })).rejects.toThrow()
     expect(queue.rows.size).toBe(1)
+  })
+})
+
+describe('classification des erreurs de file (RS-P1-03)', () => {
+  it('réseau = rejouable, contrainte/permission = permanente', () => {
+    expect(classifyWorkoutSyncError(new TypeError('Failed to fetch'))).toBe('retry')
+    expect(classifyWorkoutSyncError(new Error('permission denied for table'))).toBe('permanent')
+    expect(classifyWorkoutSyncError(new Error('violates foreign key constraint'))).toBe('permanent')
+    expect(classifyWorkoutSyncError(new Error('500'))).toBe('retry')
+  })
+
+  it('après N échecs rejouables, passe en échec', () => {
+    expect(nextSyncItemStateAfterError({ attempts: 0 }, new Error('500')).failed).toBe(false)
+    expect(
+      nextSyncItemStateAfterError({ attempts: MAX_WORKOUT_SYNC_ATTEMPTS - 1 }, new Error('500')).failed,
+    ).toBe(true)
+  })
+})
+
+describe('summarizePendingWorkouts (RS-P1-03)', () => {
+  it("compte les séances en attente et liste les échecs de l'utilisateur", async () => {
+    const { summarizePendingWorkouts } = await import('@/lib/graphql/sync-queue')
+    const base = { type: 'insert_workout' as const, createdAt: '2026-12-16', attempts: 0 }
+    const summary = summarizePendingWorkouts(
+      [
+        { ...base, id: 1, userId: 'u1', payload: '{"title":"Jambes"}' },
+        { ...base, id: 2, userId: 'u1', payload: '{"title":"Dos"}', failed: true, lastError: 'x' },
+        { ...base, id: 3, userId: 'u2', payload: '{}' },
+        { ...base, id: 4, userId: 'u1', type: 'insert_meal_entry', payload: '{}' },
+      ],
+      'u1',
+    )
+    expect(summary.pending).toBe(1)
+    expect(summary.failed).toEqual([{ id: 2, title: 'Dos', createdAt: '2026-12-16', lastError: 'x' }])
+  })
+})
+
+describe('purge des entrées d’un autre compte (RS-P1-03)', () => {
+  it('au-delà de 30 jours seulement', async () => {
+    const { isExpiredForeignSyncItem } = await import('@/lib/graphql/sync-queue')
+    const now = Date.parse('2026-12-16T00:00:00Z')
+    const item = (userId: string, createdAt: string) =>
+      ({ type: 'insert_workout', userId, createdAt, attempts: 0, payload: '{}' }) as const
+    expect(isExpiredForeignSyncItem(item('u2', '2026-11-01T00:00:00Z'), 'u1', now)).toBe(true)
+    expect(isExpiredForeignSyncItem(item('u2', '2026-12-10T00:00:00Z'), 'u1', now)).toBe(false)
+    expect(isExpiredForeignSyncItem(item('u1', '2026-01-01T00:00:00Z'), 'u1', now)).toBe(false)
   })
 })

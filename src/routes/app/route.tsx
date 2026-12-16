@@ -18,6 +18,7 @@ import {
 } from '@/lib/auth/guards'
 import { resolveDisplayName } from '@/lib/profile/resolve-display-name'
 import { flushSyncQueue } from '@/lib/graphql/sync-queue'
+import { PendingWorkoutSyncBanner } from '@/components/workout/PendingWorkoutSyncBanner'
 import { recoverSavingDraft } from '@/lib/workout/finished-draft-sync'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
@@ -125,6 +126,7 @@ function AppLayout() {
               )}
             >
               {isSessions ? <CatalogImportToastEffect /> : null}
+              {!isActiveWorkout ? <PendingWorkoutSyncBanner /> : null}
               <Outlet />
             </main>
 

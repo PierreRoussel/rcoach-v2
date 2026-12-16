@@ -17,6 +17,10 @@ export type SyncQueueItem = {
   attempts: number
   /** Propriétaire de l'entrée (absent sur les entrées antérieures). */
   userId?: string | null
+  /** RS-P1-03 : dernière erreur d'envoi (message court). */
+  lastError?: string | null
+  /** RS-P1-03 : erreur permanente ou trop d'échecs → plus de rejeu automatique. */
+  failed?: boolean
 }
 
 export type NutritionDayCache = {

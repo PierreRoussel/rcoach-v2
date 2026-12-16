@@ -6,7 +6,47 @@ import { db } from '@/lib/db/dexie'
 import { isGraphqlMissingFieldError } from '@/lib/graphql/schema-errors'
 import { normalizeInstanceEquipment } from '@/lib/workout/exercise-instance-key'
 import { isSyncItemOwnedBy, resolveSyncQueueUserId } from '@/lib/graphql/sync-queue-owner'
+import { isUnrecoverableNutritionSyncError } from '@/lib/graphql/nutrition-mutation-policy'
+import type { SyncQueueItem } from '@/lib/db/dexie'
 import type { NhostClient } from '@nhost/nhost-js'
+
+/** RS-P1-03 : au-delà, la séance passe en « échec » (récupération manuelle). */
+export const MAX_WORKOUT_SYNC_ATTEMPTS = 5
+
+export type WorkoutSyncFailureKind = 'retry' | 'permanent'
+
+/** Erreur réseau / serveur temporaire → rejouable ; contrainte, permission, syntaxe → permanente. */
+export function classifyWorkoutSyncError(error: unknown): WorkoutSyncFailureKind {
+  // Message d'erreur serveur explicite : permanente même si le réseau vacille ensuite.
+  if (isUnrecoverableNutritionSyncError(error)) return 'permanent'
+  const message = (error instanceof Error ? error.message : String(error)).toLowerCase()
+  if (
+    message.includes('violates') ||
+    message.includes('constraint') ||
+    message.includes('validation-failed') ||
+    message.includes('not found in type') ||
+    message.includes('unexpected token')
+  ) {
+    return 'permanent'
+  }
+  // Réseau, 5xx, timeout ou inconnu : rejouable (plafonné par MAX_WORKOUT_SYNC_ATTEMPTS).
+  return 'retry'
+}
+
+/** Nouvel état d'une entrée après un échec d'envoi. */
+export function nextSyncItemStateAfterError(
+  item: Pick<SyncQueueItem, 'attempts'>,
+  error: unknown,
+): Pick<SyncQueueItem, 'attempts' | 'failed' | 'lastError'> {
+  const attempts = item.attempts + 1
+  const kind = classifyWorkoutSyncError(error)
+  const message = error instanceof Error ? error.message : String(error)
+  return {
+    attempts,
+    failed: kind === 'permanent' || attempts >= MAX_WORKOUT_SYNC_ATTEMPTS,
+    lastError: message.slice(0, 300),
+  }
+}
 
 export async function enqueueWorkoutInsert(payload: object, userId: string | null = null) {
   await db.syncQueue.add({
@@ -134,14 +174,27 @@ export function flushSyncQueue(nhost: NhostClient): Promise<void> {
   return inFlightFlush
 }
 
+/** RS-P1-03 : les entrées d'un autre compte sont gardées 30 jours (retour possible), puis purgées. */
+export const FOREIGN_SYNC_ITEM_TTL_MS = 30 * 86_400_000
+
+export function isExpiredForeignSyncItem(item: SyncQueueItem, userId: string | null, now = Date.now()) {
+  if (!userId || item.userId == null || item.userId === userId) return false
+  const created = Date.parse(item.createdAt)
+  return Number.isFinite(created) && now - created > FOREIGN_SYNC_ITEM_TTL_MS
+}
+
 async function runFlushSyncQueue(nhost: NhostClient) {
   const userId = resolveSyncQueueUserId(nhost)
-  const pending = (await db.syncQueue.orderBy('createdAt').toArray()).filter((item) =>
-    isSyncItemOwnedBy(item, userId),
-  )
+  const all = await db.syncQueue.orderBy('createdAt').toArray()
+  for (const item of all) {
+    if (item.id != null && isExpiredForeignSyncItem(item, userId)) {
+      await db.syncQueue.delete(item.id)
+    }
+  }
+  const pending = all.filter((item) => isSyncItemOwnedBy(item, userId))
 
   for (const item of pending) {
-    if (item.type !== 'insert_workout') {
+    if (item.type !== 'insert_workout' || item.failed) {
       continue
     }
 
@@ -151,9 +204,9 @@ async function runFlushSyncQueue(nhost: NhostClient) {
       if (item.id != null) {
         await db.syncQueue.delete(item.id)
       }
-    } catch {
+    } catch (error) {
       if (item.id != null) {
-        await db.syncQueue.update(item.id, { attempts: item.attempts + 1 })
+        await db.syncQueue.update(item.id, nextSyncItemStateAfterError(item, error))
       }
     }
   }
@@ -281,4 +334,43 @@ export class WorkoutSyncDeferredError extends Error {
 
 export function isWorkoutSyncDeferredError(error: unknown): error is WorkoutSyncDeferredError {
   return error instanceof WorkoutSyncDeferredError
+}
+
+/** RS-P1-03 : relance manuelle d'une séance en échec (remise à zéro puis envoi). */
+export async function retryFailedWorkoutSync(nhost: NhostClient, itemId: number) {
+  await db.syncQueue.update(itemId, { failed: false, attempts: 0, lastError: null })
+  await flushSyncQueue(nhost)
+}
+
+/** RS-P1-03 : abandon explicite d'une séance en échec. */
+export async function discardWorkoutSyncItem(itemId: number) {
+  await db.syncQueue.delete(itemId)
+}
+
+export type PendingWorkoutSyncSummary = {
+  pending: number
+  failed: Array<{ id: number; title: string; createdAt: string; lastError: string | null }>
+}
+
+/** RS-P1-03 : résumé des séances en file pour l'utilisateur courant. */
+export function summarizePendingWorkouts(
+  items: SyncQueueItem[],
+  userId: string | null,
+): PendingWorkoutSyncSummary {
+  const mine = items.filter((item) => item.type === 'insert_workout' && isSyncItemOwnedBy(item, userId))
+  return {
+    pending: mine.filter((item) => !item.failed).length,
+    failed: mine
+      .filter((item) => item.failed && item.id != null)
+      .map((item) => {
+        let title = 'Séance'
+        try {
+          const payload = JSON.parse(item.payload) as { title?: unknown }
+          if (typeof payload.title === 'string' && payload.title.trim()) title = payload.title
+        } catch {
+          // payload illisible : titre générique
+        }
+        return { id: item.id!, title, createdAt: item.createdAt, lastError: item.lastError ?? null }
+      }),
+  }
 }
