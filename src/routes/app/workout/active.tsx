@@ -17,7 +17,12 @@ import { StartWorkoutForm } from '@/components/workout/StartWorkoutForm'
 import { useApplyExercisePickerNavigationState } from '@/hooks/useApplyExercisePickerNavigationState'
 import { useExercisePickerConsumer } from '@/hooks/useExercisePickerConsumer'
 import { useAllExercises } from '@/hooks/useExercises'
-import { resolveCatalogExerciseForEquipment } from '@/lib/workout/exercise-instance-key'
+import {
+  exerciseInstanceKey,
+  resolveCatalogExerciseForEquipment,
+} from '@/lib/workout/exercise-instance-key'
+import { lineKeyOf } from '@/lib/workout/line-key'
+import { Toaster } from 'sonner'
 import type { ReplaceExerciseSelection } from '@/lib/workout/replace-exercise'
 import { UpdateTemplateFromWorkoutDialog } from '@/components/workout/UpdateTemplateFromWorkoutDialog'
 import { WorkoutRecapScreen } from '@/components/workout/recap/WorkoutRecapScreen'
@@ -241,7 +246,7 @@ function ActiveWorkoutPage() {
       cancelWorkout: state.cancelWorkout,
     })),
   )
-  const oneRmByExerciseId = useMemo(
+  const oneRmByInstance = useMemo(
     () => bestEstimatedOneRepMaxByExercise(allWorkouts),
     [allWorkouts],
   )
@@ -253,7 +258,7 @@ function ActiveWorkoutPage() {
     keys: new Set(),
   })
   useEffect(() => {
-    if (sessionMode === 'emom' || oneRmByExerciseId.size === 0) {
+    if (sessionMode === 'emom' || oneRmByInstance.size === 0) {
       return
     }
     const sessionKey = startedAt ? String(startedAt) : null
@@ -261,15 +266,16 @@ function ActiveWorkoutPage() {
       percentPrefillDone.current = { session: sessionKey, keys: new Set() }
     }
     const done = percentPrefillDone.current.keys
-    for (const patch of buildPercent1rmPrefillPatches(activeExercises, oneRmByExerciseId)) {
-      const key = `${activeExercises[patch.exerciseIndex]?.exerciseId}:${patch.setIndex}`
+    for (const patch of buildPercent1rmPrefillPatches(activeExercises, oneRmByInstance)) {
+      const line = activeExercises[patch.exerciseIndex]
+      const key = `${line ? lineKeyOf(line, patch.exerciseIndex) : patch.exerciseIndex}:${patch.setIndex}`
       if (done.has(key)) continue
       done.add(key)
       void updatePlannedSet(patch.exerciseIndex, patch.setIndex, {
         weightKg: patch.weightKg,
       })
     }
-  }, [activeExercises, oneRmByExerciseId, sessionMode, startedAt, updatePlannedSet])
+  }, [activeExercises, oneRmByInstance, sessionMode, startedAt, updatePlannedSet])
 
   // Une cible RPE (coach ou modèle) affiche la colonne RPE même si le profil l'a masquée.
   const rpeEnabled =
@@ -335,16 +341,20 @@ function ActiveWorkoutPage() {
   const [badgeOverlayOpen, setBadgeOverlayOpen] = useState(false)
   const syncBadges = useSyncMyBadges()
 
-  const exerciseIds = useMemo(
-    () => activeExercises.map((exercise) => exercise.exerciseId),
+  // Conseil gratuit du jour : par instance (Squat barre ≠ Squat haltères).
+  const exerciseInstanceKeys = useMemo(
+    () =>
+      activeExercises.map((exercise) =>
+        exerciseInstanceKey(exercise.exerciseId, exercise.equipment),
+      ),
     [activeExercises],
   )
   const dailyOverloadExerciseId = useMemo(() => {
-    if (!user?.id || exerciseIds.length === 0) {
+    if (!user?.id || exerciseInstanceKeys.length === 0) {
       return null
     }
-    return resolveDailyOverloadExerciseId(user.id, exerciseIds)
-  }, [exerciseIds, user?.id])
+    return resolveDailyOverloadExerciseId(user.id, exerciseInstanceKeys)
+  }, [exerciseInstanceKeys, user?.id])
   const freeOverloadAdviceState = useMemo(() => {
     if (!user?.id) {
       return null
@@ -401,7 +411,7 @@ function ActiveWorkoutPage() {
     }
 
     return buildExerciseSetHistoryFromWorkouts(
-      activeExercises.map((exercise) => exercise.exerciseId),
+      activeExercises,
       allWorkouts ?? [],
       { includeRpe: rpeEnabled },
     )
@@ -816,6 +826,7 @@ function ActiveWorkoutPage() {
         isResting || isHolding ? 'space-y-3 pb-44' : 'space-y-3 pb-24'
       }
     >
+      <Toaster position="top-center" />
       {wearSyncEnabled ? (
         needsWearInstall ? (
           <Button
@@ -933,7 +944,6 @@ function ActiveWorkoutPage() {
             </p>
             <div className="mt-4">
               <ExercisePicker
-                excludeIds={[]}
                 triggerLabel="Ajouter exercice"
                 context="active"
                 returnTo={{ to: '/app/workout/active' }}
@@ -1019,26 +1029,27 @@ function ActiveWorkoutPage() {
 
           setOverloadHintsHandled((previous) => {
             const next = new Set(previous)
-            next.add(exercise.exerciseId)
+            next.add(lineKeyOf(exercise, exerciseIndex))
             return next
           })
 
+          const instanceKey = exerciseInstanceKey(exercise.exerciseId, exercise.equipment)
           if (
             !isPremium &&
             user?.id &&
-            exercise.exerciseId === dailyOverloadExerciseId &&
+            instanceKey === dailyOverloadExerciseId &&
             !freeOverloadAdviceState?.used
           ) {
-            markFreeOverloadAdviceUsed(user.id, exercise.exerciseId)
+            markFreeOverloadAdviceUsed(user.id, instanceKey)
             setOverloadQuotaVersion((version) => version + 1)
             setOverloadTeaserOpen(true)
           }
         }}
         overloadHintsHandled={overloadHintsHandled}
-        onDismissOverloadHint={(exerciseId) => {
+        onDismissOverloadHint={(lineKey) => {
           setOverloadHintsHandled((previous) => {
             const next = new Set(previous)
-            next.add(exerciseId)
+            next.add(lineKey)
             return next
           })
         }}
@@ -1049,7 +1060,10 @@ function ActiveWorkoutPage() {
 
       {!isEmomSession && activeExercises.length > 0 ? (
         <ExercisePicker
-          excludeIds={activeExercises.map((exercise) => exercise.exerciseId)}
+          presentLines={activeExercises.map((exercise) => ({
+            exerciseId: exercise.exerciseId,
+            equipment: exercise.equipment ?? null,
+          }))}
           triggerLabel="Ajouter un exercice"
           triggerVariant="outline"
           triggerClassName="min-h-[52px] w-full rounded-[26px] text-[15px]"

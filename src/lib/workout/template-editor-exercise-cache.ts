@@ -18,3 +18,12 @@ export function recallTemplateEditorExercises(
 export function forgetTemplateEditorExercises(templateId: string) {
   cache.delete(templateId)
 }
+
+/** Remap des modèles en cours d'édition après fusion d'exercices. */
+export function remapTemplateEditorExerciseCache(
+  remap: (draft: TemplateExerciseDraft) => TemplateExerciseDraft,
+) {
+  for (const [templateId, exercises] of cache) {
+    cache.set(templateId, exercises.map(remap))
+  }
+}

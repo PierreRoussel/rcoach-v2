@@ -17,6 +17,9 @@ const routeTree = (
 ) as typeof routeTreeWeb
 
 import './index.css'
+import { installSchemaFallbackReprobe } from '@/lib/graphql/schema-fallback-reprobe'
+
+installSchemaFallbackReprobe()
 
 const isAndroidShell = import.meta.env.VITE_BUILD_TARGET === 'android'
 

@@ -27,8 +27,8 @@ import {
   countCompletedSets,
   countPlannedSets,
   findNextStepIndexAfter,
+  getExerciseInstanceDisplayName,
 } from '@/lib/workout/workout-circuit'
-import { resolveExerciseDisplayName } from '@/lib/workout/translate-exercise-name'
 
 type HomeSessionHeroProps = {
   todaySession: ScheduleOccurrence | null
@@ -72,15 +72,10 @@ export function HomeSessionHero({
     const nextStep = nextIndex != null ? steps[nextIndex] : null
     const nextExercise =
       nextStep != null ? exercises[nextStep.exerciseIndex] : null
-    const nextName = nextExercise
-      ? resolveExerciseDisplayName(
-          {
-            name: nextExercise.exerciseName,
-            name_fr: nextExercise.exerciseNameFr,
-          },
-          locale,
-        )
-      : null
+    const nextName =
+      nextStep != null && nextExercise
+        ? getExerciseInstanceDisplayName(exercises, nextStep.exerciseIndex, locale)
+        : null
 
     return (
       <section

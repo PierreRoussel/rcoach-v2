@@ -12,6 +12,7 @@ import {
 } from 'date-fns'
 
 import type { WorkoutSummary } from '@/lib/graphql/operations'
+import { normalizeInstanceEquipment } from '@/lib/workout/exercise-instance-key'
 import { formatSetPerformanceSummary } from '@/lib/workout/format-set-performance'
 import {
   bestHighRpeOneRm,
@@ -31,15 +32,51 @@ export type PeriodRange = {
   end: Date
 }
 
+/** Perf récente d'un mouvement pour un équipement donné. */
+export type ExerciseEquipmentPerformance = {
+  equipment: string
+  sessionCount: number
+  lastDate: string
+  currentPerformance: string | null
+}
+
 export type ExerciseCatalogEntry = {
   exerciseId: string
   name: string
   nameFr?: string | null
   muscleGroup: string | null
   equipment: string | null
+  /** Séances distinctes (deux lignes dans la même séance = 1). */
   sessionCount: number
   lastDate: string
   currentPerformance: string | null
+  /** Une entrée par équipement utilisé, la plus récente d'abord. */
+  equipmentPerformances?: ExerciseEquipmentPerformance[]
+}
+
+/** Mouvement seul (`string`) ou instance (mouvement × équipement). */
+export type ExerciseStatsTarget =
+  | string
+  | { exerciseId: string; equipment?: string | null }
+
+function resolveTarget(target: ExerciseStatsTarget): {
+  exerciseId: string
+  equipment: string | null
+} {
+  if (typeof target === 'string') {
+    return { exerciseId: target, equipment: null }
+  }
+  return {
+    exerciseId: target.exerciseId,
+    equipment: target.equipment ? normalizeInstanceEquipment(target.equipment) : null,
+  }
+}
+
+type WorkoutLine = WorkoutSummary['workout_exercises'][number]
+
+/** Équipement de lecture : ligne, repli catalogue (`other` reste une instance à part). */
+export function workoutLineEquipment(line: WorkoutLine): string {
+  return normalizeInstanceEquipment(line.equipment ?? line.exercise?.equipment)
 }
 
 export type ExerciseTimelinePoint = {
@@ -124,7 +161,7 @@ function filterWorkoutsByRange(
 
 function getExerciseEntries(
   workouts: WorkoutSummary[],
-  exerciseId: string,
+  target: ExerciseStatsTarget,
 ): Array<{
   workout: WorkoutSummary
   sets: WorkoutSet[]
@@ -139,20 +176,23 @@ function getExerciseEntries(
     muscleGroup: string | null
     equipment: string | null
   }> = []
+  const { exerciseId, equipment } = resolveTarget(target)
 
   for (const workout of workouts) {
     for (const exercise of workout.workout_exercises) {
-      const catalog = exercise.exercise
-      if (!catalog || catalog.id !== exerciseId) {
+      if (exercise.exercise?.id !== exerciseId) {
+        continue
+      }
+      if (equipment && workoutLineEquipment(exercise) !== equipment) {
         continue
       }
 
       entries.push({
         workout,
         sets: exercise.sets,
-        exerciseName: catalog.name,
-        muscleGroup: catalog.muscle_group,
-        equipment: catalog.equipment,
+        exerciseName: exercise.exercise.name,
+        muscleGroup: exercise.exercise.muscle_group,
+        equipment: workoutLineEquipment(exercise),
       })
     }
   }
@@ -226,61 +266,120 @@ function buildTimelinePoint(
   }
 }
 
+/** Équipements utilisés pour un mouvement, le plus récent d'abord. */
+export function exerciseEquipmentUsage(
+  workouts: WorkoutSummary[],
+  exerciseId: string,
+): ExerciseEquipmentPerformance[] {
+  return buildExerciseCatalog(workouts).find((entry) => entry.exerciseId === exerciseId)
+    ?.equipmentPerformances ?? []
+}
+
+/**
+ * Équipement affiché sur la page stats : `?equipment=` s'il a été utilisé,
+ * sinon le dernier utilisé (jamais de 404 pour un équipement abandonné).
+ */
+export function resolveStatsEquipment(
+  usage: readonly ExerciseEquipmentPerformance[],
+  requested: string | null | undefined,
+): string | null {
+  if (requested) {
+    const normalized = normalizeInstanceEquipment(requested)
+    if (usage.some((entry) => entry.equipment === normalized)) {
+      return normalized
+    }
+  }
+  return usage[0]?.equipment ?? null
+}
+
+type CatalogAccumulator = {
+  exerciseId: string
+  name: string
+  nameFr: string | null
+  muscleGroup: string | null
+  equipment: string | null
+  workoutIds: Set<string>
+  lastDate: string
+  lastSets: WorkoutSet[]
+  byEquipment: Map<
+    string,
+    { workoutIds: Set<string>; lastDate: string; lastSets: WorkoutSet[] }
+  >
+}
+
+function isMoreRecent(candidate: string, current: string): boolean {
+  return parseWorkoutDate(candidate).getTime() > parseWorkoutDate(current).getTime()
+}
+
+function currentPerformanceOf(sets: WorkoutSet[]): string | null {
+  const bestSet = bestHighlightSet(sets.filter(isWorkingSet))
+  return bestSet ? formatSetPerformanceSummary(bestSet, { includeRpe: true }) : null
+}
+
+/** Liste stats : 1 ligne par mouvement, perfs par équipement. */
 export function buildExerciseCatalog(
   workouts: WorkoutSummary[],
 ): ExerciseCatalogEntry[] {
-  const byExercise = new Map<
-    string,
-    {
-      exerciseId: string
-      name: string
-      nameFr: string | null
-      muscleGroup: string | null
-      equipment: string | null
-      sessionCount: number
-      lastDate: string
-      lastSets: WorkoutSet[]
-    }
-  >()
+  const byExercise = new Map<string, CatalogAccumulator>()
 
   for (const workout of workouts) {
     for (const exercise of workout.workout_exercises) {
-      const catalog = exercise.exercise
-      if (!catalog) {
+      if (!exercise.exercise) {
         continue
       }
-      const id = catalog.id
-      const existing = byExercise.get(id)
-
-      if (!existing) {
-        byExercise.set(id, {
+      const id = exercise.exercise.id
+      const equipment = workoutLineEquipment(exercise)
+      let entry = byExercise.get(id)
+      if (!entry) {
+        entry = {
           exerciseId: id,
-          name: catalog.name,
-          nameFr: catalog.name_fr ?? null,
-          muscleGroup: catalog.muscle_group,
-          equipment: catalog.equipment,
-          sessionCount: 1,
+          name: exercise.exercise.name,
+          nameFr: exercise.exercise.name_fr ?? null,
+          muscleGroup: exercise.exercise.muscle_group,
+          equipment: exercise.exercise.equipment,
+          workoutIds: new Set(),
+          lastDate: workout.started_at,
+          lastSets: exercise.sets,
+          byEquipment: new Map(),
+        }
+        byExercise.set(id, entry)
+      } else if (isMoreRecent(workout.started_at, entry.lastDate)) {
+        entry.lastDate = workout.started_at
+        entry.lastSets = exercise.sets
+      }
+      entry.workoutIds.add(workout.id)
+
+      const perEquipment = entry.byEquipment.get(equipment)
+      if (!perEquipment) {
+        entry.byEquipment.set(equipment, {
+          workoutIds: new Set([workout.id]),
           lastDate: workout.started_at,
           lastSets: exercise.sets,
         })
-        continue
-      }
-
-      existing.sessionCount += 1
-
-      if (
-        parseWorkoutDate(workout.started_at).getTime() >
-        parseWorkoutDate(existing.lastDate).getTime()
-      ) {
-        existing.lastDate = workout.started_at
-        existing.lastSets = exercise.sets
+      } else {
+        perEquipment.workoutIds.add(workout.id)
+        if (isMoreRecent(workout.started_at, perEquipment.lastDate)) {
+          perEquipment.lastDate = workout.started_at
+          perEquipment.lastSets = exercise.sets
+        }
       }
     }
   }
 
   return [...byExercise.values()]
     .map((entry) => {
-      const bestSet = bestHighlightSet(entry.lastSets.filter(isWorkingSet))
+      const equipmentPerformances = [...entry.byEquipment.entries()]
+        .map(([equipment, value]) => ({
+          equipment,
+          sessionCount: value.workoutIds.size,
+          lastDate: value.lastDate,
+          currentPerformance: currentPerformanceOf(value.lastSets),
+        }))
+        .sort(
+          (left, right) =>
+            parseWorkoutDate(right.lastDate).getTime() -
+            parseWorkoutDate(left.lastDate).getTime(),
+        )
 
       return {
         exerciseId: entry.exerciseId,
@@ -288,11 +387,10 @@ export function buildExerciseCatalog(
         nameFr: entry.nameFr,
         muscleGroup: entry.muscleGroup,
         equipment: entry.equipment,
-        sessionCount: entry.sessionCount,
+        sessionCount: entry.workoutIds.size,
         lastDate: entry.lastDate,
-        currentPerformance: bestSet
-          ? formatSetPerformanceSummary(bestSet, { includeRpe: true })
-          : null,
+        currentPerformance: currentPerformanceOf(entry.lastSets),
+        equipmentPerformances,
       } satisfies ExerciseCatalogEntry
     })
     .sort((left, right) => {
@@ -306,7 +404,7 @@ export function buildExerciseCatalog(
 
 export function buildExerciseTimeline(
   workouts: WorkoutSummary[],
-  exerciseId: string,
+  exerciseId: ExerciseStatsTarget,
   period: StatsPeriod,
   now = new Date(),
 ): ExerciseTimelinePoint[] {
@@ -321,7 +419,7 @@ export function buildExerciseTimeline(
 
 export function buildExerciseSessionRows(
   workouts: WorkoutSummary[],
-  exerciseId: string,
+  exerciseId: ExerciseStatsTarget,
   period: StatsPeriod,
   limit = 10,
   now = new Date(),
@@ -343,7 +441,7 @@ export function buildExerciseSessionRows(
 
 export function getBestPerformanceInPeriod(
   workouts: WorkoutSummary[],
-  exerciseId: string,
+  exerciseId: ExerciseStatsTarget,
   period: StatsPeriod,
   now = new Date(),
 ): { label: string | null; date: string | null; best1Rm: number | null } {
@@ -378,7 +476,7 @@ export function getBestPerformanceInPeriod(
 
 export function compareHighRpePerformance(
   workouts: WorkoutSummary[],
-  exerciseId: string,
+  exerciseId: ExerciseStatsTarget,
   period: StatsPeriod,
   now = new Date(),
 ): HighRpeComparison {
@@ -533,7 +631,7 @@ function emptyLoadComparison(period: StatsPeriod): LoadProgressComparison {
 
 export function compareBestLoadProgression(
   workouts: WorkoutSummary[],
-  exerciseId: string,
+  exerciseId: ExerciseStatsTarget,
   period: StatsPeriod,
   now = new Date(),
 ): LoadProgressComparison {

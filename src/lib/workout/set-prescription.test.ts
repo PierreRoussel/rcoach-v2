@@ -13,6 +13,7 @@ import {
 } from '@/lib/workout/set-prescription'
 import { buildSetPrescriptionColumns } from '@/lib/workout/template-insert'
 import { templateExercisesToActive } from '@/lib/workout/template-mapper'
+import { exerciseInstanceKey } from '@/lib/workout/exercise-instance-key'
 
 describe('formatSetTargetHints', () => {
   it('range chaque cible sous sa colonne', () => {
@@ -89,6 +90,7 @@ describe('préremplissage %1RM', () => {
       {
         workout_exercises: [
           {
+            equipment: 'barbell',
             exercise: { id: 'squat' },
             sets: [
               { weight_kg: 100, reps: 5, set_type: 'normal' },
@@ -99,7 +101,7 @@ describe('préremplissage %1RM', () => {
         ],
       },
     ])
-    expect(map.get('squat')).toBeCloseTo(116.7, 1)
+    expect(map.get(exerciseInstanceKey('squat', 'barbell'))).toBeCloseTo(116.7, 1)
   })
 
   it('ne cible que les séries vides non validées', () => {
@@ -107,6 +109,7 @@ describe('préremplissage %1RM', () => {
       [
         {
           exerciseId: 'squat',
+          equipment: 'barbell',
           sets: [
             { setIndex: 0, weightKg: null, completedAt: null, targetPercent1rm: 75 },
             { setIndex: 1, weightKg: 80, completedAt: null, targetPercent1rm: 75 },
@@ -116,9 +119,34 @@ describe('préremplissage %1RM', () => {
         },
         { exerciseId: 'bench', sets: [{ setIndex: 0, weightKg: null, completedAt: null, targetPercent1rm: 80 }] },
       ],
-      new Map([['squat', 120]]),
+      new Map([[exerciseInstanceKey('squat', 'barbell'), 120]]),
     )
     expect(patches).toEqual([{ exerciseIndex: 0, setIndex: 0, weightKg: 90 }])
+  })
+
+  it('ne suggère pas de charge haltères depuis un 1RM barre', () => {
+    const oneRm = bestEstimatedOneRepMaxByExercise([
+      {
+        workout_exercises: [
+          {
+            equipment: 'barbell',
+            exercise: { id: 'squat', equipment: 'barbell' },
+            sets: [{ weight_kg: 100, reps: 5, set_type: 'normal' }],
+          },
+        ],
+      },
+    ])
+    const patches = buildPercent1rmPrefillPatches(
+      [
+        {
+          exerciseId: 'squat',
+          equipment: 'dumbbell',
+          sets: [{ setIndex: 0, weightKg: null, completedAt: null, targetPercent1rm: 75 }],
+        },
+      ],
+      oneRm,
+    )
+    expect(patches).toEqual([])
   })
 })
 

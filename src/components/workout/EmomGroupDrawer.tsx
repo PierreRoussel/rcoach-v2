@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label'
 import { useExerciseDisplayName } from '@/hooks/useExerciseDisplayName'
 import type { ActiveExerciseEntry } from '@/lib/workout/active-store'
 import { getDefaultEmomGroupPartnerIndices } from '@/lib/workout/exercise-emom-group'
+import { lineKeyOf } from '@/lib/workout/line-key'
 
 type EmomGroupDrawerProps = {
   open: boolean
@@ -103,7 +104,7 @@ export function EmomGroupDrawer({
               const id = `emom-partner-${index}`
               return (
                 <div
-                  key={exercise.exerciseId}
+                  key={lineKeyOf(exercise, index)}
                   className="flex items-center gap-3 rounded-xl border border-border px-3 py-2.5"
                 >
                   <Checkbox

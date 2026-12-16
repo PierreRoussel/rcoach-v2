@@ -19,6 +19,7 @@ import {
 import { uploadCoachIllustration } from '@/lib/storage/upload-coach-illustration'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { isRpeValue } from '@/lib/workout/rpe-values'
+import { ambiguousExerciseIds } from '@/lib/workout/exercise-labels'
 import { Input } from '@/components/ui/input'
 
 type CoachPrescriptionEditorProps = {
@@ -115,6 +116,7 @@ export function CoachPrescriptionEditor({
       ),
     [prescription.coach_prescription_exercises],
   )
+  const ambiguousIds = useMemo(() => ambiguousExerciseIds(lines), [lines])
 
   return (
     <div className="space-y-4">
@@ -126,6 +128,8 @@ export function CoachPrescriptionEditor({
                 name={line.exercise?.name ?? 'Exercice'}
                 nameFr={line.exercise?.name_fr}
                 exerciseId={line.exercise_id}
+                equipment={line.equipment ?? line.exercise?.equipment}
+                disambiguate={ambiguousIds.has(line.exercise_id)}
               />
             </CardTitle>
           </CardHeader>

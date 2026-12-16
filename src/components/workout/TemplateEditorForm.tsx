@@ -40,9 +40,23 @@ import {
 } from '@/hooks/useWorkoutTemplates'
 import { useMyProfile } from '@/hooks/useProfile'
 import { useAllExercises } from '@/hooks/useExercises'
-import { resolveCatalogExerciseForEquipment } from '@/lib/workout/exercise-instance-key'
+import { toast, Toaster } from 'sonner'
+
+import {
+  defaultLineEquipment,
+  normalizeInstanceEquipment,
+  resolveCatalogExerciseForEquipment,
+} from '@/lib/workout/exercise-instance-key'
+import {
+  DUPLICATE_LINE_TOAST,
+  ensureLineKeys,
+  hasDuplicateInstance,
+} from '@/lib/workout/line-key'
 import type { Exercise } from '@/lib/graphql/operations'
-import type { ExercisePickerReturnTo } from '@/lib/workout/exercise-picker-session'
+import type {
+  ExercisePickerReturnTo,
+  PickedExercise,
+} from '@/lib/workout/exercise-picker-session'
 import type { ActiveExerciseEntry } from '@/lib/workout/active-store'
 import {
   replaceTemplateExercise,
@@ -51,6 +65,7 @@ import {
   type ReplaceExerciseSelection,
 } from '@/lib/workout/replace-exercise'
 import { templateExercisesToActive } from '@/lib/workout/template-mapper'
+import { historyLineKeys } from '@/lib/workout/template-set-history'
 import {
   forgetTemplateEditorExercises,
   recallTemplateEditorExercises,
@@ -136,11 +151,11 @@ export const TemplateEditorForm = forwardRef<
     if (templateId) {
       const cached = recallTemplateEditorExercises(templateId)
       if (cached) {
-        return cached
+        return ensureLineKeys(cached)
       }
     }
 
-    return initialExercises
+    return ensureLineKeys(initialExercises)
   })
   const [activeIndex, setActiveIndex] = useState(0)
   const [reorderOpen, setReorderOpen] = useState(false)
@@ -169,6 +184,8 @@ export const TemplateEditorForm = forwardRef<
     initialEmomTotalMinutes,
   ])
 
+  const historyKeys = useMemo(() => historyLineKeys(exercises), [exercises])
+
   const activeEntries: ActiveExerciseEntry[] = useMemo(
     () => templateExercisesToActive(exercises, sessionMode),
     [exercises, sessionMode],
@@ -195,9 +212,11 @@ export const TemplateEditorForm = forwardRef<
     }
   }
 
-  function appendExerciseDraft(current: TemplateExerciseDraft[], exercise: Exercise) {
-    if (current.some((item) => item.exerciseId === exercise.id)) {
-      return current
+  function appendExerciseDraft(current: TemplateExerciseDraft[], exercise: PickedExercise) {
+    // Même mouvement plusieurs fois autorisé (ex. Squat barre + Squat haltères).
+    const lineEquipment = exercise.equipment ?? defaultLineEquipment(exercise)
+    if (hasDuplicateInstance(current, exercise.id, lineEquipment)) {
+      toast(DUPLICATE_LINE_TOAST)
     }
 
     return [
@@ -206,7 +225,7 @@ export const TemplateEditorForm = forwardRef<
     ]
   }
 
-  function handleAddExercises(exercisesToAdd: Exercise[]) {
+  function handleAddExercises(exercisesToAdd: PickedExercise[]) {
     if (exercisesToAdd.length === 0) {
       return
     }
@@ -230,7 +249,7 @@ export const TemplateEditorForm = forwardRef<
     })
   }
 
-  function handleAddExercise(exercise: Exercise) {
+  function handleAddExercise(exercise: PickedExercise) {
     handleAddExercises([exercise])
   }
 
@@ -270,6 +289,9 @@ export const TemplateEditorForm = forwardRef<
     equipment: string,
     catalog?: ReplaceExerciseSelection,
   ) {
+    if (hasDuplicateInstance(exercises, catalog?.id ?? exercises[index]?.exerciseId ?? '', equipment, index)) {
+      toast(DUPLICATE_LINE_TOAST)
+    }
     setExercises((current) =>
       current.map((item, itemIndex) =>
         itemIndex === index
@@ -290,20 +312,24 @@ export const TemplateEditorForm = forwardRef<
   }
 
   function handleReplace(index: number, exercise: Exercise) {
+    const lineEquipment = exercise.equipment ?? defaultLineEquipment(exercise)
+    const current = exercises[index]
     if (
-      exercises.some(
-        (item, itemIndex) =>
-          itemIndex !== index &&
-          item.exerciseId === exercise.id &&
-          item.equipment === exercise.equipment,
-      )
+      current &&
+      current.exerciseId === exercise.id &&
+      normalizeInstanceEquipment(current.equipment) === normalizeInstanceEquipment(lineEquipment)
     ) {
       return
     }
+    if (hasDuplicateInstance(exercises, exercise.id, lineEquipment, index)) {
+      toast(DUPLICATE_LINE_TOAST)
+    }
 
-    setExercises((current) =>
-      current.map((item, itemIndex) =>
-        itemIndex === index ? replaceTemplateExercise(item, exercise) : item,
+    setExercises((items) =>
+      items.map((item, itemIndex) =>
+        itemIndex === index
+          ? replaceTemplateExercise(item, { ...exercise, equipment: lineEquipment })
+          : item,
       ),
     )
   }
@@ -327,7 +353,7 @@ export const TemplateEditorForm = forwardRef<
     }
 
     exercisesSyncedForRef.current = syncKey
-    setExercises(initialExercises)
+    setExercises(ensureLineKeys(initialExercises))
     setActiveIndex((current) => Math.min(current, Math.max(initialExercises.length - 1, 0)))
   }, [templateId, initialExercises])
 
@@ -475,6 +501,7 @@ export const TemplateEditorForm = forwardRef<
 
   return (
     <div className="space-y-4">
+      <Toaster position="top-center" />
       <div className="sticky top-0 z-10 space-y-4 rounded-[20px] bg-surface p-5">
         <div className="flex items-center gap-2">
           <Input
@@ -564,7 +591,10 @@ export const TemplateEditorForm = forwardRef<
             </p>
           </div>
           <ExercisePicker
-            excludeIds={[]}
+            presentLines={exercises.map((item) => ({
+              exerciseId: item.exerciseId,
+              equipment: item.equipment,
+            }))}
             mode="add"
             context="template"
             templateId={templateId}
@@ -679,6 +709,7 @@ export const TemplateEditorForm = forwardRef<
               : (index) => (
                   <TemplateExerciseSetsEditor
                     exercise={exercises[index]!}
+                    historyKey={historyKeys[index]}
                     templateId={templateId}
                     includeRpeInHistory={rpeEnabled || templateHasTargetRpe}
                     onChange={(exercise) => handleUpdateExercise(index, exercise)}
@@ -756,9 +787,9 @@ export const TemplateEditorForm = forwardRef<
                 const replaceIndex = instanceEditIndex
                 setInstanceEditIndex(null)
                 launchExercisePickerPage({
-                  excludeIds: exercises
+                  presentLines: exercises
                     .filter((_, itemIndex) => itemIndex !== replaceIndex)
-                    .map((item) => item.exerciseId),
+                    .map((item) => ({ exerciseId: item.exerciseId, equipment: item.equipment })),
                   mode: 'replace',
                   replaceIndex,
                   context: 'template',

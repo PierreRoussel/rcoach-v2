@@ -5,7 +5,10 @@ import type { ActiveExerciseDraft } from '@/lib/db/dexie'
 import type { WorkoutSummary } from '@/lib/graphql/operations'
 import { estimateOneRepMax } from '@/lib/stats/strength-benchmarks'
 import type { CircuitExercise } from '@/lib/workout/workout-circuit'
-import { exerciseInstanceKey } from '@/lib/workout/exercise-instance-key'
+import {
+  exerciseInstanceKey,
+  normalizeInstanceEquipment,
+} from '@/lib/workout/exercise-instance-key'
 
 type WorkoutSet = WorkoutSummary['workout_exercises'][number]['sets'][number]
 type WorkoutExercise = WorkoutSummary['workout_exercises'][number]
@@ -14,6 +17,8 @@ export type PersonalRecordKind = 'volume' | 'oneRm'
 
 export type PersonalRecordHit = {
   exerciseId: string
+  /** Équipement de la ligne (normalisé) : un record par instance (Squat barre ≠ haltères). */
+  equipment: string
   exerciseName: string
   exerciseNameFr?: string | null
   weightKg: number
@@ -21,10 +26,10 @@ export type PersonalRecordHit = {
   kinds: PersonalRecordKind[]
 }
 
-type DraftExerciseInput = Pick<
+type DraftExerciseInput = (Pick<
   ActiveExerciseDraft,
   'exerciseId' | 'exerciseName' | 'sets'
-> | CircuitExercise
+> | CircuitExercise) & { equipment?: string | null }
 
 function isWorkingSet(set: WorkoutSet) {
   return set.set_type !== 'warmup' && set.reps != null && set.reps > 0
@@ -44,6 +49,7 @@ function getExerciseMeta(entry: WorkoutExercise) {
   return {
     key: getExerciseKey(entry),
     exerciseId: entry.exercise?.id ?? entry.id,
+    equipment: normalizeInstanceEquipment(entry.equipment ?? entry.exercise?.equipment),
     exerciseName: entry.exercise?.name ?? 'Exercice supprimé',
     exerciseNameFr: entry.exercise?.name_fr ?? null,
   }
@@ -80,6 +86,8 @@ export function draftToWorkoutSummary(
     ended_at: endedAt,
     workout_exercises: draft.exercises.map((exercise, index) => ({
       id: `draft-exercise-${index}`,
+      // Équipement de la ligne conservé : sinon clé `id|other` → faux records.
+      equipment: exercise.equipment ?? null,
       exercise: {
         id: exercise.exerciseId,
         name: exercise.exerciseName,
@@ -340,27 +348,33 @@ function buildHistoricalBests(
   return historicalBests
 }
 
+export function personalRecordInstanceKey(record: Pick<PersonalRecordHit, 'exerciseId' | 'equipment'>) {
+  return exerciseInstanceKey(record.exerciseId, record.equipment)
+}
+
+/** Un record par instance (mouvement × équipement). */
 function dedupeRecordsByExercise(records: PersonalRecordHit[]): PersonalRecordHit[] {
   const bestByExercise = new Map<string, PersonalRecordHit>()
 
   for (const record of records) {
-    const existing = bestByExercise.get(record.exerciseId)
+    const key = personalRecordInstanceKey(record)
+    const existing = bestByExercise.get(key)
     const recordOneRm = estimateOneRepMax(record.weightKg, record.reps)
 
     if (!existing) {
-      bestByExercise.set(record.exerciseId, record)
+      bestByExercise.set(key, record)
       continue
     }
 
     const existingOneRm = estimateOneRepMax(existing.weightKg, existing.reps)
     if (recordOneRm > existingOneRm) {
-      bestByExercise.set(record.exerciseId, record)
+      bestByExercise.set(key, record)
       continue
     }
 
     if (recordOneRm === existingOneRm) {
       const mergedKinds = [...new Set([...existing.kinds, ...record.kinds])]
-      bestByExercise.set(record.exerciseId, { ...existing, kinds: mergedKinds })
+      bestByExercise.set(key, { ...existing, kinds: mergedKinds })
     }
   }
 
@@ -375,7 +389,7 @@ export function detectWorkoutPersonalRecords(
   const hits: PersonalRecordHit[] = []
 
   for (const entry of targetWorkout.workout_exercises) {
-    const { key, exerciseId, exerciseName, exerciseNameFr } = getExerciseMeta(entry)
+    const { key, exerciseId, equipment, exerciseName, exerciseNameFr } = getExerciseMeta(entry)
 
     for (const set of entry.sets) {
       const previousBest = runningBests.get(key)
@@ -384,6 +398,7 @@ export function detectWorkoutPersonalRecords(
       if (kinds.length > 0 && set.weight_kg != null && set.reps != null) {
         hits.push({
           exerciseId,
+          equipment,
           exerciseName,
           exerciseNameFr,
           weightKg: set.weight_kg,

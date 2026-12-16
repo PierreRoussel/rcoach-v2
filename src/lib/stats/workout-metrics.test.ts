@@ -183,6 +183,79 @@ describe('draftToWorkoutSummary', () => {
   })
 })
 
+describe('records par instance (même mouvement, plusieurs équipements)', () => {
+  function lineWorkout(
+    id: string,
+    startedAt: string,
+    lines: Array<{ equipment: string | null; weight: number; reps: number }>,
+  ): WorkoutSummary {
+    return {
+      id,
+      title: 'Jambes',
+      started_at: startedAt,
+      ended_at: startedAt,
+      workout_exercises: lines.map((line, index) => ({
+        id: `${id}-${index}`,
+        equipment: line.equipment,
+        exercise: { id: 'squat', name: 'Squat', muscle_group: null, equipment: 'barbell' },
+        sets: [{ set_index: 0, weight_kg: line.weight, reps: line.reps, set_type: 'normal', rpe: null }],
+      })),
+    }
+  }
+
+  it('détecte deux records distincts barre / haltères dans la même séance', () => {
+    const history = lineWorkout('h1', '2026-06-01T10:00:00.000Z', [
+      { equipment: 'barbell', weight: 100, reps: 5 },
+      { equipment: 'dumbbell', weight: 20, reps: 10 },
+    ])
+    const current = lineWorkout('c1', '2026-06-08T10:00:00.000Z', [
+      { equipment: 'barbell', weight: 105, reps: 5 },
+      { equipment: 'dumbbell', weight: 24, reps: 10 },
+    ])
+
+    const records = detectWorkoutPersonalRecords(current, [history])
+
+    expect(records.map((record) => record.equipment).sort()).toEqual(['barbell', 'dumbbell'])
+  })
+
+  it("ne crée pas de faux record depuis un brouillon (équipement de ligne conservé)", () => {
+    const history = lineWorkout('h1', '2026-06-01T10:00:00.000Z', [
+      { equipment: 'barbell', weight: 140, reps: 5 },
+    ])
+    const summary = draftToWorkoutSummary(
+      {
+        title: 'Jambes',
+        startedAt: '2026-06-08T10:00:00.000Z',
+        exercises: [
+          {
+            exerciseId: 'squat',
+            exerciseName: 'Squat',
+            equipment: 'barbell',
+            sets: [
+              { setIndex: 0, setType: 'normal', weightKg: 100, reps: 5, completedAt: 'x' },
+            ],
+          },
+        ],
+      },
+      '2026-06-08T11:00:00.000Z',
+    )
+
+    expect(summary.workout_exercises[0]?.equipment).toBe('barbell')
+    expect(detectWorkoutPersonalRecords(summary, [history])).toEqual([])
+  })
+
+  it("un 1RM haltères ne bat pas l'historique barre (instances séparées)", () => {
+    const history = lineWorkout('h1', '2026-06-01T10:00:00.000Z', [
+      { equipment: 'dumbbell', weight: 30, reps: 10 },
+    ])
+    const current = lineWorkout('c1', '2026-06-08T10:00:00.000Z', [
+      { equipment: 'dumbbell', weight: 28, reps: 10 },
+    ])
+
+    expect(detectWorkoutPersonalRecords(current, [history])).toEqual([])
+  })
+})
+
 describe('estimateWorkoutCalories', () => {
   it('estimates calories from duration and body weight', () => {
     const kcal = estimateWorkoutCalories({

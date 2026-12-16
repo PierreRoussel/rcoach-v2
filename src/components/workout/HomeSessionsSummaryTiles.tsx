@@ -56,7 +56,9 @@ function buildExercisePreview(workout: WorkoutSummary) {
 
   return {
     entries: visible.map((entry) => ({
+      lineId: entry.id,
       exercise: entry.exercise,
+      equipment: entry.equipment ?? entry.exercise.equipment,
       setCount: entry.sets.length,
     })),
     hiddenCount,
@@ -207,7 +209,7 @@ function LastSessionTile({
         <ul className="mt-2 space-y-0.5">
           {preview.entries.map((entry) => (
             <li
-              key={entry.exercise.id}
+              key={entry.lineId}
               className="flex items-center gap-1 truncate text-sm text-muted-foreground"
             >
               <Dumbbell className="size-3 shrink-0 text-soft-primary-fg" />

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 
 import { ExerciseEquipmentChips } from '@/components/workout/ExerciseEquipmentChips'
 import { QuickAddIconButton } from '@/components/ui/quick-add-icon-button'
+import { exerciseSearchRowKey, formatAlreadyAddedLabel } from '@/lib/workout/exercise-search-row'
 import { Pill } from '@/design-system'
 import type { Exercise } from '@/lib/graphql/operations'
 import {
@@ -9,7 +10,9 @@ import {
   groupExercisesByFamily,
   type FamilyGroup,
 } from '@/lib/workout/exercise-equipment-family'
-import { formatEquipmentOptionsSubtitle } from '@/lib/workout/exercise-labels'
+import {
+  formatEquipmentOptionsSubtitle,
+} from '@/lib/workout/exercise-labels'
 import {
   allInstanceEquipmentOptions,
   defaultLineEquipment,
@@ -20,9 +23,22 @@ import { MUSCLE_GROUP_LABELS, normalizeMuscleGroup } from '@/lib/stats/muscle-gr
 import { cn } from '@/lib/utils'
 
 export type ExerciseQuickAddState = {
-  exerciseId: string
+  /** `exerciseInstanceKey(id, équipement)` : un même mouvement peut apparaître avec plusieurs équipements. */
+  instanceKey: string
   status: 'adding' | 'success'
 } | null
+
+function AlreadyAddedBadge({ equipments }: { equipments?: readonly string[] }) {
+  const label = formatAlreadyAddedLabel(equipments)
+  if (!label) {
+    return null
+  }
+  return (
+    <span data-testid="exercise-already-added" className="shrink-0">
+      <Pill tone="default">{label}</Pill>
+    </span>
+  )
+}
 
 type ExerciseSearchListProps = {
   exercises: Exercise[]
@@ -31,6 +47,8 @@ type ExerciseSearchListProps = {
   quickAddState?: ExerciseQuickAddState
   emptyLabel?: string
   sectionTitle?: string
+  /** Équipements déjà présents par mouvement (badge, sans exclusion). */
+  presentEquipment?: ReadonlyMap<string, readonly string[]>
   /** When false, render flat rows (e.g. recent unique list). Default true. */
   groupByFamily?: boolean
   className?: string
@@ -46,7 +64,7 @@ function QuickAddButton({
   onQuickAdd: (exercise: Exercise) => void
 }) {
   const rowStatus =
-    quickAddState?.exerciseId === exercise.id ? quickAddState.status : null
+    quickAddState?.instanceKey === exerciseSearchRowKey(exercise) ? quickAddState.status : null
 
   return (
     <QuickAddIconButton
@@ -66,6 +84,7 @@ function FamilySearchRow({
   pendingQuickAdd: _pendingQuickAdd,
   onPendingQuickAdd,
   onClearPendingQuickAdd: _onClearPendingQuickAdd,
+  presentEquipment,
 }: {
   group: FamilyGroup
   expanded: boolean
@@ -76,6 +95,7 @@ function FamilySearchRow({
   pendingQuickAdd: boolean
   onPendingQuickAdd: () => void
   onClearPendingQuickAdd: () => void
+  presentEquipment?: ReadonlyMap<string, readonly string[]>
 }) {
   const only = group.variants[0]!
   const isPersonal = group.variants.some((variant) => !variant.is_public)
@@ -94,6 +114,11 @@ function FamilySearchRow({
           <div className="flex min-w-0 items-center gap-2 font-semibold text-foreground">
             <span className="truncate">{group.baseLabel}</span>
             {isPersonal ? <Pill tone="purple">Perso</Pill> : null}
+            <AlreadyAddedBadge
+              equipments={group.variants.flatMap(
+                (variant) => presentEquipment?.get(variant.id) ?? [],
+              )}
+            />
           </div>
           <div className="text-xs text-muted-foreground">
             {familyGroupMetaLabel(group)}
@@ -136,11 +161,13 @@ function FlatSearchRow({
   onSelect,
   onQuickAdd,
   quickAddState,
+  presentEquipment,
 }: {
   exercise: Exercise
   onSelect: (exercise: Exercise, equipment?: string) => void
   onQuickAdd?: (exercise: Exercise) => void
   quickAddState: ExerciseQuickAddState
+  presentEquipment?: ReadonlyMap<string, readonly string[]>
 }) {
   const [pickEquipment, setPickEquipment] = useState(false)
   const options = allInstanceEquipmentOptions(resolveEquipmentOptions(exercise))
@@ -169,6 +196,7 @@ function FlatSearchRow({
               {exercise.name_fr?.trim() || exercise.name}
             </span>
             {!exercise.is_public ? <Pill tone="purple">Perso</Pill> : null}
+            <AlreadyAddedBadge equipments={presentEquipment?.get(exercise.id)} />
           </div>
           <div className="text-xs text-muted-foreground">
             {[muscle, formatEquipmentOptionsSubtitle(exercise)].filter(Boolean).join(' · ') || '—'}
@@ -203,6 +231,7 @@ export function ExerciseSearchList({
   sectionTitle,
   groupByFamily = false,
   className,
+  presentEquipment,
 }: ExerciseSearchListProps) {
   const groups = useMemo(
     () => (groupByFamily ? groupExercisesByFamily(exercises) : []),
@@ -244,15 +273,17 @@ export function ExerciseSearchList({
                 pendingQuickAdd={pendingQuickAddKey === group.familyKey}
                 onPendingQuickAdd={() => setPendingQuickAddKey(group.familyKey)}
                 onClearPendingQuickAdd={() => setPendingQuickAddKey(null)}
+                presentEquipment={presentEquipment}
               />
             ))
           : exercises.map((exercise) => (
               <FlatSearchRow
-                key={exercise.id}
+                key={exerciseSearchRowKey(exercise)}
                 exercise={exercise}
                 onSelect={onSelect}
                 onQuickAdd={onQuickAdd}
                 quickAddState={quickAddState}
+                presentEquipment={presentEquipment}
               />
             ))}
       </div>

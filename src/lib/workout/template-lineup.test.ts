@@ -28,6 +28,26 @@ describe('templateLineupChanged', () => {
     expect(templateLineupChanged(before, after)).toBe(true)
   })
 
+  it('returns true when the equipment of a line changed', () => {
+    const before = snapshotExerciseLineup([
+      { exerciseId: 'squat', exerciseName: 'Squat', equipment: 'barbell' },
+    ])
+    const after = snapshotExerciseLineup([
+      { exerciseId: 'squat', exerciseName: 'Squat', equipment: 'dumbbell' },
+    ])
+
+    expect(templateLineupChanged(before, after)).toBe(true)
+  })
+
+  it('ignores equipment when the stored snapshot has none (old draft)', () => {
+    const before = [{ exerciseId: 'squat', exerciseName: 'Squat' }]
+    const after = snapshotExerciseLineup([
+      { exerciseId: 'squat', exerciseName: 'Squat', equipment: 'dumbbell' },
+    ])
+
+    expect(templateLineupChanged(before, after)).toBe(false)
+  })
+
   it('returns true when exercises were reordered', () => {
     const before = snapshotExerciseLineup([
       { exerciseId: 'a', exerciseName: 'A' },

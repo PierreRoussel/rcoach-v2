@@ -9,6 +9,10 @@ import {
   getStrengthPercentile,
   type StrengthPercentileResult,
 } from '@/lib/stats/strength-benchmarks'
+import {
+  exerciseInstanceKey,
+  normalizeInstanceEquipment,
+} from '@/lib/workout/exercise-instance-key'
 
 export type MuscleVolumeStat = {
   muscle: MuscleGroup
@@ -30,6 +34,8 @@ export type TopExerciseByZone = {
   muscle: MuscleGroup
   label: string
   exerciseId: string | null
+  /** Équipement de l'instance retenue (lien stats `?equipment=`). */
+  equipment?: string | null
   exerciseName: string
   exerciseNameFr?: string | null
   sets: number
@@ -41,6 +47,7 @@ export type TopExerciseByZone = {
 
 type ExerciseAccumulator = {
   exerciseId: string
+  equipment: string
   name: string
   nameFr: string | null
   sets: number
@@ -131,8 +138,12 @@ export function computeTopExerciseByZone(
       }
       const muscle = normalizeMuscleGroup(exercise.muscle_group)
       const exerciseMap = byMuscle.get(muscle) ?? new Map<string, ExerciseAccumulator>()
-      const current = exerciseMap.get(exercise.id) ?? {
+      // Top par instance : Squat barre et Squat haltères comptés séparément.
+      const equipment = normalizeInstanceEquipment(entry.equipment ?? exercise.equipment)
+      const instanceKey = exerciseInstanceKey(exercise.id, equipment)
+      const current = exerciseMap.get(instanceKey) ?? {
         exerciseId: exercise.id,
+        equipment,
         name: exercise.name,
         nameFr: exercise.name_fr ?? null,
         sets: 0,
@@ -157,7 +168,7 @@ export function computeTopExerciseByZone(
         }
       }
 
-      exerciseMap.set(exercise.id, current)
+      exerciseMap.set(instanceKey, current)
       byMuscle.set(muscle, exerciseMap)
     }
   }
@@ -189,6 +200,7 @@ export function computeTopExerciseByZone(
       muscle,
       label: MUSCLE_GROUP_LABELS[muscle],
       exerciseId: top.exerciseId,
+      equipment: top.equipment,
       exerciseName: top.name,
       exerciseNameFr: top.nameFr,
       sets: top.sets,
@@ -200,6 +212,7 @@ export function computeTopExerciseByZone(
         muscle,
         top.bestWeightKg,
         top.bestReps,
+        top.equipment,
       ),
     }
   }).filter((item) => item.sets > 0)

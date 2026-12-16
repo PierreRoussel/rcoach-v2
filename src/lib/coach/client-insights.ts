@@ -380,7 +380,9 @@ export function buildDietSummary(
   const series: DietDay[] = []
   for (let index = days - 1; index >= 0; index -= 1) {
     const key = dateKey(subDays(now, index))
-    series.push({ dateKey: key, kcal: Math.round(byDay.get(key) ?? 0), logged: byDay.has(key) })
+    const kcal = Math.round(byDay.get(key) ?? 0)
+    // Un jour à 0 kcal est un jour non rempli, pas un jeûne : exclu des moyennes.
+    series.push({ dateKey: key, kcal, logged: kcal > 0 })
   }
   const loggedValues = series.filter((day) => day.logged).map((day) => day.kcal)
   const avgKcal = average(loggedValues)

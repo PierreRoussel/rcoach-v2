@@ -9,6 +9,10 @@ import { normalizeInstanceEquipment } from '@/lib/workout/exercise-instance-key'
 import { isSyncItemOwnedBy, resolveSyncQueueUserId } from '@/lib/graphql/sync-queue-owner'
 import { isUnrecoverableNutritionSyncError } from '@/lib/graphql/nutrition-mutation-policy'
 import type { SyncQueueItem } from '@/lib/db/dexie'
+import {
+  getCurrentExerciseMergeMap,
+  remapExerciseIdsDeep,
+} from '@/lib/workout/exercise-merge-map'
 import type { NhostClient } from '@nhost/nhost-js'
 
 /** RS-P1-03 : au-delà, la séance passe en « échec » (récupération manuelle). */
@@ -200,7 +204,11 @@ async function runFlushSyncQueue(nhost: NhostClient) {
     }
 
     try {
-      const object = JSON.parse(item.payload) as object
+      // Ids d'exercices fusionnés entre-temps : racine + équipement figé avant envoi.
+      const object = remapExerciseIdsDeep(
+        JSON.parse(item.payload),
+        getCurrentExerciseMergeMap(),
+      ) as object
       await insertWorkoutObject(nhost, object)
       if (item.id != null) {
         await db.syncQueue.delete(item.id)

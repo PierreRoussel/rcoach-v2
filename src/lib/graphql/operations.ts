@@ -784,6 +784,18 @@ export const LIST_EXERCISE_MERGE_MAP = `
     exercise_merge_map {
       old_id
       new_id
+      old_equipment
+      old_tracking_mode
+    }
+  }
+`
+
+/** Repli avant migration : colonnes figées absentes. */
+export const LIST_EXERCISE_MERGE_MAP_LEGACY = `
+  query ListExerciseMergeMapLegacy {
+    exercise_merge_map {
+      old_id
+      new_id
     }
   }
 `
@@ -831,6 +843,7 @@ const LAST_EXERCISE_PERFORMANCE_SELECTION = `
         started_at
       }
       equipment
+      tracking_mode
       exercise {
         name
         name_fr
@@ -899,6 +912,11 @@ export const GET_LAST_TEMPLATE_WORKOUT = `
       started_at
       workout_exercises(order_by: { sort_order: asc }) {
         exercise_id
+        equipment
+        exercise {
+          id
+          equipment
+        }
         sets(order_by: { set_index: asc }) {
           set_index
           set_type
@@ -913,8 +931,10 @@ export const GET_LAST_TEMPLATE_WORKOUT = `
     workout_templates_by_pk(id: $templateId) {
       id
       workout_template_exercises(order_by: { sort_order: asc }) {
+        equipment
         exercise {
           id
+          equipment
         }
       }
     }
@@ -981,6 +1001,9 @@ export type ProgramDay = {
     target_sets: number | null
     target_reps: string | null
     notes: string | null
+    /** Équipement de la ligne (absent si le repli de schéma l'a retiré). */
+    equipment?: string | null
+    tracking_mode?: string | null
     exercise: Exercise
   }>
 }
@@ -1020,7 +1043,9 @@ export type ClientWorkout = {
   ended_at: string | null
   user: { id: string; display_name: string }
   workout_exercises: Array<{
-    exercise: { name: string; muscle_group: string | null }
+    /** Équipement de la ligne (absent si le repli de schéma l'a retiré). */
+    equipment?: string | null
+    exercise: { name: string; muscle_group: string | null; equipment?: string | null }
     sets: Array<{
       weight_kg: number | null
       reps: number | null
@@ -1410,8 +1435,10 @@ export const LIST_PROGRAM_WORKOUTS = `
       program_session_id
       started_at
       workout_exercises {
+        equipment
         exercise {
           muscle_group
+          equipment
         }
         sets {
           weight_kg
@@ -1452,6 +1479,8 @@ export const GET_COACH_PRESCRIPTION = `
         coach_comment
         illustration_file_id
         illustration_source
+        equipment
+        tracking_mode
         exercise {
           id
           name
@@ -1577,9 +1606,11 @@ export const LIST_CLIENT_WORKOUTS = `
         display_name
       }
       workout_exercises {
+        equipment
         exercise {
           name
           muscle_group
+          equipment
         }
         sets {
           weight_kg
@@ -4268,6 +4299,11 @@ ${COACH_INSIGHT_WORKOUT_FIELDS}
       protein_g
       carbs_g
       fat_g
+    }
+    user_measurements_by_pk(user_id: $athleteId) {
+      sex
+      age
+      height_cm
     }
     nutrition_settings_by_pk(user_id: $athleteId) {
       daily_calorie_target

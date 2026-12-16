@@ -529,3 +529,37 @@
     display: none;
   }
 }
+
+/* Tuile cliquable (ouvre un détail en modale) */
+.rcp-tile-open {
+  cursor: pointer;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+.rcp-tile-open:hover {
+  box-shadow: 0 0 0 2px var(--recap-inset);
+}
+.rcp-tile-open:focus-visible {
+  outline: 2px solid var(--recap-gold);
+  outline-offset: 2px;
+}
+.rcp-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--recap-inset);
+}
+.rcp-seg button {
+  border: 0;
+  background: transparent;
+  color: var(--recap-text2);
+  font-weight: 600;
+  font-size: 13px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.rcp-seg button[aria-pressed='true'] {
+  background: var(--recap-tile);
+  color: var(--recap-text);
+}

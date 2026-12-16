@@ -13,8 +13,11 @@ export function coachPrescriptionToActiveExercises(
 
   return sorted.map((line) => {
     const exercise = line.exercise
+    // Colonne de ligne présente (base migrée) : prioritaire ; sinon le catalogue (comportement historique).
     const equipment =
-      exercise?.equipment ?? defaultLineEquipment(exercise ?? { id: line.exercise_id, name: 'Exercice' })
+      line.equipment ??
+      exercise?.equipment ??
+      defaultLineEquipment(exercise ?? { id: line.exercise_id, name: 'Exercice' })
 
     const sets = [...(line.coach_prescription_sets ?? [])]
       .sort((a, b) => a.set_index - b.set_index)
@@ -39,7 +42,7 @@ export function coachPrescriptionToActiveExercises(
       exerciseNameFr: exercise?.name_fr ?? null,
       muscleGroup: exercise?.muscle_group ?? null,
       equipment,
-      trackingMode: exercise?.tracking_mode ?? null,
+      trackingMode: line.tracking_mode ?? exercise?.tracking_mode ?? null,
       supersetId: null,
       emomGroupId: null,
       targetReps: null,

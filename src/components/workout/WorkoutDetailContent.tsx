@@ -13,6 +13,7 @@ import { Pill } from '@/design-system'
 import { DisplayExercise } from '@/components/workout/DisplayExerciseName'
 import type { WorkoutDetail } from '@/lib/graphql/operations'
 import { MISSING_EXERCISE } from '@/lib/workout/translate-exercise-name'
+import { ambiguousExerciseIds } from '@/lib/workout/exercise-labels'
 import { formatSetPerformanceSummary } from '@/lib/workout/format-set-performance'
 
 type WorkoutDetailContentProps = {
@@ -38,6 +39,10 @@ export function WorkoutDetailContent({
     : format(new Date(workout.started_at), "d MMMM yyyy 'a' HH:mm", {
         locale: fr,
       })
+
+  const ambiguousIds = ambiguousExerciseIds(
+    workout.workout_exercises.map((entry) => ({ exerciseId: entry.exercise?.id })),
+  )
 
   return (
     <>
@@ -75,6 +80,8 @@ export function WorkoutDetailContent({
                   <p className="font-display font-black">
                     <DisplayExercise
                       exercise={entry.exercise ?? MISSING_EXERCISE}
+                      equipment={entry.equipment ?? entry.exercise?.equipment}
+                      disambiguate={Boolean(entry.exercise && ambiguousIds.has(entry.exercise.id))}
                       className="font-display font-black"
                     />
                   </p>

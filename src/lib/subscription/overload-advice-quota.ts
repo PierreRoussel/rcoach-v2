@@ -2,10 +2,23 @@ import { format } from 'date-fns'
 
 const STORAGE_PREFIX = 'overload-advice-free'
 
+/**
+ * Les identifiants manipulés ici sont des clés d'instance
+ * (`exerciseInstanceKey(exerciseId, équipement)`) : Squat barre et Squat haltères
+ * sont deux exercices distincts pour le conseil gratuit du jour.
+ * L'ancien format (simple `exerciseId`) reste lu : il désigne l'instance de ce mouvement.
+ */
 export type FreeOverloadAdviceState = {
   dateKey: string
   used: boolean
   exerciseId: string | null
+}
+
+const INSTANCE_SEPARATOR = '\u0000'
+
+/** Clé stockée (instance ou ancien `exerciseId`) correspondant à la clé d'instance ? */
+export function storedOverloadKeyMatches(stored: string, instanceKey: string): boolean {
+  return stored === instanceKey || instanceKey.startsWith(`${stored}${INSTANCE_SEPARATOR}`)
 }
 
 function toDateKey(date = new Date()): string {
@@ -99,8 +112,12 @@ export function resolveDailyOverloadExerciseId(
   const dateKey = toDateKey(date)
   const state = readState(userId, dateKey)
 
-  if (state.exerciseId && exerciseIds.includes(state.exerciseId)) {
-    return state.exerciseId
+  const stored = state.exerciseId
+  const storedMatch = stored
+    ? exerciseIds.find((key) => storedOverloadKeyMatches(stored, key))
+    : undefined
+  if (storedMatch) {
+    return storedMatch
   }
 
   const picked = pickDailyOverloadExerciseId(userId, dateKey, exerciseIds)

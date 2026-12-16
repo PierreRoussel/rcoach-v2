@@ -6,11 +6,13 @@ import { cn } from '@/lib/utils'
 import {
   openExercisePicker,
   type ExercisePickerContext,
+  type ExercisePickerPresentLine,
   type ExercisePickerReturnTo,
 } from '@/lib/workout/exercise-picker-session'
 
 type ExercisePickerProps = {
-  excludeIds?: string[]
+  /** Lignes déjà présentes : badge « déjà ajouté », jamais exclues. */
+  presentLines?: ExercisePickerPresentLine[]
   triggerLabel?: string
   triggerVariant?: 'soft' | 'outline'
   triggerClassName?: string
@@ -25,7 +27,7 @@ type ExercisePickerProps = {
 }
 
 export function ExercisePicker({
-  excludeIds = [],
+  presentLines = [],
   triggerLabel = 'Ajouter un exercice',
   triggerVariant = 'soft',
   triggerClassName,
@@ -42,7 +44,7 @@ export function ExercisePicker({
 
   function launchPicker() {
     launchExercisePickerPage({
-      excludeIds,
+      presentLines,
       mode,
       replaceIndex,
       context,
@@ -72,7 +74,7 @@ export function ExercisePicker({
 }
 
 export function launchExercisePickerPage(options: {
-  excludeIds?: string[]
+  presentLines?: ExercisePickerPresentLine[]
   mode?: 'add' | 'replace'
   replaceIndex?: number
   context?: ExercisePickerContext
@@ -89,7 +91,7 @@ export function launchExercisePickerPage(options: {
   const context = options.context ?? 'active'
 
   openExercisePicker({
-    excludeIds: options.excludeIds ?? [],
+    presentLines: options.presentLines ?? [],
     mode: options.mode ?? 'add',
     replaceIndex: options.replaceIndex,
     context,

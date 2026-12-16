@@ -24,8 +24,15 @@ import { MUSCLE_GROUP_LABELS } from '@/lib/stats/muscle-groups'
 import {
   groupExercisesByFamily,
 } from '@/lib/workout/exercise-equipment-family'
-import { EQUIPMENT, MUSCLE_GROUPS, inferExerciseMeta } from '@/lib/workout/exercise-meta'
+import { EQUIPMENT, EQUIPMENT_V2, MUSCLE_GROUPS, inferExerciseMeta } from '@/lib/workout/exercise-meta'
+import { ExistingMovementHint } from '@/components/workout/ExistingMovementHint'
+
 import { EQUIPMENT_LABELS, formatEquipmentOptionsSubtitle } from '@/lib/workout/exercise-labels'
+
+/** Base actuelle : les valeurs v2 seraient refusées par la contrainte d'options. */
+const CREATABLE_EQUIPMENT = EQUIPMENT.filter(
+  (item) => !(EQUIPMENT_V2 as readonly string[]).includes(item),
+)
 
 export const Route = createFileRoute('/app/exercises/')({
   component: ExercisesPage,
@@ -139,6 +146,15 @@ function ExercisesPage() {
                 placeholder="Ex: Incline Dumbbell Press"
               />
             </div>
+            <ExistingMovementHint
+              name={name}
+              catalog={exercises}
+              onUse={(exercise) => {
+                setQuery(exercise.name_fr ?? exercise.name)
+                setMuscleGroup('all')
+                setName('')
+              }}
+            />
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
                 <Label htmlFor="muscle">Muscle</Label>
@@ -161,7 +177,7 @@ function ExercisesPage() {
                   value={equipment}
                   onChange={(event) => setEquipment(event.target.value)}
                 >
-                  {EQUIPMENT.map((item) => (
+                  {CREATABLE_EQUIPMENT.map((item) => (
                     <option key={item} value={item}>
                       {EQUIPMENT_LABELS[item]}
                     </option>

@@ -12,14 +12,20 @@ import { FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
-import { useCreateExercise } from '@/hooks/useExercises'
+import { ExistingMovementHint } from '@/components/workout/ExistingMovementHint'
+import { useAllExercises, useCreateExercise } from '@/hooks/useExercises'
 import type { Exercise } from '@/lib/graphql/operations'
-import { EQUIPMENT, MUSCLE_GROUPS, inferExerciseMeta } from '@/lib/workout/exercise-meta'
+import { EQUIPMENT, EQUIPMENT_V2, MUSCLE_GROUPS, inferExerciseMeta } from '@/lib/workout/exercise-meta'
 import { EQUIPMENT_LABELS } from '@/lib/workout/exercise-labels'
 import {
   EXERCISE_TRACKING_MODE_OPTIONS,
   type ExerciseTrackingMode,
 } from '@/lib/workout/exercise-tracking'
+
+/** Base actuelle : les valeurs v2 seraient refusées par la contrainte d'options. */
+const CREATABLE_EQUIPMENT = EQUIPMENT.filter(
+  (item) => !(EQUIPMENT_V2 as readonly string[]).includes(item),
+)
 
 type CreateExerciseDialogProps = {
   open: boolean
@@ -35,6 +41,7 @@ export function CreateExerciseDialog({
   onCreated,
 }: CreateExerciseDialogProps) {
   const createExercise = useCreateExercise()
+  const { data: catalog = [] } = useAllExercises()
   const [name, setName] = useState(initialName)
   const [muscle, setMuscle] = useState<string>('full_body')
   const [equipment, setEquipment] = useState<string>('other')
@@ -114,6 +121,14 @@ export function CreateExerciseDialog({
               autoFocus
             />
           </div>
+          <ExistingMovementHint
+            name={name}
+            catalog={catalog}
+            onUse={(exercise) => {
+              onCreated?.(exercise)
+              onOpenChange(false)
+            }}
+          />
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="create-exercise-muscle">Muscle</Label>
@@ -136,7 +151,7 @@ export function CreateExerciseDialog({
                 value={equipment}
                 onChange={(event) => setEquipment(event.target.value)}
               >
-                {EQUIPMENT.map((item) => (
+                {CREATABLE_EQUIPMENT.map((item) => (
                   <option key={item} value={item}>
                     {EQUIPMENT_LABELS[item]}
                   </option>

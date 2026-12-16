@@ -1,6 +1,7 @@
 import { DEFAULT_EXERCISE_LOCALE, resolveExerciseDisplayName } from '@/lib/workout/translate-exercise-name'
 import type { CoachPrescription } from '@/lib/coach/prescription-types'
 import { formatRpeDisplay } from '@/lib/workout/rpe-values'
+import { ambiguousExerciseIds, formatExerciseInstanceLabel } from '@/lib/workout/exercise-labels'
 
 export type SessionPdfExerciseRow = {
   order: number
@@ -56,13 +57,19 @@ export function buildSessionPdfExerciseRows(
     (a, b) => a.sort_order - b.sort_order,
   )
 
+  const ambiguousIds = ambiguousExerciseIds(lines)
+
   return lines.map((line, index) => {
-    const name = resolveExerciseDisplayName(
-      {
-        name: line.exercise?.name ?? 'Exercice',
-        name_fr: line.exercise?.name_fr ?? null,
-      },
-      DEFAULT_EXERCISE_LOCALE,
+    const name = formatExerciseInstanceLabel(
+      resolveExerciseDisplayName(
+        {
+          name: line.exercise?.name ?? 'Exercice',
+          name_fr: line.exercise?.name_fr ?? null,
+        },
+        DEFAULT_EXERCISE_LOCALE,
+      ),
+      line.equipment ?? line.exercise?.equipment,
+      { disambiguate: ambiguousIds.has(line.exercise_id) },
     )
     const sets = [...(line.coach_prescription_sets ?? [])].sort(
       (a, b) => a.set_index - b.set_index,

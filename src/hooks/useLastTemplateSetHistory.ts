@@ -1,15 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 
-import {
-  GET_LAST_TEMPLATE_WORKOUT,
-  type WorkoutTemplate,
-} from '@/lib/graphql/operations'
-import { graphqlRequest } from '@/lib/graphql/request'
+import { GET_LAST_TEMPLATE_WORKOUT } from '@/lib/graphql/operations'
+import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import { isGraphqlMissingFieldError } from '@/lib/graphql/schema-errors'
 import {
   buildTemplateSetHistory,
   pickLastMatchingWorkout,
   type HistoricalWorkout,
+  type HistoryLine,
   type TemplateSetHistory,
 } from '@/lib/workout/template-set-history'
 import { useAuth } from '@/lib/nhost/AuthProvider'
@@ -33,23 +31,30 @@ export function useLastTemplateSetHistory(
     enabled: isAuthenticated && Boolean(templateId) && Boolean(userId),
     queryFn: async () => {
       try {
-        const data = await graphqlRequest<{
+        const data = await graphqlRequestWithLineEquipmentFallback<{
           workouts: HistoricalWorkout[]
-          workout_templates_by_pk: WorkoutTemplate | null
+          workout_templates_by_pk: {
+            workout_template_exercises: Array<{
+              equipment?: string | null
+              exercise: { id: string; equipment?: string | null } | null
+            }>
+          } | null
         }>(nhost, GET_LAST_TEMPLATE_WORKOUT, { userId: userId!, templateId })
 
-        const templateExerciseIds =
+        const templateLines: HistoryLine[] =
           data.workout_templates_by_pk?.workout_template_exercises.flatMap(
             (entry) => {
               const id = entry.exercise?.id
-              return id ? [id] : []
+              return id
+                ? [{ exerciseId: id, equipment: entry.equipment ?? null }]
+                : []
             },
           ) ?? []
 
         const lastWorkout = pickLastMatchingWorkout(
           data.workouts,
           templateId!,
-          templateExerciseIds,
+          templateLines,
         )
 
         return {

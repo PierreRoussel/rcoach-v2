@@ -41,5 +41,19 @@ test.describe('coach : dashboard et fiche client', () => {
     await expect(page.getByTestId('client-prescriptions')).toBeVisible()
     await actions.getByRole('link', { name: 'Assigner un programme' }).click()
     await expect(page).toHaveURL(/\/coach\/programs\/new\?athlete=/)
+    // Diète & poids : modale avec période et vue combinée, estimation du maintien.
+    await expect(page.getByTestId('client-tile-maintenance')).toBeVisible()
+    await page.getByTestId('client-tile-diet').click()
+    const dialog = page.getByTestId('body-metrics-dialog')
+    await expect(dialog).toBeVisible()
+    for (const range of ['Semaine', 'Mois', 'Année']) {
+      await dialog.getByRole('button', { name: range }).click()
+      await expect(dialog.getByRole('button', { name: range })).toHaveAttribute('aria-pressed', 'true')
+    }
+    await dialog.getByRole('button', { name: 'Diète × poids' }).click()
+    await expect(dialog.getByRole('heading', { name: 'Diète × poids' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await page.getByTestId('client-tile-weight').click()
+    await expect(dialog.getByRole('heading', { name: 'Poids' })).toBeVisible()
   })
 })

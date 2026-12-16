@@ -106,6 +106,9 @@ const EQUIPMENT_LABELS_FR: Record<string, string> = {
   kettlebell: 'kettlebell',
   band: 'élastique',
   other: 'équipement libre',
+  ez_bar: 'barre EZ',
+  smith_machine: 'barre guidée',
+  trap_bar: 'trap bar',
 }
 
 const TRACKING_HINTS: Record<string, string> = {

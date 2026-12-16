@@ -1,6 +1,11 @@
 import { DisplayExerciseName } from '@/components/workout/DisplayExerciseName'
 import { Pill } from '@/design-system'
-import type { PersonalRecordHit, PersonalRecordKind } from '@/lib/stats/workout-metrics'
+import {
+  personalRecordInstanceKey,
+  type PersonalRecordHit,
+  type PersonalRecordKind,
+} from '@/lib/stats/workout-metrics'
+import { ambiguousExerciseIds } from '@/lib/workout/exercise-labels'
 import { formatSetPerformanceSummary } from '@/lib/workout/format-set-performance'
 
 function recordKindLabel(kind: PersonalRecordKind): string {
@@ -20,6 +25,8 @@ export function WorkoutPersonalRecordsList({ records }: WorkoutPersonalRecordsLi
     )
   }
 
+  const ambiguousIds = ambiguousExerciseIds(records)
+
   return (
     <ul className="space-y-2">
       {records.map((record) => {
@@ -30,7 +37,7 @@ export function WorkoutPersonalRecordsList({ records }: WorkoutPersonalRecordsLi
 
         return (
           <li
-            key={`${record.exerciseId}-${record.weightKg}-${record.reps}`}
+            key={`${personalRecordInstanceKey(record)}-${record.weightKg}-${record.reps}`}
             className="flex items-start justify-between gap-3 rounded-2xl border border-border bg-soft-primary/30 px-3 py-2.5"
           >
             <div className="min-w-0">
@@ -39,6 +46,8 @@ export function WorkoutPersonalRecordsList({ records }: WorkoutPersonalRecordsLi
                   name={record.exerciseName}
                   nameFr={record.exerciseNameFr}
                   exerciseId={record.exerciseId}
+                  equipment={record.equipment}
+                  disambiguate={ambiguousIds.has(record.exerciseId)}
                 />
               </p>
               <p className="font-data text-xs text-muted-foreground">{performance}</p>

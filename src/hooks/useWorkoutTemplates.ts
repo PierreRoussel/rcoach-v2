@@ -22,6 +22,7 @@ import { buildDuplicateTemplateName } from '@/lib/workout/duplicate-template-nam
 import { duplicateWorkoutTemplate } from '@/lib/workout/duplicate-workout-template'
 import { insertTemplateExercises } from '@/lib/workout/insert-template-exercises'
 import { defaultLineEquipment } from '@/lib/workout/exercise-instance-key'
+import { createLineKey } from '@/lib/workout/line-key'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import {
   DEFAULT_EMOM_INTERVAL_SECONDS,
@@ -51,6 +52,8 @@ export type TemplateSetDraft = {
 }
 
 export type TemplateExerciseDraft = {
+  /** Identité locale de la ligne (uuid client, jamais envoyé à Hasura). */
+  lineKey?: string
   exerciseId: string
   exerciseName: string
   exerciseNameFr?: string | null
@@ -421,10 +424,11 @@ export function useDuplicateWorkoutTemplate(options?: {
 }
 
 export function exerciseToDraft(
-  exercise: Exercise,
+  exercise: Exercise & { lineKey?: string },
   lineEquipment?: string | null,
 ): TemplateExerciseDraft {
   return {
+    lineKey: exercise.lineKey ?? createLineKey(),
     exerciseId: exercise.id,
     exerciseName: exercise.name,
     exerciseNameFr: exercise.name_fr ?? null,
@@ -440,7 +444,9 @@ export function exerciseToDraft(
   }
 }
 
-export function exerciseToEmomDraft(exercise: Exercise): TemplateExerciseDraft {
+export function exerciseToEmomDraft(
+  exercise: Exercise & { lineKey?: string },
+): TemplateExerciseDraft {
   return exerciseToDraft(exercise)
 }
 

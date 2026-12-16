@@ -10,6 +10,7 @@ import {
   UPDATE_COACH_PRESCRIPTION_SET,
 } from '@/lib/graphql/operations'
 import { graphqlRequest } from '@/lib/graphql/request'
+import { graphqlRequestWithPrescriptionLineFallback } from '@/lib/graphql/prescription-line-schema'
 import type { CoachPrescription } from '@/lib/coach/prescription-types'
 import {
   buildPrescriptionExercisesFromProgramDay,
@@ -25,7 +26,7 @@ export function useCoachPrescription(prescriptionId: string | undefined) {
     queryKey: ['coach', 'prescription', prescriptionId],
     enabled: isAuthenticated && Boolean(prescriptionId),
     queryFn: async () => {
-      const data = await graphqlRequest<{
+      const data = await graphqlRequestWithPrescriptionLineFallback<{
         coach_prescriptions_by_pk: CoachPrescription | null
       }>(nhost, GET_COACH_PRESCRIPTION, { id: prescriptionId })
 
@@ -45,7 +46,7 @@ export function useCoachPrescriptionsList() {
     queryKey: ['coach', 'prescriptions'],
     enabled: isAuthenticated,
     queryFn: async () => {
-      const data = await graphqlRequest<{
+      const data = await graphqlRequestWithPrescriptionLineFallback<{
         coach_prescriptions: Array<{
           id: string
           title: string
@@ -67,7 +68,7 @@ export function useAthleteCoachPrescriptions() {
     queryKey: ['athlete', 'coach-prescriptions', athleteId],
     enabled: isAuthenticated && Boolean(athleteId),
     queryFn: async () => {
-      const data = await graphqlRequest<{
+      const data = await graphqlRequestWithPrescriptionLineFallback<{
         coach_prescriptions: Array<{
           id: string
           title: string
@@ -92,7 +93,7 @@ export function useCreateCoachPrescription() {
       programDayId?: string | null
       exercises: ReturnType<typeof buildPrescriptionExercisesFromProgramDay>
     }) => {
-      const data = await graphqlRequest<{
+      const data = await graphqlRequestWithPrescriptionLineFallback<{
         insert_coach_prescriptions_one: { id: string; title: string }
       }>(nhost, INSERT_COACH_PRESCRIPTION, {
         object: {
@@ -105,6 +106,8 @@ export function useCreateCoachPrescription() {
               sort_order: line.sort_order,
               exercise_id: line.exercise_id,
               template_exercise_id: line.template_exercise_id ?? null,
+              equipment: line.equipment ?? null,
+              tracking_mode: line.tracking_mode ?? null,
               coach_comment: line.coach_comment ?? null,
               illustration_file_id: line.illustration_file_id ?? null,
               illustration_source: line.illustration_source ?? null,

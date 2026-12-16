@@ -5,6 +5,10 @@ import type {
   TemplateSetType,
 } from '@/hooks/useWorkoutTemplates'
 import { normalizeSessionMode } from '@/lib/workout/session-mode'
+import {
+  getCurrentExerciseMergeMap,
+  remapExerciseIdsDeep,
+} from '@/lib/workout/exercise-merge-map'
 
 function normalizeSetType(value: string | null | undefined): TemplateSetType {
   if (value === 'warmup' || value === 'failure') {
@@ -27,6 +31,8 @@ export type ProgramTemplateSnapshot = {
     exerciseName: string
     muscleGroup: string | null
     equipment: string | null
+    /** Optionnel : snapshots écrits avant / après migration. */
+    trackingMode?: string | null
     sets: Array<{
       setType: string
       weightKg: number | null
@@ -66,6 +72,7 @@ export function buildProgramTemplateSnapshot(
           exerciseName: line.exercise?.name ?? 'Exercice',
           muscleGroup: line.exercise?.muscle_group ?? null,
           equipment: line.equipment ?? line.exercise?.equipment ?? null,
+          trackingMode: line.tracking_mode ?? null,
           sets: (line.workout_template_sets ?? []).map((set) => ({
             setType: normalizeSetType(set.set_type),
             weightKg: set.weight_kg,
@@ -96,7 +103,16 @@ export function parseProgramTemplateSnapshot(
     return null
   }
 
-  return record as ProgramTemplateSnapshot
+  const snapshot = record as ProgramTemplateSnapshot
+  // Ids fusionnés depuis la capture : racine + équipement / suivi figés.
+  const remapped = remapExerciseIdsDeep(snapshot, getCurrentExerciseMergeMap()) as ProgramTemplateSnapshot
+  return {
+    ...remapped,
+    exercises: remapped.exercises.map((line) => ({
+      ...line,
+      trackingMode: typeof line.trackingMode === 'string' ? line.trackingMode : null,
+    })),
+  }
 }
 
 export function snapshotToTemplateDraft(
@@ -107,6 +123,7 @@ export function snapshotToTemplateDraft(
     exerciseName: line.exerciseName,
     muscleGroup: line.muscleGroup,
     equipment: line.equipment,
+    trackingMode: line.trackingMode ?? null,
     supersetId: null,
     defaultRestSeconds: snapshot.defaultRestSeconds,
     sets: line.sets.map((set, setIndex) => ({
