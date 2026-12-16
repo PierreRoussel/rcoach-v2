@@ -17,8 +17,15 @@ select_permissions:
         - created_at
         - updated_at
       filter:
-        user_id:
-          _eq: X-Hasura-User-Id
+        _or:
+          - user_id:
+              _eq: X-Hasura-User-Id
+          - user:
+              coach_clients_as_athlete:
+                coach_id:
+                  _eq: X-Hasura-User-Id
+                status:
+                  _eq: active
 insert_permissions:
   - role: user
     permission:

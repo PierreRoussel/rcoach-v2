@@ -4238,6 +4238,11 @@ ${COACH_INSIGHT_WORKOUT_FIELDS}
       carbs_g
       fat_g
     }
+    user_measurements_by_pk(user_id: $athleteId) {
+      sex
+      age
+      height_cm
+    }
     nutrition_settings_by_pk(user_id: $athleteId) {
       daily_calorie_target
     }

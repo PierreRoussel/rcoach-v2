@@ -19,8 +19,9 @@ import { useAuth } from '@/lib/nhost/AuthProvider'
 
 /** Fenêtres de données (jours). */
 export const CLIENT_WORKOUT_DAYS = 120
-export const CLIENT_MEAL_DAYS = 42
-export const CLIENT_WEIGHT_DAYS = 120
+/** 1 an : graphique « Année » et estimation du maintien. */
+export const CLIENT_MEAL_DAYS = 366
+export const CLIENT_WEIGHT_DAYS = 366
 export const PORTFOLIO_WORKOUT_DAYS = 56
 export const PORTFOLIO_MEAL_DAYS = 35
 const RECENT_SESSIONS_LIMIT = 8
@@ -32,6 +33,8 @@ export type CoachClientInsightsData = {
   calorieTarget: number | null
   weights: InsightWeight[]
   programs: InsightProgram[]
+  /** Mensurations saisies par l'athlète (métabolisme de base). */
+  measurements: { sex: 'male' | 'female' | null; age: number | null; height_cm: number | null } | null
 }
 
 export function useCoachClientInsights(athleteId: string) {
@@ -46,6 +49,7 @@ export function useCoachClientInsights(athleteId: string) {
         workouts: InsightWorkout[]
         meal_log_entries: InsightMeal[]
         nutrition_settings_by_pk: { daily_calorie_target: number | null } | null
+        user_measurements_by_pk: CoachClientInsightsData['measurements']
         weight_entries: InsightWeight[]
         programs: InsightProgram[]
       }>(nhost, GET_COACH_CLIENT_INSIGHTS, {
@@ -64,6 +68,7 @@ export function useCoachClientInsights(athleteId: string) {
           weight_kg: Number(entry.weight_kg),
         })),
         programs: data.programs,
+        measurements: data.user_measurements_by_pk ?? null,
       }
     },
   })
