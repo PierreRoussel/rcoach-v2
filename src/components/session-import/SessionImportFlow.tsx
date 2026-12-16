@@ -29,6 +29,7 @@ import {
   type ExtractionInput,
   type ExtractionResult,
 } from '@/lib/session-import/extract-session'
+import { createSaveOnce } from '@/lib/session-import/save-once'
 import { DEFAULT_IMPORT_SCOPE, isImportDraftForScope } from '@/lib/session-import/import-scope'
 import {
   deleteImportDraft,
@@ -151,6 +152,7 @@ export function SessionImportFlow({
   const [result, setResult] = useState<PersistedImport | null>(null)
   const [choiceKey, setChoiceKey] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
+  const saveOnceRef = useRef(createSaveOnce<string>())
   const draftIdRef = useRef<string>(crypto.randomUUID())
   const abortRef = useRef<{ cancelled: boolean } | null>(null)
 
@@ -411,33 +413,40 @@ export function SessionImportFlow({
     setIsSaving(true)
     setError(null)
     try {
-      const created = await duplicateWorkoutTemplate(nhost, {
-        name,
-        folderName,
-        defaultRestSeconds: result.session.global_rest_seconds ?? DEFAULT_GLOBAL_REST_SECONDS,
-        sessionMode: config.sessionMode,
-        emomIntervalSeconds: config.emomIntervalSeconds,
-        emomTotalMinutes: config.emomTotalMinutes,
-        exercises,
-      })
+      await saveOnceRef.current.run(async () => {
+        const created = await duplicateWorkoutTemplate(nhost, {
+          name,
+          folderName,
+          defaultRestSeconds: result.session.global_rest_seconds ?? DEFAULT_GLOBAL_REST_SECONDS,
+          sessionMode: config.sessionMode,
+          emomIntervalSeconds: config.emomIntervalSeconds,
+          emomTotalMinutes: config.emomTotalMinutes,
+          exercises,
+        })
 
-      // Apprentissage : seules les corrections manuelles deviennent des alias.
-      const corrections = items.flatMap((item) => {
-        const decision = item.decision
-        if (decision?.kind !== 'catalog' || item.resolution.via === 'alias') return []
-        const changed =
-          item.resolution.status !== 'sure' || item.resolution.exercise?.id !== decision.exerciseId
-        return changed
-          ? [{ rawName: item.imported.raw_name, exerciseId: decision.exerciseId, equipment: decision.equipment }]
-          : []
-      })
-      void saveAliases.mutateAsync(corrections).catch(() => undefined)
+        // Apprentissage : seules les corrections manuelles deviennent des alias.
+        const corrections = items.flatMap((item) => {
+          const decision = item.decision
+          if (decision?.kind !== 'catalog' || item.resolution.via === 'alias') return []
+          const changed =
+            item.resolution.status !== 'sure' || item.resolution.exercise?.id !== decision.exerciseId
+          return changed
+            ? [{ rawName: item.imported.raw_name, exerciseId: decision.exerciseId, equipment: decision.equipment }]
+            : []
+        })
+        void saveAliases.mutateAsync(corrections).catch(() => undefined)
 
-      await deleteImportDraft(draftIdRef.current)
-      await queryClient.invalidateQueries({ queryKey: ['workout-templates'] })
-      await onSaved(created.id)
+        await deleteImportDraft(draftIdRef.current)
+        await queryClient.invalidateQueries({ queryKey: ['workout-templates'] })
+        return created.id
+      }, onSaved)
     } catch (caught) {
-      setError(toCatalogImportError(caught).message)
+      const message = toCatalogImportError(caught).message
+      setError(
+        saveOnceRef.current.saved()
+          ? `La séance est enregistrée dans vos modèles, mais l’étape suivante a échoué (${message}). Réessayez : elle ne sera pas recréée.`
+          : message,
+      )
       throw caught
     } finally {
       setIsSaving(false)
@@ -445,6 +454,7 @@ export function SessionImportFlow({
   }
 
   async function restart() {
+    saveOnceRef.current.reset()
     await deleteImportDraft(draftIdRef.current)
     draftIdRef.current = crypto.randomUUID()
     setResult(null)
