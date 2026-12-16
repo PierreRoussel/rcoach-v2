@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core'
 import {
   SortableContext,
@@ -46,6 +46,8 @@ type SetOptionsDrawerProps = {
   onDeleteSet: (setIndex: number) => void
   onReorderSets: (fromIndex: number, toIndex: number) => void
   onUpdateSetType: (setIndex: number, setType: SetOptionsSetType) => void
+  /** Section additionnelle pour la série sélectionnée (ex. cibles du modèle). */
+  renderSelectedSetExtras?: (selectedIndex: number) => ReactNode
 }
 
 function setLabel(set: SetOptionsSet, index: number) {
@@ -129,6 +131,7 @@ export function SetOptionsDrawer({
   onDeleteSet,
   onReorderSets,
   onUpdateSetType,
+  renderSelectedSetExtras,
 }: SetOptionsDrawerProps) {
   const sensors = useSortableSensors()
   const displayExerciseName = useExerciseDisplayName(
@@ -233,6 +236,10 @@ export function SetOptionsDrawer({
               ? 'Marquer comme série de travail'
               : "Marquer en série d'échauffement"}
           </Button>
+
+          {renderSelectedSetExtras && selectedIndex != null
+            ? renderSelectedSetExtras(selectedIndex)
+            : null}
 
           <div className="space-y-2">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">

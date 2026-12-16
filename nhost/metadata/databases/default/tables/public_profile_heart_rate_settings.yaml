@@ -1,0 +1,27 @@
+table:
+  name: profile_heart_rate_settings
+  schema: public
+# Vue owner-only (cf. migration 1765750000000) : FC max / année de naissance
+# lisibles et modifiables uniquement par le propriétaire du profil.
+select_permissions:
+  - role: user
+    permission:
+      columns:
+        - id
+        - birth_year
+        - max_heart_rate_override
+      filter:
+        id:
+          _eq: X-Hasura-User-Id
+update_permissions:
+  - role: user
+    permission:
+      columns:
+        - birth_year
+        - max_heart_rate_override
+      filter:
+        id:
+          _eq: X-Hasura-User-Id
+      check:
+        id:
+          _eq: X-Hasura-User-Id

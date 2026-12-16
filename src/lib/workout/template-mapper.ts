@@ -20,6 +20,7 @@ export function templateExercisesToActive(
     targetReps: isEmom ? exercise.targetReps ?? null : null,
     targetWeightKg: isEmom ? exercise.targetWeightKg ?? null : null,
     defaultRestSeconds: exercise.defaultRestSeconds,
+    notes: exercise.notes ?? null,
     sets: isEmom
       ? []
       : exercise.sets.map((set, index) => ({
@@ -31,6 +32,12 @@ export function templateExercisesToActive(
           restSeconds: set.usesGlobalRest
             ? exercise.defaultRestSeconds
             : set.restSeconds,
+          targetRpe: set.targetRpe ?? null,
+          repsMax: set.repsMax ?? null,
+          tempo: set.tempo ?? null,
+          targetPercent1rm: set.targetPercent1rm ?? null,
+          isAmrap: set.isAmrap ?? false,
+          distanceM: set.distanceM ?? null,
           completedAt: null,
         })),
   }))

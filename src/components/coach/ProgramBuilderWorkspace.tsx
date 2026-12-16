@@ -34,6 +34,7 @@ import {
   useSortableSensors,
   wrapSortableDragEnd,
 } from '@/lib/dnd/interaction'
+import { toProgramDayIso } from '@/lib/coach/program-session-import'
 import type { ExercisePickerReturnTo } from '@/lib/workout/exercise-picker-session'
 import type { CalendarMarkers } from '@/lib/schedule/calendar-markers'
 import type { WorkoutTemplate } from '@/lib/graphql/operations'
@@ -47,6 +48,10 @@ type ProgramBuilderWorkspaceProps = {
   catalogItems: CatalogSessionTemplateView[]
   pickerReturnTo: ExercisePickerReturnTo
   initialEditTemplateId?: string
+  /** Jour sélectionné à l'ouverture (retour d'import). */
+  initialSelectedDate?: Date
+  /** Programme enregistré : lance l'import de séance pour le jour (`yyyy-MM-dd`). */
+  onImportSession?: (dayIso: string) => void
   catalogBusySlug?: string | null
   onAssign: (
     weekIndex: number,
@@ -94,6 +99,8 @@ export function ProgramBuilderWorkspace({
   catalogItems,
   pickerReturnTo,
   initialEditTemplateId,
+  initialSelectedDate,
+  onImportSession,
   catalogBusySlug = null,
   onAssign,
   onRemove,
@@ -106,7 +113,9 @@ export function ProgramBuilderWorkspace({
   const isWide = useMediaQuery(BREAKPOINT_QUERIES.lg)
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [filter, setFilter] = useState<ProgramLibraryFilter>('all')
-  const [selected, setSelected] = useState<Date>(() => parseStartDate(startDate))
+  const [selected, setSelected] = useState<Date>(
+    () => initialSelectedDate ?? parseStartDate(startDate),
+  )
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(
     initialEditTemplateId ?? null,
   )
@@ -372,6 +381,11 @@ export function ProgramBuilderWorkspace({
           />
           <ProgramDayDetail
             onAddSession={isWide ? undefined : () => setLibraryOpen(true)}
+            onImportSession={
+              onImportSession
+                ? () => onImportSession(toProgramDayIso(selected))
+                : undefined
+            }
             date={selected}
             inRange={inRange}
             sessions={daySessions}

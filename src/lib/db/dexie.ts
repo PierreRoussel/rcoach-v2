@@ -35,6 +35,12 @@ export type ActiveSetDraft = {
   distanceKm?: number | null
   rpe?: number | null
   targetRpe?: number | null
+  /** Prescription du modèle (cibles affichées, non enregistrées dans la séance). */
+  repsMax?: number | null
+  tempo?: string | null
+  targetPercent1rm?: number | null
+  isAmrap?: boolean
+  distanceM?: number | null
   completedAt: string | null
 }
 
@@ -50,6 +56,8 @@ export type ActiveExerciseDraft = {
   targetReps?: number | null
   targetWeightKg?: number | null
   defaultRestSeconds?: number
+  /** Consignes du modèle pour l'exercice. */
+  notes?: string | null
   coachOverlay?: {
     prescriptionExerciseId?: string | null
     coachComment?: string | null

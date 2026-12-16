@@ -1567,6 +1567,28 @@ export const GET_SHARED_WORKOUT_BY_TOKEN = `
   }
 `
 
+/** Horodatages + FC lisibles par le rôle public (story data de la page partagée). */
+export const GET_SHARED_WORKOUT_STORY_EXTRAS = `
+  query GetSharedWorkoutStoryExtras($token: uuid!) {
+    workouts(where: { share_token: { _eq: $token } }, limit: 1) {
+      id
+      workout_exercises {
+        id
+        sets {
+          set_index
+          completed_at
+        }
+      }
+      heart_rate {
+        per_minute
+        zone_minutes
+        avg_bpm
+        max_bpm
+      }
+    }
+  }
+`
+
 export const ENABLE_WORKOUT_SHARE = `
   mutation EnableWorkoutShare($id: uuid!, $shareToken: uuid!) {
     update_workouts_by_pk(
@@ -3945,6 +3967,28 @@ export const GET_WORKOUT_RECAP_EXTRAS = `
   }
 `
 
+/** FC des séances récentes (comparaison Effort sur 4 semaines). */
+export const GET_RECENT_WORKOUT_HEART_RATES = `
+  query GetRecentWorkoutHeartRates($since: timestamptz!, $before: timestamptz!) {
+    workout_heart_rate(
+      where: { workout: { started_at: { _gte: $since, _lt: $before } } }
+      limit: 60
+    ) {
+      workout_id
+      per_minute
+      workout {
+        started_at
+      }
+    }
+  }
+`
+
+export type RecentWorkoutHeartRateRow = {
+  workout_id: string
+  per_minute: number[] | string | null
+  workout: { started_at: string } | null
+}
+
 export type WorkoutRecapExtras = {
   id: string
   session_mode: string | null
@@ -3970,6 +4014,34 @@ export const UPSERT_WORKOUT_HEART_RATE = `
       }
     ) {
       workout_id
+    }
+  }
+`
+
+/** Réglages FC max (profil). Requête séparée : tolérante si la migration n'est pas déployée. */
+export type HeartRateSettings = {
+  birth_year: number | null
+  max_heart_rate_override: number | null
+}
+
+export const GET_MY_HEART_RATE_SETTINGS = `
+  query GetMyHeartRateSettings($userId: uuid!) {
+    profile_heart_rate_settings(where: { id: { _eq: $userId } }, limit: 1) {
+      id
+      birth_year
+      max_heart_rate_override
+    }
+  }
+`
+
+export const UPDATE_MY_HEART_RATE_SETTINGS = `
+  mutation UpdateMyHeartRateSettings($id: uuid!, $changes: profile_heart_rate_settings_set_input!) {
+    update_profile_heart_rate_settings(where: { id: { _eq: $id } }, _set: $changes) {
+      returning {
+        id
+        birth_year
+        max_heart_rate_override
+      }
     }
   }
 `

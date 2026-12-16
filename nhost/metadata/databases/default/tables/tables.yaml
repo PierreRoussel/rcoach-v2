@@ -8,6 +8,7 @@
 - "!include auth_user_security_keys.yaml"
 - "!include auth_users.yaml"
 - "!include public_profiles.yaml"
+- "!include public_profile_heart_rate_settings.yaml"
 - "!include public_exercises.yaml"
 - "!include public_exercise_merge_map.yaml"
 - "!include public_programs.yaml"

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  averageEffortLastFourWeeks,
   averageRestSeconds,
   buildRecapModel,
   buildSetTimeline,
   calibrateK,
+  effortScoreFromPerMinute,
   cumulativeTonnageByMinute,
   edwardsTrimp,
   formatClock,
@@ -18,6 +20,7 @@ import {
   heartRatePerMinute,
   levelLabel,
   maxHeartRateFromAge,
+  resolveMaxHeartRate,
   monthlyMaxSteps,
   scoreOn21,
   setIntensity,
@@ -266,6 +269,48 @@ describe('historique', () => {
   })
 })
 
+describe('Effort : moyenne sur 4 semaines', () => {
+  const current = { id: 'cur', startedAt: '2026-12-15T10:00:00.000Z' }
+  const daysBefore = (days: number) =>
+    new Date(new Date(current.startedAt).getTime() - days * 86_400_000).toISOString()
+  const flat = (bpm: number, minutes = 40) => Array.from({ length: minutes }, () => bpm)
+
+  it('moyenne les scores calculés avec la fonction de la séance courante', () => {
+    const a = flat(150)
+    const b = flat(170)
+    const avg = averageEffortLastFourWeeks(
+      [
+        { workoutId: 'a', startedAt: daysBefore(3), perMinute: a },
+        { workoutId: 'b', startedAt: daysBefore(20), perMinute: b },
+      ],
+      current,
+      190,
+    )
+    expect(avg).toBeCloseTo((effortScoreFromPerMinute(a, 190) + effortScoreFromPerMinute(b, 190)) / 2)
+  })
+
+  it('exclut séance courante, > 4 semaines, futures et FC insuffisante', () => {
+    expect(
+      averageEffortLastFourWeeks(
+        [
+          { workoutId: 'cur', startedAt: daysBefore(1), perMinute: flat(150) },
+          { workoutId: 'old', startedAt: daysBefore(29), perMinute: flat(150) },
+          { workoutId: 'next', startedAt: daysBefore(-1), perMinute: flat(150) },
+          { workoutId: 'short', startedAt: daysBefore(2), perMinute: flat(150, 5) },
+        ],
+        current,
+        190,
+      ),
+    ).toBeNull()
+  })
+
+  it('renseigne deltaVsAverage de l’Effort (masqué sans historique)', () => {
+    const withHistory = buildPreviewRecapModel(true)
+    expect(withHistory.effort?.deltaVsAverage).not.toBeNull()
+    expect(withHistory.effort?.deltaVsAverage).toBeGreaterThan(0)
+  })
+})
+
 describe('aperçu des maquettes', () => {
   it('avec montre : tuiles cardio et Effort', () => {
     const model = buildPreviewRecapModel(true)
@@ -296,5 +341,36 @@ describe('formatage', () => {
     expect(formatMinSec(215)).toBe('3′35')
     expect(formatSignedPct(12)).toBe('+12 %')
     expect(formatSignedPct(0)).toBe('= 0 %')
+  })
+})
+
+describe('résolution de la FC max', () => {
+  const now = new Date('2026-06-01T12:00:00Z')
+
+  it('priorise la saisie manuelle', () => {
+    expect(resolveMaxHeartRate({ manualMaxHeartRate: 201, birthYear: 1986 }, now)).toEqual({
+      maxHeartRate: 201,
+      source: 'manual',
+    })
+  })
+
+  it('utilise 220 − âge sans saisie manuelle', () => {
+    expect(resolveMaxHeartRate({ manualMaxHeartRate: null, birthYear: 1986 }, now)).toEqual({
+      maxHeartRate: 180,
+      source: 'age',
+    })
+  })
+
+  it('ignore une saisie manuelle hors bornes', () => {
+    expect(resolveMaxHeartRate({ manualMaxHeartRate: 40, birthYear: 1996 }, now)).toEqual({
+      maxHeartRate: 190,
+      source: 'age',
+    })
+  })
+
+  it('retombe sur 190 sans donnée ou âge improbable', () => {
+    expect(resolveMaxHeartRate(null, now)).toEqual({ maxHeartRate: 190, source: 'default' })
+    expect(resolveMaxHeartRate({ birthYear: 2024 }, now).source).toBe('default')
+    expect(resolveMaxHeartRate({ birthYear: 1900 }, now).source).toBe('default')
   })
 })

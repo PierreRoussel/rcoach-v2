@@ -8,8 +8,11 @@ import {
   getSetPerformanceColumnLabels,
   SetPerformanceInputs,
 } from '@/components/workout/SetPerformanceInputs'
+import { SetPrescriptionExtras } from '@/components/workout/SetPrescriptionExtras'
+import { SetPrescriptionFields } from '@/components/workout/SetPrescriptionFields'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import {
   reindexTemplateSets,
   type TemplateExerciseDraft,
@@ -20,6 +23,7 @@ import { cn } from '@/lib/utils'
 import { applyOverloadToWorkingSets } from '@/lib/workout/progressive-overload'
 import { getExerciseTrackingKind } from '@/lib/workout/exercise-tracking'
 import { getLastSetSummary } from '@/lib/workout/template-set-history'
+import { formatSetTargetHints } from '@/lib/workout/set-prescription'
 
 type TemplateExerciseSetsEditorProps = {
   exercise: TemplateExerciseDraft
@@ -34,6 +38,17 @@ type PropagatePrompt = {
   setIndex: number
   field: PropagateField
   value: number
+}
+
+/** Cibles affichées sous leur colonne (fourchette sous reps, % 1RM sous kg). */
+function columnHints(set: TemplateSetDraft) {
+  const hints = formatSetTargetHints(set)
+  return { weightKg: hints.weight, reps: hints.reps }
+}
+
+function hasColumnHints(set: TemplateSetDraft) {
+  const hints = columnHints(set)
+  return Boolean(hints.weightKg || hints.reps)
 }
 
 type FocusSnapshot = {
@@ -196,7 +211,38 @@ export function TemplateExerciseSetsEditor({
     tracking_mode: exercise.trackingMode,
   })
   const columnLabels = getSetPerformanceColumnLabels(trackingKind)
-  const performanceColumnCount = columnLabels.length
+  // En-tête et lignes partagent la même grille : les cibles (« 8–12 », « 72,5 % 1RM »)
+  // tombent pile sous leur colonne.
+  const setGridTemplate = [
+    '2rem',
+    showLastColumn ? 'minmax(4.25rem,0.9fr)' : null,
+    ...columnLabels.map(() => 'minmax(0,1fr)'),
+    includeRpeInHistory ? 'minmax(0,1fr)' : null,
+    'minmax(0,1fr)',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+  const notesControl = (
+    <div className="space-y-1">
+      <Label htmlFor={`notes-${exercise.exerciseId}`} className="text-sm text-text2">
+        Consignes
+      </Label>
+      <Textarea
+        id={`notes-${exercise.exerciseId}`}
+        rows={1}
+        placeholder="Ex. : pause 1 s en bas, prise serrée…"
+        value={exercise.notes ?? ''}
+        onChange={(event) =>
+          onChange({
+            ...exercise,
+            notes: event.target.value === '' ? null : event.target.value,
+          })
+        }
+        className="min-h-9 text-sm"
+      />
+    </div>
+  )
 
   const defaultRestControl = (
     <div className="flex w-full items-center gap-2">
@@ -217,6 +263,7 @@ export function TemplateExerciseSetsEditor({
     return (
       <div className="space-y-3">
         {defaultRestControl}
+        {notesControl}
         <ExerciseOverloadHint
           compact
           exercise={{
@@ -242,6 +289,7 @@ export function TemplateExerciseSetsEditor({
   return (
     <div className="space-y-3">
       {defaultRestControl}
+      {notesControl}
       <ExerciseOverloadHint
         compact
         exercise={{
@@ -259,16 +307,8 @@ export function TemplateExerciseSetsEditor({
       />
       <div className="space-y-1.5">
         <div
-          className={cn(
-            'grid w-full gap-1.5 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-text3',
-            showLastColumn
-              ? performanceColumnCount === 1
-                ? 'grid-cols-[2rem_minmax(4.25rem,0.9fr)_1fr_1fr]'
-                : 'grid-cols-[2rem_minmax(4.25rem,0.9fr)_1fr_1fr_1fr]'
-              : performanceColumnCount === 1
-                ? 'grid-cols-[2rem_1fr_1fr]'
-                : 'grid-cols-[2rem_1fr_1fr_1fr]',
-          )}
+          className="grid w-full gap-1.5 px-2 py-1 text-center text-[10px] font-semibold uppercase tracking-wide text-text3"
+          style={{ gridTemplateColumns: setGridTemplate }}
         >
           <span>#</span>
           {showLastColumn ? <span>Dern.</span> : null}
@@ -280,8 +320,16 @@ export function TemplateExerciseSetsEditor({
         </div>
         {exercise.sets.map((set, index) => (
           <div key={set.setIndex} className="w-full space-y-1">
-            <div className="-mx-2 rounded-xl px-2 py-1.5">
-              <div className="flex w-full min-w-0 items-center gap-1.5">
+            <div
+              className={cn(
+                '-mx-2 rounded-xl px-2 py-1.5',
+                hasColumnHints(set) && 'pb-4',
+              )}
+            >
+              <div
+                className="grid w-full min-w-0 items-center gap-1.5"
+                style={{ gridTemplateColumns: setGridTemplate }}
+              >
                 <button
                   type="button"
                   className={cn(
@@ -294,7 +342,7 @@ export function TemplateExerciseSetsEditor({
                   {set.setType === 'warmup' ? 'É' : index + 1}
                 </button>
                 {showLastColumn ? (
-                  <div className="min-w-[4.25rem] max-w-[5.5rem] shrink-0 basis-[22%]">
+                  <div className="min-w-0">
                     <LastSetPerformanceHint
                       summary={getLastSetSummary(
                         templateSetHistory,
@@ -311,6 +359,7 @@ export function TemplateExerciseSetsEditor({
                     reps: set.reps,
                     durationSeconds: set.durationSeconds,
                   }}
+                  hints={columnHints(set)}
                   onChange={(patch) => updateSet(index, patch)}
                   onFieldFocus={(field) =>
                     handleFieldFocus(
@@ -374,6 +423,10 @@ export function TemplateExerciseSetsEditor({
                 />
               </div>
             </div>
+            <SetPrescriptionExtras
+              extras={formatSetTargetHints(set).extras}
+              className="pr-1"
+            />
             {propagatePrompt?.setIndex === index ? (
               <div className="flex flex-wrap items-center gap-2 rounded-xl bg-surface2 px-2.5 py-1.5 text-xs text-text2">
                 <span>{formatPropagateMessage(propagatePrompt)}</span>
@@ -414,6 +467,25 @@ export function TemplateExerciseSetsEditor({
         onDeleteSet={handleRemoveSet}
         onReorderSets={handleReorderSets}
         onUpdateSetType={handleUpdateSetType}
+        renderSelectedSetExtras={(selectedIndex) => {
+          const selectedSet = exercise.sets[selectedIndex]
+          if (!selectedSet) {
+            return null
+          }
+          return (
+            <section className="space-y-2" aria-label="Cibles de la série">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Cibles
+              </p>
+              <SetPrescriptionFields
+                idPrefix={`prescription-${exercise.exerciseId}-${selectedIndex}`}
+                setLabel={`série ${selectedIndex + 1}`}
+                value={selectedSet}
+                onChange={(patch) => updateSet(selectedIndex, patch)}
+              />
+            </section>
+          )
+        }}
       />
     </div>
   )

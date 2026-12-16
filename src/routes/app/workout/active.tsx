@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { ArrowLeft, ChevronUp, Home, ListOrdered, MoreHorizontal, Trash2 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useShallow } from 'zustand/react/shallow'
 
@@ -22,7 +22,7 @@ import type { ReplaceExerciseSelection } from '@/lib/workout/replace-exercise'
 import { UpdateTemplateFromWorkoutDialog } from '@/components/workout/UpdateTemplateFromWorkoutDialog'
 import { WorkoutRecapScreen } from '@/components/workout/recap/WorkoutRecapScreen'
 import { WorkoutShareDialog } from '@/components/workout/WorkoutShareDialog'
-import { saveWorkoutHeartRate } from '@/hooks/useWorkoutRecap'
+import { fetchRecentWorkoutHeartRates, saveWorkoutHeartRate } from '@/hooks/useWorkoutRecap'
 import type { PersonalRecordHit } from '@/lib/stats/workout-metrics'
 import type { WorkoutSummary } from '@/lib/graphql/operations'
 import { draftToRecapInput, historyToRecapInputs } from '@/lib/workout/recap-input'
@@ -53,6 +53,7 @@ import { FormMessage } from '@/components/ui/form'
 import { PageHeader, Pill } from '@/design-system'
 import { useLastTemplateSetHistory } from '@/hooks/useLastTemplateSetHistory'
 import { useExerciseLocale } from '@/hooks/useExerciseLocale'
+import { useMaxHeartRate } from '@/hooks/useHeartRateSettings'
 import { useCurrentWeightKg } from '@/hooks/useWeightGoal'
 import { useMyProfile } from '@/hooks/useProfile'
 import { useSubscriptionSummary } from '@/hooks/useSubscription'
@@ -66,6 +67,10 @@ import {
   useWorkoutTemplate,
 } from '@/hooks/useWorkoutTemplates'
 import { Capacitor } from '@capacitor/core'
+import {
+  bestEstimatedOneRepMaxByExercise,
+  buildPercent1rmPrefillPatches,
+} from '@/lib/workout/set-prescription'
 import { syncWorkoutDraft } from '@/lib/graphql/sync-queue'
 import { useSyncMyBadges } from '@/hooks/useBadges'
 import type { BadgeDefinition } from '@/lib/gamification/badges'
@@ -169,6 +174,7 @@ function ActiveWorkoutPage() {
   const { data: profile } = useMyProfile()
   const { isPremium } = useSubscriptionSummary()
   const bodyWeightKg = useCurrentWeightKg()
+  const maxHeartRate = useMaxHeartRate()
   const { data: allWorkouts } = useMyWorkouts()
   const { data: streakWorkouts = [] } = useWorkoutStreakDates()
   const { data: scheduledResult } = useScheduledSessions()
@@ -233,13 +239,40 @@ function ActiveWorkoutPage() {
       cancelWorkout: state.cancelWorkout,
     })),
   )
-  const coachPrescriptionId = useActiveWorkoutStore(
-    (state) => state.coachPrescriptionId,
+  const oneRmByExerciseId = useMemo(
+    () => bestEstimatedOneRepMaxByExercise(allWorkouts),
+    [allWorkouts],
   )
+
+  // %1RM du modèle + 1RM estimé connu → charge suggérée sur les séries vides
+  // (une seule fois par série : un champ vidé volontairement n'est pas re-rempli).
+  const percentPrefillDone = useRef<{ session: string | null; keys: Set<string> }>({
+    session: null,
+    keys: new Set(),
+  })
+  useEffect(() => {
+    if (sessionMode === 'emom' || oneRmByExerciseId.size === 0) {
+      return
+    }
+    const sessionKey = startedAt ? String(startedAt) : null
+    if (percentPrefillDone.current.session !== sessionKey) {
+      percentPrefillDone.current = { session: sessionKey, keys: new Set() }
+    }
+    const done = percentPrefillDone.current.keys
+    for (const patch of buildPercent1rmPrefillPatches(activeExercises, oneRmByExerciseId)) {
+      const key = `${activeExercises[patch.exerciseIndex]?.exerciseId}:${patch.setIndex}`
+      if (done.has(key)) continue
+      done.add(key)
+      void updatePlannedSet(patch.exerciseIndex, patch.setIndex, {
+        weightKg: patch.weightKg,
+      })
+    }
+  }, [activeExercises, oneRmByExerciseId, sessionMode, startedAt, updatePlannedSet])
+
+  // Une cible RPE (coach ou modèle) affiche la colonne RPE même si le profil l'a masquée.
   const rpeEnabled =
     (profile?.rpe_enabled ?? false) ||
-    (Boolean(coachPrescriptionId) &&
-      activeExercisesHaveCoachTargetRpe(activeExercises))
+    activeExercisesHaveCoachTargetRpe(activeExercises)
 
   useApplyExercisePickerNavigationState()
 
@@ -531,7 +564,10 @@ function ActiveWorkoutPage() {
 
       await queryClient.invalidateQueries({ queryKey: ['workouts'] })
 
-      const heartRate = await heartRatePromise
+      const [heartRate, heartRateHistory] = await Promise.all([
+        heartRatePromise,
+        fetchRecentWorkoutHeartRates(nhost, draft.startedAt),
+      ])
       const volumeKg = computeDraftVolume(validatedExercises)
       const workoutSummary = draftToWorkoutSummary(
         {
@@ -565,6 +601,8 @@ function ActiveWorkoutPage() {
         bodyIntensities: computeWorkoutBodyIntensities(validatedExercises),
         kcal: estimatedCaloriesKcal,
         heartRate,
+        maxHeartRate,
+        heartRateHistory,
       })
 
       setRecapData({

@@ -102,7 +102,7 @@ export function RecapHeroRing({
         </div>
       )}
       {caption ? (
-        <div className="rcp-tl" style={{ fontSize: 13 }}>
+        <div className="rcp-tl" style={{ fontSize: 13 }} data-testid="recap-hero-caption">
           {caption}
         </div>
       ) : null}
@@ -154,7 +154,8 @@ type WorkoutRecapScreenProps = {
   sourceLabel?: string
   onClose: () => void
   onShare: () => void
-  onViewDetails: () => void
+  /** Absent → bouton « Voir le détail des séries » masqué (ex. déjà sur la page détail). */
+  onViewDetails?: () => void
 }
 
 /** Écran plein « Récap Bento » (remplace l'ancienne modale WorkoutRecapDialog). */
@@ -206,9 +207,11 @@ export function WorkoutRecapScreen({
         <button type="button" className="rcp-cta" onClick={onShare}>
           Partager ma séance
         </button>
-        <button type="button" className="rcp-cta2" onClick={onViewDetails}>
-          Voir le détail des séries
-        </button>
+        {onViewDetails ? (
+          <button type="button" className="rcp-cta2" onClick={onViewDetails}>
+            Voir le détail des séries
+          </button>
+        ) : null}
       </div>
       <WorkoutRecordsDrawer
         open={recordsOpen}

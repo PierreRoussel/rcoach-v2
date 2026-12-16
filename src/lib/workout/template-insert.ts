@@ -1,13 +1,13 @@
-export type SetPrescriptionInput = {
-  repsMax?: number | null
-  tempo?: string | null
-  targetPercent1rm?: number | null
-  isAmrap?: boolean
-  distanceM?: number | null
-}
+import {
+  sanitizeSetPrescription,
+  type SetPrescription,
+} from '@/lib/workout/set-prescription'
 
-/** Colonnes de prescription d'une série (omises quand vides). */
-export function buildSetPrescriptionColumns(set: SetPrescriptionInput) {
+export type SetPrescriptionInput = SetPrescription & { reps?: number | null }
+
+/** Colonnes de prescription d'une série (omises quand vides ou hors CHECK SQL). */
+export function buildSetPrescriptionColumns(input: SetPrescriptionInput) {
+  const set = sanitizeSetPrescription(input)
   const row: Record<string, unknown> = {}
   if (set.repsMax != null) row.reps_max = set.repsMax
   if (set.tempo) row.tempo = set.tempo
