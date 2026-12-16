@@ -156,7 +156,9 @@ export function ProgramEditor({
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="athlete">Client</Label>
+          <Label htmlFor="athlete">
+            Client <span className="font-normal text-text2">(optionnel)</span>
+          </Label>
           <CoachClientCombobox
             id="athlete"
             clients={clientOptions}

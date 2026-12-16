@@ -114,8 +114,8 @@ function ProgramDetailPage() {
       error={saveError}
       onSubmit={(values) => {
         setSaveError(null)
-        if (!values.name.trim() || !values.athleteId) {
-          setSaveError('Nom et client requis.')
+        if (!values.name.trim()) {
+          setSaveError('Nom requis.')
           return
         }
         updateProgram

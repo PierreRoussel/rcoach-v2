@@ -80,7 +80,8 @@ export function CoachClientCombobox({
                   disabled={Boolean(client.disabledReason)}
                   onSelect={() => {
                     if (client.disabledReason) return
-                    onChange(client.athleteId)
+                    // Re-sélectionner le client actif le retire (client optionnel).
+                    onChange(value === client.athleteId ? '' : client.athleteId)
                     setOpen(false)
                   }}
                   className="gap-2 rounded-[12px]"

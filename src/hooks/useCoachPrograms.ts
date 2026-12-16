@@ -80,7 +80,7 @@ export function useCreateCoachProgram() {
     mutationFn: async (input: {
       name: string
       description?: string
-      athleteId: string
+      athleteId: string | null
       durationWeeks: number
       startDate: string
       status?: 'draft' | 'active'
@@ -328,7 +328,7 @@ export function useUpdateCoachProgram() {
     mutationFn: async (input: {
       programId: string
       name: string
-      athleteId: string
+      athleteId: string | null
       durationWeeks: number
       startDate: string
       /** Ancien programme « jours » : bascule en programme client calendrier. */
@@ -341,10 +341,12 @@ export function useUpdateCoachProgram() {
           id: input.programId,
           changes: {
             name: input.name.trim(),
-            athlete_id: input.athleteId,
+            athlete_id: input.athleteId || null,
             duration_weeks: input.durationWeeks,
             start_date: input.startDate,
-            ...(input.convertFromTemplate ? { is_template: false, status: 'active' } : {}),
+            // Le client décide du statut : assigné = actif, sans client = brouillon.
+            status: input.athleteId ? 'active' : 'draft',
+            ...(input.convertFromTemplate ? { is_template: false } : {}),
           },
         },
       )
