@@ -18,6 +18,8 @@ import {
   WeeklyAttendanceTile,
   WeightTile,
 } from '@/components/coach/insights/ClientInsightTiles'
+import { ClientPrescriptionsCard } from '@/components/coach/ClientPrescriptionsCard'
+import { CoachClientActions } from '@/components/coach/CoachClientActions'
 import { Button } from '@/components/ui/button'
 import { PageHeader, Pill } from '@/design-system'
 import { useCoachClients } from '@/hooks/useCoach'
@@ -52,7 +54,8 @@ function CoachClientDetailPage() {
   const { athleteId } = Route.useParams()
   const { data, isLoading, error } = useCoachClientInsights(athleteId)
   const { data: clients } = useCoachClients()
-  const clientSince = clients?.find((c) => c.athlete_id === athleteId)?.created_at ?? null
+  const clientLink = clients?.find((c) => c.athlete_id === athleteId && c.status === 'active') ?? null
+  const clientSince = clientLink?.created_at ?? null
 
   const insights = useMemo(() => {
     if (!data) return null
@@ -113,6 +116,10 @@ function CoachClientDetailPage() {
           {error instanceof Error ? error.message : 'Erreur de chargement'}
         </p>
       ) : null}
+      {data?.profile ? (
+        <CoachClientActions athleteId={athleteId} clientLinkId={clientLink?.id ?? null} clientName={name} />
+      ) : null}
+
       {data && !data.profile ? (
         <p className="text-sm text-text2">Ce client n&apos;est pas (ou plus) rattaché à votre compte coach.</p>
       ) : null}
@@ -141,7 +148,10 @@ function CoachClientDetailPage() {
 
             <WeightTile weight={insights.weight} />
             <MusclesTile muscles={insights.muscles} />
-            <RecentSessionsTile workouts={data.workouts} />
+            <RecentSessionsTile workouts={data.workouts} athleteId={athleteId} />
+          </div>
+          <div className="mt-4">
+            <ClientPrescriptionsCard athleteId={athleteId} workouts={data.workouts} />
           </div>
         </div>
       ) : null}

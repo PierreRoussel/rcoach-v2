@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { addMonths, format } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -566,7 +567,14 @@ export function ProgramCalendarTile({
 // Dernières séances
 // ---------------------------------------------------------------------------
 
-export function RecentSessionsTile({ workouts }: { workouts: InsightWorkout[] }) {
+export function RecentSessionsTile({
+  workouts,
+  athleteId,
+}: {
+  workouts: InsightWorkout[]
+  /** Renseigné : chaque séance ouvre son détail (audit P1-02). */
+  athleteId?: string
+}) {
   return (
     <InsightTile span={2} testId="client-tile-sessions">
       <Eyebrow>Dernières séances</Eyebrow>
@@ -584,7 +592,17 @@ export function RecentSessionsTile({ workouts }: { workouts: InsightWorkout[] })
             >
               <span style={{ color: RC.text3 }}>{format(new Date(workout.started_at), 'EEE d', { locale: fr })}</span>
               <span style={{ fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {workout.title || 'Séance'}
+                {athleteId ? (
+                  <Link
+                    to="/coach/clients/$athleteId/workouts/$workoutId"
+                    params={{ athleteId, workoutId: workout.id }}
+                    style={{ textDecoration: 'underline', textUnderlineOffset: 2 }}
+                  >
+                    {workout.title || 'Séance'}
+                  </Link>
+                ) : (
+                  workout.title || 'Séance'
+                )}
                 {workout.program_session_id ? (
                   <span style={{ color: RC.gold, fontWeight: 600 }}> · programme</span>
                 ) : null}

@@ -88,6 +88,7 @@ import { Route as AppStatsExercisesExerciseIdRouteImport } from './routes/app/st
 import { Route as AppDietMealsMealTypeRouteImport } from './routes/app/diet/meals/$mealType'
 import { Route as AppDietFoodsNewRouteImport } from './routes/app/diet/foods/new'
 import { Route as MarketingExercicesGroupSlugRouteImport } from './routes/_marketing/exercices/$group/$slug'
+import { Route as CoachClientsAthleteIdWorkoutsWorkoutIdRouteImport } from './routes/coach/clients/$athleteId_.workouts.$workoutId'
 
 const HelpRoute = HelpRouteImport.update({
   id: '/help',
@@ -496,6 +497,12 @@ const MarketingExercicesGroupSlugRoute =
     path: '/exercices/$group/$slug',
     getParentRoute: () => MarketingRouteRoute,
   } as any)
+const CoachClientsAthleteIdWorkoutsWorkoutIdRoute =
+  CoachClientsAthleteIdWorkoutsWorkoutIdRouteImport.update({
+    id: '/clients/$athleteId_/workouts/$workoutId',
+    path: '/clients/$athleteId/workouts/$workoutId',
+    getParentRoute: () => CoachRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof MarketingIndexRoute
@@ -576,6 +583,7 @@ export interface FileRoutesByFullPath {
   '/coach/programs/$programId/analytics': typeof CoachProgramsProgramIdAnalyticsRoute
   '/coach/programs/$programId/import': typeof CoachProgramsProgramIdImportRoute
   '/exercices/$group/': typeof MarketingExercicesGroupIndexRoute
+  '/coach/clients/$athleteId/workouts/$workoutId': typeof CoachClientsAthleteIdWorkoutsWorkoutIdRoute
 }
 export interface FileRoutesByTo {
   '/about': typeof AboutRoute
@@ -652,6 +660,7 @@ export interface FileRoutesByTo {
   '/coach/programs/$programId/analytics': typeof CoachProgramsProgramIdAnalyticsRoute
   '/coach/programs/$programId/import': typeof CoachProgramsProgramIdImportRoute
   '/exercices/$group': typeof MarketingExercicesGroupIndexRoute
+  '/coach/clients/$athleteId/workouts/$workoutId': typeof CoachClientsAthleteIdWorkoutsWorkoutIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -734,6 +743,7 @@ export interface FileRoutesById {
   '/coach/programs/$programId_/analytics': typeof CoachProgramsProgramIdAnalyticsRoute
   '/coach/programs/$programId_/import': typeof CoachProgramsProgramIdImportRoute
   '/_marketing/exercices/$group/': typeof MarketingExercicesGroupIndexRoute
+  '/coach/clients/$athleteId_/workouts/$workoutId': typeof CoachClientsAthleteIdWorkoutsWorkoutIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -816,6 +826,7 @@ export interface FileRouteTypes {
     | '/coach/programs/$programId/analytics'
     | '/coach/programs/$programId/import'
     | '/exercices/$group/'
+    | '/coach/clients/$athleteId/workouts/$workoutId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/about'
@@ -892,6 +903,7 @@ export interface FileRouteTypes {
     | '/coach/programs/$programId/analytics'
     | '/coach/programs/$programId/import'
     | '/exercices/$group'
+    | '/coach/clients/$athleteId/workouts/$workoutId'
   id:
     | '__root__'
     | '/_marketing'
@@ -973,6 +985,7 @@ export interface FileRouteTypes {
     | '/coach/programs/$programId_/analytics'
     | '/coach/programs/$programId_/import'
     | '/_marketing/exercices/$group/'
+    | '/coach/clients/$athleteId_/workouts/$workoutId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1552,6 +1565,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MarketingExercicesGroupSlugRouteImport
       parentRoute: typeof MarketingRouteRoute
     }
+    '/coach/clients/$athleteId_/workouts/$workoutId': {
+      id: '/coach/clients/$athleteId_/workouts/$workoutId'
+      path: '/clients/$athleteId/workouts/$workoutId'
+      fullPath: '/coach/clients/$athleteId/workouts/$workoutId'
+      preLoaderRoute: typeof CoachClientsAthleteIdWorkoutsWorkoutIdRouteImport
+      parentRoute: typeof CoachRouteRoute
+    }
   }
 }
 
@@ -1714,6 +1734,7 @@ interface CoachRouteRouteChildren {
   CoachValidateProductRenamesIndexRoute: typeof CoachValidateProductRenamesIndexRoute
   CoachProgramsProgramIdAnalyticsRoute: typeof CoachProgramsProgramIdAnalyticsRoute
   CoachProgramsProgramIdImportRoute: typeof CoachProgramsProgramIdImportRoute
+  CoachClientsAthleteIdWorkoutsWorkoutIdRoute: typeof CoachClientsAthleteIdWorkoutsWorkoutIdRoute
 }
 
 const CoachRouteRouteChildren: CoachRouteRouteChildren = {
@@ -1729,6 +1750,8 @@ const CoachRouteRouteChildren: CoachRouteRouteChildren = {
   CoachValidateProductRenamesIndexRoute: CoachValidateProductRenamesIndexRoute,
   CoachProgramsProgramIdAnalyticsRoute: CoachProgramsProgramIdAnalyticsRoute,
   CoachProgramsProgramIdImportRoute: CoachProgramsProgramIdImportRoute,
+  CoachClientsAthleteIdWorkoutsWorkoutIdRoute:
+    CoachClientsAthleteIdWorkoutsWorkoutIdRoute,
 }
 
 const CoachRouteRouteWithChildren = CoachRouteRoute._addFileChildren(

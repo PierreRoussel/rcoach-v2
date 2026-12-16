@@ -32,5 +32,14 @@ test.describe('coach : dashboard et fiche client', () => {
     for (const tile of ['risk', 'adherence', 'calendar', 'weekly', 'diet', 'habits']) {
       await expect(page.getByTestId(`client-tile-${tile}`)).toBeVisible()
     }
+
+    // Audit P1-02 / P1-03 : actions et prescriptions depuis la fiche.
+    const actions = page.getByTestId('coach-client-actions')
+    await expect(actions.getByRole('link', { name: 'Assigner un programme' })).toBeVisible()
+    await expect(actions.getByRole('button', { name: 'Nouvelle prescription' })).toBeVisible()
+    await expect(actions.getByRole('button', { name: 'Archiver' })).toBeVisible()
+    await expect(page.getByTestId('client-prescriptions')).toBeVisible()
+    await actions.getByRole('link', { name: 'Assigner un programme' }).click()
+    await expect(page).toHaveURL(/\/coach\/programs\/new\?athlete=/)
   })
 })
