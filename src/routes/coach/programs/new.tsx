@@ -97,8 +97,8 @@ function CoachProgramWizardPage() {
   async function handlePublish({ name, athleteId, durationWeeks, startDate }: ProgramEditorHeaderValues) {
     setError(null)
 
-    if (!name.trim() || !athleteId) {
-      setError('Nom et client requis.')
+    if (!name.trim()) {
+      setError('Nom requis.')
       return
     }
 
@@ -110,10 +110,11 @@ function CoachProgramWizardPage() {
     try {
       const program = await createProgram.mutateAsync({
         name: name.trim(),
-        athleteId,
+        athleteId: athleteId || null,
         durationWeeks,
         startDate,
-        status: 'active',
+        // Sans client : brouillon, assignable plus tard depuis la modification.
+        status: athleteId ? 'active' : 'draft',
         sessions: localSessions.map((session) => ({
           weekIndex: session.week_index,
           dayOfWeek: session.day_of_week,
