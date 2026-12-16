@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import {
   Archive,
@@ -6,7 +6,6 @@ import {
   Mail,
   Send,
   Trash2,
-  UserCheck,
   X,
 } from 'lucide-react'
 
@@ -314,7 +313,18 @@ function CoachClientsPage() {
                 }`}
               >
                 <div className="space-y-1">
-                  <p className="font-display font-bold">{clientLabel(client)}</p>
+                  {client.status === 'active' && client.athlete_id ? (
+                    <Link
+                      to="/coach/clients/$athleteId"
+                      params={{ athleteId: client.athlete_id }}
+                      className="font-display font-bold hover:underline"
+                      data-testid="coach-client-detail-link"
+                    >
+                      {clientLabel(client)}
+                    </Link>
+                  ) : (
+                    <p className="font-display font-bold">{clientLabel(client)}</p>
+                  )}
                   <p className="flex items-center gap-1 text-xs text-muted-foreground">
                     <Mail className="size-3" />
                     {client.invited_email ?? '—'}
@@ -348,14 +358,6 @@ function CoachClientsPage() {
                       </Button>
                       <Button
                         size="sm"
-                        variant="soft"
-                        onClick={() => void handleStatus(client, 'active')}
-                      >
-                        <UserCheck className="size-4" />
-                        Activer
-                      </Button>
-                      <Button
-                        size="sm"
                         variant="ghost"
                         aria-label="Annuler l'invitation"
                         onClick={() => setPendingAction({ kind: 'cancel', client })}
@@ -381,10 +383,8 @@ function CoachClientsPage() {
                         size="sm"
                         variant="soft"
                         onClick={() =>
-                          void handleStatus(
-                            client,
-                            client.athlete_id ? 'active' : 'pending',
-                          )
+                          // Restaurer = ré-inviter : l'athlète doit de nouveau accepter.
+                          void handleStatus(client, 'pending')
                         }
                       >
                         <ArchiveRestore className="size-4" />

@@ -10,6 +10,7 @@ import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equi
 import type { ScheduleOccurrence } from '@/lib/schedule/expand-occurrences'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
+import { confirmReplaceActiveWorkout } from '@/lib/workout/replace-active-workout'
 import { templateExercisesToActive } from '@/lib/workout/template-mapper'
 import { DEFAULT_EMOM_COUNTDOWN_SECONDS } from '@/lib/workout/emom-store'
 
@@ -23,6 +24,7 @@ export function useStartPlannedSession() {
   const [isStarting, setIsStarting] = useState(false)
 
   async function startPlannedSession(occurrence: ScheduleOccurrence) {
+    if (!(await confirmReplaceActiveWorkout())) return
     setIsStarting(true)
 
     try {

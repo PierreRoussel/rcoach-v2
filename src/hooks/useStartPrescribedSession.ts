@@ -1,3 +1,4 @@
+import { toast } from 'sonner'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 
@@ -8,6 +9,7 @@ import { snapshotToTemplateDraft } from '@/lib/coach/program-snapshot'
 import { sessionTitle } from '@/lib/coach/program-builder'
 import type { Program, ProgramSession } from '@/lib/graphql/operations'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
+import { confirmReplaceActiveWorkout } from '@/lib/workout/replace-active-workout'
 import { templateExercisesToActive } from '@/lib/workout/template-mapper'
 import { DEFAULT_EMOM_COUNTDOWN_SECONDS } from '@/lib/workout/emom-store'
 import { parseProgramTemplateSnapshot } from '@/lib/coach/program-snapshot'
@@ -23,6 +25,7 @@ export function useStartPrescribedSession() {
     program: Pick<Program, 'id' | 'name'>,
     session: ProgramSession,
   ) {
+    if (!(await confirmReplaceActiveWorkout())) return
     setIsStarting(true)
 
     try {
@@ -61,6 +64,10 @@ export function useStartPrescribedSession() {
       )
 
       await navigate({ to: '/app/workout/active' })
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : 'Impossible de démarrer la séance du coach.',
+      )
     } finally {
       setIsStarting(false)
     }

@@ -52,9 +52,17 @@ update_permissions:
       filter:
         coach_id:
           _eq: X-Hasura-User-Id
+      # Le coach peut archiver ou relancer une invitation (pending), jamais
+      # passer lui-même une relation à « active » : seul l'athlète consent,
+      # via la fonction coach-invite-respond (rôle admin).
       check:
-        coach_id:
-          _eq: X-Hasura-User-Id
+        _and:
+          - coach_id:
+              _eq: X-Hasura-User-Id
+          - status:
+              _in:
+                - pending
+                - archived
 delete_permissions:
   - role: user
     permission:

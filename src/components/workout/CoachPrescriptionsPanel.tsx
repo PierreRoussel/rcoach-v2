@@ -10,6 +10,7 @@ import {
 } from '@/hooks/useCoachPrescription'
 import { coachPrescriptionToActiveExercises } from '@/lib/coach/prescription-to-active'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
+import { confirmReplaceActiveWorkout } from '@/lib/workout/replace-active-workout'
 
 type CoachPrescriptionsPanelProps = {
   className?: string
@@ -24,6 +25,9 @@ function CoachPrescriptionStartButton({ prescriptionId }: { prescriptionId: stri
 
   async function handleStart() {
     if (!prescription) {
+      return
+    }
+    if (!(await confirmReplaceActiveWorkout())) {
       return
     }
 

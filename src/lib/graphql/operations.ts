@@ -1224,9 +1224,10 @@ export const DELETE_PROGRAM_EXERCISE = `
 `
 
 export const LIST_ASSIGNED_COACH_PROGRAMS = `
-  query ListAssignedCoachPrograms {
+  query ListAssignedCoachPrograms($athleteId: uuid!) {
     programs(
       where: {
+        athlete_id: { _eq: $athleteId }
         is_template: { _eq: false }
         status: { _in: ["draft", "active"] }
       }
@@ -1405,7 +1406,7 @@ export const LIST_COACH_PRESCRIPTIONS_FOR_COACH = `
 `
 
 export const LIST_MY_ASSIGNED_COACH_PRESCRIPTIONS = `
-  query ListMyAssignedCoachPrescriptions($limit: Int = 50) {
+  query ListMyAssignedCoachPrescriptions($athleteId: uuid!, $limit: Int = 50) {
     coach_prescriptions(
       where: { athlete_id: { _eq: $athleteId } }
       order_by: { updated_at: desc }

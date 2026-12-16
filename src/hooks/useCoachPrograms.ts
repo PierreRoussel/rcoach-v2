@@ -41,7 +41,7 @@ export function useAssignedCoachPrograms() {
     queryFn: async () => {
       const data = await graphqlRequestWithLineEquipmentFallback<{
         programs: Program[]
-      }>(nhost, LIST_ASSIGNED_COACH_PROGRAMS)
+      }>(nhost, LIST_ASSIGNED_COACH_PROGRAMS, { athleteId: user?.id })
       return data.programs
     },
   })
