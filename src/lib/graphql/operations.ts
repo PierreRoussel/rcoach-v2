@@ -1003,6 +1003,7 @@ export type Program = {
   start_date?: string | null
   status?: string | null
   athlete?: { id: string; display_name: string } | null
+  coach?: { id: string; display_name: string | null } | null
   program_days: ProgramDay[]
   program_sessions?: ProgramSession[]
 }
@@ -1249,6 +1250,10 @@ export const LIST_ASSIGNED_COACH_PROGRAMS = `
       start_date
       status
       coach_id
+      coach {
+        id
+        display_name
+      }
       program_sessions(order_by: [{ week_index: asc }, { day_of_week: asc }]) {
         id
         week_index

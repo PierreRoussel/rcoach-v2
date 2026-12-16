@@ -148,3 +148,15 @@ describe('program and prescription assignment', () => {
     expect(canUpdate(db, 'programs', program, { name: 'Renommé' }, COACH)).toBe(true)
   })
 })
+
+describe('coach profile visible to the athlete (P2-01)', () => {
+  it('athlete reads the profile of an active coach only', () => {
+    const db = fixture()
+    // friend_code nul : seule la relation coach ouvre l'accès.
+    const coach = { id: COACH, friend_code: null }
+    const oldCoach = { id: OLD_COACH, friend_code: null }
+    db.profiles = [coach, oldCoach, { id: ATHLETE, friend_code: null }]
+    expect(canSelect(db, 'profiles', coach, ATHLETE)).toBe(true)
+    expect(canSelect(db, 'profiles', oldCoach, ATHLETE)).toBe(false)
+  })
+})
