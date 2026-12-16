@@ -51,3 +51,21 @@ export const COACH_CLIENT_STATUS_LABELS: Record<CoachClient['status'], string> =
   active: 'Actif',
   archived: 'Archivé',
 }
+
+/**
+ * P1-14 — « Restaurer » repasse l'invitation en attente puis renvoie l'email
+ * (cooldown respecté côté serveur). Message affiché selon le résultat d'envoi.
+ */
+export function restoreInviteMessage(
+  email: string | null | undefined,
+  result: { sent: true } | { sent: false; error: string },
+): { variant: 'success' | 'error'; text: string } {
+  const target = email ?? 'ce client'
+  if (result.sent) {
+    return { variant: 'success', text: `Invitation restaurée et renvoyée à ${target}.` }
+  }
+  return {
+    variant: 'error',
+    text: `Invitation restaurée, mais l'email n'est pas parti (${result.error}). Cliquez sur « Renvoyer » plus tard.`,
+  }
+}

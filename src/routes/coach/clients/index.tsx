@@ -46,6 +46,7 @@ import {
   findLiveClientByEmail,
   isDuplicateInviteError,
   isValidInviteEmail,
+  restoreInviteMessage,
 } from '@/lib/coach/client-invitations'
 import type { CoachClient } from '@/lib/graphql/operations'
 import { useCoachEvents } from '@/hooks/useCoachEvents'
@@ -163,6 +164,17 @@ function CoachClientsPage() {
     setListMessage(null)
     try {
       await updateStatus.mutateAsync({ id: client.id, status })
+      if (status === 'pending' && client.status === 'archived') {
+        // P1-14 : « Restaurer » renvoie l'invitation (cooldown appliqué côté serveur).
+        const email = await resendInvite
+          .mutateAsync(client.id)
+          .then(() => ({ sent: true as const }))
+          .catch((resendError: unknown) => ({
+            sent: false as const,
+            error: resendError instanceof Error ? resendError.message : 'envoi impossible',
+          }))
+        setListMessage(restoreInviteMessage(client.invited_email, email))
+      }
     } catch (statusError) {
       setListMessage({
         variant: 'error',

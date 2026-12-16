@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  restoreInviteMessage,
   countArchivedClients,
   filterClientsByArchive,
   findLiveClientByEmail,
@@ -39,5 +40,19 @@ describe('client invitations', () => {
       isDuplicateInviteError(new Error('Uniqueness violation. duplicate key value violates unique constraint "coach_clients_coach_email_live_uidx"')),
     ).toBe(true)
     expect(isDuplicateInviteError(new Error('network'))).toBe(false)
+  })
+})
+
+describe('restoreInviteMessage (P1-14)', () => {
+  it('confirme le renvoi', () => {
+    expect(restoreInviteMessage('a@b.fr', { sent: true })).toEqual({
+      variant: 'success',
+      text: 'Invitation restaurée et renvoyée à a@b.fr.',
+    })
+  })
+  it('invite à cliquer sur Renvoyer si l’email ne part pas (cooldown)', () => {
+    const message = restoreInviteMessage('a@b.fr', { sent: false, error: 'Patientez' })
+    expect(message.variant).toBe('error')
+    expect(message.text).toContain('« Renvoyer »')
   })
 })
