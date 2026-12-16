@@ -47,3 +47,6 @@ design-handoff/
 # Intermédiaires génération kit Play Store
 assets/play-store/_raw/
 assets/play-store/_raw-light/
+
+# Exports de séances personnels (audit P2-14)
+/workouts*.csv
