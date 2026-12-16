@@ -30,6 +30,19 @@ export function buildNhostFunctionUrl(functionName: string): string | null {
   return `${normalized}/v1/${functionName}`
 }
 
+/** Erreur HTTP d'une function : garde le statut et le corps JSON (ex. 429 + `remaining`). */
+export class NhostFunctionError extends Error {
+  readonly status: number
+  readonly payload: unknown
+
+  constructor(message: string, status: number, payload: unknown) {
+    super(message)
+    this.name = 'NhostFunctionError'
+    this.status = status
+    this.payload = payload
+  }
+}
+
 export async function postNhostFunction<T>(
   accessToken: string,
   functionName: string,
@@ -59,7 +72,7 @@ export async function postNhostFunction<T>(
       payload && typeof payload === 'object' && 'error' in payload && payload.error
         ? payload.error
         : `Erreur function ${functionName} (${response.status}).`
-    throw new Error(message)
+    throw new NhostFunctionError(message, response.status, payload)
   }
 
   return payload as T

@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react'
 
 import { ChangePasswordForm } from '@/components/profile/ChangePasswordForm'
 import { AccountLegalSupportSection } from '@/components/profile/AccountLegalSupportSection'
+import { HeartRateSettingsCard } from '@/components/profile/HeartRateSettingsCard'
 import { ProfileIdentitySection } from '@/components/profile/ProfileIdentitySection'
 import { Button } from '@/components/ui/button'
 import {
@@ -59,6 +60,8 @@ function AccountSettingsPage() {
 
       {profile ? <ProfileIdentitySection profile={profile} /> : null}
 
+      <HeartRateSettingsCard />
+
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Compte</CardTitle>
@@ -106,7 +109,7 @@ function AccountSettingsPage() {
         </CardHeader>
         <CardContent>
           <Button variant="soft" asChild>
-            <Link to="/app/import">Importer depuis Hevy</Link>
+            <Link to="/app/import">Importer mon historique (Hevy)</Link>
           </Button>
         </CardContent>
       </Card>

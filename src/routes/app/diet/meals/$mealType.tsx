@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowLeft, Coffee, Plus, Undo2, UtensilsCrossed } from 'lucide-react'
+import { ArrowLeft, Coffee, Plus, Sparkles, Undo2, UtensilsCrossed } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -106,7 +106,7 @@ function MealDetailPage() {
   }
 
   return (
-    <div className="relative flex flex-col gap-4 pb-36">
+    <div className="relative flex flex-col gap-4 pb-52">
       <div className="flex items-center gap-3">
         <Button variant="ghost" size="icon" asChild>
           <Link to="/app/diet" search={{ date }} replace aria-label="Retour à la diète">
@@ -239,6 +239,12 @@ function MealDetailPage() {
         className="fixed inset-x-0 z-20 mx-auto max-w-lg px-5"
         style={{ bottom: `calc(${APP_BOTTOM_NAV_OFFSET} + 16px)` }}
       >
+        <Button variant="tonal" className="mb-3 min-h-12 w-full rounded-3xl text-sm font-semibold" asChild>
+          <Link to="/app/diet/add" search={{ date, mealType, ai: true }} data-testid="meal-ai-entry">
+            <Sparkles className="size-[18px]" strokeWidth={1.75} aria-hidden />
+            Décrire mon repas
+          </Link>
+        </Button>
         <Button variant="pill" asChild>
           <Link to="/app/diet/add" search={{ date, mealType }}>
             <Plus className="size-5" strokeWidth={2.25} aria-hidden />

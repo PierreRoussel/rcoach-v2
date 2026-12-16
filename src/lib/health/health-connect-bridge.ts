@@ -1,7 +1,11 @@
 import { Capacitor } from '@capacitor/core'
 import { HealthConnect } from '@rcoach/capacitor-health-connect'
 
-import type { HealthConnectAvailability, HeartRateSummary } from '@rcoach/capacitor-health-connect'
+import type {
+  HealthConnectAvailability,
+  HeartRateSample,
+  HeartRateSummary,
+} from '@rcoach/capacitor-health-connect'
 
 function isAndroidNative() {
   return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android'
@@ -89,6 +93,23 @@ export async function readHeartRateSummaryFromBridge(
     return await HealthConnect.readHeartRateSummary({ startTime, endTime })
   } catch {
     return { sampleCount: 0 }
+  }
+}
+
+export async function readHeartRateSamplesFromBridge(
+  startTime: string,
+  endTime: string,
+): Promise<HeartRateSample[]> {
+  if (!isAndroidNative()) {
+    return []
+  }
+
+  try {
+    const result = await HealthConnect.readHeartRateSamples({ startTime, endTime })
+    return Array.isArray(result.samples) ? result.samples : []
+  } catch {
+    // Plugin natif plus ancien (méthode absente) : pas de série, le résumé reste disponible.
+    return []
   }
 }
 

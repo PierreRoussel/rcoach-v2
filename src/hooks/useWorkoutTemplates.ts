@@ -36,6 +36,13 @@ export type TemplateSetDraft = {
   restSeconds: number
   usesGlobalRest: boolean
   targetRpe?: number | null
+  /** Borne haute d'une fourchette (« 8-12 » → reps 8, repsMax 12). */
+  repsMax?: number | null
+  /** Tempo 4 caractères (« 3110 », « 20X0 »). */
+  tempo?: string | null
+  targetPercent1rm?: number | null
+  isAmrap?: boolean
+  distanceM?: number | null
 }
 
 export type TemplateExerciseDraft = {
@@ -49,6 +56,7 @@ export type TemplateExerciseDraft = {
   emomGroupId?: number | null
   targetReps?: number | null
   targetWeightKg?: number | null
+  notes?: string | null
   defaultRestSeconds: number
   sets: TemplateSetDraft[]
 }
@@ -138,6 +146,7 @@ export function templateToDraft(template: WorkoutTemplate): TemplateDraft {
           emomGroupId: entry.emom_group_id ?? null,
           targetReps: entry.target_reps ?? null,
           targetWeightKg: entry.target_weight_kg ?? null,
+          notes: entry.notes ?? null,
           defaultRestSeconds: exerciseDefaultRestSeconds,
           sets: (entry.workout_template_sets ?? []).map((set) => ({
             setIndex: set.set_index,
@@ -148,6 +157,11 @@ export function templateToDraft(template: WorkoutTemplate): TemplateDraft {
             restSeconds: set.rest_seconds,
             usesGlobalRest: set.rest_seconds === exerciseDefaultRestSeconds,
             targetRpe: set.target_rpe ?? null,
+            repsMax: set.reps_max ?? null,
+            tempo: set.tempo ?? null,
+            targetPercent1rm: set.target_percent_1rm ?? null,
+            isAmrap: set.is_amrap ?? false,
+            distanceM: set.distance_m ?? null,
           })),
         },
       ]

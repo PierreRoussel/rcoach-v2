@@ -41,6 +41,8 @@ const newFoodSearchSchema = z.object({
   mealType: z.enum(['breakfast', 'lunch', 'snack', 'dinner']).optional(),
   barcode: z.string().optional(),
   mode: z.enum(['manual', 'barcode']).optional(),
+  /** Nom prérempli (ex. aliment introuvable dans la saisie assistée IA). */
+  name: z.string().max(120).optional(),
 })
 
 export const Route = createFileRoute('/app/diet/foods/new')({
@@ -54,7 +56,7 @@ function NewFoodPage() {
   const date = search.date ?? toDateKey(new Date())
   const mealType = (search.mealType ?? 'breakfast') as MealType
   const [barcode, setBarcode] = useState(search.barcode ?? '')
-  const [name, setName] = useState('')
+  const [name, setName] = useState(search.name ?? '')
   const [brand, setBrand] = useState('')
   const [calories, setCalories] = useState('0')
   const [carbsG, setCarbsG] = useState('0')

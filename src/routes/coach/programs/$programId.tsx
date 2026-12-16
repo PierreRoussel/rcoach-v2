@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { ArrowLeft, BarChart3, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, BarChart3, FileInput, Plus, Trash2 } from 'lucide-react'
 
 import { ExercisePicker } from '@/components/workout/ExercisePicker'
 import { Button } from '@/components/ui/button'
@@ -25,6 +25,10 @@ import {
 import { useCreateCoachPrescriptionFromProgramDay } from '@/hooks/useCoachPrescription'
 import { PROGRAM_BUILDER_MAX_WIDTH_CLASS } from '@/lib/coach/program-builder'
 import {
+  parseProgramDayIso,
+  programDayIsoToDate,
+} from '@/lib/coach/program-session-import'
+import {
   useAssignProgramSession,
   useRemoveProgramSession,
   useUpdateProgramSession,
@@ -38,17 +42,23 @@ import type { Exercise } from '@/lib/graphql/operations'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/coach/programs/$programId')({
-  validateSearch: (search: Record<string, unknown>): { editTemplate?: string } => {
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { editTemplate?: string; day?: string } => {
     const editTemplate =
       typeof search.editTemplate === 'string' ? search.editTemplate : undefined
-    return editTemplate ? { editTemplate } : {}
+    const day = parseProgramDayIso(search.day) ?? undefined
+    return {
+      ...(editTemplate ? { editTemplate } : {}),
+      ...(day ? { day } : {}),
+    }
   },
   component: ProgramDetailPage,
 })
 
 function ProgramDetailPage() {
   const { programId } = Route.useParams()
-  const { editTemplate } = Route.useSearch()
+  const { editTemplate, day } = Route.useSearch()
   const navigate = useNavigate()
   const { data: program, isLoading, error } = useProgram(programId)
   const createPrescription = useCreateCoachPrescriptionFromProgramDay()
@@ -167,6 +177,14 @@ function ProgramDetailPage() {
             search: editTemplate ? { editTemplate } : undefined,
           }}
           initialEditTemplateId={editTemplate}
+          initialSelectedDate={day ? programDayIsoToDate(day) : undefined}
+          onImportSession={(dayIso) => {
+            void navigate({
+              to: '/coach/programs/$programId/import',
+              params: { programId: program.id },
+              search: { day: dayIso },
+            })
+          }}
           catalogBusySlug={catalogBusySlug}
           onAssign={(weekIndex, dayOfWeek, templateId) =>
             assignSession.mutateAsync({
@@ -254,6 +272,16 @@ function ProgramDetailPage() {
             >
               <Plus className="size-4" />
               Ajouter un jour
+            </Button>
+            <Button variant="soft" size="sm" asChild>
+              <Link
+                to="/coach/programs/$programId/import"
+                params={{ programId: program.id }}
+                search={{}}
+              >
+                <FileInput className="size-4" />
+                Importer une séance
+              </Link>
             </Button>
           </div>
         </CardContent>

@@ -17,6 +17,13 @@ object_relationships:
   - name: program_session
     using:
       foreign_key_constraint_on: program_session_id
+  - name: heart_rate
+    using:
+      foreign_key_constraint_on:
+        column: workout_id
+        table:
+          name: workout_heart_rate
+          schema: public
 array_relationships:
   - name: workout_exercises
     using:

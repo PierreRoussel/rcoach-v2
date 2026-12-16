@@ -103,6 +103,11 @@ export type WorkoutTemplateSet = {
   set_type?: string
   duration_seconds?: number | null
   target_rpe?: number | null
+  reps_max?: number | null
+  tempo?: string | null
+  target_percent_1rm?: number | null
+  is_amrap?: boolean | null
+  distance_m?: number | null
 }
 
 export type WorkoutTemplateExercise = {
@@ -116,6 +121,7 @@ export type WorkoutTemplateExercise = {
   target_reps?: number | null
   target_weight_kg?: number | null
   emom_group_id?: number | null
+  notes?: string | null
   /** Null when Hasura hides a private catalog exercise the user cannot select. */
   exercise: Exercise | null
   workout_template_sets: WorkoutTemplateSet[]
@@ -1561,6 +1567,28 @@ export const GET_SHARED_WORKOUT_BY_TOKEN = `
   }
 `
 
+/** Horodatages + FC lisibles par le rôle public (story data de la page partagée). */
+export const GET_SHARED_WORKOUT_STORY_EXTRAS = `
+  query GetSharedWorkoutStoryExtras($token: uuid!) {
+    workouts(where: { share_token: { _eq: $token } }, limit: 1) {
+      id
+      workout_exercises {
+        id
+        sets {
+          set_index
+          completed_at
+        }
+      }
+      heart_rate {
+        per_minute
+        zone_minutes
+        avg_bpm
+        max_bpm
+      }
+    }
+  }
+`
+
 export const ENABLE_WORKOUT_SHARE = `
   mutation EnableWorkoutShare($id: uuid!, $shareToken: uuid!) {
     update_workouts_by_pk(
@@ -1675,6 +1703,7 @@ export const LIST_MY_WORKOUT_TEMPLATES = `
         emom_group_id
         equipment
         tracking_mode
+        notes
         exercise {
           id
           name
@@ -1691,6 +1720,11 @@ export const LIST_MY_WORKOUT_TEMPLATES = `
           set_type
           duration_seconds
           target_rpe
+          reps_max
+          tempo
+          target_percent_1rm
+          is_amrap
+          distance_m
         }
       }
     }
@@ -1721,6 +1755,7 @@ export const GET_WORKOUT_TEMPLATE = `
         emom_group_id
         equipment
         tracking_mode
+        notes
         exercise {
           id
           name
@@ -1736,6 +1771,12 @@ export const GET_WORKOUT_TEMPLATE = `
           rest_seconds
           set_type
           duration_seconds
+          target_rpe
+          reps_max
+          tempo
+          target_percent_1rm
+          is_amrap
+          distance_m
         }
       }
     }
@@ -3899,6 +3940,121 @@ export const ADMIN_DELETE_CATALOG_TEMPLATE = `
     admin_delete_catalog_template(args: { p_slug: $slug }) {
       id
       slug
+    }
+  }
+`
+
+/** Données du récap Bento : horodatage des séries + FC minute par minute (migration workout_recap_timeline). */
+export const GET_WORKOUT_RECAP_EXTRAS = `
+  query GetWorkoutRecapExtras($id: uuid!) {
+    workouts_by_pk(id: $id) {
+      id
+      session_mode
+      workout_exercises {
+        id
+        sets {
+          set_index
+          completed_at
+        }
+      }
+      heart_rate {
+        per_minute
+        zone_minutes
+        avg_bpm
+        max_bpm
+      }
+    }
+  }
+`
+
+/** FC des séances récentes (comparaison Effort sur 4 semaines). */
+export const GET_RECENT_WORKOUT_HEART_RATES = `
+  query GetRecentWorkoutHeartRates($since: timestamptz!, $before: timestamptz!) {
+    workout_heart_rate(
+      where: { workout: { started_at: { _gte: $since, _lt: $before } } }
+      limit: 60
+    ) {
+      workout_id
+      per_minute
+      workout {
+        started_at
+      }
+    }
+  }
+`
+
+export type RecentWorkoutHeartRateRow = {
+  workout_id: string
+  per_minute: number[] | string | null
+  workout: { started_at: string } | null
+}
+
+export type WorkoutRecapExtras = {
+  id: string
+  session_mode: string | null
+  workout_exercises: Array<{
+    id: string
+    sets: Array<{ set_index: number; completed_at: string | null }>
+  }>
+  heart_rate: {
+    per_minute: number[] | string
+    zone_minutes: number[] | string
+    avg_bpm: number | null
+    max_bpm: number | null
+  } | null
+}
+
+export const UPSERT_WORKOUT_HEART_RATE = `
+  mutation UpsertWorkoutHeartRate($object: workout_heart_rate_insert_input!) {
+    insert_workout_heart_rate_one(
+      object: $object
+      on_conflict: {
+        constraint: workout_heart_rate_pkey
+        update_columns: [per_minute, zone_minutes, avg_bpm, max_bpm]
+      }
+    ) {
+      workout_id
+    }
+  }
+`
+
+/** Réglages FC max (profil). Requête séparée : tolérante si la migration n'est pas déployée. */
+export type HeartRateSettings = {
+  birth_year: number | null
+  max_heart_rate_override: number | null
+}
+
+export const GET_MY_HEART_RATE_SETTINGS = `
+  query GetMyHeartRateSettings($userId: uuid!) {
+    profile_heart_rate_settings(where: { id: { _eq: $userId } }, limit: 1) {
+      id
+      birth_year
+      max_heart_rate_override
+    }
+  }
+`
+
+export const UPDATE_MY_HEART_RATE_SETTINGS = `
+  mutation UpdateMyHeartRateSettings($id: uuid!, $changes: profile_heart_rate_settings_set_input!) {
+    update_profile_heart_rate_settings(where: { id: { _eq: $id } }, _set: $changes) {
+      returning {
+        id
+        birth_year
+        max_heart_rate_override
+      }
+    }
+  }
+`
+
+/** Analyses IA consommées depuis `$since` (minuit Europe/Paris) pour une feature. */
+export const GET_AI_USAGE_TODAY = `
+  query GetAiUsageToday($feature: String!, $since: timestamptz!) {
+    ai_usage_events_aggregate(
+      where: { feature: { _eq: $feature }, created_at: { _gte: $since } }
+    ) {
+      aggregate {
+        count
+      }
     }
   }
 `

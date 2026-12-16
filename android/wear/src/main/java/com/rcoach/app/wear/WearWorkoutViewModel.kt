@@ -25,6 +25,7 @@ data class WearUiState(
     val weightKg: Double? = null,
     val reps: Int? = null,
     val previousSet: WearPreviousSet? = null,
+    val prescriptionLabel: String? = null,
     val heartRateBpm: Int? = null,
     val estimatedKcal: Int? = null,
     val isResting: Boolean = false,
@@ -121,6 +122,12 @@ class WearWorkoutViewModel(
             }
         }
 
+        val prescriptionLabel = if (currentStep != null && currentStep.has("prescriptionLabel") && !currentStep.isNull("prescriptionLabel")) {
+            currentStep.optString("prescriptionLabel", "").ifBlank { null }
+        } else {
+            null
+        }
+
         val heartRateBpm = if (json.has("heartRateBpm") && !json.isNull("heartRateBpm")) {
             json.optInt("heartRateBpm")
         } else {
@@ -141,6 +148,7 @@ class WearWorkoutViewModel(
             weightKg = weightKg,
             reps = reps,
             previousSet = previousSet,
+            prescriptionLabel = prescriptionLabel,
             heartRateBpm = heartRateBpm,
             estimatedKcal = estimatedKcal,
             isResting = isResting,

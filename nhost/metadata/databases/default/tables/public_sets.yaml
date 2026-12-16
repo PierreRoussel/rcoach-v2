@@ -18,6 +18,7 @@ select_permissions:
         - distance_km
         - duration_seconds
         - rpe
+        - completed_at
       filter:
         _or:
           - workout_exercise:
@@ -60,6 +61,7 @@ select_permissions:
         - distance_km
         - duration_seconds
         - rpe
+        - completed_at
       filter:
         workout_exercise:
           workout:
@@ -82,6 +84,7 @@ insert_permissions:
         - distance_km
         - duration_seconds
         - rpe
+        - completed_at
 update_permissions:
   - role: user
     permission:
@@ -93,6 +96,7 @@ update_permissions:
         - distance_km
         - duration_seconds
         - rpe
+        - completed_at
       filter:
         workout_exercise:
           workout:

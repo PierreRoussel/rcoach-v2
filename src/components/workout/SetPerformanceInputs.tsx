@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { Input } from '@/components/ui/input'
 import { RepsSelect } from '@/components/workout/RepsSelect'
 import { inlineSetFieldClass, type SetRowState } from '@/components/workout/set-row-state'
@@ -25,6 +27,8 @@ type SetPerformanceInputsProps = {
   onFieldFocus?: (field: keyof SetPerformanceValues) => void
   onFieldBlur?: (field: keyof SetPerformanceValues, value: number | null) => void
   className?: string
+  /** Cibles affichées en petit sous la colonne concernée (« 8–12 », « 75 % 1RM »). */
+  hints?: { weightKg?: string | null; reps?: string | null }
 }
 
 const defaultFieldClass =
@@ -66,8 +70,27 @@ export function SetPerformanceInputs({
   onFieldFocus,
   onFieldBlur,
   className,
+  hints,
 }: SetPerformanceInputsProps) {
   const isInline = variant === 'inline'
+
+  /** Place la cible sous le champ sans décaler l'alignement vertical de la ligne. */
+  function withHint(node: ReactNode, hint: string | null | undefined, testId: string) {
+    if (!hint) {
+      return node
+    }
+    return (
+      <div className={cn('relative flex min-w-0', !isInline && 'flex-1 basis-0')}>
+        {node}
+        <span
+          className="pointer-events-none absolute inset-x-0 top-full mt-0.5 truncate text-center font-data text-[11px] font-semibold leading-none text-text3"
+          data-testid={testId}
+        >
+          {hint}
+        </span>
+      </div>
+    )
+  }
 
   const durationInput = (
     <Input
@@ -96,14 +119,16 @@ export function SetPerformanceInputs({
   }
 
   if (kind === 'bodyweight' || kind === 'band') {
-    return (
+    return withHint(
       <RepsSelect
         value={values.reps}
         disabled={disabled}
         variant={variant}
         rowState={rowState}
         onChange={(reps) => onChange({ reps })}
-      />
+      />,
+      hints?.reps,
+      'set-target-reps',
     )
   }
 
@@ -132,19 +157,23 @@ export function SetPerformanceInputs({
   const fields =
     kind === 'loaded_timed' ? (
       <>
-        {weightInput}
+        {withHint(weightInput, hints?.weightKg, 'set-target-weight')}
         {durationInput}
       </>
     ) : (
       <>
-        {weightInput}
-        <RepsSelect
-          value={values.reps}
-          disabled={disabled}
-          variant={variant}
-          rowState={rowState}
-          onChange={(reps) => onChange({ reps })}
-        />
+        {withHint(weightInput, hints?.weightKg, 'set-target-weight')}
+        {withHint(
+          <RepsSelect
+            value={values.reps}
+            disabled={disabled}
+            variant={variant}
+            rowState={rowState}
+            onChange={(reps) => onChange({ reps })}
+          />,
+          hints?.reps,
+          'set-target-reps',
+        )}
       </>
     )
 

@@ -153,6 +153,9 @@ export const TemplateEditorForm = forwardRef<
   const [error, setError] = useState<string | null>(null)
   const exercisesSyncedForRef = useRef<string | null>(null)
   const isEmom = sessionMode === 'emom'
+  const templateHasTargetRpe = exercises.some((exercise) =>
+    exercise.sets.some((set) => set.targetRpe != null),
+  )
 
   useEffect(() => {
     setName(initialName)
@@ -677,7 +680,7 @@ export const TemplateEditorForm = forwardRef<
                   <TemplateExerciseSetsEditor
                     exercise={exercises[index]!}
                     templateId={templateId}
-                    includeRpeInHistory={rpeEnabled}
+                    includeRpeInHistory={rpeEnabled || templateHasTargetRpe}
                     onChange={(exercise) => handleUpdateExercise(index, exercise)}
                   />
                 )

@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Barcode, Clock, History, Leaf, Plus, Star, Utensils } from 'lucide-react'
+import { Barcode, Clock, History, Leaf, Plus, Sparkles, Star, Utensils } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { QuickAddIconButton } from '@/components/ui/quick-add-icon-button'
@@ -162,14 +162,18 @@ export function FoodQuickActions({
   date,
   mealType,
   onScan,
+  onDescribe,
 }: {
   date: string
   mealType: MealType
   onScan?: () => void
+  /** Saisie assistée IA (texte libre). */
+  onDescribe?: () => void
 }) {
   const tonalClass = 'min-h-12 flex-1 rounded-3xl px-4 text-sm font-semibold'
 
   return (
+    <div className="space-y-3">
     <div className="flex gap-3">
       <Button type="button" variant="tonal" className={tonalClass} onClick={onScan}>
         <Barcode className="size-[18px]" strokeWidth={1.75} />
@@ -181,6 +185,19 @@ export function FoodQuickActions({
           Créer un aliment
         </Link>
       </Button>
+    </div>
+    {onDescribe ? (
+      <Button
+        type="button"
+        variant="tonal"
+        className="min-h-12 w-full rounded-3xl px-4 text-sm font-semibold"
+        onClick={onDescribe}
+        data-testid="ai-meal-open"
+      >
+        <Sparkles className="size-[18px]" strokeWidth={1.75} />
+        Décrire mon repas
+      </Button>
+    ) : null}
     </div>
   )
 }

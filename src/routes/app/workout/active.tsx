@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { ArrowLeft, ChevronUp, Home, ListOrdered, MoreHorizontal, Trash2 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useShallow } from 'zustand/react/shallow'
 
@@ -20,10 +20,14 @@ import { useAllExercises } from '@/hooks/useExercises'
 import { resolveCatalogExerciseForEquipment } from '@/lib/workout/exercise-instance-key'
 import type { ReplaceExerciseSelection } from '@/lib/workout/replace-exercise'
 import { UpdateTemplateFromWorkoutDialog } from '@/components/workout/UpdateTemplateFromWorkoutDialog'
-import {
-  WorkoutRecapDialog,
-  type WorkoutRecapData,
-} from '@/components/workout/WorkoutRecapDialog'
+import { WorkoutRecapScreen } from '@/components/workout/recap/WorkoutRecapScreen'
+import { WorkoutShareDialog } from '@/components/workout/WorkoutShareDialog'
+import { fetchRecentWorkoutHeartRates, saveWorkoutHeartRate } from '@/hooks/useWorkoutRecap'
+import type { PersonalRecordHit } from '@/lib/stats/workout-metrics'
+import type { WorkoutSummary } from '@/lib/graphql/operations'
+import { draftToRecapInput, historyToRecapInputs } from '@/lib/workout/recap-input'
+import { buildRecapModel, type RecapModel } from '@/lib/workout/recap-metrics'
+import { buildPreviewRecapModel } from '@/lib/workout/recap-preview-fixture'
 import { WorkoutCelebrationOverlay } from '@/components/workout/WorkoutCelebrationOverlay'
 import { BadgeUnlockOverlay } from '@/components/gamification/BadgeUnlockOverlay'
 import { OverloadTeaserOverlay } from '@/components/subscription/OverloadTeaserOverlay'
@@ -49,6 +53,7 @@ import { FormMessage } from '@/components/ui/form'
 import { PageHeader, Pill } from '@/design-system'
 import { useLastTemplateSetHistory } from '@/hooks/useLastTemplateSetHistory'
 import { useExerciseLocale } from '@/hooks/useExerciseLocale'
+import { useMaxHeartRate } from '@/hooks/useHeartRateSettings'
 import { useCurrentWeightKg } from '@/hooks/useWeightGoal'
 import { useMyProfile } from '@/hooks/useProfile'
 import { useSubscriptionSummary } from '@/hooks/useSubscription'
@@ -62,6 +67,10 @@ import {
   useWorkoutTemplate,
 } from '@/hooks/useWorkoutTemplates'
 import { Capacitor } from '@capacitor/core'
+import {
+  bestEstimatedOneRepMaxByExercise,
+  buildPercent1rmPrefillPatches,
+} from '@/lib/workout/set-prescription'
 import { syncWorkoutDraft } from '@/lib/graphql/sync-queue'
 import { useSyncMyBadges } from '@/hooks/useBadges'
 import type { BadgeDefinition } from '@/lib/gamification/badges'
@@ -120,6 +129,7 @@ export const Route = createFileRoute('/app/workout/active')({
       templateId?: string
       previewWorkoutCelebration?: 'planned' | 'weekly_streak'
       previewWeeklyStreak?: number
+      previewRecap?: 'wear' | 'nowear'
     } = {}
 
     if (typeof search.templateId === 'string' && search.templateId.trim()) {
@@ -130,6 +140,10 @@ export const Route = createFileRoute('/app/workout/active')({
       result.previewWorkoutCelebration = 'planned'
     } else if (search.previewWorkoutCelebration === 'weekly_streak') {
       result.previewWorkoutCelebration = 'weekly_streak'
+    }
+
+    if (search.previewRecap === 'wear' || search.previewRecap === 'nowear') {
+      result.previewRecap = search.previewRecap
     }
 
     if (typeof search.previewWeeklyStreak === 'string') {
@@ -147,8 +161,12 @@ export const Route = createFileRoute('/app/workout/active')({
 })
 
 function ActiveWorkoutPage() {
-  const { templateId: initialTemplateId, previewWorkoutCelebration, previewWeeklyStreak } =
-    Route.useSearch()
+  const {
+    templateId: initialTemplateId,
+    previewWorkoutCelebration,
+    previewWeeklyStreak,
+    previewRecap,
+  } = Route.useSearch()
   const { nhost, user } = useAuth()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -156,6 +174,7 @@ function ActiveWorkoutPage() {
   const { data: profile } = useMyProfile()
   const { isPremium } = useSubscriptionSummary()
   const bodyWeightKg = useCurrentWeightKg()
+  const maxHeartRate = useMaxHeartRate()
   const { data: allWorkouts } = useMyWorkouts()
   const { data: streakWorkouts = [] } = useWorkoutStreakDates()
   const { data: scheduledResult } = useScheduledSessions()
@@ -220,13 +239,40 @@ function ActiveWorkoutPage() {
       cancelWorkout: state.cancelWorkout,
     })),
   )
-  const coachPrescriptionId = useActiveWorkoutStore(
-    (state) => state.coachPrescriptionId,
+  const oneRmByExerciseId = useMemo(
+    () => bestEstimatedOneRepMaxByExercise(allWorkouts),
+    [allWorkouts],
   )
+
+  // %1RM du modèle + 1RM estimé connu → charge suggérée sur les séries vides
+  // (une seule fois par série : un champ vidé volontairement n'est pas re-rempli).
+  const percentPrefillDone = useRef<{ session: string | null; keys: Set<string> }>({
+    session: null,
+    keys: new Set(),
+  })
+  useEffect(() => {
+    if (sessionMode === 'emom' || oneRmByExerciseId.size === 0) {
+      return
+    }
+    const sessionKey = startedAt ? String(startedAt) : null
+    if (percentPrefillDone.current.session !== sessionKey) {
+      percentPrefillDone.current = { session: sessionKey, keys: new Set() }
+    }
+    const done = percentPrefillDone.current.keys
+    for (const patch of buildPercent1rmPrefillPatches(activeExercises, oneRmByExerciseId)) {
+      const key = `${activeExercises[patch.exerciseIndex]?.exerciseId}:${patch.setIndex}`
+      if (done.has(key)) continue
+      done.add(key)
+      void updatePlannedSet(patch.exerciseIndex, patch.setIndex, {
+        weightKg: patch.weightKg,
+      })
+    }
+  }, [activeExercises, oneRmByExerciseId, sessionMode, startedAt, updatePlannedSet])
+
+  // Une cible RPE (coach ou modèle) affiche la colonne RPE même si le profil l'a masquée.
   const rpeEnabled =
     (profile?.rpe_enabled ?? false) ||
-    (Boolean(coachPrescriptionId) &&
-      activeExercisesHaveCoachTargetRpe(activeExercises))
+    activeExercisesHaveCoachTargetRpe(activeExercises)
 
   useApplyExercisePickerNavigationState()
 
@@ -259,7 +305,12 @@ function ActiveWorkoutPage() {
   const [instanceEditIndex, setInstanceEditIndex] = useState<number | null>(null)
   const { data: exerciseCatalog = [] } = useAllExercises()
   const [recapOpen, setRecapOpen] = useState(false)
-  const [recapData, setRecapData] = useState<WorkoutRecapData | null>(null)
+  const [recapData, setRecapData] = useState<{
+    model: RecapModel
+    records: PersonalRecordHit[]
+    shareWorkout: WorkoutSummary
+  } | null>(null)
+  const [shareOpen, setShareOpen] = useState(false)
   const [celebrationQueue, setCelebrationQueue] = useState<WorkoutCelebrationItem[]>([])
   const [finishedWorkoutId, setFinishedWorkoutId] = useState<string | null>(null)
   const [isRecapFlow, setIsRecapFlow] = useState(false)
@@ -364,17 +415,35 @@ function ActiveWorkoutPage() {
   const currentCelebration = celebrationQueue[0] ?? null
 
   useEffect(() => {
-    if (!import.meta.env.DEV || !previewWorkoutCelebration) {
+    if (!import.meta.env.DEV || (!previewWorkoutCelebration && !previewRecap)) {
       return
     }
 
+    const model = buildPreviewRecapModel(previewRecap !== 'nowear')
+    setRecapData({
+      model,
+      records: [],
+      shareWorkout: {
+        id: '__draft__',
+        title: model.title,
+        started_at: model.startedAt,
+        ended_at: model.endedAt,
+        workout_exercises: [],
+      },
+    })
     setIsRecapFlow(true)
+
+    if (!previewWorkoutCelebration) {
+      setRecapOpen(true)
+      return
+    }
+
     setCelebrationQueue([
       previewWorkoutCelebration === 'planned'
         ? { kind: 'planned' }
         : { kind: 'weekly_streak', streak: previewWeeklyStreak ?? 3 },
     ])
-  }, [previewWeeklyStreak, previewWorkoutCelebration])
+  }, [previewRecap, previewWeeklyStreak, previewWorkoutCelebration])
 
   function dismissCelebration() {
     const nextQueue = celebrationQueue.slice(1)
@@ -441,6 +510,7 @@ function ActiveWorkoutPage() {
       const endedAt = new Date().toISOString()
 
       const heartRatePromise = readHeartRateSummary(draft.startedAt, endedAt)
+      let savedWorkoutId: string | null = null
 
       try {
         const workoutId = await syncWorkoutDraft(nhost, {
@@ -461,10 +531,12 @@ function ActiveWorkoutPage() {
               reps: set.reps,
               rpe: set.rpe ?? null,
               durationSeconds: set.durationSeconds ?? null,
+              completedAt: set.completedAt ?? null,
             })),
           })),
         })
         setFinishedWorkoutId(workoutId)
+        savedWorkoutId = workoutId
       } catch (syncError) {
         void pushWorkoutSession(draft, endedAt).catch(() => undefined)
         throw syncError
@@ -492,7 +564,10 @@ function ActiveWorkoutPage() {
 
       await queryClient.invalidateQueries({ queryKey: ['workouts'] })
 
-      const heartRate = await heartRatePromise
+      const [heartRate, heartRateHistory] = await Promise.all([
+        heartRatePromise,
+        fetchRecentWorkoutHeartRates(nhost, draft.startedAt),
+      ])
       const volumeKg = computeDraftVolume(validatedExercises)
       const workoutSummary = draftToWorkoutSummary(
         {
@@ -503,25 +578,52 @@ function ActiveWorkoutPage() {
         endedAt,
       )
 
-      setRecapData({
-        title: draft.title,
+      const records = detectWorkoutPersonalRecords(workoutSummary, allWorkouts ?? [])
+      const estimatedCaloriesKcal = estimateWorkoutCalories({
         startedAt: draft.startedAt,
         endedAt,
         volumeKg,
         completedSets: completedCount,
-        sessionMode: draft.sessionMode ?? 'circuit',
-        estimatedCaloriesKcal: estimateWorkoutCalories({
+        bodyWeightKg: bodyWeightKg ?? undefined,
+        avgHeartRateBpm: heartRate?.avgBpm,
+      })
+      const model = buildRecapModel({
+        workout: draftToRecapInput({
+          title: draft.title,
           startedAt: draft.startedAt,
           endedAt,
-          volumeKg,
-          completedSets: completedCount,
-          bodyWeightKg: bodyWeightKg ?? undefined,
-          avgHeartRateBpm: heartRate?.avgBpm,
+          sessionMode: draft.sessionMode ?? 'circuit',
+          templateId: draft.sourceTemplateId ?? null,
+          exercises: validatedExercises,
         }),
-        records: detectWorkoutPersonalRecords(workoutSummary, allWorkouts ?? []),
-        heartRate,
+        history: historyToRecapInputs(allWorkouts ?? []),
+        records,
         bodyIntensities: computeWorkoutBodyIntensities(validatedExercises),
+        kcal: estimatedCaloriesKcal,
+        heartRate,
+        maxHeartRate,
+        heartRateHistory,
       })
+
+      setRecapData({
+        model,
+        records,
+        shareWorkout: {
+          ...workoutSummary,
+          id: savedWorkoutId ?? '__draft__',
+          workout_template_id: draft.sourceTemplateId ?? null,
+        },
+      })
+
+      if (savedWorkoutId && model.heart) {
+        void saveWorkoutHeartRate(nhost, {
+          workoutId: savedWorkoutId,
+          perMinute: model.heart.perMinute,
+          zoneMinutes: model.heart.zoneMinutes,
+          avgBpm: model.heart.avgBpm,
+          maxBpm: model.heart.maxBpm,
+        })
+      }
 
       const celebrations = buildWorkoutCelebrations({
         sessions: scheduledSessions,
@@ -629,23 +731,26 @@ function ActiveWorkoutPage() {
         <div className="space-y-4">
           <PageHeader
             eyebrow="Séance terminée"
-            title={recapData?.title ?? 'Séance'}
+            title={recapData?.model.title ?? 'Séance'}
             description={
               isSaving ? 'Enregistrement en cours...' : 'Consultez votre récap ci-dessous.'
             }
           />
         </div>
-        <WorkoutRecapDialog
+        <WorkoutRecapScreen
           open={recapOpen}
-          onOpenChange={(open) => {
-            setRecapOpen(open)
-            if (!open) {
-              setIsRecapFlow(false)
-              setCelebrationQueue([])
-            }
+          model={recapData?.model ?? null}
+          records={recapData?.records ?? []}
+          onClose={() => {
+            setRecapOpen(false)
+            setShareOpen(false)
+            setIsRecapFlow(false)
+            setCelebrationQueue([])
           }}
-          recap={recapData}
-          onContinue={() => {
+          onShare={() => setShareOpen(true)}
+          onViewDetails={() => {
+            setRecapOpen(false)
+            setShareOpen(false)
             setIsRecapFlow(false)
             setCelebrationQueue([])
             setPendingBadgeUnlocks([])
@@ -659,6 +764,14 @@ function ActiveWorkoutPage() {
             void navigate({ to: '/app/sessions', search: { tab: 'history' } })
           }}
         />
+        {recapData ? (
+          <WorkoutShareDialog
+            open={shareOpen}
+            onOpenChange={setShareOpen}
+            workout={recapData.shareWorkout}
+            recapModel={recapData.model}
+          />
+        ) : null}
         <WorkoutCelebrationOverlay
           open={currentCelebration !== null}
           variant={currentCelebration?.kind ?? 'planned'}

@@ -48,6 +48,7 @@
     "test:e2e:update": "playwright test --update-snapshots"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0",
     "@capacitor-mlkit/barcode-scanning": "^7.5.0",
     "@capacitor/android": "^8.4.1",
     "@capacitor/app": "^8.1.0",
@@ -118,6 +119,7 @@
     "react-hook-form": "^7.71.2",
     "react-is": "^19.2.7",
     "react-resizable-panels": "^2.1.7",
+    "read-excel-file": "^9.3.28",
     "recharts": "^3.8.1",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.5.0",

@@ -35,6 +35,12 @@ export type ActiveSetDraft = {
   distanceKm?: number | null
   rpe?: number | null
   targetRpe?: number | null
+  /** Prescription du modèle (cibles affichées, non enregistrées dans la séance). */
+  repsMax?: number | null
+  tempo?: string | null
+  targetPercent1rm?: number | null
+  isAmrap?: boolean
+  distanceM?: number | null
   completedAt: string | null
 }
 
@@ -50,6 +56,8 @@ export type ActiveExerciseDraft = {
   targetReps?: number | null
   targetWeightKg?: number | null
   defaultRestSeconds?: number
+  /** Consignes du modèle pour l'exercice. */
+  notes?: string | null
   coachOverlay?: {
     prescriptionExerciseId?: string | null
     coachComment?: string | null
@@ -95,11 +103,22 @@ export type ActiveWorkoutDraft = {
   exercises: ActiveExerciseDraft[]
 }
 
+export type SessionImportDraft = {
+  id: string
+  userId: string
+  source: 'image' | 'text' | 'table'
+  /** ImportedSession sérialisé + décisions de revue (jamais d'image). */
+  payload: unknown
+  createdAt: number
+  updatedAt: number
+}
+
 class RCoachDB extends Dexie {
   syncQueue!: EntityTable<SyncQueueItem, 'id'>
   activeDraft!: EntityTable<ActiveWorkoutDraft, 'id'>
   nutritionDayCache!: EntityTable<NutritionDayCache, 'id'>
   foodsCache!: EntityTable<Food, 'id'>
+  importDrafts!: EntityTable<SessionImportDraft, 'id'>
 
   constructor() {
     super('rcoach-v2')
@@ -186,6 +205,14 @@ class RCoachDB extends Dexie {
             draft.sessionMode = normalizeSessionMode(draft.sessionMode)
           })
       })
+
+    this.version(9).stores({
+      syncQueue: '++id, type, createdAt',
+      activeDraft: 'id',
+      nutritionDayCache: 'id, userId, date',
+      foodsCache: 'id, name, barcode, off_product_id',
+      importDrafts: 'id, userId, updatedAt',
+    })
   }
 }
 

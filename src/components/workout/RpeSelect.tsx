@@ -40,7 +40,9 @@ export function RpeSelect({
       ? formatRpeDisplay(ghostTargetRpe)
       : null
 
-  const selectControl = (
+  // RPE cible en filigrane : rendu comme placeholder du trigger (et non en calque
+  // dessous), sinon le fond opaque de la ligne active et le « — » le masquaient.
+  return (
     <Select
       value={selectedValue}
       disabled={disabled}
@@ -59,7 +61,23 @@ export function RpeSelect({
         )}
         aria-label="RPE"
       >
-        <SelectValue placeholder={isInline ? '—' : 'RPE'} />
+        <SelectValue
+          placeholder={
+            ghostLabel ? (
+              <span
+                className="font-semibold text-sage/60"
+                data-testid="rpe-target-ghost"
+                aria-label={`RPE cible ${ghostLabel}`}
+              >
+                {ghostLabel}
+              </span>
+            ) : isInline ? (
+              '—'
+            ) : (
+              'RPE'
+            )
+          }
+        />
       </SelectTrigger>
       <SelectContent>
         {RPE_VALUES.map((rpe) => (
@@ -71,19 +89,4 @@ export function RpeSelect({
     </Select>
   )
 
-  if (!ghostLabel) {
-    return selectControl
-  }
-
-  return (
-    <div className="relative shrink-0">
-      <span
-        className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center font-data text-[13px] font-bold tabular-nums text-sage/50"
-        aria-hidden
-      >
-        {ghostLabel}
-      </span>
-      <div className="relative z-10">{selectControl}</div>
-    </div>
-  )
 }

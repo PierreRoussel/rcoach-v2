@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   DELETE_PROGRAM_EXERCISE,
   GET_PROGRAM,
+  GET_WORKOUT_TEMPLATE,
   INSERT_COACH_CLIENT,
   INSERT_PROGRAM,
   INSERT_PROGRAM_DAY,
@@ -15,7 +16,10 @@ import {
   type ClientWorkout,
   type CoachClient,
   type Program,
+  type WorkoutTemplate,
 } from '@/lib/graphql/operations'
+import { programDayFromTemplateSnapshot } from '@/lib/coach/program-day-from-template'
+import { buildProgramTemplateSnapshot } from '@/lib/coach/program-snapshot'
 import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import { graphqlRequest } from '@/lib/graphql/request'
 import { useAuth } from '@/lib/nhost/AuthProvider'
@@ -316,4 +320,59 @@ export function computeWeeklyVolumeByClient(workouts: ClientWorkout[]) {
   }
 
   return [...byClient.values()].sort((a, b) => b.volume - a.volume)
+}
+
+/**
+ * Programme « template » : ajoute un jour à partir d'un modèle de séance
+ * (import photo / texte / Excel), avec ses exercices et séries cibles.
+ */
+export function useAddProgramDayFromTemplate() {
+  const { nhost } = useAuth()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async ({
+      programId,
+      workoutTemplateId,
+      sortOrder,
+    }: {
+      programId: string
+      workoutTemplateId: string
+      sortOrder: number
+    }) => {
+      const templateData = await graphqlRequestWithLineEquipmentFallback<{
+        workout_templates_by_pk: WorkoutTemplate | null
+      }>(nhost, GET_WORKOUT_TEMPLATE, { id: workoutTemplateId })
+      const template = templateData.workout_templates_by_pk
+      if (!template) throw new Error('Modèle de séance introuvable.')
+
+      const draft = programDayFromTemplateSnapshot(buildProgramTemplateSnapshot(template))
+      const dayData = await graphqlRequest<{
+        insert_program_days_one: { id: string; name: string }
+      }>(nhost, INSERT_PROGRAM_DAY, {
+        object: { program_id: programId, name: draft.name, sort_order: sortOrder },
+      })
+      const day = dayData.insert_program_days_one
+
+      for (const [index, exercise] of draft.exercises.entries()) {
+        await graphqlRequestWithLineEquipmentFallback<{
+          insert_program_exercises_one: { id: string }
+        }>(nhost, INSERT_PROGRAM_EXERCISE, {
+          object: {
+            program_day_id: day.id,
+            exercise_id: exercise.exerciseId,
+            sort_order: index,
+            target_sets: exercise.targetSets,
+            target_reps: exercise.targetReps,
+            equipment: exercise.equipment,
+          },
+        })
+      }
+      return day
+    },
+    onSettled: async (_data, _error, variables) => {
+      await queryClient.invalidateQueries({ queryKey: ['coach', 'programs', variables.programId] })
+      await queryClient.invalidateQueries({ queryKey: ['coach', 'programs'] })
+    },
+  })
 }

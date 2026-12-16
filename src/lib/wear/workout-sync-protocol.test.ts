@@ -9,6 +9,7 @@ import {
   decodeWorkoutSnapshot,
   encodeWatchCommand,
   encodeWorkoutSnapshot,
+  formatWearPrescriptionLabel,
   getSuggestedSetValues,
 } from '@/lib/wear/workout-sync-protocol'
 
@@ -55,6 +56,38 @@ describe('workout-sync-protocol', () => {
     expect(snapshot.currentStep?.previousSet).toEqual({ weightKg: 60, reps: 8 })
     expect(snapshot.exercises[0]?.completedSetsCount).toBe(1)
     expect(snapshot.restTargetSeconds).toBe(60)
+    expect(snapshot.currentStep?.prescriptionLabel).toBeNull()
+  })
+
+  it('envoie les consignes de la série courante à la montre', () => {
+    const snapshot = buildWorkoutSnapshot(
+      {
+        title: 'Force',
+        startedAt: '2026-06-10T16:00:00.000Z',
+        defaultRestSeconds: 90,
+        activeStepIndex: 0,
+        isResting: false,
+        restSecondsLeft: 0,
+        restTargetSeconds: 0,
+        exercises: [
+          {
+            exerciseId: 'ex-1',
+            exerciseName: 'Squat',
+            sets: [
+              { setIndex: 0, weightKg: 100, reps: 8, repsMax: 12, tempo: '3010', isAmrap: true },
+            ],
+          },
+        ],
+      },
+      { steps: [{ exerciseIndex: 0, setIndex: 0 }] },
+    )
+    expect(snapshot.currentStep?.prescriptionLabel).toBe('8–12 · AMRAP · Tempo 3010')
+  })
+
+  it('formatWearPrescriptionLabel : null sans consigne', () => {
+    expect(formatWearPrescriptionLabel(null)).toBeNull()
+    expect(formatWearPrescriptionLabel({ reps: 5 })).toBeNull()
+    expect(formatWearPrescriptionLabel({ targetPercent1rm: 75, distanceM: 400 })).toBe('75 % 1RM · 400 m')
   })
 
   it('round-trips snapshot encoding', () => {

@@ -1,3 +1,22 @@
+import {
+  sanitizeSetPrescription,
+  type SetPrescription,
+} from '@/lib/workout/set-prescription'
+
+export type SetPrescriptionInput = SetPrescription & { reps?: number | null }
+
+/** Colonnes de prescription d'une série (omises quand vides ou hors CHECK SQL). */
+export function buildSetPrescriptionColumns(input: SetPrescriptionInput) {
+  const set = sanitizeSetPrescription(input)
+  const row: Record<string, unknown> = {}
+  if (set.repsMax != null) row.reps_max = set.repsMax
+  if (set.tempo) row.tempo = set.tempo
+  if (set.targetPercent1rm != null) row.target_percent_1rm = set.targetPercent1rm
+  if (set.isAmrap) row.is_amrap = true
+  if (set.distanceM != null) row.distance_m = set.distanceM
+  return row
+}
+
 export function buildTemplateExerciseInsertObjects(
   templateId: string,
   exercises: Array<{
@@ -8,6 +27,7 @@ export function buildTemplateExerciseInsertObjects(
     emomGroupId?: number | null
     targetReps?: number | null
     targetWeightKg?: number | null
+    notes?: string | null
     defaultRestSeconds: number
     sets: Array<{
       setIndex: number
@@ -18,6 +38,11 @@ export function buildTemplateExerciseInsertObjects(
       restSeconds: number
       usesGlobalRest: boolean
       targetRpe?: number | null
+      repsMax?: number | null
+      tempo?: string | null
+      targetPercent1rm?: number | null
+      isAmrap?: boolean
+      distanceM?: number | null
     }>
   }>,
   options?: {
@@ -30,6 +55,8 @@ export function buildTemplateExerciseInsertObjects(
     includeEquipment?: boolean
     includeTrackingMode?: boolean
     includeTargetRpe?: boolean
+    /** notes, reps_max, tempo, target_percent_1rm, is_amrap, distance_m. */
+    includePrescriptionFields?: boolean
   },
 ) {
   const includeSupersetId = options?.includeSupersetId ?? false
@@ -41,6 +68,7 @@ export function buildTemplateExerciseInsertObjects(
   const includeEquipment = options?.includeEquipment ?? false
   const includeTrackingMode = options?.includeTrackingMode ?? false
   const includeTargetRpe = options?.includeTargetRpe ?? false
+  const includePrescriptionFields = options?.includePrescriptionFields ?? false
 
   return exercises.map((exercise, sortOrder) => {
     const setRows = exercise.sets.map((set) => {
@@ -63,6 +91,10 @@ export function buildTemplateExerciseInsertObjects(
 
       if (includeTargetRpe && set.targetRpe != null) {
         row.target_rpe = set.targetRpe
+      }
+
+      if (includePrescriptionFields) {
+        Object.assign(row, buildSetPrescriptionColumns(set))
       }
 
       return row
@@ -104,6 +136,10 @@ export function buildTemplateExerciseInsertObjects(
 
     if (includeTrackingMode && exercise.trackingMode) {
       object.tracking_mode = exercise.trackingMode
+    }
+
+    if (includePrescriptionFields && exercise.notes?.trim()) {
+      object.notes = exercise.notes.trim()
     }
 
     return object
