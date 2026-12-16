@@ -13,6 +13,7 @@ import {
 
 import { scheduledDateForSession } from '@/lib/coach/program-builder'
 import { parseProgramTemplateSnapshot } from '@/lib/coach/program-snapshot'
+import { normalizeMuscleGroup } from '@/lib/stats/muscle-groups'
 
 // ---------------------------------------------------------------------------
 // Types d'entrée
@@ -189,7 +190,7 @@ export function plannedSessionsFromPrograms(programs: InsightProgram[]): Planned
 // Assiduité
 // ---------------------------------------------------------------------------
 
-/** Séance planifiée considérée réalisée : lien direct, ou séance le même jour. */
+/** Séance planifiée considérée réalisée : lien direct, ou séance libre le jour même (±1 jour). */
 export function matchPlannedSessions(
   planned: PlannedSession[],
   workouts: InsightWorkout[],
@@ -207,10 +208,16 @@ export function matchPlannedSessions(
       done.add(session.id)
       continue
     }
-    const free = daysWithWorkout.get(session.dateKey) ?? 0
-    if (free > 0) {
-      done.add(session.id)
-      daysWithWorkout.set(session.dateKey, free - 1)
+    // Tolérance ±1 jour : un client qui décale sa séance d'un jour l'a quand même faite.
+    const base = new Date(`${session.dateKey}T12:00:00`)
+    for (const offset of [0, -1, 1]) {
+      const key = dateKey(addDays(base, offset))
+      const free = daysWithWorkout.get(key) ?? 0
+      if (free > 0) {
+        done.add(session.id)
+        daysWithWorkout.set(key, free - 1)
+        break
+      }
     }
   }
   return done
@@ -488,7 +495,7 @@ export function computeEngagementRisk(input: {
       id: 'inactivity',
       label: 'Inactif',
       detail: `Dernière séance il y a ${daysSinceLastWorkout} jours`,
-      points: 40,
+      points: 50,
     })
   } else if (daysSinceLastWorkout > 7) {
     signals.push({
@@ -658,7 +665,7 @@ export function muscleSetShare(
   for (const workout of workouts) {
     if (new Date(workout.started_at) < from) continue
     for (const exercise of workout.workout_exercises) {
-      const muscle = exercise.exercise?.muscle_group ?? 'autre'
+      const muscle = normalizeMuscleGroup(exercise.exercise?.muscle_group)
       const sets = exercise.sets.filter((set) => set.set_type !== 'warmup').length
       if (sets > 0) counts.set(muscle, (counts.get(muscle) ?? 0) + sets)
     }

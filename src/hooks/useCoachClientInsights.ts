@@ -1,0 +1,118 @@
+import { useQuery } from '@tanstack/react-query'
+import { subDays } from 'date-fns'
+import { useMemo } from 'react'
+
+import { useCoachClients } from '@/hooks/useCoach'
+import { getClientLabel } from '@/lib/coach/client-dashboard'
+import { buildPortfolioRows } from '@/lib/coach/client-portfolio'
+import {
+  dateKey,
+  type InsightMeal,
+  type InsightProgram,
+  type InsightWeight,
+  type InsightWorkout,
+} from '@/lib/coach/client-insights'
+import { GET_COACH_CLIENT_INSIGHTS, GET_COACH_PORTFOLIO } from '@/lib/graphql/operations'
+import { graphqlRequest } from '@/lib/graphql/request'
+import { useAuth } from '@/lib/nhost/AuthProvider'
+
+/** Fenêtres de données (jours). */
+export const CLIENT_WORKOUT_DAYS = 120
+export const CLIENT_MEAL_DAYS = 42
+export const CLIENT_WEIGHT_DAYS = 120
+export const PORTFOLIO_WORKOUT_DAYS = 56
+export const PORTFOLIO_MEAL_DAYS = 35
+
+export type CoachClientInsightsData = {
+  profile: { id: string; display_name: string } | null
+  workouts: InsightWorkout[]
+  meals: InsightMeal[]
+  calorieTarget: number | null
+  weights: InsightWeight[]
+  programs: InsightProgram[]
+}
+
+export function useCoachClientInsights(athleteId: string) {
+  const { nhost, isAuthenticated } = useAuth()
+  return useQuery({
+    queryKey: ['coach', 'client-insights', athleteId],
+    enabled: isAuthenticated && Boolean(athleteId),
+    queryFn: async (): Promise<CoachClientInsightsData> => {
+      const now = new Date()
+      const data = await graphqlRequest<{
+        profiles_by_pk: { id: string; display_name: string } | null
+        workouts: InsightWorkout[]
+        meal_log_entries: InsightMeal[]
+        nutrition_settings_by_pk: { daily_calorie_target: number | null } | null
+        weight_entries: InsightWeight[]
+        programs: InsightProgram[]
+      }>(nhost, GET_COACH_CLIENT_INSIGHTS, {
+        athleteId,
+        workoutsSince: subDays(now, CLIENT_WORKOUT_DAYS).toISOString(),
+        mealsSince: dateKey(subDays(now, CLIENT_MEAL_DAYS)),
+        weightSince: subDays(now, CLIENT_WEIGHT_DAYS).toISOString(),
+      })
+      return {
+        profile: data.profiles_by_pk,
+        workouts: data.workouts,
+        meals: data.meal_log_entries,
+        calorieTarget: data.nutrition_settings_by_pk?.daily_calorie_target ?? null,
+        weights: data.weight_entries.map((entry) => ({
+          ...entry,
+          weight_kg: Number(entry.weight_kg),
+        })),
+        programs: data.programs,
+      }
+    },
+  })
+}
+
+type PortfolioResponse = {
+  workouts: Array<InsightWorkout & { user_id: string }>
+  meal_log_entries: Array<{ user_id: string; logged_date: string }>
+  programs: Array<InsightProgram & { athlete_id: string }>
+}
+
+/** Vue d'ensemble de tous les clients actifs, triée par risque de décrochage. */
+export function useCoachPortfolio() {
+  const { nhost, isAuthenticated } = useAuth()
+  const clientsQuery = useCoachClients()
+  const activeClients = useMemo(
+    () => (clientsQuery.data ?? []).filter((c) => c.status === 'active' && c.athlete_id),
+    [clientsQuery.data],
+  )
+  const athleteIds = activeClients.map((c) => c.athlete_id!)
+
+  const portfolioQuery = useQuery({
+    queryKey: ['coach', 'portfolio', athleteIds],
+    enabled: isAuthenticated && athleteIds.length > 0,
+    queryFn: async () => {
+      const now = new Date()
+      return graphqlRequest<PortfolioResponse>(nhost, GET_COACH_PORTFOLIO, {
+        athleteIds,
+        workoutsSince: subDays(now, PORTFOLIO_WORKOUT_DAYS).toISOString(),
+        mealsSince: dateKey(subDays(now, PORTFOLIO_MEAL_DAYS)),
+      })
+    },
+  })
+
+  const rows = useMemo(
+    () =>
+      buildPortfolioRows(
+        activeClients.map((client) => ({
+          athleteId: client.athlete_id!,
+          label: getClientLabel(client),
+          email: client.invited_email,
+        })),
+        portfolioQuery.data ?? { workouts: [], meal_log_entries: [], programs: [] },
+      ),
+    [activeClients, portfolioQuery.data],
+  )
+
+  return {
+    clients: clientsQuery.data ?? [],
+    rows,
+    isLoading: clientsQuery.isLoading || portfolioQuery.isLoading,
+    error: clientsQuery.error ?? portfolioQuery.error ?? null,
+  }
+}
