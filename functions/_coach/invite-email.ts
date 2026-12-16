@@ -51,6 +51,8 @@ export function buildInviteEmail(input: {
 }): { subject: string; html: string; text: string } {
   const coachName = input.coachName.trim() || 'Votre coach'
   const signupUrl = `${input.appOrigin}/auth/register?email=${encodeURIComponent(input.to)}`
+  // P2-03 : un athlète déjà inscrit se connecte ; l'invitation l'attend sur l'accueil.
+  const loginUrl = `${input.appOrigin}/auth/login?returnTo=${encodeURIComponent('/app')}`
   const subject = `${coachName} vous invite sur RCoach`
   const text = [
     'Bonjour,',
@@ -58,6 +60,9 @@ export function buildInviteEmail(input: {
     `${coachName} vous invite à rejoindre RCoach pour suivre vos entraînements avec son accompagnement.`,
     '',
     `Créez votre compte avec cette adresse email : ${signupUrl}`,
+    '',
+    `Vous avez déjà un compte RCoach avec cette adresse ? Connectez-vous : ${loginUrl}`,
+    "L'invitation vous attend sur l'accueil de l'application.",
     '',
     "Si vous ne connaissez pas cette personne, ignorez simplement ce message.",
   ].join('\n')
@@ -67,6 +72,7 @@ export function buildInviteEmail(input: {
 <p>Bonjour,</p>
 <p><strong>${safeName}</strong> vous invite à rejoindre RCoach pour suivre vos entraînements avec son accompagnement.</p>
 <p><a href="${safeUrl}" style="display:inline-block;padding:12px 20px;border-radius:999px;background:#111;color:#fff;text-decoration:none;font-weight:bold;">Créer mon compte</a></p>
+<p>Déjà inscrit avec cette adresse ? <a href="${escapeHtml(loginUrl)}">Se connecter</a> : l'invitation vous attend sur l'accueil.</p>
 <p style="font-size:12px;color:#666;">Utilisez l'adresse ${escapeHtml(input.to)} pour être relié à votre coach. Si vous ne connaissez pas cette personne, ignorez ce message.</p>
 </body></html>`
   return { subject, html, text }
