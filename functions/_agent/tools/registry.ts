@@ -137,7 +137,6 @@ export const AGENT_TOOLS: ToolDefinition[] = [
               position: { type: 'integer' },
               superset_id: { type: 'integer', description: 'Même valeur = exercices enchaînés.' },
               emom_group_id: { type: 'integer', description: 'Groupe EMOM (même minute).' },
-              equipment: { type: 'string' },
               tracking_mode: {
                 type: 'string',
                 enum: ['auto', 'weighted', 'bodyweight', 'timed', 'loaded_timed', 'cardio'],
