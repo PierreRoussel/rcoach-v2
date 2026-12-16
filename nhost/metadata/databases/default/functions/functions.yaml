@@ -13,3 +13,5 @@
 - "!include public_import_catalog_template.yaml"
 - "!include public_admin_save_catalog_template.yaml"
 - "!include public_admin_delete_catalog_template.yaml"
+- "!include public_reserve_session_import.yaml"
+- "!include public_reserve_ai_usage_event.yaml"

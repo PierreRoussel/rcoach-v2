@@ -61,8 +61,13 @@ export function parseModelOutput(raw: string): AiMealAnalysis | null {
 
 export type MealTextDeps = {
   readUserId: (headers: Record<string, string | string[] | undefined>) => Promise<string | null>
-  countUsageSince: (userId: string, since: string) => Promise<number>
-  recordUsage: (userId: string) => Promise<void>
+  /**
+   * Réserve atomiquement une analyse (P2-15) : renvoie l'id réservé et le nombre
+   * d'analyses déjà consommées avant elle, ou null si le quota est atteint.
+   */
+  reserveUsage: (userId: string, since: string, limit: number) => Promise<{ id: string; used: number } | null>
+  /** Annule une réservation (analyse échouée : le quota n'est pas consommé). */
+  releaseUsage: (reservationId: string) => Promise<void>
   /** Renvoie le texte JSON produit par le modèle. Lève MealTextError(503) si non configuré. */
   analyze: (input: MealTextRequest) => Promise<string>
   now?: () => Date
@@ -78,23 +83,29 @@ export async function handleMealText(
   if (!userId) return { status: 401, body: { error: 'Non authentifié.' } }
 
   let input: MealTextRequest
-  let used: number
+  let reservation: { id: string; used: number } | null
   try {
     input = parseMealTextRequest(req.body)
-    used = await deps.countUsageSince(userId, startOfParisDay(deps.now?.() ?? new Date()))
+    reservation = await deps.reserveUsage(
+      userId,
+      startOfParisDay(deps.now?.() ?? new Date()),
+      AI_MEAL_TEXT_DAILY_QUOTA,
+    )
   } catch (error) {
     if (error instanceof MealTextError) return { status: error.statusCode, body: { error: error.message } }
     return { status: 503, body: { error: UNAVAILABLE_MESSAGE } }
   }
 
-  if (used >= AI_MEAL_TEXT_DAILY_QUOTA) {
+  if (!reservation) {
     return { status: 429, body: { error: QUOTA_REACHED_MESSAGE, remaining: 0 } }
   }
 
+  const release = () => deps.releaseUsage(reservation.id).catch(() => undefined)
   let raw: string
   try {
     raw = await deps.analyze(input)
   } catch (error) {
+    await release()
     // Erreur / timeout du modèle : ne consomme pas le quota.
     if (error instanceof MealTextError) return { status: error.statusCode, body: { error: error.message } }
     return { status: 503, body: { error: UNAVAILABLE_MESSAGE } }
@@ -102,13 +113,13 @@ export async function handleMealText(
 
   const analysis = parseModelOutput(raw)
   if (!analysis) {
+    await release()
     return { status: 502, body: { error: UNAVAILABLE_MESSAGE } }
   }
 
-  // Réponse valide (y compris 0 aliment) : consomme une analyse.
-  await deps.recordUsage(userId).catch(() => undefined)
+  // Réponse valide (y compris 0 aliment) : la réservation reste consommée.
   return {
     status: 200,
-    body: { items: analysis.items, remaining: remainingAiMealAnalyses(used + 1) },
+    body: { items: analysis.items, remaining: remainingAiMealAnalyses(reservation.used + 1) },
   }
 }

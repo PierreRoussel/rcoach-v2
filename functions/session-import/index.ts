@@ -15,7 +15,6 @@ import {
   SESSION_IMPORT_SYSTEM_PROMPT,
 } from '../_session-import/prompt.ts'
 import {
-  aiImportQuotaExceededMessage,
   aiImportQuotaWindow,
   buildAiImportQuota,
   isQuotaRequest,
@@ -25,6 +24,7 @@ import {
   type AiImportQuota,
   type SessionImportRequest,
 } from '../_session-import/request.ts'
+import { reserveSessionImport, type ImportReservation } from '../_session-import/reservation.ts'
 import { importedSessionListSchema } from '../../src/lib/session-import/schema.ts'
 
 type FunctionRequest = {
@@ -76,17 +76,51 @@ async function readQuota(userId: string): Promise<AiImportQuota> {
   return buildAiImportQuota(isPremium, data.session_imports_aggregate.aggregate?.count ?? 0)
 }
 
-async function assertQuota(userId: string) {
-  const quota = await readQuota(userId)
-  if (quota.remaining <= 0) {
-    throw new SessionImportError(429, aiImportQuotaExceededMessage(quota), quota)
-  }
-  return quota
+async function reserveImport(userId: string, source: SessionImportRequest['source']) {
+  return reserveSessionImport(
+    {
+      readIsPremium: async (id) => {
+        const profile = await graphqlAdminRequest<{ profiles_by_pk: { is_premium: boolean } | null }>(
+          `query SessionImportPlan($userId: uuid!) { profiles_by_pk(id: $userId) { is_premium } }`,
+          { userId: id },
+        )
+        return Boolean(profile.profiles_by_pk?.is_premium)
+      },
+      reserve: async (id, src, since, limit) => {
+        const data = await graphqlAdminRequest<{ reserve_session_import: { id: string }[] }>(
+          `mutation ReserveSessionImport($userId: uuid!, $source: String!, $since: timestamptz, $limit: Int!) {
+            reserve_session_import(
+              args: { p_user_id: $userId, p_source: $source, p_since: $since, p_limit: $limit }
+            ) { id }
+          }`,
+          { userId: id, source: src, since, limit },
+        )
+        return data.reserve_session_import[0]?.id ?? null
+      },
+      countUsed: async (id, since) => {
+        const where: Record<string, unknown> = {
+          user_id: { _eq: id },
+          status: { _in: ['success', 'pending'] },
+        }
+        if (since) where.created_at = { _gte: since }
+        const data = await graphqlAdminRequest<{
+          session_imports_aggregate: { aggregate: { count: number } | null }
+        }>(
+          `query SessionImportUsage($where: session_imports_bool_exp!) {
+            session_imports_aggregate(where: $where) { aggregate { count } }
+          }`,
+          { where },
+        )
+        return data.session_imports_aggregate.aggregate?.count ?? 0
+      },
+    },
+    userId,
+    source,
+  )
 }
 
 async function recordImport(row: {
-  userId: string
-  source: SessionImportRequest['source']
+  reservationId: string
   model: string
   inputTokens: number | null
   outputTokens: number | null
@@ -94,13 +128,12 @@ async function recordImport(row: {
   status: ImportStatus
 }) {
   await graphqlAdminRequest(
-    `mutation RecordSessionImport($object: session_imports_insert_input!) {
-      insert_session_imports_one(object: $object) { id }
+    `mutation FinalizeSessionImport($id: uuid!, $set: session_imports_set_input!) {
+      update_session_imports_by_pk(pk_columns: { id: $id }, _set: $set) { id }
     }`,
     {
-      object: {
-        user_id: row.userId,
-        source: row.source,
+      id: row.reservationId,
+      set: {
         model: row.model,
         input_tokens: row.inputTokens,
         output_tokens: row.outputTokens,
@@ -196,10 +229,10 @@ export default async function sessionImport(req: FunctionRequest, res: FunctionR
   }
 
   let input: SessionImportRequest
-  let quota: AiImportQuota
+  let reservation: ImportReservation
   try {
     input = parseSessionImportRequest(req.body)
-    quota = await assertQuota(userId)
+    reservation = await reserveImport(userId, input.source)
   } catch (error) {
     const status = error instanceof SessionImportError ? error.statusCode : 500
     res.status(status).json({
@@ -217,7 +250,7 @@ export default async function sessionImport(req: FunctionRequest, res: FunctionR
     const latencyMs = Date.now() - startedAt
     if (!parsed.success) {
       await recordImport({
-        userId, source: input.source, model, latencyMs, status: 'invalid',
+        reservationId: reservation.id, model, latencyMs, status: 'invalid',
         inputTokens: result.usage.input_tokens, outputTokens: result.usage.output_tokens,
       })
       res.status(422).json({ error: 'Analyse illisible. Réessayez.' })
@@ -227,9 +260,10 @@ export default async function sessionImport(req: FunctionRequest, res: FunctionR
     const empty = parsed.data.sessions.every((session) => session.blocks.length === 0)
     // Une source sans séance ne décompte pas le quota (status « empty »).
     await recordImport({
-      userId, source: input.source, model, latencyMs, status: empty ? 'empty' : 'success',
+      reservationId: reservation.id, model, latencyMs, status: empty ? 'empty' : 'success',
       inputTokens: result.usage.input_tokens, outputTokens: result.usage.output_tokens,
     })
+    const quota = reservation.quota
     const used = quota.used + (empty ? 0 : 1)
     res.status(200).json({
       sessions: empty ? [] : parsed.data.sessions,
@@ -237,7 +271,7 @@ export default async function sessionImport(req: FunctionRequest, res: FunctionR
     })
   } catch (error) {
     await recordImport({
-      userId, source: input.source, model, latencyMs: Date.now() - startedAt, status: 'error',
+      reservationId: reservation.id, model, latencyMs: Date.now() - startedAt, status: 'error',
       inputTokens: null, outputTokens: null,
     })
     if (error instanceof SessionImportError) {
