@@ -16,6 +16,16 @@ import {
   type ProgramSessionRecord,
 } from '@/lib/coach/program-builder'
 
+const RECURRENCE_OPTIONS: Array<{
+  value: ProgramRecurrenceIntervalWeeks | null
+  label: string
+  short: string
+}> = [
+  { value: null, label: 'Une fois', short: 'Une fois' },
+  { value: 1, label: 'Chaque semaine', short: 'Hebdo' },
+  { value: 2, label: 'Toutes les 2 semaines', short: '2 sem.' },
+]
+
 export type ProgramRecurrenceBounds = {
   /** `yyyy-MM-dd`, vide = jour sélectionné. */
   from: string
@@ -92,45 +102,44 @@ export function ProgramDayDetail({
       ) : null}
 
       {inRange ? (
-        <div className="space-y-2">
-          <p className="text-[13px] font-semibold text-text">À l’ajout / au drop</p>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              size="sm"
-              className="w-auto"
-              variant={addRecurrence == null ? 'pill' : 'soft'}
-              onClick={() => onAddRecurrenceChange(null)}
-            >
-              Une fois
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              className="w-auto"
-              variant={addRecurrence === 1 ? 'pill' : 'soft'}
-              onClick={() => onAddRecurrenceChange(1)}
-            >
-              Chaque semaine
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              className="w-auto"
-              variant={addRecurrence === 2 ? 'pill' : 'soft'}
-              onClick={() => onAddRecurrenceChange(2)}
-            >
-              Toutes les 2 semaines
-            </Button>
+        <div className="space-y-2.5" data-testid="program-recurrence">
+          <p className="text-[13px] font-semibold text-text2">Répétition à l’ajout</p>
+          <div
+            role="radiogroup"
+            aria-label="Répétition à l’ajout"
+            className="grid grid-cols-3 gap-1 rounded-[14px] bg-surface2 p-1"
+          >
+            {RECURRENCE_OPTIONS.map((option) => {
+              const active = addRecurrence === option.value
+              return (
+                <button
+                  key={option.label}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  aria-label={option.label}
+                  onClick={() => onAddRecurrenceChange(option.value)}
+                  className={cn(
+                    'min-h-9 rounded-[10px] px-2 text-[13px] font-semibold text-text2 transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus',
+                    active ? 'bg-cta text-cta-fg' : 'hover:bg-surface hover:text-text',
+                  )}
+                >
+                  {option.short}
+                </button>
+              )
+            })}
           </div>
           {addRecurrence != null ? (
-            <div className="grid grid-cols-2 gap-2" data-testid="program-recurrence-bounds">
-              <div className="space-y-1">
-                <Label htmlFor="recurrence-from">Début de la récurrence</Label>
+            <div className="space-y-1.5" data-testid="program-recurrence-bounds">
+              <div className="flex items-center gap-2">
+                <label htmlFor="recurrence-from" className="sr-only">
+                  Début de la récurrence
+                </label>
+                <span aria-hidden className="w-6 shrink-0 text-[13px] text-text2">Du</span>
                 <Input
                   id="recurrence-from"
                   type="date"
-                  className="h-11"
+                  className="h-9 min-w-0 flex-1 rounded-[10px] px-2.5 text-[13px]"
                   min={programStartIso}
                   max={programEndIso}
                   value={recurrenceBounds.from || format(date, 'yyyy-MM-dd')}
@@ -138,13 +147,14 @@ export function ProgramDayDetail({
                     onRecurrenceBoundsChange({ ...recurrenceBounds, from: event.target.value })
                   }
                 />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="recurrence-until">Fin de la récurrence</Label>
+                <label htmlFor="recurrence-until" className="sr-only">
+                  Fin de la récurrence
+                </label>
+                <span aria-hidden className="shrink-0 text-[13px] text-text2">au</span>
                 <Input
                   id="recurrence-until"
                   type="date"
-                  className="h-11"
+                  className="h-9 min-w-0 flex-1 rounded-[10px] px-2.5 text-[13px]"
                   min={programStartIso}
                   max={programEndIso}
                   value={recurrenceBounds.until || programEndIso}
@@ -153,10 +163,10 @@ export function ProgramDayDetail({
                   }
                 />
               </div>
-              <p className="col-span-2 text-[12px] text-text2">
+              <p className="text-[12px] text-text3">
                 {isRange
                   ? 'Chaque jour de la plage est répété sur cette période.'
-                  : 'Le jour de la semaine sélectionné est répété sur cette période.'}
+                  : 'Le même jour de la semaine est répété sur cette période.'}
               </p>
             </div>
           ) : null}

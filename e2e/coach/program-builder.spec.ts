@@ -40,7 +40,7 @@ test.describe('coach program builder', () => {
     await expect(page.getByRole('heading', { name: 'Nouveau programme' })).toBeVisible()
     await expect(page.getByLabel('Programmation multi-mois')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Jour sélectionné' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Chaque semaine', exact: true })).toBeVisible()
+    await expect(page.getByRole('radio', { name: 'Chaque semaine', exact: true })).toBeVisible()
     await expect(page.getByRole('combobox', { name: 'Client' })).toBeVisible()
 
     await openLibraryIfNarrow(page)
@@ -151,7 +151,7 @@ test.describe('coach program builder', () => {
     await expect(page.getByTestId('program-range-summary')).toContainText('5 jours sélectionnés')
     await expect(page.getByRole('heading', { name: /^Du / })).toBeVisible()
 
-    await page.getByRole('button', { name: 'Chaque semaine', exact: true }).click()
+    await page.getByRole('radio', { name: 'Chaque semaine', exact: true }).click()
     await expect(page.getByLabel('Début de la récurrence')).toBeVisible()
     await expect(page.getByLabel('Fin de la récurrence')).toBeVisible()
   })
