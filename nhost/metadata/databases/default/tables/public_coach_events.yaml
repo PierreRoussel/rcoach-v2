@@ -31,3 +31,19 @@ update_permissions:
       check:
         coach_id:
           _eq: X-Hasura-User-Id
+# P1-12 : email au coach (acceptation / départ). NHOST_FUNCTIONS_URL et
+# NHOST_WEBHOOK_SECRET sont fournis par Nhost à Hasura.
+event_triggers:
+  - name: coach_event_notify
+    definition:
+      enable_manual: false
+      insert:
+        columns: '*'
+    retry_conf:
+      interval_sec: 60
+      num_retries: 3
+      timeout_sec: 30
+    webhook: '{{NHOST_FUNCTIONS_URL}}/coach-event-notify'
+    headers:
+      - name: nhost-webhook-secret
+        value_from_env: NHOST_WEBHOOK_SECRET

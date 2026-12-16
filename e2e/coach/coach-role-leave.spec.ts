@@ -19,6 +19,8 @@ test.describe('paramètres : repasser de coach à athlète', () => {
 
     const section = page.getByTestId('coach-role-section')
     await expect(section).toBeVisible({ timeout: 20_000 })
+    // P1-12 : préférence email coach visible (non modifiée : compte partagé).
+    await expect(section.getByLabel('Email quand un client accepte ou quitte')).toBeVisible()
     const button = section.getByRole('button', { name: 'Repasser en athlète seul' })
     const blocked = await section.getByText('Archivez vos clients actifs').count()
     if (blocked > 0) {

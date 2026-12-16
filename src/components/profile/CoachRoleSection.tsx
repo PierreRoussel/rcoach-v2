@@ -9,8 +9,14 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import { FeedbackMessage } from '@/components/ui/feedback-message'
 import { useCoachClients } from '@/hooks/useCoach'
+import {
+  useCoachNotificationSettings,
+  useUpdateCoachNotificationSettings,
+} from '@/hooks/useCoachNotificationSettings'
 import { useMyProfile, useUpdateProfile } from '@/hooks/useProfile'
 import {
   COACH_DOWNGRADE_BLOCKED_MESSAGE,
@@ -31,6 +37,8 @@ export function CoachRoleSection() {
   const { data: clients } = useCoachClients()
   const updateProfile = useUpdateProfile()
   const [error, setError] = useState<string | null>(null)
+  const { data: notifications } = useCoachNotificationSettings(isCoach)
+  const updateNotifications = useUpdateCoachNotificationSettings()
 
   const activeCount = clients ? clients.filter((client) => client.status === 'active').length : null
   const state = coachLeaveState(profile?.role, isCoach ? activeCount : null)
@@ -63,10 +71,21 @@ export function CoachRoleSection() {
       <CardHeader>
         <CardTitle className="text-base">Espace coach</CardTitle>
         <CardDescription className="text-sm">
-          Repassez en compte athlète seul si vous n’accompagnez plus de clients.
+          Notifications et retour en compte athlète seul.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <Label htmlFor="coach-email-notifications" className="text-sm">
+            Email quand un client accepte ou quitte
+          </Label>
+          <Switch
+            id="coach-email-notifications"
+            checked={notifications?.emailEnabled ?? true}
+            disabled={!notifications || updateNotifications.isPending}
+            onCheckedChange={(checked) => updateNotifications.mutate(checked)}
+          />
+        </div>
         {state === 'blocked' ? (
           <p className="text-sm text-text2">
             {COACH_DOWNGRADE_BLOCKED_MESSAGE} ({activeCount} client{activeCount === 1 ? '' : 's'} actif

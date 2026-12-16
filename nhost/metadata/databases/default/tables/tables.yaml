@@ -65,3 +65,4 @@
 - "!include public_exercise_import_aliases.yaml"
 - "!include public_coach_events.yaml"
 - "!include public_function_rate_limits.yaml"
+- "!include public_coach_notification_settings.yaml"

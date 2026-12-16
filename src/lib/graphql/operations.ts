@@ -4397,3 +4397,28 @@ ${COACH_INSIGHT_WORKOUT_FIELDS}
     }
   }
 `
+
+/** P1-12 — préférence email du coach (pas de ligne = activé). */
+export const GET_COACH_NOTIFICATION_SETTINGS = `
+  query CoachNotificationSettings($coachId: uuid!) {
+    coach_notification_settings_by_pk(coach_id: $coachId) {
+      coach_id
+      email_enabled
+    }
+  }
+`
+
+export const UPSERT_COACH_NOTIFICATION_SETTINGS = `
+  mutation UpsertCoachNotificationSettings($emailEnabled: Boolean!, $at: timestamptz!) {
+    insert_coach_notification_settings_one(
+      object: { email_enabled: $emailEnabled, updated_at: $at }
+      on_conflict: {
+        constraint: coach_notification_settings_pkey
+        update_columns: [email_enabled, updated_at]
+      }
+    ) {
+      coach_id
+      email_enabled
+    }
+  }
+`
