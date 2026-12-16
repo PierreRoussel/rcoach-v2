@@ -3,6 +3,7 @@ import { subDays } from 'date-fns'
 import {
   buildWeeklyAttendance,
   computeAdherence,
+  dateKey,
   computeEngagementRisk,
   pickCurrentProgram,
   plannedSessionsFromPrograms,
@@ -39,7 +40,7 @@ export function buildPortfolioRows(
   now = new Date(),
 ): PortfolioRow[] {
   const weekAgo = subDays(now, 7)
-  const weekAgoKey = weekAgo.toISOString().slice(0, 10)
+  const weekAgoKey = dateKey(weekAgo)
 
   return clients
     .map((client) => {

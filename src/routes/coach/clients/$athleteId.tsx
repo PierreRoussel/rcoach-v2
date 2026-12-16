@@ -60,6 +60,7 @@ function CoachClientDetailPage() {
     const programEnd = program ? programEndDate(program) : null
     const lastWorkoutAt = data.workouts[0]?.started_at ?? null
     return {
+      now,
       planned,
       program,
       programRange:
@@ -124,6 +125,7 @@ function CoachClientDetailPage() {
               programRange={insights.programRange}
               planned={insights.planned}
               workouts={data.workouts}
+              now={insights.now}
             />
 
             <WeeklyAttendanceTile weeks={insights.weeks} />

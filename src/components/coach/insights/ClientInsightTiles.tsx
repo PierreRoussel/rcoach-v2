@@ -224,7 +224,7 @@ export function RpeTile({ weeks }: { weeks: WeeklyAttendance[] }) {
   const width = 200
   const height = 62
   const x = (i: number) => (i / Math.max(1, weeks.length - 1)) * (width - 8) + 4
-  const y = (v: number) => height - 4 - ((v - 4) / 6) * (height - 8)
+  const y = (v: number) => height - 4 - ((Math.min(10, Math.max(4, v)) - 4) / 6) * (height - 8)
   return (
     <InsightTile testId="client-tile-rpe">
       <Eyebrow color={RC.orange}>Effort perçu</Eyebrow>
@@ -495,13 +495,13 @@ export function ProgramCalendarTile({
   programRange,
   planned,
   workouts,
-  now = new Date(),
+  now,
 }: {
   programName: string | null
   programRange: string | null
   planned: PlannedSession[]
   workouts: InsightWorkout[]
-  now?: Date
+  now: Date
 }) {
   const [month, setMonth] = useState(() => new Date(now.getFullYear(), now.getMonth(), 1))
   const days = useMemo(() => buildMonthCalendar(month, planned, workouts, now), [month, planned, workouts, now])
