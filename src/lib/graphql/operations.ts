@@ -4099,3 +4099,120 @@ export const GET_AI_USAGE_TODAY = `
     }
   }
 `
+
+// ---------------------------------------------------------------------------
+// Coach : fiche client et pilotage
+// ---------------------------------------------------------------------------
+
+const COACH_INSIGHT_WORKOUT_FIELDS = `
+      id
+      title
+      started_at
+      ended_at
+      program_session_id
+      workout_exercises {
+        exercise {
+          name
+          muscle_group
+        }
+        sets {
+          weight_kg
+          reps
+          set_type
+          rpe
+        }
+      }
+`
+
+export const GET_COACH_CLIENT_INSIGHTS = `
+  query GetCoachClientInsights(
+    $athleteId: uuid!
+    $workoutsSince: timestamptz!
+    $mealsSince: date!
+    $weightSince: timestamptz!
+  ) {
+    profiles_by_pk(id: $athleteId) {
+      id
+      display_name
+    }
+    workouts(
+      where: { user_id: { _eq: $athleteId }, started_at: { _gte: $workoutsSince } }
+      order_by: { started_at: desc }
+    ) {
+${COACH_INSIGHT_WORKOUT_FIELDS}
+    }
+    meal_log_entries(
+      where: { user_id: { _eq: $athleteId }, logged_date: { _gte: $mealsSince } }
+    ) {
+      logged_date
+      calories
+      protein_g
+      carbs_g
+      fat_g
+    }
+    nutrition_settings_by_pk(user_id: $athleteId) {
+      daily_calorie_target
+    }
+    weight_entries(
+      where: { user_id: { _eq: $athleteId }, logged_at: { _gte: $weightSince } }
+      order_by: { logged_at: asc }
+    ) {
+      weight_kg
+      logged_at
+    }
+    programs(
+      where: { athlete_id: { _eq: $athleteId }, is_template: { _eq: false } }
+      order_by: { start_date: desc }
+    ) {
+      id
+      name
+      start_date
+      duration_weeks
+      status
+      is_template
+      program_sessions(order_by: [{ week_index: asc }, { day_of_week: asc }, { sort_order: asc }]) {
+        id
+        week_index
+        day_of_week
+        template_snapshot
+        time_local
+      }
+    }
+  }
+`
+
+export const GET_COACH_PORTFOLIO = `
+  query GetCoachPortfolio($athleteIds: [uuid!]!, $workoutsSince: timestamptz!, $mealsSince: date!) {
+    workouts(
+      where: { user_id: { _in: $athleteIds }, started_at: { _gte: $workoutsSince } }
+      order_by: { started_at: desc }
+    ) {
+      user_id
+${COACH_INSIGHT_WORKOUT_FIELDS}
+    }
+    meal_log_entries(
+      where: { user_id: { _in: $athleteIds }, logged_date: { _gte: $mealsSince } }
+      distinct_on: [user_id, logged_date]
+      order_by: [{ user_id: asc }, { logged_date: asc }]
+    ) {
+      user_id
+      logged_date
+    }
+    programs(where: { athlete_id: { _in: $athleteIds }, is_template: { _eq: false } }) {
+      id
+      name
+      athlete_id
+      start_date
+      duration_weeks
+      status
+      is_template
+      program_sessions {
+        id
+        week_index
+        day_of_week
+        template_snapshot
+        time_local
+      }
+    }
+  }
+`

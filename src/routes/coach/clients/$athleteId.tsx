@@ -1,0 +1,146 @@
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { format } from 'date-fns'
+import { fr } from 'date-fns/locale'
+import { ArrowLeft } from 'lucide-react'
+import { useMemo } from 'react'
+
+import {
+  AdherenceTile,
+  DietTile,
+  FrequencyTile,
+  HabitsTile,
+  MusclesTile,
+  ProgramCalendarTile,
+  RecentSessionsTile,
+  RiskTile,
+  RpeTile,
+  VolumeTile,
+  WeeklyAttendanceTile,
+  WeightTile,
+} from '@/components/coach/insights/ClientInsightTiles'
+import { Button } from '@/components/ui/button'
+import { PageHeader, Pill } from '@/design-system'
+import { useCoachClientInsights } from '@/hooks/useCoachClientInsights'
+import {
+  RISK_LABELS,
+  buildDietSummary,
+  buildHabitGrid,
+  buildWeeklyAttendance,
+  buildWeightTrend,
+  computeAdherence,
+  computeEngagementRisk,
+  muscleSetShare,
+  pickCurrentProgram,
+  plannedSessionsFromPrograms,
+  programEndDate,
+  type RiskLevel,
+} from '@/lib/coach/client-insights'
+import { scheduledDateForSession } from '@/lib/coach/program-builder'
+
+export const Route = createFileRoute('/coach/clients/$athleteId')({
+  component: CoachClientDetailPage,
+})
+
+const RISK_TONE: Record<RiskLevel, 'secondary' | 'accent' | 'purple'> = {
+  ok: 'secondary',
+  watch: 'accent',
+  risk: 'purple',
+}
+
+function CoachClientDetailPage() {
+  const { athleteId } = Route.useParams()
+  const { data, isLoading, error } = useCoachClientInsights(athleteId)
+
+  const insights = useMemo(() => {
+    if (!data) return null
+    const now = new Date()
+    const planned = plannedSessionsFromPrograms(data.programs)
+    const program = pickCurrentProgram(data.programs, now)
+    const programStart = program ? scheduledDateForSession(program.start_date, 0, 0) : null
+    const programEnd = program ? programEndDate(program) : null
+    const lastWorkoutAt = data.workouts[0]?.started_at ?? null
+    return {
+      now,
+      planned,
+      program,
+      programRange:
+        programStart && programEnd
+          ? `Du ${format(programStart, 'd MMM', { locale: fr })} au ${format(programEnd, 'd MMM yyyy', { locale: fr })} · ${program?.duration_weeks} semaines`
+          : null,
+      lastWorkoutAt,
+      risk: computeEngagementRisk({
+        workouts: data.workouts,
+        planned,
+        mealDates: data.meals.map((m) => m.logged_date),
+        now,
+      }),
+      adherence: computeAdherence(planned, data.workouts, now, 28),
+      weeks: buildWeeklyAttendance(data.workouts, planned, now, 12),
+      habits: buildHabitGrid(data.workouts, now),
+      diet: buildDietSummary(data.meals, data.calorieTarget, now, 28),
+      weight: buildWeightTrend(data.weights, now),
+      muscles: muscleSetShare(data.workouts, now),
+    }
+  }, [data])
+
+  const name = data?.profile?.display_name ?? 'Client'
+
+  return (
+    <div className="mx-auto w-full max-w-[1400px] space-y-4">
+      <Button variant="tonal" size="sm" className="rounded-full" asChild>
+        <Link to="/coach">
+          <ArrowLeft className="mr-1 size-4" />
+          Dashboard
+        </Link>
+      </Button>
+
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <PageHeader eyebrow="Fiche client" title={name} description="Tout le suivi du client sur une page : assiduité, habitudes, diète, programme et signaux de décrochage." />
+        {insights ? (
+          <Pill tone={RISK_TONE[insights.risk.level]} className="shrink-0 text-sm">
+            {RISK_LABELS[insights.risk.level]} · {insights.risk.score}/100
+          </Pill>
+        ) : null}
+      </div>
+
+      {isLoading ? <p className="text-sm text-text2">Chargement de la fiche…</p> : null}
+      {error ? (
+        <p className="text-sm text-destructive">
+          {error instanceof Error ? error.message : 'Erreur de chargement'}
+        </p>
+      ) : null}
+      {data && !data.profile ? (
+        <p className="text-sm text-text2">Ce client n&apos;est pas (ou plus) rattaché à votre compte coach.</p>
+      ) : null}
+
+      {insights && data?.profile ? (
+        <div className="rcp rcp-coach" data-testid="coach-client-detail">
+          <div className="rcp-cgrid">
+            <RiskTile risk={insights.risk} />
+            <AdherenceTile adherence={insights.adherence} />
+            <FrequencyTile risk={insights.risk} lastWorkoutAt={insights.lastWorkoutAt} />
+
+            <ProgramCalendarTile
+              programName={insights.program?.name ?? null}
+              programRange={insights.programRange}
+              planned={insights.planned}
+              workouts={data.workouts}
+              now={insights.now}
+            />
+
+            <WeeklyAttendanceTile weeks={insights.weeks} />
+            <RpeTile weeks={insights.weeks} />
+            <VolumeTile weeks={insights.weeks} />
+
+            <DietTile diet={insights.diet} />
+            <HabitsTile habits={insights.habits} />
+
+            <WeightTile weight={insights.weight} />
+            <MusclesTile muscles={insights.muscles} />
+            <RecentSessionsTile workouts={data.workouts} />
+          </div>
+        </div>
+      ) : null}
+    </div>
+  )
+}
