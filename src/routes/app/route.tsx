@@ -18,6 +18,7 @@ import {
 } from '@/lib/auth/guards'
 import { resolveDisplayName } from '@/lib/profile/resolve-display-name'
 import { flushSyncQueue } from '@/lib/graphql/sync-queue'
+import { GlobalConfirmDialog } from '@/components/ui/GlobalConfirmDialog'
 import { PendingWorkoutSyncBanner } from '@/components/workout/PendingWorkoutSyncBanner'
 import { recoverSavingDraft } from '@/lib/workout/finished-draft-sync'
 import { useAuth } from '@/lib/nhost/AuthProvider'
@@ -127,6 +128,7 @@ function AppLayout() {
             >
               {isSessions ? <CatalogImportToastEffect /> : null}
               {!isActiveWorkout ? <PendingWorkoutSyncBanner /> : null}
+              <GlobalConfirmDialog />
               <Outlet />
             </main>
 

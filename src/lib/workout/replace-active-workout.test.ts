@@ -29,4 +29,15 @@ describe('confirmReplaceActiveWorkout', () => {
     await expect(confirmReplaceActiveWorkout(() => true)).resolves.toBe(true)
     expect(cancelWorkout).toHaveBeenCalledOnce()
   })
+
+  it('utilise la confirmation in-app par défaut (P2-08)', async () => {
+    const { useConfirmStore } = await import('@/lib/ui/confirm-store')
+    useActiveWorkoutStore.setState({ startedAt: new Date().toISOString() })
+    const pending = confirmReplaceActiveWorkout()
+    await Promise.resolve()
+    expect(useConfirmStore.getState().request?.title).toBe('Séance en cours')
+    useConfirmStore.getState().settle(true)
+    await expect(pending).resolves.toBe(true)
+    expect(cancelWorkout).toHaveBeenCalledOnce()
+  })
 })

@@ -1,3 +1,4 @@
+import { requestConfirm } from '@/lib/ui/confirm-store'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 
 export const REPLACE_ACTIVE_WORKOUT_MESSAGE =
@@ -9,11 +10,19 @@ export const REPLACE_ACTIVE_WORKOUT_MESSAGE =
  * Retourne `false` si l'utilisateur refuse ; sinon annule la séance en cours.
  */
 export async function confirmReplaceActiveWorkout(
-  confirm: (message: string) => boolean = (message) => window.confirm(message),
+  // P2-08 : AlertDialog in-app (GlobalConfirmDialog) plutôt que window.confirm.
+  confirm: (message: string) => boolean | Promise<boolean> = (message) =>
+    requestConfirm({
+      title: 'Séance en cours',
+      description: message,
+      confirmLabel: 'Abandonner et démarrer',
+      cancelLabel: 'Garder ma séance',
+      destructive: true,
+    }),
 ): Promise<boolean> {
   const { startedAt, cancelWorkout } = useActiveWorkoutStore.getState()
   if (!startedAt) return true
-  if (!confirm(REPLACE_ACTIVE_WORKOUT_MESSAGE)) return false
+  if (!(await confirm(REPLACE_ACTIVE_WORKOUT_MESSAGE))) return false
   await cancelWorkout()
   return true
 }
