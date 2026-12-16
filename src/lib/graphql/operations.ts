@@ -4346,3 +4346,28 @@ ${COACH_INSIGHT_WORKOUT_FIELDS}
     }
   }
 `
+
+/** Dernière séance réalisée de l'athlète sur un même modèle (préremplissage des charges). */
+export const GET_LAST_WORKOUT_FOR_TEMPLATE = `
+  query GetLastWorkoutForTemplate($userId: uuid!, $templateId: uuid!) {
+    workouts(
+      where: {
+        user_id: { _eq: $userId }
+        workout_template_id: { _eq: $templateId }
+        ended_at: { _is_null: false }
+      }
+      order_by: { started_at: desc }
+      limit: 1
+    ) {
+      id
+      workout_exercises(order_by: { sort_order: asc }) {
+        exercise_id
+        sets(order_by: { set_index: asc }) {
+          set_index
+          set_type
+          weight_kg
+        }
+      }
+    }
+  }
+`
