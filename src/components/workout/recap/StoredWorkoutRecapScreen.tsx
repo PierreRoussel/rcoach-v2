@@ -6,6 +6,7 @@ import type { WorkoutDetail, WorkoutSummary } from '@/lib/graphql/operations'
 import { storedRecapErrorMessage } from '@/lib/workout/recap-history'
 
 import { CloseIcon } from './icons'
+import { RecapScreenShell } from './RecapScreenShell'
 import { WorkoutRecapScreen } from './WorkoutRecapScreen'
 
 type StoredWorkoutRecapScreenProps = {
@@ -32,13 +33,7 @@ export function StoredWorkoutRecapScreen({
 
   if (recap.status !== 'ready') {
     return (
-      <div
-        className="rcp rcp-screen"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Récap de séance"
-        data-testid="workout-recap-screen-status"
-      >
+      <RecapScreenShell testId="workout-recap-screen-status">
         <div className="rcp-ph">
           <div className="rcp-topb">
             <button type="button" className="rcp-rb" aria-label="Fermer" onClick={onClose}>
@@ -51,7 +46,7 @@ export function StoredWorkoutRecapScreen({
               : 'Chargement du récap...'}
           </p>
         </div>
-      </div>
+      </RecapScreenShell>
     )
   }
 

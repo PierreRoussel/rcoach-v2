@@ -14,6 +14,7 @@ import {
 import { RC } from './colors'
 import { recapDateLabel, recordsHeadline } from './recap-format'
 import { CloseIcon, DumbbellIcon, ShareIcon, WatchIcon } from './icons'
+import { RecapScreenShell } from './RecapScreenShell'
 import {
   BentoGrid,
   DensityTile,
@@ -177,14 +178,7 @@ export function WorkoutRecapScreen({
   const wear = model.hasWear
 
   return (
-    <div
-      className="rcp rcp-screen"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Récap de séance"
-      data-testid="workout-recap-screen"
-      data-wear={wear ? 'true' : 'false'}
-    >
+    <RecapScreenShell testId="workout-recap-screen" wear={wear}>
       <div className="rcp-ph">
         <RecapTopBar model={model} onClose={onClose} onShare={onShare} />
         <RecapHeroRing
@@ -219,6 +213,6 @@ export function WorkoutRecapScreen({
         records={records}
         workoutTitle={model.title}
       />
-    </div>
+    </RecapScreenShell>
   )
 }
