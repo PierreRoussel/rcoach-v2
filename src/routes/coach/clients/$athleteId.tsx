@@ -20,6 +20,7 @@ import {
 } from '@/components/coach/insights/ClientInsightTiles'
 import { Button } from '@/components/ui/button'
 import { PageHeader, Pill } from '@/design-system'
+import { useCoachClients } from '@/hooks/useCoach'
 import { useCoachClientInsights } from '@/hooks/useCoachClientInsights'
 import {
   RISK_LABELS,
@@ -50,6 +51,8 @@ const RISK_TONE: Record<RiskLevel, 'secondary' | 'accent' | 'purple'> = {
 function CoachClientDetailPage() {
   const { athleteId } = Route.useParams()
   const { data, isLoading, error } = useCoachClientInsights(athleteId)
+  const { data: clients } = useCoachClients()
+  const clientSince = clients?.find((c) => c.athlete_id === athleteId)?.created_at ?? null
 
   const insights = useMemo(() => {
     if (!data) return null
@@ -72,6 +75,7 @@ function CoachClientDetailPage() {
         workouts: data.workouts,
         planned,
         mealDates: data.meals.map((m) => m.logged_date),
+        clientSince,
         now,
       }),
       adherence: computeAdherence(planned, data.workouts, now, 28),
@@ -81,7 +85,7 @@ function CoachClientDetailPage() {
       weight: buildWeightTrend(data.weights, now),
       muscles: muscleSetShare(data.workouts, now),
     }
-  }, [data])
+  }, [data, clientSince])
 
   const name = data?.profile?.display_name ?? 'Client'
 

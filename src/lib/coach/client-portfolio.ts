@@ -14,7 +14,13 @@ import {
   type RiskLevel,
 } from '@/lib/coach/client-insights'
 
-export type PortfolioClient = { athleteId: string; label: string; email: string | null }
+export type PortfolioClient = {
+  athleteId: string
+  label: string
+  email: string | null
+  /** Date d'ajout du client (période de grâce). */
+  since?: string | null
+}
 
 export type PortfolioRow = PortfolioClient & {
   risk: EngagementRisk
@@ -54,7 +60,7 @@ export function buildPortfolioRows(
       const sorted = [...workouts].sort((a, b) => b.started_at.localeCompare(a.started_at))
       return {
         ...client,
-        risk: computeEngagementRisk({ workouts, planned, mealDates, now }),
+        risk: computeEngagementRisk({ workouts, planned, mealDates, clientSince: client.since, now }),
         lastWorkoutAt: sorted[0]?.started_at ?? null,
         sessionsLast7Days: recent.length,
         volumeLast7Days: recent.reduce((sum, w) => sum + workoutVolume(w), 0),

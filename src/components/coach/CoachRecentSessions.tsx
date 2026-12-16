@@ -9,10 +9,16 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Pill } from '@/design-system'
-import type { ClientWorkout } from '@/lib/graphql/operations'
+type RecentSession = {
+  id: string
+  title?: string | null
+  started_at: string
+  user: { display_name: string | null }
+  workout_exercises: unknown[]
+}
 
 type CoachRecentSessionsProps = {
-  workouts: ClientWorkout[]
+  workouts: RecentSession[]
 }
 
 export function CoachRecentSessions({ workouts }: CoachRecentSessionsProps) {
