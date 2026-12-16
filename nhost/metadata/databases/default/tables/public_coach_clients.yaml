@@ -8,6 +8,14 @@ object_relationships:
   - name: athlete
     using:
       foreign_key_constraint_on: athlete_id
+array_relationships:
+  - name: charges
+    using:
+      foreign_key_constraint_on:
+        column: coach_client_id
+        table:
+          name: coach_client_charges
+          schema: public
 select_permissions:
   - role: user
     permission:
@@ -21,6 +29,13 @@ select_permissions:
         - archived_at
         - last_invited_at
         - invite_count
+        # Identité tenue par le coach : visible du coach et de l'athlète
+        # concerné uniquement (droit d'accès RGPD).
+        - first_name
+        - last_name
+        - birth_date
+        - phone
+        - contact_email
       filter:
         _or:
           - coach_id:
@@ -49,6 +64,11 @@ update_permissions:
     permission:
       columns:
         - status
+        - first_name
+        - last_name
+        - birth_date
+        - phone
+        - contact_email
       filter:
         coach_id:
           _eq: X-Hasura-User-Id

@@ -953,6 +953,11 @@ export type CoachClient = {
   archived_at?: string | null
   last_invited_at?: string | null
   invite_count?: number
+  first_name?: string | null
+  last_name?: string | null
+  birth_date?: string | null
+  phone?: string | null
+  contact_email?: string | null
   athlete: { id: string; display_name: string } | null
 }
 
@@ -1025,10 +1030,79 @@ export const LIST_MY_COACH_CLIENTS = `
       archived_at
       last_invited_at
       invite_count
+      first_name
+      last_name
+      birth_date
+      phone
+      contact_email
       athlete {
         id
         display_name
       }
+    }
+  }
+`
+
+export const UPDATE_COACH_CLIENT_IDENTITY = `
+  mutation UpdateCoachClientIdentity($id: uuid!, $set: coach_clients_set_input!) {
+    update_coach_clients_by_pk(pk_columns: { id: $id }, _set: $set) {
+      id
+      first_name
+      last_name
+      birth_date
+      phone
+      contact_email
+    }
+  }
+`
+
+const COACH_CLIENT_CHARGE_FIELDS = `
+  id
+  coach_id
+  coach_client_id
+  label
+  kind
+  amount_cents
+  currency
+  due_date
+  paid_at
+  payment_method
+  notes
+  created_at
+  updated_at
+`
+
+export const LIST_COACH_CLIENT_CHARGES = `
+  query ListCoachClientCharges($coachClientId: uuid!) {
+    coach_client_charges(
+      where: { coach_client_id: { _eq: $coachClientId } }
+      order_by: { due_date: desc }
+    ) {
+      ${COACH_CLIENT_CHARGE_FIELDS}
+    }
+  }
+`
+
+export const INSERT_COACH_CLIENT_CHARGE = `
+  mutation InsertCoachClientCharge($object: coach_client_charges_insert_input!) {
+    insert_coach_client_charges_one(object: $object) {
+      ${COACH_CLIENT_CHARGE_FIELDS}
+    }
+  }
+`
+
+export const UPDATE_COACH_CLIENT_CHARGE = `
+  mutation UpdateCoachClientCharge($id: uuid!, $set: coach_client_charges_set_input!) {
+    update_coach_client_charges_by_pk(pk_columns: { id: $id }, _set: $set) {
+      ${COACH_CLIENT_CHARGE_FIELDS}
+    }
+  }
+`
+
+export const DELETE_COACH_CLIENT_CHARGE = `
+  mutation DeleteCoachClientCharge($id: uuid!) {
+    delete_coach_client_charges_by_pk(id: $id) {
+      id
     }
   }
 `
