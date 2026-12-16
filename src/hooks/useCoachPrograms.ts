@@ -319,3 +319,40 @@ export async function fetchCoachProgram(
   }>(nhost, GET_PROGRAM, { id: programId })
   return data.programs_by_pk
 }
+/** Met à jour l'en-tête d'un programme client (nom, client, durée, date de début). */
+export function useUpdateCoachProgram() {
+  const { nhost } = useAuth()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (input: {
+      programId: string
+      name: string
+      athleteId: string
+      durationWeeks: number
+      startDate: string
+    }) => {
+      const data = await graphqlRequest<{ update_programs_by_pk: Program }>(
+        nhost,
+        UPDATE_PROGRAM,
+        {
+          id: input.programId,
+          changes: {
+            name: input.name.trim(),
+            athlete_id: input.athleteId,
+            duration_weeks: input.durationWeeks,
+            start_date: input.startDate,
+          },
+        },
+      )
+      return data.update_programs_by_pk
+    },
+    onSuccess: async (_data, input) => {
+      await queryClient.invalidateQueries({
+        queryKey: ['coach', 'programs', input.programId],
+      })
+      await queryClient.invalidateQueries({ queryKey: ['coach', 'programs'] })
+      await queryClient.invalidateQueries({ queryKey: ['coach-programs'] })
+    },
+  })
+}

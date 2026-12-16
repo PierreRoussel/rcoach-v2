@@ -165,7 +165,7 @@ describe('programLibraryFilterLabel', () => {
 
 describe('PROGRAM_BUILDER_MAX_WIDTH_CLASS', () => {
   it('centers a 5xl cap for the two-pane builder', () => {
-    expect(PROGRAM_BUILDER_MAX_WIDTH_CLASS).toBe('mx-auto w-full max-w-7xl')
+    expect(PROGRAM_BUILDER_MAX_WIDTH_CLASS).toBe('mx-auto w-full max-w-[1800px]')
   })
 })
 

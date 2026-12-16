@@ -15,7 +15,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { PageHeader, Pill } from '@/design-system'
 import { DisplayExercise } from '@/components/workout/DisplayExerciseName'
-import { ProgramBuilderWorkspace } from '@/components/coach/ProgramBuilderWorkspace'
+import { ProgramEditor } from '@/components/coach/ProgramEditor'
 import {
   useAddProgramDay,
   useAddProgramExercise,
@@ -23,7 +23,6 @@ import {
   useRemoveProgramExercise,
 } from '@/hooks/useCoach'
 import { useCreateCoachPrescriptionFromProgramDay } from '@/hooks/useCoachPrescription'
-import { PROGRAM_BUILDER_MAX_WIDTH_CLASS } from '@/lib/coach/program-builder'
 import {
   parseProgramDayIso,
   programDayIsoToDate,
@@ -31,6 +30,7 @@ import {
 import {
   useAssignProgramSession,
   useRemoveProgramSession,
+  useUpdateCoachProgram,
   useUpdateProgramSession,
 } from '@/hooks/useCoachPrograms'
 import {
@@ -39,7 +39,6 @@ import {
 } from '@/hooks/useCatalogSessionTemplates'
 import { useWorkoutTemplates } from '@/hooks/useWorkoutTemplates'
 import type { Exercise } from '@/lib/graphql/operations'
-import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/coach/programs/$programId')({
   validateSearch: (
@@ -74,6 +73,8 @@ function ProgramDetailPage() {
   const [dayName, setDayName] = useState('')
   const [activeDayId, setActiveDayId] = useState<string | null>(null)
   const [catalogBusySlug, setCatalogBusySlug] = useState<string | null>(null)
+  const updateProgram = useUpdateCoachProgram()
+  const [saveError, setSaveError] = useState<string | null>(null)
 
   const activeDay =
     program?.program_days.find((day) => day.id === activeDayId) ??
@@ -135,79 +136,84 @@ function ProgramDetailPage() {
     }))
 
     return (
-      <div className={cn(PROGRAM_BUILDER_MAX_WIDTH_CLASS, 'space-y-4')}>
-        <Button variant="ghost" size="sm" asChild>
-          <Link to="/coach/programs">
-            <ArrowLeft className="size-4" />
-            Programmes
-          </Link>
-        </Button>
-
-        <PageHeader
-          eyebrow="Programme client"
-          title={program.name}
-          description={
-            program.athlete?.display_name
-              ? `Assigné à ${program.athlete.display_name}`
-              : 'Programme multi-semaines'
+      <ProgramEditor
+        key={program.id}
+        mode="edit"
+        initialValues={{
+          name: program.name,
+          athleteId: program.athlete_id ?? '',
+          durationWeeks,
+          startDate,
+        }}
+        headerActions={
+          <Button variant="soft" size="sm" className="min-h-11 w-auto" asChild>
+            <Link
+              to="/coach/programs/$programId/analytics"
+              params={{ programId: program.id }}
+              search={{}}
+            >
+              <BarChart3 className="size-4" />
+              Analytics
+            </Link>
+          </Button>
+        }
+        submitLabel="Enregistrer"
+        submitPendingLabel="Enregistrement…"
+        submitPending={updateProgram.isPending}
+        error={saveError}
+        onSubmit={(values) => {
+          setSaveError(null)
+          if (!values.name.trim() || !values.athleteId) {
+            setSaveError('Nom et client requis.')
+            return
           }
-        />
-
-        <Button variant="soft" asChild>
-          <Link
-            to="/coach/programs/$programId/analytics"
-            params={{ programId: program.id }}
-            search={{}}
-          >
-            <BarChart3 className="size-4" />
-            Analytics
-          </Link>
-        </Button>
-
-        <ProgramBuilderWorkspace
-          programName={program.name}
-          startDate={startDate}
-          durationWeeks={durationWeeks}
-          sessions={sessions}
-          templates={templates}
-          catalogItems={catalogItems}
-          pickerReturnTo={{
+          updateProgram
+            .mutateAsync({ programId: program.id, ...values })
+            .catch((updateError: unknown) =>
+              setSaveError(
+                updateError instanceof Error ? updateError.message : 'Enregistrement impossible.',
+              ),
+            )
+        }}
+        workspace={{
+          sessions,
+          templates,
+          catalogItems,
+          pickerReturnTo: {
             to: '/coach/programs/$programId',
             params: { programId: program.id },
             search: editTemplate ? { editTemplate } : undefined,
-          }}
-          initialEditTemplateId={editTemplate}
-          initialSelectedDate={day ? programDayIsoToDate(day) : undefined}
-          onImportSession={(dayIso) => {
+          },
+          initialEditTemplateId: editTemplate,
+          initialSelectedDate: day ? programDayIsoToDate(day) : undefined,
+          onImportSession: (dayIso) => {
             void navigate({
               to: '/coach/programs/$programId/import',
               params: { programId: program.id },
               search: { day: dayIso },
             })
-          }}
-          catalogBusySlug={catalogBusySlug}
-          onAssign={(weekIndex, dayOfWeek, templateId) =>
+          },
+          catalogBusySlug,
+          onAssign: (weekIndex, dayOfWeek, templateId) =>
             assignSession.mutateAsync({
               programId: program.id,
               weekIndex,
               dayOfWeek,
               workoutTemplateId: templateId,
-            })
-          }
-          onRemove={(sessionId) => {
+            }),
+          onRemove: (sessionId) => {
             void removeProgramSession.mutateAsync({
               programId: program.id,
               sessionId,
             })
-          }}
-          onChangeTime={(sessionId, timeLocal) =>
+          },
+          onChangeTime: (sessionId, timeLocal) =>
             updateProgramSession.mutateAsync({
               programId: program.id,
               sessionId,
               changes: { time_local: timeLocal },
-            })
-          }
-          onImportCatalog={async (slug) => {
+            }),
+          onImportCatalog: async (slug) => {
             setCatalogBusySlug(slug)
             try {
               const created = await importCatalog.mutateAsync(slug)
@@ -215,9 +221,9 @@ function ProgramDetailPage() {
             } finally {
               setCatalogBusySlug(null)
             }
-          }}
-        />
-      </div>
+          },
+        }}
+      />
     )
   }
 
