@@ -1,8 +1,28 @@
 export const SESSION_IMPORT_MAX_BODY_BYTES = 6 * 1024 * 1024
 export const SESSION_IMPORT_MAX_IMAGES = 4
 export const SESSION_IMPORT_MAX_TEXT = 16000
-export const FREE_MONTHLY_IMPORTS = 3
-export const PREMIUM_MONTHLY_IMPORTS = 100
+/**
+ * Quotas d'imports IA (appels Claude réels uniquement : le gabarit Excel et le
+ * parseur texte local ne sont jamais décomptés). Modifier ici pour ajuster.
+ * - Gratuit : 1 import IA à vie (découverte).
+ * - Premium : 30 imports IA par mois calendaire UTC (≈ 1/jour, coût Haiku négligeable).
+ */
+export const FREE_LIFETIME_AI_IMPORTS = 1
+export const PREMIUM_MONTHLY_AI_IMPORTS = 30
+
+export type AiImportQuotaPeriod = 'lifetime' | 'month'
+
+export type AiImportQuota = {
+  isPremium: boolean
+  period: AiImportQuotaPeriod
+  limit: number
+  used: number
+  remaining: number
+  /** Début de la fenêtre de décompte (null = à vie). */
+  since: string | null
+  /** Prochaine remise à zéro (null = jamais, compte gratuit). */
+  resetsAt: string | null
+}
 
 export type SessionImportRequest =
   | { source: 'text' | 'table'; text: string }
@@ -10,10 +30,12 @@ export type SessionImportRequest =
 
 export class SessionImportError extends Error {
   readonly statusCode: number
+  readonly quota: AiImportQuota | null
 
-  constructor(statusCode: number, message: string) {
+  constructor(statusCode: number, message: string, quota: AiImportQuota | null = null) {
     super(message)
     this.statusCode = statusCode
+    this.quota = quota
     this.name = 'SessionImportError'
   }
 }
@@ -63,12 +85,36 @@ function safeJson(value: string): unknown {
   }
 }
 
-export function monthlyImportLimit(isPremium: boolean) {
-  return isPremium ? PREMIUM_MONTHLY_IMPORTS : FREE_MONTHLY_IMPORTS
-}
-
 export function startOfUtcMonth(now = new Date()) {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString()
+}
+
+export function startOfNextUtcMonth(now = new Date()) {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString()
+}
+
+/** Fenêtre de décompte selon l'abonnement : à vie en gratuit, mois UTC en Premium. */
+export function aiImportQuotaWindow(isPremium: boolean, now = new Date()) {
+  return isPremium
+    ? { period: 'month' as const, limit: PREMIUM_MONTHLY_AI_IMPORTS, since: startOfUtcMonth(now), resetsAt: startOfNextUtcMonth(now) }
+    : { period: 'lifetime' as const, limit: FREE_LIFETIME_AI_IMPORTS, since: null, resetsAt: null }
+}
+
+export function buildAiImportQuota(isPremium: boolean, used: number, now = new Date()): AiImportQuota {
+  const window = aiImportQuotaWindow(isPremium, now)
+  return { isPremium, ...window, used, remaining: Math.max(0, window.limit - used) }
+}
+
+export function aiImportQuotaExceededMessage(quota: AiImportQuota) {
+  return quota.isPremium
+    ? `Quota d'import IA atteint (${quota.limit} par mois). Il se renouvelle le 1er du mois.`
+    : `Quota d'import IA gratuit atteint (${quota.limit} import offert). Passez Premium pour ${PREMIUM_MONTHLY_AI_IMPORTS} imports IA par mois.`
+}
+
+/** `{ "action": "quota" }` : lecture du quota restant, sans appel IA. */
+export function isQuotaRequest(body: unknown) {
+  const payload = typeof body === 'string' ? safeJson(body) : body
+  return Boolean(payload && typeof payload === 'object' && (payload as { action?: unknown }).action === 'quota')
 }
 
 /** Haiku 5.5 pour toutes les sources (photo, texte, tableau) : lit les images, coût minimal. */

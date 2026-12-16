@@ -90,7 +90,8 @@ test.describe('Import de séance', () => {
     test.skip(!account, 'Pas de .local/test-account.md')
     let aiCalls = 0
     await page.route(/session-import/, async (route) => {
-      aiCalls += 1
+      // La lecture du quota n'est pas un appel IA.
+      if (!route.request().postData()?.includes('"action":"quota"')) aiCalls += 1
       await route.fulfill({ status: 500, body: '{}' })
     })
     await openImport(page)
@@ -125,5 +126,39 @@ test.describe('Import de séance', () => {
     await expect(page.getByTestId('import-unparsed')).toContainText('Semaine 1')
     await page.getByRole('button', { name: 'Ignorer' }).last().click()
     await expect(page.getByTestId('import-unparsed')).toHaveCount(0)
+  })
+
+  test('quota IA gratuit épuisé : message, upsell, photo bloquée, texte en local', async ({ page }) => {
+    test.skip(!account, 'Pas de .local/test-account.md')
+    const quota = {
+      isPremium: false, period: 'lifetime', limit: 1, used: 1, remaining: 0, since: null, resetsAt: null,
+    }
+    let aiCalls = 0
+    await page.route(/session-import/, async (route) => {
+      if (route.request().postData()?.includes('"action":"quota"')) {
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ quota }) })
+        return
+      }
+      aiCalls += 1
+      await route.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ error: 'Quota', quota }) })
+    })
+    await openImport(page)
+
+    await page.getByRole('button', { name: /Photo/ }).click()
+    await expect(page.getByTestId('ai-import-quota')).toContainText('import IA offert est utilisé')
+    await expect(page.getByTestId('ai-import-upsell')).toHaveAttribute('href', /\/app\/premium/)
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64',
+    )
+    await page.locator('input[type="file"][multiple]').setInputFiles({ name: 'p.png', mimeType: 'image/png', buffer: png })
+    await expect(page.getByRole('button', { name: 'Analyser' })).toBeDisabled()
+
+    await page.goto('/app/sessions/import')
+    await page.getByRole('button', { name: /Texte/ }).click()
+    await page.getByTestId('import-text-input').fill('Jambes\nSquat 4x8 @80kg\nZzkx wombat 3x10\nblabla')
+    await page.getByRole('button', { name: 'Analyser' }).click()
+    await expect(page.getByTestId('import-summary')).toBeVisible()
+    expect(aiCalls).toBe(0)
   })
 })

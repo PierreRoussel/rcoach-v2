@@ -11,7 +11,8 @@ import { TemplateEditorForm } from '@/components/workout/TemplateEditorForm'
 import type { TemplateEditorSessionConfig } from '@/components/workout/TemplateEditorForm'
 import { useAllExercises, useCreateExercise } from '@/hooks/useExercises'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
-import { useImportAliases, useSaveImportAliases } from '@/hooks/useSessionImport'
+import { AI_IMPORT_QUOTA_KEY, useAiImportQuota, useImportAliases, useSaveImportAliases } from '@/hooks/useSessionImport'
+import { Link } from '@tanstack/react-router'
 import {
   DEFAULT_GLOBAL_REST_SECONDS,
   type TemplateExerciseDraft,
@@ -22,6 +23,7 @@ import type { Exercise } from '@/lib/graphql/operations'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import {
   createAiExtractor,
+  describeAiImportQuota,
   extractFromTemplateSheet,
   extractFromTextLocally,
   ImportQuotaError,
@@ -139,6 +141,8 @@ export function SessionImportFlow({
   const saveAliases = useSaveImportAliases()
   const createExercise = useCreateExercise()
   const aiExtract = useMemo(() => createAiExtractor(nhost), [nhost])
+  const { data: aiQuota } = useAiImportQuota()
+  const aiQuotaExhausted = aiQuota ? aiQuota.remaining <= 0 : false
 
   const [step, setStep] = useState<Step>('source')
   const [source, setSource] = useState<ImportSource>('text')
@@ -245,9 +249,11 @@ export function SessionImportFlow({
     setStep('analyzing')
     try {
       const extraction = await withOneRetry(() => aiExtract(input))
+      if (extraction.quota) queryClient.setQueryData([AI_IMPORT_QUOTA_KEY, user?.id], extraction.quota)
       if (token.cancelled) return
       acceptResult(extraction, sourceText)
     } catch (caught) {
+      if (caught instanceof ImportQuotaError) void queryClient.invalidateQueries({ queryKey: [AI_IMPORT_QUOTA_KEY] })
       if (token.cancelled) return
       if (fallback && fallback.sessions.length > 0 && !(caught instanceof ImportBoundsError)) {
         acceptResult(fallback, sourceText)
@@ -272,7 +278,7 @@ export function SessionImportFlow({
     }
     // Parseur local d'abord (gratuit) : si tout est compris, pas d'appel IA.
     const fullyParsed = local.sessions.length > 0 && local.sessions.every((s) => s.unparsed_lines.length === 0)
-    if (fullyParsed || !isOnline) {
+    if (fullyParsed || !isOnline || aiQuotaExhausted) {
       acceptResult(local, value)
       return
     }
@@ -511,6 +517,32 @@ export function SessionImportFlow({
         </div>
       ) : null}
 
+      {step === 'input' && aiQuota ? (
+        <div
+          data-testid="ai-import-quota"
+          className={`rounded-[20px] p-4 text-sm ${aiQuotaExhausted ? 'bg-surface2' : 'bg-surface'}`}
+        >
+          <p className={aiQuotaExhausted ? 'font-semibold' : 'text-text2'}>
+            <Sparkles className="mr-1 inline size-4" />
+            {describeAiImportQuota(aiQuota)}
+          </p>
+          {aiQuotaExhausted && source !== 'image' ? (
+            <p className="mt-1 text-text2">
+              {source === 'text'
+                ? 'Le texte reste lu par le parseur local, sans IA.'
+                : 'Le gabarit RCoach reste lu sans IA, en illimité.'}
+            </p>
+          ) : null}
+          {aiQuotaExhausted && !aiQuota.isPremium ? (
+            <Button variant="pill" size="sm" className="mt-3" asChild>
+              <Link to="/app/premium" data-testid="ai-import-upsell">
+                Passer Premium
+              </Link>
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
       {step === 'input' && source === 'text' ? (
         <Card className="rounded-[20px] p-5">
           <h2 className="text-base font-bold">Collez votre séance</h2>
@@ -600,7 +632,7 @@ export function SessionImportFlow({
               </Button>
             </div>
           ) : null}
-          <Button variant="pill" className="mt-4 w-full" disabled={images.length === 0} onClick={() => void analyzeImages()}>
+          <Button variant="pill" className="mt-4 w-full" disabled={images.length === 0 || aiQuotaExhausted} onClick={() => void analyzeImages()}>
             Analyser
           </Button>
         </Card>
