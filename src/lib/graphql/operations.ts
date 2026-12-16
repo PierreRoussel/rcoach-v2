@@ -950,6 +950,9 @@ export type CoachClient = {
   invited_email: string | null
   status: 'pending' | 'active' | 'archived'
   created_at: string
+  archived_at?: string | null
+  last_invited_at?: string | null
+  invite_count?: number
   athlete: { id: string; display_name: string } | null
 }
 
@@ -1019,10 +1022,21 @@ export const LIST_MY_COACH_CLIENTS = `
       invited_email
       status
       created_at
+      archived_at
+      last_invited_at
+      invite_count
       athlete {
         id
         display_name
       }
+    }
+  }
+`
+
+export const DELETE_COACH_CLIENT = `
+  mutation DeleteCoachClient($id: uuid!) {
+    delete_coach_clients_by_pk(id: $id) {
+      id
     }
   }
 `

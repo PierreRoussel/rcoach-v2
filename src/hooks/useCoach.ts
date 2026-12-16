@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
+  DELETE_COACH_CLIENT,
   DELETE_PROGRAM_EXERCISE,
   GET_PROGRAM,
   GET_WORKOUT_TEMPLATE,
@@ -23,6 +24,8 @@ import { buildProgramTemplateSnapshot } from '@/lib/coach/program-snapshot'
 import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import { graphqlRequest } from '@/lib/graphql/request'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+import { postNhostFunction } from '@/lib/nhost/function-request'
+import { normalizeInviteEmail } from '@/lib/coach/client-invitations'
 
 export function useCoachClients() {
   const { nhost, isAuthenticated, user } = useAuth()
@@ -43,6 +46,29 @@ export function useCoachClients() {
   })
 }
 
+export type InviteEmailResult =
+  | { sent: true }
+  | { sent: false; error: string }
+
+/** Sends (or re-sends) the invitation email for a pending relation. */
+async function sendCoachInviteEmail(
+  accessToken: string | null | undefined,
+  clientId: string,
+): Promise<InviteEmailResult> {
+  if (!accessToken) {
+    return { sent: false, error: 'Session expirée, reconnectez-vous.' }
+  }
+  try {
+    await postNhostFunction<{ ok: true }>(accessToken, 'coach-invite', { clientId })
+    return { sent: true }
+  } catch (error) {
+    return {
+      sent: false,
+      error: error instanceof Error ? error.message : "L'email n'a pas pu être envoyé.",
+    }
+  }
+}
+
 export function useInviteCoachClient() {
   const { nhost } = useAuth()
   const queryClient = useQueryClient()
@@ -53,11 +79,55 @@ export function useInviteCoachClient() {
         insert_coach_clients_one: CoachClient
       }>(nhost, INSERT_COACH_CLIENT, {
         object: {
-          invited_email: invitedEmail.trim().toLowerCase(),
+          invited_email: normalizeInviteEmail(invitedEmail),
           status: 'pending',
         },
       })
-      return data.insert_coach_clients_one
+      const client = data.insert_coach_clients_one
+      const email = await sendCoachInviteEmail(
+        nhost.getUserSession()?.accessToken,
+        client.id,
+      )
+      return { client, email }
+    },
+    onSettled: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['coach', 'clients'] })
+    },
+  })
+}
+
+export function useResendCoachInvite() {
+  const { nhost } = useAuth()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (clientId: string) => {
+      const result = await sendCoachInviteEmail(
+        nhost.getUserSession()?.accessToken,
+        clientId,
+      )
+      if (!result.sent) throw new Error(result.error)
+      return result
+    },
+    onSettled: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['coach', 'clients'] })
+    },
+  })
+}
+
+export function useDeleteCoachClient() {
+  const { nhost } = useAuth()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const data = await graphqlRequest<{
+        delete_coach_clients_by_pk: { id: string } | null
+      }>(nhost, DELETE_COACH_CLIENT, { id })
+      if (!data.delete_coach_clients_by_pk) {
+        throw new Error('Archivez ce client avant de le supprimer.')
+      }
+      return data.delete_coach_clients_by_pk
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['coach', 'clients'] })
