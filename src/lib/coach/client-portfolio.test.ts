@@ -29,4 +29,22 @@ describe('client-portfolio', () => {
     expect(rows[1].weeklySessions).toHaveLength(8)
     expect(summarizePortfolio(rows)).toMatchObject({ total: 2, risk: 1, ok: 1 })
   })
+
+  it('puts the coach "Moi-même" row first and keeps it out of client counters', () => {
+    const rows = buildPortfolioRows(
+      [
+        { athleteId: 'b', label: 'Bob', email: null },
+        { athleteId: 'me', label: 'Coach', email: null, isSelf: true },
+      ],
+      {
+        workouts: [w('b', '2026-05-20T18:00:00'), w('me', '2026-06-19T18:00:00')],
+        meal_log_entries: [],
+        programs: [],
+      },
+      now,
+    )
+    expect(rows.map((r) => r.label)).toEqual(['Coach', 'Bob'])
+    expect(rows[0]).toMatchObject({ isSelf: true, sessionsLast7Days: 1 })
+    expect(summarizePortfolio(rows)).toMatchObject({ total: 1, risk: 1, sessionsLast7Days: 0 })
+  })
 })

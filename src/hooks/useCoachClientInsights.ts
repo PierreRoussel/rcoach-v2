@@ -3,6 +3,7 @@ import { subDays } from 'date-fns'
 import { useMemo } from 'react'
 
 import { useCoachClients } from '@/hooks/useCoach'
+import { useMyProfile } from '@/hooks/useProfile'
 import { getClientLabel } from '@/lib/coach/client-dashboard'
 import { buildPortfolioRows } from '@/lib/coach/client-portfolio'
 import {
@@ -82,7 +83,13 @@ export function useCoachPortfolio() {
     () => (clientsQuery.data ?? []).filter((c) => c.status === 'active' && c.athlete_id),
     [clientsQuery.data],
   )
-  const athleteIds = activeClients.map((c) => c.athlete_id!)
+  // Le coach voit aussi son propre profil sportif (entrée virtuelle « Moi-même »,
+  // pas de relation coach_clients) : ses données lui appartiennent déjà.
+  const { user } = useAuth()
+  const { data: myProfile } = useMyProfile()
+  const selfId = user?.id ?? null
+  const clientIds = activeClients.map((c) => c.athlete_id!).filter((id) => id !== selfId)
+  const athleteIds = selfId ? [selfId, ...clientIds] : clientIds
 
   const portfolioQuery = useQuery({
     queryKey: ['coach', 'portfolio', athleteIds],
@@ -100,21 +107,29 @@ export function useCoachPortfolio() {
   const rows = useMemo(
     () =>
       buildPortfolioRows(
-        activeClients.map((client) => ({
-          athleteId: client.athlete_id!,
-          label: getClientLabel(client),
-          email: client.invited_email,
-          since: client.created_at,
-        })),
+        [
+          ...(selfId
+            ? [{ athleteId: selfId, label: myProfile?.display_name || 'Moi-même', email: null, isSelf: true }]
+            : []),
+          ...activeClients
+            .filter((client) => client.athlete_id !== selfId)
+            .map((client) => ({
+              athleteId: client.athlete_id!,
+              label: getClientLabel(client),
+              email: client.invited_email,
+              since: client.created_at,
+            })),
+        ],
         portfolioQuery.data ?? { workouts: [], meal_log_entries: [], programs: [] },
       ),
-    [activeClients, portfolioQuery.data],
+    [activeClients, portfolioQuery.data, selfId, myProfile?.display_name],
   )
 
   // Activité récente dérivée de la même requête (plus de second appel ListClientWorkouts).
   const recentWorkouts = useMemo(() => {
     const labels = new Map(activeClients.map((c) => [c.athlete_id!, getClientLabel(c)]))
     return [...(portfolioQuery.data?.workouts ?? [])]
+      .filter((workout) => labels.has(workout.user_id))
       .sort((a, b) => b.started_at.localeCompare(a.started_at))
       .slice(0, RECENT_SESSIONS_LIMIT).map((workout) => ({
       ...workout,
@@ -127,6 +142,7 @@ export function useCoachPortfolio() {
     recentWorkouts,
     pendingCount: (clientsQuery.data ?? []).filter((c) => c.status === 'pending').length,
     rows,
+    selfId,
     isLoading: clientsQuery.isLoading || portfolioQuery.isLoading,
     error: clientsQuery.error ?? portfolioQuery.error ?? null,
   }
