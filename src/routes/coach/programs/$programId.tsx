@@ -19,7 +19,7 @@ import {
   useCatalogSessionTemplates,
   useImportCatalogSessionTemplate,
 } from '@/hooks/useCatalogSessionTemplates'
-import { useWorkoutTemplates } from '@/hooks/useWorkoutTemplates'
+import { useCoachSessionTemplates } from '@/hooks/useCoachSessionTemplates'
 
 export const Route = createFileRoute('/coach/programs/$programId')({
   validateSearch: (
@@ -41,7 +41,11 @@ function ProgramDetailPage() {
   const { editTemplate, day } = Route.useSearch()
   const navigate = useNavigate()
   const { data: program, isLoading, error } = useProgram(programId)
-  const { data: templates = [] } = useWorkoutTemplates()
+  const { data: templates } = useCoachSessionTemplates({
+    assignedTemplateIds: (program?.program_sessions ?? []).map(
+      (session) => session.workout_template_id,
+    ),
+  })
   const { data: catalogItems = [] } = useCatalogSessionTemplates()
   const importCatalog = useImportCatalogSessionTemplate()
   const assignSession = useAssignProgramSession()
@@ -174,7 +178,7 @@ function ProgramDetailPage() {
         onImportCatalog: async (slug) => {
           setCatalogBusySlug(slug)
           try {
-            const created = await importCatalog.mutateAsync(slug)
+            const created = await importCatalog.mutateAsync({ slug, scope: 'coach' })
             return created.id
           } finally {
             setCatalogBusySlug(null)

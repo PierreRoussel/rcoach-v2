@@ -43,6 +43,7 @@ select_permissions:
         - session_mode
         - emom_interval_seconds
         - emom_total_minutes
+        - scope
       filter:
         _or:
           - user_id:
@@ -83,8 +84,25 @@ insert_permissions:
   - role: user
     permission:
       check:
-        user_id:
-          _eq: X-Hasura-User-Id
+        _and:
+          - user_id:
+              _eq: X-Hasura-User-Id
+          # Modèle coach : réservé aux profils coach / both / admin.
+          - _or:
+              - scope:
+                  _eq: personal
+              - _exists:
+                  _table:
+                    name: profiles
+                    schema: public
+                  _where:
+                    id:
+                      _eq: X-Hasura-User-Id
+                    role:
+                      _in:
+                        - coach
+                        - both
+                        - admin
       set:
         user_id: x-hasura-User-Id
       columns:
@@ -95,6 +113,7 @@ insert_permissions:
         - session_mode
         - emom_interval_seconds
         - emom_total_minutes
+        - scope
 update_permissions:
   - role: user
     permission:
@@ -108,12 +127,29 @@ update_permissions:
         - session_mode
         - emom_interval_seconds
         - emom_total_minutes
+        - scope
       filter:
         user_id:
           _eq: X-Hasura-User-Id
       check:
-        user_id:
-          _eq: X-Hasura-User-Id
+        _and:
+          - user_id:
+              _eq: X-Hasura-User-Id
+          - _or:
+              - scope:
+                  _eq: personal
+              - _exists:
+                  _table:
+                    name: profiles
+                    schema: public
+                  _where:
+                    id:
+                      _eq: X-Hasura-User-Id
+                    role:
+                      _in:
+                        - coach
+                        - both
+                        - admin
 delete_permissions:
   - role: user
     permission:

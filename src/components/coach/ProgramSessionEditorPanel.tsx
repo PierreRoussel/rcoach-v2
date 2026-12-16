@@ -35,7 +35,7 @@ export function ProgramSessionEditorPanel({
   const formRef = useRef<TemplateEditorFormHandle>(null)
   const { data: template, isLoading, error } = useWorkoutTemplate(templateId)
   const saveTemplate = useSaveWorkoutTemplate()
-  const duplicateTemplate = useDuplicateWorkoutTemplate()
+  const duplicateTemplate = useDuplicateWorkoutTemplate({ scope: 'coach' })
 
   const initial = useMemo(() => {
     if (!template) {
