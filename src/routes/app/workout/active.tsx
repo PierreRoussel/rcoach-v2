@@ -54,6 +54,8 @@ import { PageHeader, Pill } from '@/design-system'
 import { useLastTemplateSetHistory } from '@/hooks/useLastTemplateSetHistory'
 import { useExerciseLocale } from '@/hooks/useExerciseLocale'
 import { useMaxHeartRate } from '@/hooks/useHeartRateSettings'
+import { requestConfirm } from '@/lib/ui/confirm-store'
+import { lastCompletedSetAt, suggestedEndForLongWorkout } from '@/lib/workout/workout-end-time'
 import { useCurrentWeightKg } from '@/hooks/useWeightGoal'
 import { useMyProfile } from '@/hooks/useProfile'
 import { useSubscriptionSummary } from '@/hooks/useSubscription'
@@ -502,8 +504,31 @@ function ActiveWorkoutPage() {
     const defaultRestSnapshot = storeSnapshot.defaultRestSeconds
     const templateIdSnapshot = storeSnapshot.sourceTemplateId
 
+    // RS-P2-02 : séance anormalement longue → proposer l'heure de la dernière série.
+    let endedAtOverride: string | undefined
+    if (storeSnapshot.startedAt) {
+      const suggestion = suggestedEndForLongWorkout(
+        storeSnapshot.startedAt,
+        new Date().toISOString(),
+        lastCompletedSetAt(exercisesSnapshot),
+      )
+      if (
+        suggestion &&
+        (await requestConfirm({
+          title: 'Séance très longue',
+          description: `Cette séance dure plus de 4 h. La terminer à l’heure de la dernière série (${new Date(
+            suggestion,
+          ).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}) ?`,
+          confirmLabel: 'Oui, à la dernière série',
+          cancelLabel: 'Non, maintenant',
+        }))
+      ) {
+        endedAtOverride = suggestion
+      }
+    }
+
     try {
-      const draft = await finishWorkout()
+      const draft = await finishWorkout({ endedAt: endedAtOverride })
       if (!draft) {
         setError('Séance introuvable.')
         return

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 
+import { clampWorkoutEndedAt } from '@/lib/workout/workout-end-time'
 import { db, type ActiveExerciseDraft, type ActiveSetDraft, type ActiveWorkoutDraft } from '@/lib/db/dexie'
 import {
   applyEmomGroupMembership as mergeEmomGroupMembership,
@@ -281,7 +282,8 @@ type ActiveWorkoutState = {
   startHold: (exerciseIndex: number, setIndex: number) => void
   stopHold: () => Promise<void>
   tickHold: () => void
-  finishWorkout: () => Promise<ActiveWorkoutDraft | null>
+  /** RS-P2-02 : `endedAt` explicite (ex. heure de la dernière série), borné au début +24 h. */
+  finishWorkout: (options?: { endedAt?: string }) => Promise<ActiveWorkoutDraft | null>
   cancelWorkout: () => Promise<void>
   getCircuitSteps: () => CircuitStep[]
   getCurrentStep: () => CircuitStep | null
@@ -1655,7 +1657,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
     })
   },
 
-  finishWorkout: async () => {
+  finishWorkout: async (options) => {
     const {
       title,
       startedAt,
@@ -1677,7 +1679,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
     const draft: ActiveWorkoutDraft = {
       id: 'saving',
       status: 'saving',
-      endedAt: new Date().toISOString(),
+      endedAt: clampWorkoutEndedAt(startedAt, options?.endedAt ?? new Date().toISOString()),
       clientId: clientId ?? createWorkoutClientId(),
       ...(draftOwnerUserId ? { userId: draftOwnerUserId } : {}),
       title,

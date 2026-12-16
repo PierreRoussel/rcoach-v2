@@ -1,3 +1,4 @@
+import { clampWorkoutEndedAt } from '@/lib/workout/workout-end-time'
 import { FIND_MY_WORKOUT_BY_CLIENT_ID, INSERT_WORKOUT } from '@/lib/graphql/operations'
 import { graphqlRequest } from '@/lib/graphql/request'
 import { flushNutritionSyncQueue } from '@/lib/graphql/nutrition-sync-queue'
@@ -279,7 +280,7 @@ export function buildWorkoutInsertObject(draft: WorkoutDraftForSync, endedAt: st
   return {
     title: draft.title,
     started_at: draft.startedAt,
-    ended_at: draft.endedAt ?? endedAt,
+    ended_at: clampWorkoutEndedAt(draft.startedAt, draft.endedAt ?? endedAt),
     session_mode: draft.sessionMode ?? 'circuit',
     workout_template_id: draft.workoutTemplateId ?? null,
     coach_program_id: draft.coachProgramId ?? null,
