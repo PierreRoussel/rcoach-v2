@@ -1,0 +1,33 @@
+table:
+  name: coach_events
+  schema: public
+# Audit P1-12 : notifications in-app du coach, alimentées par triggers SQL.
+object_relationships:
+  - name: athlete
+    using:
+      foreign_key_constraint_on: athlete_id
+select_permissions:
+  - role: user
+    permission:
+      columns:
+        - id
+        - coach_id
+        - athlete_id
+        - kind
+        - workout_id
+        - created_at
+        - read_at
+      filter:
+        coach_id:
+          _eq: X-Hasura-User-Id
+update_permissions:
+  - role: user
+    permission:
+      columns:
+        - read_at
+      filter:
+        coach_id:
+          _eq: X-Hasura-User-Id
+      check:
+        coach_id:
+          _eq: X-Hasura-User-Id

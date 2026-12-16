@@ -161,3 +161,16 @@ describe('coach profile visible to the athlete (P2-01)', () => {
     expect(canSelect(db, 'profiles', oldCoach, ATHLETE)).toBe(false)
   })
 })
+
+describe('coach events (P1-12)', () => {
+  it('seul le coach destinataire lit et marque ses notifications', () => {
+    const db = fixture()
+    const event = { id: 'ev1', coach_id: COACH, athlete_id: ATHLETE, kind: 'workout_completed' }
+    db.coach_events = [event]
+    expect(canSelect(db, 'coach_events', event, COACH)).toBe(true)
+    expect(canSelect(db, 'coach_events', event, ATHLETE)).toBe(false)
+    expect(canSelect(db, 'coach_events', event, STRANGER)).toBe(false)
+    expect(canUpdate(db, 'coach_events', event, { read_at: '2026-12-16' }, COACH)).toBe(true)
+    expect(canUpdate(db, 'coach_events', event, { coach_id: STRANGER }, COACH)).toBe(false)
+  })
+})

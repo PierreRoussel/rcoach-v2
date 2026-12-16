@@ -62,3 +62,4 @@
 - "!include public_session_imports.yaml"
 - "!include public_ai_usage_events.yaml"
 - "!include public_exercise_import_aliases.yaml"
+- "!include public_coach_events.yaml"

@@ -48,6 +48,8 @@ import {
   isValidInviteEmail,
 } from '@/lib/coach/client-invitations'
 import type { CoachClient } from '@/lib/graphql/operations'
+import { useCoachEvents } from '@/hooks/useCoachEvents'
+import { coachEventBadgeLabel } from '@/lib/coach/coach-events'
 
 export const Route = createFileRoute('/coach/clients/')({
   component: CoachClientsPage,
@@ -72,6 +74,7 @@ function formatDate(value: string | null | undefined): string | null {
 
 function CoachClientsPage() {
   const { data: clients, isLoading, error } = useCoachClients()
+  const { byAthlete: coachEvents } = useCoachEvents()
   const inviteClient = useInviteCoachClient()
   const resendInvite = useResendCoachInvite()
   const updateStatus = useUpdateCoachClientStatus()
@@ -304,6 +307,9 @@ function CoachClientsPage() {
           ) : null}
           {visibleClients.map((client) => {
             const invitedOn = formatDate(client.last_invited_at)
+            const eventLabel = client.athlete_id
+              ? coachEventBadgeLabel(coachEvents.get(client.athlete_id))
+              : null
             return (
               <div
                 key={client.id}
@@ -334,6 +340,11 @@ function CoachClientsPage() {
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                  {eventLabel ? (
+                    <Pill tone="solid-accent" data-testid="coach-client-event-badge">
+                      {eventLabel}
+                    </Pill>
+                  ) : null}
                   <Pill
                     tone={
                       client.status === 'active'

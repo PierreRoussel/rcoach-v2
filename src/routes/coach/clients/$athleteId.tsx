@@ -2,7 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { ArrowLeft } from 'lucide-react'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 
 import {
   AdherenceTile,
@@ -25,6 +25,7 @@ import { Button } from '@/components/ui/button'
 import { PageHeader, Pill } from '@/design-system'
 import { useCoachClients } from '@/hooks/useCoach'
 import { useCoachClientInsights } from '@/hooks/useCoachClientInsights'
+import { useCoachEvents, useMarkCoachEventsRead } from '@/hooks/useCoachEvents'
 import {
   RISK_LABELS,
   buildDietSummary,
@@ -57,6 +58,13 @@ function CoachClientDetailPage() {
   const { data: clients } = useCoachClients()
   const clientLink = clients?.find((c) => c.athlete_id === athleteId && c.status === 'active') ?? null
   const clientSince = clientLink?.created_at ?? null
+  // P1-12 : ouvrir la fiche marque les notifications de cet athlète comme lues.
+  const { byAthlete: coachEvents } = useCoachEvents()
+  const hasUnread = (coachEvents.get(athleteId)?.unread ?? 0) > 0
+  const { mutate: markRead } = useMarkCoachEventsRead()
+  useEffect(() => {
+    if (hasUnread) markRead(athleteId)
+  }, [athleteId, hasUnread, markRead])
 
   const insights = useMemo(() => {
     if (!data) return null
