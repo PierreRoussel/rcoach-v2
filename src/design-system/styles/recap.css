@@ -41,8 +41,9 @@
 .rcp-screen {
   position: fixed;
   inset: 0;
-  z-index: 40; /* sous les overlays de célébration / badges */
+  z-index: 45; /* au-dessus de la barre de nav (40), sous les célébrations / badges (70+) */
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--recap-bg);
   -webkit-overflow-scrolling: touch;
 }
