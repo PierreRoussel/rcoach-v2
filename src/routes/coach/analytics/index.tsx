@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { Activity, Dumbbell, Users } from 'lucide-react'
 import {
   Bar,
@@ -23,6 +23,7 @@ import {
   useClientWorkouts,
   useCoachClients,
 } from '@/hooks/useCoach'
+import { CLIENT_INACTIVITY_DAYS, clientsNeedingAttention } from '@/lib/coach/client-attention'
 
 export const Route = createFileRoute('/coach/analytics/')({
   component: CoachAnalyticsPage,
@@ -36,6 +37,7 @@ function CoachAnalyticsPage() {
     clients?.filter((client) => client.status === 'active').length ?? 0
   const volumeByClient = computeWeeklyVolumeByClient(workouts ?? [])
   const totalSessions = workouts?.length ?? 0
+  const attention = clientsNeedingAttention(clients ?? [], workouts ?? [])
 
   return (
     <div className="space-y-4">
@@ -67,6 +69,33 @@ function CoachAnalyticsPage() {
           tone="accent"
         />
       </div>
+
+      <Card className="rounded-2xl border-border" data-testid="coach-clients-attention">
+        <CardHeader>
+          <CardTitle className="font-display font-black">Clients à relancer</CardTitle>
+          <CardDescription>
+            Clients actifs sans séance depuis {CLIENT_INACTIVITY_DAYS} jours ou plus.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {!isLoading && attention.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Tous vos clients actifs s’entraînent.</p>
+          ) : null}
+          {attention.map((client) => (
+            <Link
+              key={client.athleteId}
+              to="/coach/clients/$athleteId"
+              params={{ athleteId: client.athleteId }}
+              className="flex items-center justify-between gap-2 rounded-xl border border-border p-3 hover:bg-muted"
+            >
+              <span className="font-display font-bold">{client.name}</span>
+              <Pill tone={client.daysSince == null ? 'accent' : 'default'}>
+                {client.daysSince == null ? 'Aucune séance' : `${client.daysSince} j sans séance`}
+              </Pill>
+            </Link>
+          ))}
+        </CardContent>
+      </Card>
 
       <Card className="rounded-2xl border-border">
         <CardHeader>
