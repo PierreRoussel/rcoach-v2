@@ -21,12 +21,15 @@ select_permissions:
         - archived_at
         - last_invited_at
         - invite_count
+      # Audit P1-15 : seules les lignes du coach sont lisibles en GraphQL.
+      # L'athlète ne lit plus invited_email / invite_count / last_invited_at :
+      # ses invitations et coachs passent par la fonction coach-invite-respond
+      # (actions list / coaches), qui ne renvoie que nom, avatar et date.
+      # Les filtres de permission des autres tables (relations coach_clients_as_*)
+      # ne dépendent pas de cette permission.
       filter:
-        _or:
-          - coach_id:
-              _eq: X-Hasura-User-Id
-          - athlete_id:
-              _eq: X-Hasura-User-Id
+        coach_id:
+          _eq: X-Hasura-User-Id
 insert_permissions:
   - role: user
     permission:

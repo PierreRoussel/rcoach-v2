@@ -174,3 +174,18 @@ describe('coach events (P1-12)', () => {
     expect(canUpdate(db, 'coach_events', event, { coach_id: STRANGER }, COACH)).toBe(false)
   })
 })
+
+describe('coach_clients côté athlète (P1-15)', () => {
+  it("l'athlète ne lit pas les métadonnées d'invitation du coach", () => {
+    const db = fixture()
+    const link = row(db, 'coach_clients', 'cc-active')
+    expect(canSelect(db, 'coach_clients', link, ATHLETE)).toBe(false)
+    expect(canSelect(db, 'coach_clients', link, COACH)).toBe(true)
+  })
+
+  it("les données de l'athlète restent visibles du coach actif (filtres indépendants)", () => {
+    const db = fixture()
+    expect(canSelect(db, 'workouts', row(db, 'workouts', 'w1'), COACH)).toBe(true)
+    expect(canSelect(db, 'programs', row(db, 'programs', 'p-active'), ATHLETE)).toBe(true)
+  })
+})
