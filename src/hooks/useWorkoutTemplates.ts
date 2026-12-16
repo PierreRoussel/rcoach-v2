@@ -14,6 +14,7 @@ import {
   type WorkoutTemplate,
   type WorkoutTemplateScope,
 } from '@/lib/graphql/operations'
+import { toProgramSessionError } from '@/lib/coach/program-session-errors'
 import { isGraphqlMissingFieldError } from '@/lib/graphql/schema-errors'
 import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import { graphqlRequest } from '@/lib/graphql/request'
@@ -360,9 +361,13 @@ export function useDeleteWorkoutTemplate() {
   return useMutation({
     mutationFn: async (templateId: string) => {
       // program_sessions.workout_template_id is ON DELETE RESTRICT
-      await graphqlRequest(nhost, DELETE_PROGRAM_SESSIONS_BY_TEMPLATE, {
-        templateId,
-      })
+      try {
+        await graphqlRequest(nhost, DELETE_PROGRAM_SESSIONS_BY_TEMPLATE, {
+          templateId,
+        })
+      } catch (error) {
+        throw toProgramSessionError(error)
+      }
       await graphqlRequest(nhost, DELETE_WORKOUT_TEMPLATE, { id: templateId })
     },
     onSuccess: async () => {
