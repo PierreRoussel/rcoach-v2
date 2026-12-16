@@ -16,6 +16,9 @@ test.describe('coach ↔ athlete real pair', () => {
     const athleteContext = await browser.newContext()
     const athletePage = await athleteContext.newPage()
     await loginWithLocalAccount(athletePage, pair!.athlete)
+    // P1-04 : la séance coach du jour est visible sur l'accueil.
+    await athletePage.goto('/app')
+    await expect(athletePage.getByText('E2E — Séance du jour').first()).toBeVisible({ timeout: 20_000 })
     await athletePage.goto('/app/sessions')
     await expect(athletePage.getByText('E2E — Programme coach')).toBeVisible({ timeout: 20_000 })
     await athletePage.getByRole('button', { name: /Démarrer/ }).first().click()
