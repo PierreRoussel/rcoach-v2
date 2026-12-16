@@ -1,0 +1,36 @@
+import { test, expect } from '@playwright/test'
+
+import {
+  loginWithLocalCoachAccount,
+  readLocalCoachTestAccount,
+} from '../helpers/auth'
+import { dismissAccountDialogs, prepareStablePage } from '../helpers/stable'
+
+const coachAccount = readLocalCoachTestAccount()
+
+test.describe('coach : dashboard et fiche client', () => {
+  test('route protégée : redirige vers la connexion', async ({ page }) => {
+    await page.goto('/coach/clients/00000000-0000-0000-0000-000000000000')
+    await expect(page).toHaveURL(/\/auth\/login/)
+  })
+
+  test('le dashboard liste les clients et ouvre la fiche détaillée', async ({ page }) => {
+    test.skip(!coachAccount, 'Pas de compte coach dans .local/test-account.md')
+    await prepareStablePage(page)
+    await loginWithLocalCoachAccount(page, coachAccount!)
+    await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
+    await page.goto('/coach')
+    await dismissAccountDialogs(page)
+
+    await expect(page.getByRole('heading', { name: 'Mes clients' })).toBeVisible()
+    const row = page.getByTestId('coach-portfolio-row').first()
+    test.skip((await row.count()) === 0, 'Aucun client actif sur le compte coach')
+    await row.click()
+
+    await expect(page).toHaveURL(/\/coach\/clients\/[^/]+$/)
+    await expect(page.getByText('Fiche client')).toBeVisible()
+    for (const tile of ['risk', 'adherence', 'calendar', 'weekly', 'diet', 'habits']) {
+      await expect(page.getByTestId(`client-tile-${tile}`)).toBeVisible()
+    }
+  })
+})

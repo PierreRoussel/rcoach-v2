@@ -1,19 +1,15 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { Activity, CalendarDays, LayoutDashboard, Mail, Users } from 'lucide-react'
+import { Activity, AlertTriangle, Eye, LayoutDashboard, Users } from 'lucide-react'
 
-import { CoachClientActivityList } from '@/components/coach/CoachClientActivityList'
+import { CoachClientPortfolio } from '@/components/coach/insights/CoachClientPortfolio'
 import { CoachRecentSessions } from '@/components/coach/CoachRecentSessions'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
-import { PageHeader, Pill, StatCard } from '@/design-system'
+import { Card, CardContent } from '@/components/ui/card'
+import { PageHeader, StatCard } from '@/design-system'
+import { useCoachPortfolio } from '@/hooks/useCoachClientInsights'
 import { useCoachDashboard } from '@/hooks/useCoachDashboard'
 import { useMyProfile } from '@/hooks/useProfile'
+import { summarizePortfolio } from '@/lib/coach/client-portfolio'
 import { isAdminProfile } from '@/lib/profile/roles'
 
 export const Route = createFileRoute('/coach/')({
@@ -23,134 +19,86 @@ export const Route = createFileRoute('/coach/')({
 function CoachHomePage() {
   const { data: profile } = useMyProfile()
   const isAdmin = isAdminProfile(profile)
-  const {
-    stats,
-    clientRows,
-    recentWorkouts,
-    pendingCount,
-    isLoading,
-    error,
-  } = useCoachDashboard()
+  const { recentWorkouts, pendingCount } = useCoachDashboard()
+  const { rows, isLoading, error } = useCoachPortfolio()
+  const summary = summarizePortfolio(rows)
 
   return (
-    <div className="space-y-4">
-      <PageHeader
-        eyebrow="Coach"
-        title="Dashboard"
-        description="Suivez l'activité de vos clients et vos invitations en attente."
-      />
-
-      {isAdmin ? (
-        <Button variant="outline" className="rounded-full" asChild>
-          <Link to="/coach/admin">
-            <LayoutDashboard className="mr-2 size-4" />
-            Dashboard admin
-          </Link>
-        </Button>
-      ) : null}
+    <div className="mx-auto w-full max-w-[1400px] space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <PageHeader
+          eyebrow="Coach"
+          title="Dashboard"
+          description="Vos clients classés par risque de décrochage : ceux qui ont besoin de vous en premier."
+        />
+        <div className="flex shrink-0 flex-wrap gap-2">
+          {isAdmin ? (
+            <Button variant="tonal" className="rounded-full" asChild>
+              <Link to="/coach/admin">
+                <LayoutDashboard className="mr-2 size-4" />
+                Dashboard admin
+              </Link>
+            </Button>
+          ) : null}
+          <Button variant="tonal" className="rounded-full" asChild>
+            <Link to="/coach/programs">Programmes</Link>
+          </Button>
+          <Button variant="pill" asChild>
+            <Link to="/coach/clients">Gérer les clients</Link>
+          </Button>
+        </div>
+      </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard icon={<Users className="size-4" />} label="Clients actifs" value={String(summary.total)} tone="primary" />
         <StatCard
-          icon={<Users className="size-4" />}
-          label="Clients actifs"
-          value={String(stats.activeClients)}
-          tone="primary"
+          icon={<AlertTriangle className="size-4" />}
+          label="Décrochent"
+          value={String(summary.risk)}
+          tone="purple"
         />
-        <StatCard
-          icon={<Mail className="size-4" />}
-          label="Invitations en attente"
-          value={String(stats.pendingInvites)}
-          tone="secondary"
-        />
+        <StatCard icon={<Eye className="size-4" />} label="À surveiller" value={String(summary.watch)} tone="accent" />
         <StatCard
           icon={<Activity className="size-4" />}
           label="Séances 7 jours"
-          value={String(stats.sessionsLast7Days)}
-          tone="accent"
-        />
-        <StatCard
-          icon={<CalendarDays className="size-4" />}
-          label="Volume 7 jours"
-          value={`${Math.round(stats.volumeLast7Days).toLocaleString('fr-FR')} kg`}
-          tone="purple"
+          value={String(summary.sessionsLast7Days)}
+          tone="secondary"
         />
       </div>
 
-      {isLoading ? (
-        <p className="text-sm text-muted-foreground">Chargement du dashboard...</p>
-      ) : null}
-
-      {error ? (
-        <p className="text-sm text-destructive">
-          {error instanceof Error ? error.message : 'Erreur de chargement'}
-        </p>
-      ) : null}
-
       {pendingCount > 0 ? (
-        <Card className="rounded-2xl border-border bg-soft-secondary/40">
-          <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <Card className="rounded-[20px] border-0">
+          <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="font-display font-bold">
+              <h2 className="text-base font-bold">
                 {pendingCount} invitation{pendingCount > 1 ? 's' : ''} en attente
-              </p>
-              <p className="text-sm text-muted-foreground">
-                Activez vos clients pour suivre leur activité.
-              </p>
+              </h2>
+              <p className="text-sm text-text2">Relancez vos clients pour suivre leur activité.</p>
             </div>
-            <Button variant="pill" asChild>
-              <Link to="/coach/clients">Gérer les clients</Link>
+            <Button variant="tonal" asChild>
+              <Link to="/coach/clients">Voir les invitations</Link>
             </Button>
           </CardContent>
         </Card>
       ) : null}
 
-      <Card className="rounded-2xl border-border">
-        <CardHeader>
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <CardTitle className="font-display font-black">
-                Mes clients actifs
-              </CardTitle>
-              <CardDescription>
-                Dernière activité et volume sur les 7 derniers jours.
-              </CardDescription>
-            </div>
-            <Pill tone="primary">{clientRows.length}</Pill>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <CoachClientActivityList rows={clientRows} />
-        </CardContent>
-      </Card>
+      <section className="rcp rcp-coach" aria-labelledby="portfolio-title">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 px-2 pb-3 pt-1">
+          <h2 id="portfolio-title" className="text-base font-bold" style={{ color: 'var(--recap-text)' }}>
+            Mes clients
+          </h2>
+          <span className="rcp-tl">Score de décrochage sur 14 jours · cliquez pour ouvrir la fiche</span>
+        </div>
+        {isLoading ? <p className="rcp-tl px-2 pb-2">Chargement…</p> : null}
+        {error ? (
+          <p className="px-2 pb-2 text-sm text-destructive">
+            {error instanceof Error ? error.message : 'Erreur de chargement'}
+          </p>
+        ) : null}
+        {!isLoading ? <CoachClientPortfolio rows={rows} /> : null}
+      </section>
 
       <CoachRecentSessions workouts={recentWorkouts} />
-
-      <Card className="rounded-2xl border-border">
-        <CardHeader>
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <CardTitle className="font-display font-black">
-                Vue d&apos;ensemble
-              </CardTitle>
-              <CardDescription>
-                Connecté en tant que {profile?.display_name ?? '—'}
-              </CardDescription>
-            </div>
-            <Pill tone="primary">{profile?.role ?? 'athlète'}</Pill>
-          </div>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          <Button variant="pill" asChild>
-            <Link to="/coach/clients">Gérer les clients</Link>
-          </Button>
-          <Button variant="soft" asChild>
-            <Link to="/coach/programs">Programmes</Link>
-          </Button>
-          <Button variant="outline" className="rounded-full" asChild>
-            <Link to="/coach/analytics">Analytics</Link>
-          </Button>
-        </CardContent>
-      </Card>
     </div>
   )
 }
