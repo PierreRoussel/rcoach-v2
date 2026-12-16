@@ -3,7 +3,7 @@ import { estimateOneRepMax } from '@/lib/stats/strength-benchmarks'
 /**
  * Champs de prescription d'une série de modèle (import de séance, éditeur).
  * Bornes alignées sur les CHECK de `workout_template_sets`
- * (migration 1765720000000_session_import).
+ * (migration 1765725000000_session_import).
  */
 export type SetPrescription = {
   repsMax?: number | null
