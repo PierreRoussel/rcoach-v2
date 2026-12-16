@@ -34,6 +34,9 @@ data class WearUiState(
     val nextStepLabel: String? = null,
     val activeExerciseIndex: Int = 0,
     val activeSetIndex: Int = 0,
+    // RS-P1-04 : identifiants renvoyés avec completeStep (commande périmée rejetée par le téléphone).
+    val sessionId: String? = null,
+    val activeExerciseId: String? = null,
     val activeStepIndex: Int = 0,
     val canGoPrev: Boolean = false,
     val canGoNext: Boolean = false,
@@ -93,6 +96,7 @@ class WearWorkoutViewModel(
         val totalSets = currentStep?.optInt("totalSets", 0) ?: 0
         val exerciseIndex = currentStep?.optInt("exerciseIndex", 0) ?: 0
         val setIndex = currentStep?.optInt("setIndex", 0) ?: 0
+        val exerciseId = currentStep?.optString("exerciseId", "")?.ifBlank { null }
         val weightKg = if (currentStep != null && currentStep.has("weightKg") && !currentStep.isNull("weightKg")) {
             currentStep.optDouble("weightKg")
         } else {
@@ -157,6 +161,8 @@ class WearWorkoutViewModel(
             nextStepLabel = nextStepLabel,
             activeExerciseIndex = exerciseIndex,
             activeSetIndex = setIndex,
+            sessionId = sessionId,
+            activeExerciseId = exerciseId,
             activeStepIndex = activeStepIndex,
             canGoPrev = activeStepIndex > 0,
             canGoNext = totalSteps > 0 && activeStepIndex < totalSteps - 1,
@@ -195,6 +201,8 @@ class WearWorkoutViewModel(
             .put("type", "completeStep")
             .put("exerciseIndex", current.activeExerciseIndex)
             .put("setIndex", current.activeSetIndex)
+            .put("sessionId", current.sessionId ?: JSONObject.NULL)
+            .put("exerciseId", current.activeExerciseId ?: JSONObject.NULL)
             .put("weightKg", current.weightKg)
             .put("reps", current.reps)
             .put("setType", "normal")

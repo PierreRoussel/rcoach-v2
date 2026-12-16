@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  isStaleWatchSetCommand,
   adjustReps,
   adjustWeightKg,
   buildIdleWorkoutSnapshot,
@@ -123,5 +124,28 @@ describe('workout-sync-protocol', () => {
   it('adjusts weight and reps for watch controls', () => {
     expect(adjustWeightKg(60, 2.5)).toBe(62.5)
     expect(adjustReps(8, 1)).toBe(9)
+  })
+})
+
+describe('isStaleWatchSetCommand (RS-P1-04)', () => {
+  const state = {
+    startedAt: '2026-12-16T10:00:00Z',
+    exercises: [
+      { exerciseId: 'squat', sets: [{}, {}] },
+      { exerciseId: 'bench', sets: [{}] },
+    ],
+  }
+  const command = { exerciseIndex: 0, setIndex: 1, sessionId: state.startedAt, exerciseId: 'squat' }
+
+  it('accepte une commande à jour ou sans identifiants (ancienne montre)', () => {
+    expect(isStaleWatchSetCommand(command, state)).toBe(false)
+    expect(isStaleWatchSetCommand({ exerciseIndex: 0, setIndex: 0 }, state)).toBe(false)
+  })
+
+  it('rejette une commande d’une autre séance ou après réordonnancement', () => {
+    expect(isStaleWatchSetCommand({ ...command, sessionId: 'old' }, state)).toBe(true)
+    expect(isStaleWatchSetCommand({ ...command, exerciseId: 'bench' }, state)).toBe(true)
+    expect(isStaleWatchSetCommand({ ...command, setIndex: 5 }, state)).toBe(true)
+    expect(isStaleWatchSetCommand(command, { ...state, startedAt: null })).toBe(true)
   })
 })

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   buildIdleWorkoutSnapshot,
   buildWorkoutSnapshot,
+  isStaleWatchSetCommand,
   type WatchCommand,
 } from '@/lib/wear/workout-sync-protocol'
 import {
@@ -145,7 +146,9 @@ export function useWearWorkoutSync(enabled = true) {
     switch (command.type) {
       case 'completeStep':
       case 'logSet': {
-        if (!state.startedAt) {
+        if (isStaleWatchSetCommand(command, state)) {
+          // RS-P1-04 : commande en retard → ignorée, la montre reçoit l'état réel.
+          await publishCurrentSnapshot()
           return
         }
 
