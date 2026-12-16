@@ -5,7 +5,7 @@ import { ArrowLeft } from 'lucide-react'
 
 import { SessionImportFlow } from '@/components/session-import/SessionImportFlow'
 import { Button } from '@/components/ui/button'
-import { useProgram } from '@/hooks/useCoach'
+import { useAddProgramDayFromTemplate, useProgram } from '@/hooks/useCoach'
 import { useAssignProgramSession } from '@/hooks/useCoachPrograms'
 import {
   parseProgramDayIso,
@@ -29,6 +29,7 @@ function ProgramSessionImportPage() {
   const navigate = useNavigate()
   const { data: program, isLoading, error } = useProgram(programId)
   const assignSession = useAssignProgramSession()
+  const addDayFromTemplate = useAddProgramDayFromTemplate()
 
   const backLink = (
     <Button variant="ghost" size="sm" asChild>
@@ -51,8 +52,32 @@ function ProgramSessionImportPage() {
     )
   }
 
+  if (program.is_template) {
+    return (
+      <div className="mx-auto max-w-3xl">
+        <SessionImportFlow
+          backLink={backLink}
+          description={`${program.name} · nouveau jour`}
+          draftScope={programDayImportScope(program.id, 'template')}
+          onSaved={async (templateId) => {
+            await addDayFromTemplate.mutateAsync({
+              programId: program.id,
+              workoutTemplateId: templateId,
+              sortOrder: program.program_days.length,
+            })
+            await navigate({
+              to: '/coach/programs/$programId',
+              params: { programId: program.id },
+              search: {},
+            })
+          }}
+        />
+      </div>
+    )
+  }
+
   const slot =
-    day && !program.is_template
+    day
       ? resolveProgramImportSlot(
           program.start_date ?? new Date().toISOString().slice(0, 10),
           program.duration_weeks ?? 1,

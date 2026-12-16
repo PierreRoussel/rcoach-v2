@@ -114,4 +114,37 @@ test.describe('coach : import de séance dans un jour de programme', () => {
     await expect(page.getByRole('region', { name: 'Séances du jour' })).toContainText(name)
     expect(insertTemplateCalls).toBe(1)
   })
+
+  test('programme template : la séance importée devient un nouveau jour', async ({ page }) => {
+    test.skip(!coachAccount, 'Pas de compte coach dans .local/test-account.md')
+    await page.route(/session-import/, (route) => route.fulfill({ status: 500, body: '{}' }))
+
+    await prepareStablePage(page)
+    await loginWithLocalCoachAccount(page, coachAccount!)
+    await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
+    await page.goto('/coach/programs')
+    await dismissAccountDialogs(page)
+
+    const templateLink = page
+      .locator('a[href^="/coach/programs/"]:not([href$="/new"])')
+      .filter({ hasText: /jour\(s\)/ })
+      .first()
+    test.skip((await templateLink.count()) === 0, 'Aucun programme template sur le compte coach')
+    await templateLink.click()
+
+    await page.getByRole('link', { name: 'Importer une séance' }).click()
+    await expect(page).toHaveURL(/\/coach\/programs\/[^/?]+\/import$/)
+    await expect(page.getByText(/· nouveau jour/)).toBeVisible()
+
+    await page.getByRole('button', { name: /Texte/ }).click()
+    const name = `E2E jour importé ${Date.now()}`
+    await page.getByTestId('import-text-input').fill(`${name}\nSquat 3x5 @100kg\nFentes 3x10`)
+    await page.getByRole('button', { name: 'Analyser' }).click()
+    await page.getByTestId('import-continue').click()
+    await page.getByRole('button', { name: 'Sauvegarder' }).click()
+
+    await expect(page).toHaveURL(/\/coach\/programs\/[^/?]+$/, { timeout: 30_000 })
+    await page.getByRole('button', { name: new RegExp(name) }).click()
+    await expect(page.getByText('3 x 5')).toBeVisible()
+  })
 })

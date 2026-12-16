@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { ArrowLeft, BarChart3, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, BarChart3, FileInput, Plus, Trash2 } from 'lucide-react'
 
 import { ExercisePicker } from '@/components/workout/ExercisePicker'
 import { Button } from '@/components/ui/button'
@@ -272,6 +272,16 @@ function ProgramDetailPage() {
             >
               <Plus className="size-4" />
               Ajouter un jour
+            </Button>
+            <Button variant="soft" size="sm" asChild>
+              <Link
+                to="/coach/programs/$programId/import"
+                params={{ programId: program.id }}
+                search={{}}
+              >
+                <FileInput className="size-4" />
+                Importer une séance
+              </Link>
             </Button>
           </div>
         </CardContent>
