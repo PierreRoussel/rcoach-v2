@@ -259,6 +259,7 @@ type ActiveWorkoutState = {
       equipment?: string | null
     },
   ) => Promise<void>
+  setExerciseDeviationReason: (exerciseIndex: number, reason: string | null) => Promise<void>
   reorderExercises: (fromIndex: number, toIndex: number) => Promise<void>
   updateExerciseDefaultRest: (exerciseIndex: number, restSeconds: number) => Promise<void>
   applySupersetMembership: (anchorIndex: number, partnerIndices: number[]) => Promise<void>
@@ -949,6 +950,8 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
     await persistDraft(get, {
       title: get().title,
       startedAt: get().startedAt,
+      sessionMode: get().sessionMode,
+      emom: get().emom,
       defaultRestSeconds: get().defaultRestSeconds,
       exercises: nextExercises,
       activeStepIndex: get().activeStepIndex,
@@ -970,9 +973,18 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
 
     notifyIfDuplicateInstance(get().exercises, exercise.id, lineEquipment, exerciseIndex)
 
-    const nextExercises = get().exercises.map((entry, index) =>
-      index === exerciseIndex ? replaceActiveExercise(entry, { ...exercise, id: exercise.id, equipment: lineEquipment }) : entry,
-    )
+    // Séance coach : on garde la trace de l'exercice prévu (le modèle coach n'est pas touché).
+    const isCoachSession = Boolean(get().programSessionId)
+    const nextExercises = get().exercises.map((entry, index) => {
+      if (index !== exerciseIndex) return entry
+      const replaced = replaceActiveExercise(entry, { ...exercise, id: exercise.id, equipment: lineEquipment })
+      if (!isCoachSession) return replaced
+      const prescribedExerciseId = entry.prescribedExerciseId ?? entry.exerciseId
+      return {
+        ...replaced,
+        prescribedExerciseId: prescribedExerciseId === exercise.id ? null : prescribedExerciseId,
+      }
+    })
     const { activeStepIndex, lastCompletedStep } =
       syncAfterExerciseStructureChange(nextExercises)
 
@@ -984,6 +996,21 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       exercises: nextExercises,
       activeStepIndex,
       lastCompletedStep,
+    })
+  },
+
+  setExerciseDeviationReason: async (exerciseIndex, reason) => {
+    const nextExercises = get().exercises.map((entry, index) =>
+      index === exerciseIndex ? { ...entry, deviationReason: reason } : entry,
+    )
+    set({ exercises: nextExercises })
+    await persistDraft(get, {
+      title: get().title,
+      startedAt: get().startedAt,
+      defaultRestSeconds: get().defaultRestSeconds,
+      exercises: nextExercises,
+      activeStepIndex: get().activeStepIndex,
+      lastCompletedStep: get().lastCompletedStep,
     })
   },
 

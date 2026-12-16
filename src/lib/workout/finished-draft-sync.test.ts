@@ -102,3 +102,31 @@ describe('finished draft save (RS-P0-02)', () => {
     expect(sync).not.toHaveBeenCalled()
   })
 })
+
+describe('finishedDraftToSyncDraft — écarts séance coach', () => {
+  it('garde les exercices prévus non faits avec 0 série et le motif d’écart', () => {
+    const draft = {
+      ...savingDraft,
+      programSessionId: 'ps-1',
+      sourceTemplateExerciseLineup: [{ exerciseId: 'squat' }, { exerciseId: 'fente' }],
+      exercises: [
+        {
+          ...savingDraft.exercises[0],
+          prescribedExerciseId: 'squat',
+          deviationReason: 'douleur',
+        },
+      ],
+    } as ActiveWorkoutDraft
+    const payload = finishedDraftToSyncDraft(draft)
+    expect(payload.coachPrescriptionId).toBe('presc')
+    expect(payload.clientId).toBe('c-1')
+    expect(payload.exercises[0]).toMatchObject({ prescribedExerciseId: 'squat', deviationReason: 'douleur' })
+    expect(payload.exercises[1]).toEqual({ exerciseId: 'fente', skipped: true, sets: [] })
+  })
+
+  it('ignore les écarts hors séance de programme', () => {
+    const payload = finishedDraftToSyncDraft(savingDraft)
+    expect(payload.exercises).toHaveLength(1)
+    expect(payload.exercises[0]?.prescribedExerciseId).toBeNull()
+  })
+})

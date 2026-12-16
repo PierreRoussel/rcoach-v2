@@ -22,6 +22,7 @@ import {
 import { ClientPrescriptionsCard } from '@/components/coach/ClientPrescriptionsCard'
 import { CoachClientActions } from '@/components/coach/CoachClientActions'
 import { BodyMetricsDialog, MaintenanceTile, type BodyView } from '@/components/coach/insights/BodyMetricsDialog'
+import { PrescriptionOutcomesTile } from '@/components/coach/insights/PrescriptionOutcomesTile'
 import { ClientBillingTile } from '@/components/coach/client-record/ClientBillingTile'
 import { ClientIdentityTile } from '@/components/coach/client-record/ClientIdentityTile'
 import { Button } from '@/components/ui/button'
@@ -213,6 +214,9 @@ function CoachClientDetailPage() {
           </div>
           <div className="mt-4">
             <ClientPrescriptionsCard athleteId={athleteId} workouts={data.workouts} />
+          </div>
+          <div className="mt-4">
+            <PrescriptionOutcomesTile athleteId={athleteId} />
           </div>
           <BodyMetricsDialog
             open={bodyView != null}

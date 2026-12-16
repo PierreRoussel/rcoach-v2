@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import type { DoneWorkoutLine } from '@/lib/coach/prescription-diff'
 import type { ProgramProgressWorkout } from '@/lib/coach/program-overview'
 import { toProgramSessionError } from '@/lib/coach/program-session-errors'
 import { buildProgramTemplateSnapshot } from '@/lib/coach/program-snapshot'
@@ -13,6 +14,7 @@ import {
   INSERT_PROGRAM_SESSIONS,
   LIST_ASSIGNED_COACH_PROGRAMS,
   LIST_COACH_PROGRAM_PROGRESS,
+  LIST_PRESCRIBED_WORKOUT_OUTCOMES,
   LIST_PROGRAM_WORKOUTS,
   UPDATE_PROGRAM,
   UPDATE_PROGRAM_SESSION,
@@ -386,6 +388,39 @@ export function useUpdateCoachProgram() {
       })
       await queryClient.invalidateQueries({ queryKey: ['coach', 'programs'] })
       await queryClient.invalidateQueries({ queryKey: ['coach-programs'] })
+    },
+  })
+}
+
+export type PrescribedWorkoutOutcome = {
+  id: string
+  title: string
+  started_at: string
+  program_session_id: string | null
+  program_session: { id: string; week_index: number; template_snapshot: unknown } | null
+  workout_exercises: DoneWorkoutLine[]
+}
+
+/** Séances coach faites + prescription, pour le prévu / fait côté coach. */
+export function usePrescribedWorkoutOutcomes(filter: { athleteId?: string; programId?: string }) {
+  const { nhost, isAuthenticated } = useAuth()
+  const where = filter.programId
+    ? { coach_program_id: { _eq: filter.programId } }
+    : { user_id: { _eq: filter.athleteId } }
+
+  return useQuery({
+    queryKey: ['coach-programs', 'outcomes', filter.programId ?? null, filter.athleteId ?? null],
+    enabled: isAuthenticated && Boolean(filter.programId || filter.athleteId),
+    staleTime: 60_000,
+    // Schéma pas encore migré : la tuile se masque au lieu d'échouer en boucle.
+    retry: false,
+    queryFn: async () => {
+      const data = await graphqlRequest<{ workouts: PrescribedWorkoutOutcome[] }>(
+        nhost,
+        LIST_PRESCRIBED_WORKOUT_OUTCOMES,
+        { where, limit: 20 },
+      )
+      return data.workouts
     },
   })
 }

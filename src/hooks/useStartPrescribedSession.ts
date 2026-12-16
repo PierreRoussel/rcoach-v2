@@ -7,7 +7,17 @@ import {
 } from '@/hooks/useWorkoutTemplates'
 import { snapshotToTemplateDraft } from '@/lib/coach/program-snapshot'
 import { sessionTitle } from '@/lib/coach/program-builder'
-import type { Program, ProgramSession } from '@/lib/graphql/operations'
+import {
+  GET_LAST_WORKOUT_FOR_TEMPLATE,
+  type Program,
+  type ProgramSession,
+} from '@/lib/graphql/operations'
+import { graphqlRequest } from '@/lib/graphql/request'
+import { useAuth } from '@/lib/nhost/AuthProvider'
+import {
+  prefillWithLastLoads,
+  summarizePrescribedSets,
+} from '@/lib/workout/prescription-deviation'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 import { confirmReplaceActiveWorkout } from '@/lib/workout/replace-active-workout'
 import { templateExercisesToActive } from '@/lib/workout/template-mapper'
@@ -16,6 +26,7 @@ import { parseProgramTemplateSnapshot } from '@/lib/coach/program-snapshot'
 
 export function useStartPrescribedSession() {
   const navigate = useNavigate()
+  const { nhost, user } = useAuth()
   const startWorkoutFromTemplate = useActiveWorkoutStore(
     (state) => state.startWorkoutFromTemplate,
   )
@@ -43,9 +54,17 @@ export function useStartPrescribedSession() {
         snapshot.name,
       )
 
+      const lines = templateExercisesToActive(draft.exercises, draft.sessionMode).map(
+        (line, index) => ({
+          ...line,
+          prescribedSummary: summarizePrescribedSets(snapshot.exercises[index]?.sets ?? []) || null,
+        }),
+      )
+      const lastLoads = await loadLastLoads(snapshot.templateId)
+
       await startWorkoutFromTemplate(
         title,
-        templateExercisesToActive(draft.exercises, draft.sessionMode),
+        prefillWithLastLoads(lines, lastLoads),
         snapshot.defaultRestSeconds ?? DEFAULT_GLOBAL_REST_SECONDS,
         snapshot.templateId,
         {
@@ -70,6 +89,29 @@ export function useStartPrescribedSession() {
       )
     } finally {
       setIsStarting(false)
+    }
+  }
+
+  /** Dernières charges réelles sur ce modèle ; best-effort (hors ligne → prescription seule). */
+  async function loadLastLoads(templateId: string) {
+    if (!user?.id) return []
+    try {
+      const data = await graphqlRequest<{
+        workouts: Array<{
+          workout_exercises: Array<{
+            exercise_id: string
+            sets: Array<{ set_index: number; set_type: string | null; weight_kg: number | null }>
+          }>
+        }>
+      }>(nhost, GET_LAST_WORKOUT_FOR_TEMPLATE, { userId: user.id, templateId })
+      return (data.workouts[0]?.workout_exercises ?? []).map((line) => ({
+        exerciseId: line.exercise_id,
+        sets: line.sets
+          .filter((set) => set.set_type !== 'warmup')
+          .map((set) => ({ setIndex: set.set_index, weightKg: set.weight_kg })),
+      }))
+    } catch {
+      return []
     }
   }
 

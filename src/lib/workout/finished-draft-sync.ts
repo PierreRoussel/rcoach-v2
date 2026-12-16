@@ -8,6 +8,7 @@ import {
 } from '@/lib/graphql/sync-queue'
 import { completeSavingDraft, getActiveDraftOwner } from '@/lib/workout/active-store'
 import { buildEmomSlots, getEmomExercisesForSync } from '@/lib/workout/emom-circuit'
+import { findSkippedPrescribedExercises } from '@/lib/workout/prescription-deviation'
 import { getValidatedExercisesForSync } from '@/lib/workout/workout-circuit'
 
 /** Séries validées d'un brouillon terminé (EMOM : minutes journalisées). */
@@ -36,20 +37,32 @@ export function finishedDraftToSyncDraft(
     coachProgramId: draft.coachProgramId,
     programSessionId: draft.programSessionId,
     coachPrescriptionId: draft.coachPrescriptionId ?? null,
-    exercises: validatedExercises.map((exercise) => ({
-      exerciseId: exercise.exerciseId,
-      equipment: exercise.equipment,
-      trackingMode: exercise.trackingMode,
-      sets: exercise.sets.map((set) => ({
-        setIndex: set.setIndex,
-        setType: set.setType ?? 'normal',
-        weightKg: set.weightKg ?? null,
-        reps: set.reps ?? null,
-        rpe: set.rpe ?? null,
-        durationSeconds: set.durationSeconds ?? null,
-        completedAt: set.completedAt ?? null,
+    exercises: [
+      ...validatedExercises.map((exercise) => ({
+        exerciseId: exercise.exerciseId,
+        equipment: exercise.equipment,
+        trackingMode: exercise.trackingMode,
+        // Écarts séance coach : uniquement pour une séance issue d'un programme.
+        prescribedExerciseId: draft.programSessionId ? exercise.prescribedExerciseId ?? null : null,
+        deviationReason: draft.programSessionId ? exercise.deviationReason ?? null : null,
+        sets: exercise.sets.map((set) => ({
+          setIndex: set.setIndex,
+          setType: set.setType ?? 'normal',
+          weightKg: set.weightKg ?? null,
+          reps: set.reps ?? null,
+          rpe: set.rpe ?? null,
+          durationSeconds: set.durationSeconds ?? null,
+          completedAt: set.completedAt ?? null,
+        })),
       })),
-    })),
+      // Séance coach : exercices prévus non faits, gardés avec 0 série.
+      ...(draft.programSessionId
+        ? findSkippedPrescribedExercises(
+            draft.sourceTemplateExerciseLineup ?? [],
+            validatedExercises,
+          ).map((exerciseId) => ({ exerciseId, skipped: true, sets: [] }))
+        : []),
+    ],
   }
 }
 

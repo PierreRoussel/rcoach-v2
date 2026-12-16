@@ -130,11 +130,34 @@ async function findWorkoutIdByClientId(
   return data.workouts[0]?.id ?? null
 }
 
+const DEVIATION_FIELDS = ['prescribed_exercise_id', 'deviation_reason', 'skipped'] as const
+
+/** Retire les colonnes d'écart coach (schéma Hasura pas encore migré) et les lignes sautées. */
+export function stripDeviationFields<T extends object>(object: T): T {
+  const typed = object as { workout_exercises?: { data?: Array<Record<string, unknown>> } }
+  if (!typed.workout_exercises?.data) {
+    return object
+  }
+  return {
+    ...object,
+    workout_exercises: {
+      ...typed.workout_exercises,
+      data: typed.workout_exercises.data
+        .filter((line) => !line.skipped)
+        .map((line) => {
+          const rest = { ...line }
+          for (const field of DEVIATION_FIELDS) delete rest[field]
+          return rest
+        }),
+    },
+  } as T
+}
+
 async function insertWorkoutObject(nhost: NhostClient, object: object): Promise<{
   insert_workouts_one: { id: string }
 }> {
   try {
-    return await insertWorkoutObjectWithSetFallback(nhost, object)
+    return await insertWorkoutObjectWithDeviationFallback(nhost, object)
   } catch (error) {
     const clientId = (object as { client_id?: string }).client_id
     if (clientId && isDuplicateWorkoutClientIdError(error)) {
@@ -143,7 +166,19 @@ async function insertWorkoutObject(nhost: NhostClient, object: object): Promise<
     }
     const stripped = stripUnknownWorkoutColumns(object, error)
     if (!stripped) throw error
-    return insertWorkoutObjectWithSetFallback(nhost, stripped)
+    return insertWorkoutObjectWithDeviationFallback(nhost, stripped)
+  }
+}
+
+/** Écarts coach : colonnes retirées si le schéma déployé ne les connaît pas encore. */
+async function insertWorkoutObjectWithDeviationFallback(nhost: NhostClient, object: object) {
+  try {
+    return await insertWorkoutObjectWithSetFallback(nhost, object)
+  } catch (error) {
+    if (!DEVIATION_FIELDS.some((field) => isGraphqlMissingFieldError(error, field))) {
+      throw error
+    }
+    return insertWorkoutObjectWithSetFallback(nhost, stripDeviationFields(object))
   }
 }
 
@@ -271,6 +306,9 @@ export type WorkoutDraftForSync = {
     exerciseId: string
     equipment?: string | null
     trackingMode?: string | null
+    prescribedExerciseId?: string | null
+    deviationReason?: string | null
+    skipped?: boolean
     sets: Array<{
       setIndex: number
       setType: string
@@ -303,6 +341,12 @@ export function buildWorkoutInsertObject(draft: WorkoutDraftForSync, endedAt: st
         ...(exercise.trackingMode
           ? { tracking_mode: exercise.trackingMode }
           : {}),
+        // Écarts séance coach : envoyés seulement s'ils existent (compat schéma non migré).
+        ...(exercise.prescribedExerciseId
+          ? { prescribed_exercise_id: exercise.prescribedExerciseId }
+          : {}),
+        ...(exercise.deviationReason ? { deviation_reason: exercise.deviationReason } : {}),
+        ...(exercise.skipped ? { skipped: true } : {}),
         sets: {
           data: exercise.sets.map((set) => ({
             set_index: set.setIndex,

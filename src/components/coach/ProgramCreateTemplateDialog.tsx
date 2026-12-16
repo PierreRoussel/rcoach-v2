@@ -6,14 +6,12 @@ import {
   type TemplateEditorSessionConfig,
 } from '@/components/workout/TemplateEditorForm'
 import { ProgramBuilderSheet } from '@/components/coach/ProgramBuilderSheet'
-import { Button } from '@/components/ui/button'
+import { TemplateMuscleMapAside } from '@/components/coach/template-editor/TemplateMuscleMapAside'
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+  TemplateEditorWideDialog,
+  TemplateEditorWideLayout,
+} from '@/components/coach/template-editor/TemplateEditorWideDialog'
+import { Button } from '@/components/ui/button'
 import {
   SessionNameDialog,
   type SessionNameDialogSessionConfig,
@@ -96,6 +94,8 @@ export function ProgramCreateTemplateDialog({
 
   const editorBody = (
     <CreateTemplateEditorBody
+      wide={isDesktop}
+      description={description}
       templateId={templateId}
       pickerReturnTo={{
         ...pickerReturnTo,
@@ -127,19 +127,14 @@ export function ProgramCreateTemplateDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="flex max-h-[90dvh] w-full max-w-2xl flex-col gap-0 overflow-hidden rounded-[20px] border-0 bg-surface p-0 shadow-none">
-        <DialogHeader className="shrink-0 space-y-1 border-b border-line px-5 py-4 pr-12 text-left">
-          <DialogTitle className="text-base font-bold">{EDITOR_TITLE}</DialogTitle>
-          <DialogDescription className="text-[13px] text-text2">
-            {description}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-          {editorBody}
-        </div>
-      </DialogContent>
-    </Dialog>
+    <TemplateEditorWideDialog
+      open={open}
+      onClose={() => handleOpenChange(false)}
+      title={EDITOR_TITLE}
+      description={description}
+    >
+      {editorBody}
+    </TemplateEditorWideDialog>
   )
 }
 
@@ -149,7 +144,11 @@ function CreateTemplateEditorBody({
   onSaved,
   onCancel,
   onDeleted,
+  wide = false,
+  description,
 }: {
+  wide?: boolean
+  description?: string
   templateId: string
   pickerReturnTo: ExercisePickerReturnTo
   onSaved: () => void
@@ -159,6 +158,7 @@ function CreateTemplateEditorBody({
   const formRef = useRef<TemplateEditorFormHandle>(null)
   const { data: template, isLoading, error } = useWorkoutTemplate(templateId)
   const saveTemplate = useSaveWorkoutTemplate()
+  const [draftExercises, setDraftExercises] = useState<TemplateExerciseDraft[] | null>(null)
 
   const initial = useMemo(() => {
     if (!template) {
@@ -203,6 +203,57 @@ function CreateTemplateEditorBody({
     )
   }
 
+  const form = (
+    <TemplateEditorForm
+      ref={formRef}
+      key={`${template.id}-${template.updated_at}`}
+      templateId={templateId}
+      shareToken={template.share_token ?? null}
+      initialName={template.name}
+      initialFolderName={template.folder_name ?? null}
+      initialExercises={initial.exercises}
+      initialSessionMode={initial.sessionMode}
+      initialEmomIntervalSeconds={initial.emomIntervalSeconds}
+      initialEmomTotalMinutes={initial.emomTotalMinutes}
+      isSaving={saveTemplate.isPending}
+      hidePrimaryActions
+      variant={wide ? 'wide' : 'default'}
+      onExercisesChange={wide ? setDraftExercises : undefined}
+      pickerReturnTo={pickerReturnTo}
+      onDeleted={onDeleted}
+      onSave={handleSave}
+    />
+  )
+
+  if (wide) {
+    return (
+      <TemplateEditorWideLayout
+        eyebrow="Créer un modèle"
+        heading={template.name}
+        description={description}
+        actions={
+          <>
+            <Button type="button" variant="soft" onClick={onCancel}>
+              Annuler
+            </Button>
+            <Button
+              type="button"
+              variant="pill"
+              className="w-auto px-6"
+              disabled={saveTemplate.isPending}
+              onClick={() => void formRef.current?.save()}
+            >
+              {saveTemplate.isPending ? 'Enregistrement…' : 'Enregistrer'}
+            </Button>
+          </>
+        }
+        aside={<TemplateMuscleMapAside exercises={draftExercises ?? initial.exercises} />}
+      >
+        {form}
+      </TemplateEditorWideLayout>
+    )
+  }
+
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2">
@@ -218,23 +269,7 @@ function CreateTemplateEditorBody({
           {saveTemplate.isPending ? 'Enregistrement…' : 'Enregistrer'}
         </Button>
       </div>
-      <TemplateEditorForm
-        ref={formRef}
-        key={`${template.id}-${template.updated_at}`}
-        templateId={templateId}
-        shareToken={template.share_token ?? null}
-        initialName={template.name}
-        initialFolderName={template.folder_name ?? null}
-        initialExercises={initial.exercises}
-        initialSessionMode={initial.sessionMode}
-        initialEmomIntervalSeconds={initial.emomIntervalSeconds}
-        initialEmomTotalMinutes={initial.emomTotalMinutes}
-        isSaving={saveTemplate.isPending}
-        hidePrimaryActions
-        pickerReturnTo={pickerReturnTo}
-        onDeleted={onDeleted}
-        onSave={handleSave}
-      />
+      {form}
     </div>
   )
 }

@@ -1036,7 +1036,7 @@ export type Program = {
   start_date?: string | null
   status?: string | null
   athlete?: { id: string; display_name: string } | null
-  coach?: { id: string; display_name: string | null } | null
+  coach?: { id: string; display_name: string | null; avatar_url?: string | null } | null
   program_days: ProgramDay[]
   program_sessions?: ProgramSession[]
 }
@@ -1347,7 +1347,7 @@ export const LIST_ASSIGNED_COACH_PROGRAMS = `
       where: {
         athlete_id: { _eq: $athleteId }
         is_template: { _eq: false }
-        status: { _in: ["draft", "active"] }
+        status: { _in: ["draft", "active", "completed"] }
       }
       order_by: { start_date: asc_nulls_last, created_at: desc }
     ) {
@@ -1360,6 +1360,7 @@ export const LIST_ASSIGNED_COACH_PROGRAMS = `
       coach {
         id
         display_name
+        avatar_url
       }
       program_sessions(order_by: [{ week_index: asc }, { day_of_week: asc }]) {
         id
@@ -4419,6 +4420,66 @@ export const UPSERT_COACH_NOTIFICATION_SETTINGS = `
     ) {
       coach_id
       email_enabled
+    }
+  }
+`
+
+/** Dernière séance réalisée de l'athlète sur un même modèle (préremplissage des charges). */
+export const GET_LAST_WORKOUT_FOR_TEMPLATE = `
+  query GetLastWorkoutForTemplate($userId: uuid!, $templateId: uuid!) {
+    workouts(
+      where: {
+        user_id: { _eq: $userId }
+        workout_template_id: { _eq: $templateId }
+        ended_at: { _is_null: false }
+      }
+      order_by: { started_at: desc }
+      limit: 1
+    ) {
+      id
+      workout_exercises(order_by: { sort_order: asc }) {
+        exercise_id
+        sets(order_by: { set_index: asc }) {
+          set_index
+          set_type
+          weight_kg
+        }
+      }
+    }
+  }
+`
+
+/** Séances coach réalisées avec leur prescription (vue coach prévu / fait). */
+export const LIST_PRESCRIBED_WORKOUT_OUTCOMES = `
+  query ListPrescribedWorkoutOutcomes($where: workouts_bool_exp!, $limit: Int = 12) {
+    workouts(
+      where: { _and: [$where, { program_session_id: { _is_null: false } }, { ended_at: { _is_null: false } }] }
+      order_by: { started_at: desc }
+      limit: $limit
+    ) {
+      id
+      title
+      started_at
+      program_session_id
+      program_session {
+        id
+        week_index
+        template_snapshot
+      }
+      workout_exercises(order_by: { sort_order: asc }) {
+        exercise_id
+        prescribed_exercise_id
+        deviation_reason
+        skipped
+        exercise {
+          name
+        }
+        sets(order_by: { set_index: asc }) {
+          weight_kg
+          reps
+          set_type
+        }
+      }
     }
   }
 `
