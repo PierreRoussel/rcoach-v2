@@ -57,6 +57,25 @@ const EXISTING_LINK = `
   }
 `
 
+const MY_COACHES = `
+  query MyCoaches($athleteId: uuid!) {
+    coach_clients(
+      where: { athlete_id: { _eq: $athleteId }, status: { _eq: "active" } }
+      order_by: { created_at: asc }
+    ) {
+      id
+      created_at
+      coach { id display_name avatar_url }
+    }
+  }
+`
+
+const GET_LINK = `
+  query CoachLinkForAthlete($id: uuid!) {
+    coach_clients_by_pk(id: $id) { id athlete_id status }
+  }
+`
+
 const SET_STATUS = `
   mutation RespondCoachInvite($id: uuid!, $set: coach_clients_set_input!) {
     update_coach_clients_by_pk(pk_columns: { id: $id }, _set: $set) { id status }
@@ -94,6 +113,38 @@ export default async function coachInviteRespond(req: FunctionRequest, res: Func
   }
 
   try {
+    if (input.action === 'coaches') {
+      const data = await graphqlAdminRequest<{
+        coach_clients: Array<{
+          id: string
+          created_at: string
+          coach: { id: string; display_name: string | null; avatar_url: string | null } | null
+        }>
+      }>(MY_COACHES, { athleteId: userId })
+      res.status(200).json({
+        coaches: data.coach_clients.map((row) => ({
+          id: row.id,
+          coachName: row.coach?.display_name ?? 'Coach',
+          avatarUrl: row.coach?.avatar_url ?? null,
+          since: row.created_at,
+        })),
+      })
+      return
+    }
+
+    if (input.action === 'leave') {
+      const { coach_clients_by_pk: link } = await graphqlAdminRequest<{
+        coach_clients_by_pk: { id: string; athlete_id: string | null; status: string } | null
+      }>(GET_LINK, { id: input.clientId })
+      if (!link || link.athlete_id !== userId || link.status !== 'active') {
+        res.status(404).json({ error: 'Relation introuvable.' })
+        return
+      }
+      await graphqlAdminRequest(SET_STATUS, { id: link.id, set: { status: 'archived' } })
+      res.status(200).json({ ok: true, status: 'archived' })
+      return
+    }
+
     const { user } = await graphqlAdminRequest<{
       user: { id: string; email: string | null; emailVerified: boolean } | null
     }>(GET_USER, { id: userId })
