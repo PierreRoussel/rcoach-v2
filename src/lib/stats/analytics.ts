@@ -9,6 +9,10 @@ import {
   getStrengthPercentile,
   type StrengthPercentileResult,
 } from '@/lib/stats/strength-benchmarks'
+import {
+  exerciseInstanceKey,
+  normalizeInstanceEquipment,
+} from '@/lib/workout/exercise-instance-key'
 
 export type MuscleVolumeStat = {
   muscle: MuscleGroup
@@ -30,6 +34,8 @@ export type TopExerciseByZone = {
   muscle: MuscleGroup
   label: string
   exerciseId: string | null
+  /** Équipement de l'instance retenue (lien stats `?equipment=`). */
+  equipment?: string | null
   exerciseName: string
   exerciseNameFr?: string | null
   sets: number
@@ -41,6 +47,7 @@ export type TopExerciseByZone = {
 
 type ExerciseAccumulator = {
   exerciseId: string
+  equipment: string
   name: string
   nameFr: string | null
   sets: number
@@ -127,8 +134,12 @@ export function computeTopExerciseByZone(
     for (const entry of workout.workout_exercises) {
       const muscle = normalizeMuscleGroup(entry.exercise.muscle_group)
       const exerciseMap = byMuscle.get(muscle) ?? new Map<string, ExerciseAccumulator>()
-      const current = exerciseMap.get(entry.exercise.id) ?? {
+      // Top par instance : Squat barre et Squat haltères comptés séparément.
+      const equipment = normalizeInstanceEquipment(entry.equipment ?? entry.exercise.equipment)
+      const instanceKey = exerciseInstanceKey(entry.exercise.id, equipment)
+      const current = exerciseMap.get(instanceKey) ?? {
         exerciseId: entry.exercise.id,
+        equipment,
         name: entry.exercise.name,
         nameFr: entry.exercise.name_fr ?? null,
         sets: 0,
@@ -153,7 +164,7 @@ export function computeTopExerciseByZone(
         }
       }
 
-      exerciseMap.set(entry.exercise.id, current)
+      exerciseMap.set(instanceKey, current)
       byMuscle.set(muscle, exerciseMap)
     }
   }
@@ -185,6 +196,7 @@ export function computeTopExerciseByZone(
       muscle,
       label: MUSCLE_GROUP_LABELS[muscle],
       exerciseId: top.exerciseId,
+      equipment: top.equipment,
       exerciseName: top.name,
       exerciseNameFr: top.nameFr,
       sets: top.sets,
@@ -196,6 +208,7 @@ export function computeTopExerciseByZone(
         muscle,
         top.bestWeightKg,
         top.bestReps,
+        top.equipment,
       ),
     }
   }).filter((item) => item.sets > 0)

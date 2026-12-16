@@ -121,7 +121,11 @@ export function createAiExtractor(nhost: NhostClient): SessionExtractor {
     const token = nhost.getUserSession()?.accessToken
     if (!token) throw new Error('Session expirée.')
 
-    const body: Record<string, unknown> = { source: input.source satisfies ImportSource }
+    const body: Record<string, unknown> = {
+      source: input.source satisfies ImportSource,
+      // L'app sait lire ez_bar / smith_machine / trap_bar (sinon barbell / machine).
+      supports_equipment_v2: true,
+    }
     if (input.source === 'image') body.images = input.images
     else body.text = input.text
 

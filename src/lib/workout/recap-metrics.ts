@@ -5,6 +5,7 @@
  * le module est testé en Vitest (`recap-metrics.test.ts`).
  */
 import { estimateOneRepMax } from '@/lib/stats/strength-benchmarks'
+import { exerciseInstanceKey } from '@/lib/workout/exercise-instance-key'
 
 // ---------------------------------------------------------------------------
 // Types d'entrée
@@ -591,18 +592,17 @@ export function exerciseProgressions(
     .sort((a, b) => toMs(b.startedAt) - toMs(a.startedAt))
 
   const result: ExerciseProgression[] = []
-  const seen = new Set<string>()
+  // Deux lignes identiques : chacune comparée à la ligne de même rang la dernière fois.
+  const rankByKey = new Map<string, number>()
   for (const exercise of workout.exercises) {
-    if (seen.has(exercise.key)) {
-      continue
-    }
-    seen.add(exercise.key)
+    const rank = rankByKey.get(exercise.key) ?? 0
+    rankByKey.set(exercise.key, rank + 1)
     const current = exercise.sets.reduce((sum, set) => sum + (isWorkSet(set) ? setTonnage(set) : 0), 0)
     if (current <= 0) {
       continue
     }
     for (const entry of sorted) {
-      const previous = entry.exercises.find((candidate) => candidate.key === exercise.key)
+      const previous = entry.exercises.filter((candidate) => candidate.key === exercise.key)[rank]
       if (!previous) {
         continue
       }
@@ -612,7 +612,11 @@ export function exerciseProgressions(
       )
       const change = percentChange(current, previousTonnage)
       if (change != null) {
-        result.push({ key: exercise.key, name: exercise.name, changePct: change })
+        result.push({
+          key: rank === 0 ? exercise.key : `${exercise.key}#${rank}`,
+          name: exercise.name,
+          changePct: change,
+        })
       }
       break
     }
@@ -736,7 +740,7 @@ export type BuildRecapModelInput = {
   workout: RecapWorkoutInput
   history: RecapHistoryWorkout[]
   /** Records détectés (même source que l'ancien récap). */
-  records: Array<{ exerciseId: string; weightKg: number; reps: number }>
+  records: Array<{ exerciseId: string; equipment?: string | null; weightKg: number; reps: number }>
   bodyIntensities: Record<string, number>
   kcal: number
   heartRate?: null | {
@@ -775,7 +779,13 @@ export function buildRecapModel(input: BuildRecapModelInput): RecapModel {
   const recordSetKeys = new Set<string>()
   const records: RecapRecord[] = []
   for (const hit of input.records) {
-    const exerciseIndex = workout.exercises.findIndex((exercise) => exercise.exerciseId === hit.exerciseId)
+    // Rattachement par instance (Squat barre ≠ Squat haltères) ; repli mouvement seul.
+    const hitKey = exerciseInstanceKey(hit.exerciseId, hit.equipment)
+    const byInstance = workout.exercises.findIndex((exercise) => exercise.key === hitKey)
+    const exerciseIndex =
+      byInstance !== -1
+        ? byInstance
+        : workout.exercises.findIndex((exercise) => exercise.exerciseId === hit.exerciseId)
     if (exerciseIndex === -1) {
       continue
     }
@@ -927,6 +937,7 @@ export function buildRecapModel(input: BuildRecapModelInput): RecapModel {
 
   // Meilleure série (sans record)
   let bestSet: RecapModel['bestSet'] = null
+  let bestSetKey: string | null = null
   for (const exercise of workout.exercises) {
     for (const set of exercise.sets) {
       if (!isWorkSet(set) || !set.weightKg || !set.reps) {
@@ -937,14 +948,14 @@ export function buildRecapModel(input: BuildRecapModelInput): RecapModel {
         estimateOneRepMax(set.weightKg, set.reps) > estimateOneRepMax(bestSet.weightKg, bestSet.reps)
       ) {
         bestSet = { name: exercise.name, weightKg: set.weightKg, reps: set.reps }
+        bestSetKey = exercise.key
       }
     }
   }
 
   const stepKey =
     bestRecord?.exerciseKey ??
-    workout.exercises.find((exercise) => exercise.name === bestSet?.name)?.key ??
-    null
+    bestSetKey
   const recordSteps = stepKey ? monthlyMaxSteps(stepKey, workout, history) : []
 
   const muscles = Object.entries(input.bodyIntensities)

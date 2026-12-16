@@ -1,4 +1,5 @@
 import { estimateOneRepMax } from '@/lib/stats/strength-benchmarks'
+import { exerciseInstanceKey } from '@/lib/workout/exercise-instance-key'
 
 /**
  * Champs de prescription d'une série de modèle (import de séance, éditeur).
@@ -158,12 +159,17 @@ export function weightFromPercent1rm(
 
 type HistoryWorkout = {
   workout_exercises: Array<{
-    exercise: { id: string } | null
+    /** Équipement de la ligne (repli : équipement catalogue). */
+    equipment?: string | null
+    exercise: { id: string; equipment?: string | null } | null
     sets: Array<{ weight_kg: number | null; reps: number | null; set_type: string }>
   }>
 }
 
-/** Meilleur 1RM estimé (Epley) par exercice, sur séries de travail ≤ 12 reps. */
+/**
+ * Meilleur 1RM estimé (Epley) par instance (`exerciseInstanceKey`), sur séries de travail ≤ 12 reps.
+ * Un 1RM barre ne s'applique jamais aux haltères.
+ */
 export function bestEstimatedOneRepMaxByExercise(
   workouts: HistoryWorkout[] | null | undefined,
 ): Map<string, number> {
@@ -172,13 +178,17 @@ export function bestEstimatedOneRepMaxByExercise(
     for (const entry of workout.workout_exercises) {
       const exerciseId = entry.exercise?.id
       if (!exerciseId) continue
+      const instanceKey = exerciseInstanceKey(
+        exerciseId,
+        entry.equipment ?? entry.exercise?.equipment,
+      )
       for (const set of entry.sets) {
         if (set.set_type === 'warmup') continue
         if (!set.weight_kg || set.weight_kg <= 0 || !set.reps || set.reps <= 0) continue
         if (set.reps > 12) continue
         const oneRm = estimateOneRepMax(set.weight_kg, set.reps)
-        if (oneRm > (best.get(exerciseId) ?? 0)) {
-          best.set(exerciseId, oneRm)
+        if (oneRm > (best.get(instanceKey) ?? 0)) {
+          best.set(instanceKey, oneRm)
         }
       }
     }
@@ -196,15 +206,16 @@ export type Percent1rmPrefillPatch = {
 export function buildPercent1rmPrefillPatches(
   exercises: Array<{
     exerciseId: string
+    equipment?: string | null
     sets: Array<
       { setIndex: number; weightKg: number | null; completedAt: string | null } & SetPrescription
     >
   }>,
-  oneRmByExerciseId: Map<string, number>,
+  oneRmByInstance: Map<string, number>,
 ): Percent1rmPrefillPatch[] {
   const patches: Percent1rmPrefillPatch[] = []
   exercises.forEach((exercise, exerciseIndex) => {
-    const oneRm = oneRmByExerciseId.get(exercise.exerciseId)
+    const oneRm = oneRmByInstance.get(exerciseInstanceKey(exercise.exerciseId, exercise.equipment))
     if (!oneRm) return
     for (const set of exercise.sets) {
       if (set.completedAt || set.weightKg != null || set.targetPercent1rm == null) continue

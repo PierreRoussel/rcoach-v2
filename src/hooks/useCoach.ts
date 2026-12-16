@@ -288,6 +288,7 @@ export function useAddProgramExercise() {
       targetSets,
       targetReps,
       equipment,
+      trackingMode,
     }: {
       programId: string
       programDayId: string
@@ -295,7 +296,10 @@ export function useAddProgramExercise() {
       sortOrder: number
       targetSets?: number
       targetReps?: string
-      equipment?: string
+      /** Équipement de la ligne (chip ou défaut catalogue) — colonne NOT NULL. */
+      equipment: string
+      /** Mode de suivi de la ligne ; `auto` = suit le catalogue — colonne NOT NULL. */
+      trackingMode?: string | null
     }) => {
       const data = await graphqlRequestWithLineEquipmentFallback<{
         insert_program_exercises_one: { id: string }
@@ -306,7 +310,8 @@ export function useAddProgramExercise() {
           sort_order: sortOrder,
           target_sets: targetSets ?? null,
           target_reps: targetReps ?? null,
-          equipment: equipment ?? null,
+          equipment,
+          tracking_mode: trackingMode ?? 'auto',
         },
       })
       return data.insert_program_exercises_one
@@ -350,7 +355,7 @@ export function useClientWorkouts(limit = 50) {
     queryKey: ['coach', 'client-workouts', limit],
     enabled: isAuthenticated,
     queryFn: async () => {
-      const data = await graphqlRequest<{ workouts: ClientWorkout[] }>(
+      const data = await graphqlRequestWithLineEquipmentFallback<{ workouts: ClientWorkout[] }>(
         nhost,
         LIST_CLIENT_WORKOUTS,
         { limit },

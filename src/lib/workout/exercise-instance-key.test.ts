@@ -6,7 +6,11 @@ import {
   defaultLineEquipment,
   exerciseInstanceKey,
 } from '@/lib/workout/exercise-instance-key'
-import { EQUIPMENT } from '@/lib/workout/exercise-meta'
+import { EQUIPMENT, EQUIPMENT_V2 } from '@/lib/workout/exercise-meta'
+
+const EQUIPMENT_V1 = EQUIPMENT.filter(
+  (item) => !(EQUIPMENT_V2 as readonly string[]).includes(item),
+)
 
 describe('exerciseInstanceKey', () => {
   it('sépare barre et haltères pour le même exercise_id', () => {
@@ -32,7 +36,15 @@ describe('allInstanceEquipmentOptions', () => {
     expect(allInstanceEquipmentOptions(['dumbbell', 'barbell'])).toEqual([
       'dumbbell',
       'barbell',
-      ...EQUIPMENT.filter((item) => item !== 'dumbbell' && item !== 'barbell'),
+      ...EQUIPMENT_V1.filter((item) => item !== 'dumbbell' && item !== 'barbell'),
+    ])
+  })
+
+  it('n’ajoute les équipements v2 que s’ils sont dans les options', () => {
+    expect(allInstanceEquipmentOptions(['barbell'])).not.toContain('ez_bar')
+    expect(allInstanceEquipmentOptions(['ez_bar', 'barbell']).slice(0, 2)).toEqual([
+      'ez_bar',
+      'barbell',
     ])
   })
 })
@@ -54,7 +66,7 @@ describe('catalogEquipmentOptionsForLine', () => {
       'dumbbell',
     )
     expect(options[0]).toBe('dumbbell')
-    expect(options).toHaveLength(EQUIPMENT.length)
-    expect(new Set(options).size).toBe(EQUIPMENT.length)
+    expect(options).toHaveLength(EQUIPMENT_V1.length)
+    expect(new Set(options).size).toBe(EQUIPMENT_V1.length)
   })
 })

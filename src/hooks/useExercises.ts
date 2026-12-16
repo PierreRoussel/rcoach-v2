@@ -5,12 +5,12 @@ import {
   GET_LAST_EXERCISE_PERFORMANCE_FOR_EQUIPMENT,
   INSERT_EXERCISE,
   LIST_ALL_EXERCISES,
-  LIST_EXERCISE_MERGE_MAP,
   type Exercise,
 } from '@/lib/graphql/operations'
 import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import { isLineEquipmentSchemaError } from '@/lib/graphql/line-equipment-schema'
 import { graphqlRequest } from '@/lib/graphql/request'
+import { fetchExerciseMergeMap } from '@/lib/graphql/exercise-merge-map-request'
 import { isGraphqlMissingFieldError } from '@/lib/graphql/schema-errors'
 import {
   summarizePerformance,
@@ -32,6 +32,8 @@ import { useAuth } from '@/lib/nhost/AuthProvider'
 type LastExercisePerformanceRow = {
   workout: { title: string; started_at: string }
   equipment: string | null
+  /** Mode de suivi de la ligne ; `auto` (ou absent) → mode catalogue. */
+  tracking_mode?: string | null
   exercise: {
     name: string
     equipment: string | null
@@ -48,6 +50,17 @@ type LastExercisePerformanceRow = {
   }>
 }
 
+/** Mode de suivi de ligne, repli catalogue quand la ligne est en `auto`. */
+export function resolveLineTrackingMode(
+  lineTrackingMode: string | null | undefined,
+  catalogTrackingMode: string | null | undefined,
+): string | null {
+  if (lineTrackingMode && lineTrackingMode !== 'auto') {
+    return lineTrackingMode
+  }
+  return catalogTrackingMode ?? null
+}
+
 function toPerformanceSummary(
   row: LastExercisePerformanceRow,
 ): PerformanceSummary {
@@ -58,7 +71,7 @@ function toPerformanceSummary(
     {
       name: row.exercise.name,
       equipment: row.equipment ?? row.exercise.equipment,
-      tracking_mode: row.exercise.tracking_mode ?? null,
+      tracking_mode: resolveLineTrackingMode(row.tracking_mode, row.exercise.tracking_mode),
     },
   )
 }
@@ -98,30 +111,17 @@ export function useAllExercises(options?: { enabled?: boolean }) {
 }
 
 
+export const EXERCISE_MERGE_MAP_QUERY_KEY = ['exercise-merge-map'] as const
+
 export function useExerciseMergeMap() {
   const { nhost, isAuthenticated } = useAuth()
 
   return useQuery({
-    queryKey: ['exercise-merge-map'],
+    queryKey: EXERCISE_MERGE_MAP_QUERY_KEY,
     enabled: isAuthenticated,
     staleTime: 24 * 60 * 60_000,
-    queryFn: async () => {
-      try {
-        const data = await graphqlRequest<{
-          exercise_merge_map: Array<{ old_id: string; new_id: string }>
-        }>(nhost, LIST_EXERCISE_MERGE_MAP)
-        return data.exercise_merge_map
-      } catch (error) {
-        if (
-          !isGraphqlMissingFieldError(error, 'exercise_merge_map') &&
-          !(error instanceof Error && error.message.includes('exercise_merge_map'))
-        ) {
-          throw error
-        }
-
-        return []
-      }
-    },
+    queryFn: () =>
+      fetchExerciseMergeMap(<T,>(query: string) => graphqlRequest<T>(nhost, query)),
   })
 }
 

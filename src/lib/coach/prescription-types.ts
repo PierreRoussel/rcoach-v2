@@ -18,6 +18,9 @@ export type CoachPrescriptionExercise = {
   sort_order: number
   exercise_id: string
   template_exercise_id?: string | null
+  /** Colonne absente avant migration : fallback `prescription-line-schema`. */
+  equipment?: string | null
+  tracking_mode?: string | null
   coach_comment?: string | null
   illustration_file_id?: string | null
   illustration_source?: CoachIllustrationSource | null

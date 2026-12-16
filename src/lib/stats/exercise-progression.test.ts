@@ -5,7 +5,9 @@ import {
   buildExerciseTimeline,
   compareBestLoadProgression,
   compareHighRpePerformance,
+  exerciseEquipmentUsage,
   resolvePeriodRange,
+  resolveStatsEquipment,
 } from '@/lib/stats/exercise-progression'
 import type { WorkoutSummary } from '@/lib/graphql/operations'
 
@@ -153,5 +155,74 @@ describe('compareBestLoadProgression', () => {
     expect(comparison.baselinePeriodLabel).toBe('Il y a 3 mois')
     expect(comparison.currentPeriodLabel).toBe("Aujourd'hui")
     expect(comparison.delta).toBe(8)
+  })
+})
+
+describe('stats par instance (même mouvement, plusieurs équipements)', () => {
+  function squatWorkout(
+    id: string,
+    startedAt: string,
+    lines: Array<{ equipment: string | null; weight: number }>,
+  ): WorkoutSummary {
+    return {
+      id,
+      title: `Jambes ${id}`,
+      started_at: startedAt,
+      ended_at: startedAt,
+      workout_exercises: lines.map((line, index) => ({
+        id: `we-${id}-${index}`,
+        equipment: line.equipment,
+        exercise: { id: 'squat', name: 'Squat', muscle_group: 'legs', equipment: 'barbell' },
+        sets: [{ set_index: 0, weight_kg: line.weight, reps: 5, set_type: 'normal', rpe: null }],
+      })),
+    }
+  }
+
+  const now = new Date('2026-06-30T12:00:00Z')
+  const workouts = [
+    squatWorkout('1', '2026-06-01T10:00:00Z', [{ equipment: 'barbell', weight: 100 }]),
+    squatWorkout('2', '2026-06-05T10:00:00Z', [{ equipment: 'barbell', weight: 102 }]),
+    squatWorkout('3', '2026-06-10T10:00:00Z', [
+      { equipment: 'barbell', weight: 105 },
+      { equipment: 'dumbbell', weight: 24 },
+    ]),
+    squatWorkout('4', '2026-06-20T10:00:00Z', [{ equipment: 'dumbbell', weight: 26 }]),
+  ]
+
+  it('filtre la courbe par équipement (3 points barre, 2 haltères)', () => {
+    expect(
+      buildExerciseTimeline(workouts, { exerciseId: 'squat', equipment: 'barbell' }, 'all', now),
+    ).toHaveLength(3)
+    expect(
+      buildExerciseTimeline(workouts, { exerciseId: 'squat', equipment: 'dumbbell' }, 'all', now),
+    ).toHaveLength(2)
+  })
+
+  it('compte les séances distinctes et liste les perfs par équipement', () => {
+    const [entry] = buildExerciseCatalog(workouts)
+
+    expect(entry?.sessionCount).toBe(4)
+    expect(entry?.equipmentPerformances?.map((perf) => perf.equipment)).toEqual([
+      'dumbbell',
+      'barbell',
+    ])
+    expect(entry?.equipmentPerformances?.map((perf) => perf.sessionCount)).toEqual([2, 3])
+  })
+
+  it('équipement absent ou inconnu → dernier utilisé', () => {
+    const usage = exerciseEquipmentUsage(workouts, 'squat')
+
+    expect(resolveStatsEquipment(usage, undefined)).toBe('dumbbell')
+    expect(resolveStatsEquipment(usage, 'kettlebell')).toBe('dumbbell')
+    expect(resolveStatsEquipment(usage, 'barbell')).toBe('barbell')
+    expect(resolveStatsEquipment([], 'barbell')).toBeNull()
+  })
+
+  it("lit l'équipement catalogue quand la ligne n'en a pas", () => {
+    const legacy = [squatWorkout('9', '2026-06-01T10:00:00Z', [{ equipment: null, weight: 90 }])]
+
+    expect(
+      buildExerciseTimeline(legacy, { exerciseId: 'squat', equipment: 'barbell' }, 'all', now),
+    ).toHaveLength(1)
   })
 })

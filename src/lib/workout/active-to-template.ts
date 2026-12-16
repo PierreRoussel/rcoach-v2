@@ -34,6 +34,7 @@ export function activeExercisesToTemplateDrafts(
           ]
 
     return {
+      lineKey: exercise.lineKey,
       exerciseId: exercise.exerciseId,
       exerciseName: exercise.exerciseName,
       exerciseNameFr: exercise.exerciseNameFr ?? null,

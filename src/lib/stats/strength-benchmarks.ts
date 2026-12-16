@@ -111,6 +111,29 @@ export function estimateOneRepMax(weightKg: number, reps: number): number {
   return Math.round(weightKg * (1 + reps / 30) * 10) / 10
 }
 
+const MACHINE_VARIANT_PATTERNS = [/leg press/i, /hack squat/i, /chest press/i]
+
+/**
+ * Un repère trouvé par nom ne vaut que pour l'équipement de référence :
+ * barre pour squat / développé couché / soulevé de terre, machine pour leg press / chest press.
+ * Les autres repères ne sont pas restreints. Équipement inconnu → compatible.
+ */
+export function isBenchmarkEquipmentCompatible(
+  benchmark: StrengthBenchmark,
+  exerciseName: string,
+  equipment: string | null | undefined,
+): boolean {
+  if (!equipment) {
+    return true
+  }
+  const normalized = equipment.trim().toLowerCase()
+  if (!['bench_press', 'squat', 'deadlift'].includes(benchmark.id)) {
+    return true
+  }
+  const machineVariant = MACHINE_VARIANT_PATTERNS.some((pattern) => pattern.test(exerciseName))
+  return normalized === (machineVariant ? 'machine' : 'barbell')
+}
+
 export function findStrengthBenchmark(exerciseName: string): StrengthBenchmark | null {
   for (const benchmark of STRENGTH_BENCHMARKS) {
     if (benchmark.patterns.some((pattern) => pattern.test(exerciseName))) {
@@ -169,13 +192,17 @@ export function getStrengthPercentile(
   muscleGroup: string,
   bestWeightKg: number,
   bestReps: number,
+  /** Équipement de l'instance : un repère barre ne s'applique pas aux haltères (repli muscle). */
+  equipment?: string | null,
 ): StrengthPercentileResult | null {
   if (bestWeightKg <= 0 || bestReps <= 0) {
     return null
   }
 
   const oneRmKg = estimateOneRepMax(bestWeightKg, bestReps)
-  const benchmark = findStrengthBenchmark(exerciseName)
+  const byName = findStrengthBenchmark(exerciseName)
+  const benchmark =
+    byName && isBenchmarkEquipmentCompatible(byName, exerciseName, equipment) ? byName : null
   const thresholds =
     benchmark?.percentiles ??
     MUSCLE_FALLBACK_BENCHMARKS[muscleGroup] ??

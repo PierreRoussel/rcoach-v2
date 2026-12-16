@@ -1,3 +1,7 @@
+import {
+  exerciseInstanceKey,
+  normalizeInstanceEquipment,
+} from '@/lib/workout/exercise-instance-key'
 import { formatSetPerformanceSummary } from '@/lib/workout/format-set-performance'
 
 export type HistoricalSet = {
@@ -12,6 +16,9 @@ export type HistoricalSet = {
 
 export type HistoricalWorkoutExercise = {
   exercise_id: string
+  /** Équipement de la ligne (absent si le repli de schéma l'a retiré). */
+  equipment?: string | null
+  exercise?: { id: string; equipment?: string | null } | null
   sets: HistoricalSet[]
 }
 
@@ -21,32 +28,87 @@ export type HistoricalWorkout = {
   workout_exercises: HistoricalWorkoutExercise[]
 }
 
+/** Clé = `historyLineKey` (instance + rang de la ligne parmi les lignes de même instance). */
 export type TemplateSetHistory = Map<string, Map<number, string>>
+
+/** Ligne de séance / modèle pour l'historique : équipement de ligne, repli catalogue. */
+export type HistoryLine = {
+  exerciseId: string
+  equipment?: string | null
+  catalogEquipment?: string | null
+}
+
+/**
+ * Clé d'historique par ligne : `exerciseInstanceKey` + rang parmi les lignes de même instance
+ * (deux Squat barre dans la même séance gardent chacun leur « dernière fois »).
+ */
+export function historyLineKeys(lines: readonly HistoryLine[]): string[] {
+  const seen = new Map<string, number>()
+  return lines.map((line) => {
+    const instanceKey = exerciseInstanceKey(
+      line.exerciseId,
+      line.equipment ?? line.catalogEquipment,
+    )
+    const rank = seen.get(instanceKey) ?? 0
+    seen.set(instanceKey, rank + 1)
+    return `${instanceKey}#${rank}`
+  })
+}
+
+function workoutHistoryLines(workout: HistoricalWorkout): HistoryLine[] {
+  return workout.workout_exercises.map((entry) => ({
+    exerciseId: entry.exercise_id,
+    equipment: entry.equipment,
+    catalogEquipment: entry.exercise?.equipment,
+  }))
+}
 
 export function workoutExerciseIds(workout: HistoricalWorkout): string[] {
   return workout.workout_exercises.map((entry) => entry.exercise_id)
 }
 
+/** Même mouvement ; équipement comparé seulement si les deux lignes le portent. */
+function sameLine(
+  left: { exerciseId: string; equipment?: string | null },
+  right: { exerciseId: string; equipment?: string | null },
+): boolean {
+  if (left.exerciseId !== right.exerciseId) {
+    return false
+  }
+  if (left.equipment == null || right.equipment == null) {
+    return true
+  }
+  return normalizeInstanceEquipment(left.equipment) === normalizeInstanceEquipment(right.equipment)
+}
+
 export function workoutMatchesTemplate(
   workout: HistoricalWorkout,
-  templateExerciseIds: string[],
+  templateLines: readonly HistoryLine[],
 ): boolean {
   if (workout.workout_template_id) {
     return false
   }
 
-  const workoutIds = workoutExerciseIds(workout)
-  if (workoutIds.length !== templateExerciseIds.length) {
+  if (workout.workout_exercises.length !== templateLines.length) {
     return false
   }
 
-  return workoutIds.every((id, index) => id === templateExerciseIds[index])
+  return workout.workout_exercises.every((entry, index) => {
+    const templateLine = templateLines[index]
+    return (
+      templateLine != null &&
+      sameLine(
+        { exerciseId: entry.exercise_id, equipment: entry.equipment },
+        templateLine,
+      )
+    )
+  })
 }
 
 export function pickLastMatchingWorkout(
   workouts: HistoricalWorkout[],
   templateId: string,
-  templateExerciseIds: string[],
+  templateLines: readonly HistoryLine[],
 ): HistoricalWorkout | null {
   for (const workout of workouts) {
     if (workout.workout_template_id === templateId) {
@@ -55,12 +117,26 @@ export function pickLastMatchingWorkout(
   }
 
   for (const workout of workouts) {
-    if (workoutMatchesTemplate(workout, templateExerciseIds)) {
+    if (workoutMatchesTemplate(workout, templateLines)) {
       return workout
     }
   }
 
   return null
+}
+
+function summarizeSets(
+  sets: HistoricalSet[],
+  options?: { includeRpe?: boolean },
+): Map<number, string> {
+  const setsByIndex = new Map<number, string>()
+  for (const set of sets) {
+    const summary = formatSetPerformanceSummary(set, options)
+    if (summary) {
+      setsByIndex.set(set.set_index, summary)
+    }
+  }
+  return setsByIndex
 }
 
 export function buildTemplateSetHistory(
@@ -73,37 +149,33 @@ export function buildTemplateSetHistory(
     return history
   }
 
-  for (const exercise of workout.workout_exercises) {
-    const setsByIndex = new Map<number, string>()
-
-    for (const set of exercise.sets) {
-      const summary = formatSetPerformanceSummary(set, options)
-      if (summary) {
-        setsByIndex.set(set.set_index, summary)
-      }
+  const keys = historyLineKeys(workoutHistoryLines(workout))
+  workout.workout_exercises.forEach((exercise, index) => {
+    const setsByIndex = summarizeSets(exercise.sets, options)
+    const key = keys[index]
+    if (key && setsByIndex.size > 0) {
+      history.set(key, setsByIndex)
     }
-
-    if (setsByIndex.size > 0) {
-      history.set(exercise.exercise_id, setsByIndex)
-    }
-  }
+  })
 
   return history
 }
 
+/** Séance libre : dernière performance par instance + rang, toutes séances confondues. */
 export function buildExerciseSetHistoryFromWorkouts(
-  exerciseIds: string[],
-  workouts: Array<{
+  lines: readonly HistoryLine[],
+  workouts: ReadonlyArray<{
     started_at: string
-    workout_exercises: Array<{
-      exercise: { id: string }
+    workout_exercises: ReadonlyArray<{
+      equipment?: string | null
+      exercise: { id: string; equipment?: string | null } | null
       sets: HistoricalSet[]
     }>
   }>,
   options?: { includeRpe?: boolean },
 ): TemplateSetHistory {
   const history: TemplateSetHistory = new Map()
-  const pending = new Set(exerciseIds)
+  const pending = new Set(historyLineKeys(lines))
 
   if (pending.size === 0) {
     return history
@@ -115,25 +187,26 @@ export function buildExerciseSetHistoryFromWorkouts(
   )
 
   for (const workout of sortedWorkouts) {
-    for (const entry of workout.workout_exercises) {
-      const exerciseId = entry.exercise?.id
-      if (!exerciseId || !pending.has(exerciseId)) {
-        continue
-      }
+    const entries = workout.workout_exercises.filter((entry) => entry.exercise?.id)
+    const keys = historyLineKeys(
+      entries.map((entry) => ({
+        exerciseId: entry.exercise!.id,
+        equipment: entry.equipment,
+        catalogEquipment: entry.exercise?.equipment,
+      })),
+    )
 
-      const setsByIndex = new Map<number, string>()
-      for (const set of entry.sets) {
-        const summary = formatSetPerformanceSummary(set, options)
-        if (summary) {
-          setsByIndex.set(set.set_index, summary)
-        }
+    entries.forEach((entry, index) => {
+      const key = keys[index]
+      if (!key || !pending.has(key)) {
+        return
       }
-
+      const setsByIndex = summarizeSets(entry.sets, options)
       if (setsByIndex.size > 0) {
-        history.set(exerciseId, setsByIndex)
-        pending.delete(exerciseId)
+        history.set(key, setsByIndex)
+        pending.delete(key)
       }
-    }
+    })
 
     if (pending.size === 0) {
       break
@@ -145,8 +218,11 @@ export function buildExerciseSetHistoryFromWorkouts(
 
 export function getLastSetSummary(
   history: TemplateSetHistory,
-  exerciseId: string,
+  historyKey: string | undefined,
   setIndex: number,
 ): string | null {
-  return history.get(exerciseId)?.get(setIndex) ?? null
+  if (!historyKey) {
+    return null
+  }
+  return history.get(historyKey)?.get(setIndex) ?? null
 }

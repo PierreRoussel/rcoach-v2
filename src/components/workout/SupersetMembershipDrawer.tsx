@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label'
 import { useExerciseDisplayName } from '@/hooks/useExerciseDisplayName'
 import type { ActiveExerciseEntry } from '@/lib/workout/active-store'
 import { getDefaultSupersetPartnerIndices } from '@/lib/workout/exercise-superset'
+import { lineKeyOf } from '@/lib/workout/line-key'
 
 type SupersetMembershipDrawerProps = {
   open: boolean
@@ -99,11 +100,11 @@ export function SupersetMembershipDrawer({
           ) : (
             partnerOptions.map(({ exercise, index }) => {
               const checked = selectedIndices.includes(index)
-              const inputId = `superset-partner-${exercise.exerciseId}`
+              const inputId = `superset-partner-${lineKeyOf(exercise, index)}`
 
               return (
                 <Label
-                  key={exercise.exerciseId}
+                  key={lineKeyOf(exercise, index)}
                   htmlFor={inputId}
                   className="flex cursor-pointer items-center gap-3 rounded-2xl border border-border bg-card px-3 py-3"
                 >

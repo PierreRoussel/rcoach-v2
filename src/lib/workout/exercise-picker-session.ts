@@ -1,4 +1,6 @@
 import type { Exercise } from '@/lib/graphql/operations'
+import { normalizeInstanceEquipment } from '@/lib/workout/exercise-instance-key'
+import { createLineKey } from '@/lib/workout/line-key'
 
 export type ExercisePickerContext = 'active' | 'template' | 'program' | 'replace'
 
@@ -8,8 +10,17 @@ export type ExercisePickerReturnTo = {
   search?: Record<string, unknown>
 }
 
+/** Ligne déjà présente dans la séance / le modèle (badge « déjà ajouté », jamais exclue). */
+export type ExercisePickerPresentLine = {
+  exerciseId: string
+  equipment: string | null
+}
+
+/** Exercice choisi dans le picker ; `lineKey` pré-généré pour scroller vers la nouvelle ligne. */
+export type PickedExercise = Exercise & { lineKey?: string }
+
 export type ExercisePickerSession = {
-  excludeIds: string[]
+  presentLines: ExercisePickerPresentLine[]
   mode: 'add' | 'replace'
   replaceIndex?: number
   context: ExercisePickerContext
@@ -20,23 +31,23 @@ export type ExercisePickerSession = {
 }
 
 export type ExercisePickerResult = {
-  exercise: Exercise
+  exercise: PickedExercise
   mode: 'add' | 'replace'
   replaceIndex?: number
 }
 
 type ExercisePickerState = {
   session: ExercisePickerSession | null
-  pendingAdds: Exercise[]
+  pendingAdds: PickedExercise[]
   completedResult: ExercisePickerResult | null
-  scrollTargetExerciseId: string | null
+  scrollTargetLineKey: string | null
 }
 
 let state: ExercisePickerState = {
   session: null,
   pendingAdds: [],
   completedResult: null,
-  scrollTargetExerciseId: null,
+  scrollTargetLineKey: null,
 }
 
 export function getExercisePickerSession() {
@@ -54,6 +65,7 @@ export function openExercisePicker(session: ExercisePickerSession) {
     },
     pendingAdds: [],
     completedResult: null,
+    scrollTargetLineKey: null,
   }
 }
 
@@ -62,27 +74,45 @@ export function clearExercisePickerSession() {
     session: null,
     pendingAdds: [],
     completedResult: null,
-    scrollTargetExerciseId: null,
+    scrollTargetLineKey: null,
   }
 }
 
-export function markExercisePickerScrollTarget(exerciseId: string) {
+export function markExercisePickerScrollTarget(lineKey: string) {
   if (!state.session) {
     return
   }
 
   state = {
     ...state,
-    scrollTargetExerciseId: exerciseId,
+    scrollTargetLineKey: lineKey,
   }
 }
 
-export function addPendingExercise(exercise: Exercise) {
+/** Ajoute un exercice en attente (même mouvement plusieurs fois autorisé) ; renvoie sa `lineKey`. */
+export function addPendingExercise(exercise: PickedExercise): string | null {
   if (!state.session) {
-    return
+    return null
   }
 
-  if (state.session.excludeIds.includes(exercise.id)) {
+  const picked = { ...exercise, lineKey: exercise.lineKey ?? createLineKey() }
+  state = {
+    ...state,
+    session: {
+      ...state.session,
+      presentLines: [
+        ...state.session.presentLines,
+        { exerciseId: picked.id, equipment: picked.equipment ?? null },
+      ],
+    },
+    pendingAdds: [...state.pendingAdds, picked],
+  }
+  return picked.lineKey
+}
+
+/** Mémorise une ligne ajoutée hors `pendingAdds` (séance active, programme). */
+export function markExerciseAddedInPicker(exerciseId: string, equipment: string | null) {
+  if (!state.session) {
     return
   }
 
@@ -90,24 +120,24 @@ export function addPendingExercise(exercise: Exercise) {
     ...state,
     session: {
       ...state.session,
-      excludeIds: [...state.session.excludeIds, exercise.id],
+      presentLines: [...state.session.presentLines, { exerciseId, equipment }],
     },
-    pendingAdds: [...state.pendingAdds, exercise],
   }
 }
 
-export function excludeExerciseFromPicker(exerciseId: string) {
-  if (!state.session || state.session.excludeIds.includes(exerciseId)) {
-    return
+/** Équipements déjà présents par mouvement (libellés du badge « déjà ajouté »). */
+export function presentEquipmentByExercise(
+  presentLines: readonly ExercisePickerPresentLine[],
+): Map<string, string[]> {
+  const byExercise = new Map<string, string[]>()
+  for (const line of presentLines) {
+    const equipment = normalizeInstanceEquipment(line.equipment)
+    const current = byExercise.get(line.exerciseId) ?? []
+    if (!current.includes(equipment)) {
+      byExercise.set(line.exerciseId, [...current, equipment])
+    }
   }
-
-  state = {
-    ...state,
-    session: {
-      ...state.session,
-      excludeIds: [...state.session.excludeIds, exerciseId],
-    },
-  }
+  return byExercise
 }
 
 export function completeExercisePicker(result: ExercisePickerResult) {
@@ -119,7 +149,7 @@ export function completeExercisePicker(result: ExercisePickerResult) {
 
 export type ExercisePickerOutcome = {
   session: ExercisePickerSession
-  pendingAdds: Exercise[]
+  pendingAdds: PickedExercise[]
   completedResult: ExercisePickerResult | null
 }
 
@@ -145,34 +175,34 @@ export function buildExercisePickerReturnNavigationState():
     return undefined
   }
 
-  const scrollToExerciseId =
-    state.scrollTargetExerciseId ??
-    state.pendingAdds[state.pendingAdds.length - 1]?.id
+  const scrollToLineKey =
+    state.scrollTargetLineKey ??
+    state.pendingAdds[state.pendingAdds.length - 1]?.lineKey
 
   if (state.session.context === 'template' && state.pendingAdds.length > 0) {
     return {
       exercisePickerAdds: [...state.pendingAdds],
-      scrollToExerciseId,
+      scrollToLineKey,
     }
   }
 
   if (
     (state.session.context === 'active' || state.session.context === 'replace') &&
-    scrollToExerciseId
+    scrollToLineKey
   ) {
-    return { scrollToExerciseId }
+    return { scrollToLineKey }
   }
 
   return undefined
 }
 
 export type ExercisePickerNavigationState = {
-  exercisePickerAdds?: Exercise[]
-  scrollToExerciseId?: string
+  exercisePickerAdds?: PickedExercise[]
+  scrollToLineKey?: string
 }
 
-export function peekExercisePickerExcludeIds() {
-  return state.session?.excludeIds ?? []
+export function peekExercisePickerPresentLines() {
+  return state.session?.presentLines ?? []
 }
 
 export function peekExercisePickerPendingAdds() {
@@ -200,7 +230,7 @@ export function shouldDeferTemplateSessionClear() {
 }
 
 export function peekExercisePickerScrollTarget() {
-  return state.scrollTargetExerciseId
+  return state.scrollTargetLineKey
 }
 
 function normalizePathname(pathname: string) {

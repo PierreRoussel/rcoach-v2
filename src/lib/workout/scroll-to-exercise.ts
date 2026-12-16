@@ -2,17 +2,18 @@ import { scrollElementIntoViewWhenReady } from '@/lib/stats/scroll-to-featured'
 
 export const WORKOUT_EXERCISE_SELECTOR_ATTR = 'data-workout-exercise-id'
 
-export function getWorkoutExerciseElement(exerciseId: string) {
+/** Les lignes portent leur `lineKey` dans cet attribut (même mouvement plusieurs fois). */
+export function getWorkoutExerciseElement(lineKey: string) {
   return document.querySelector(
-    `[${WORKOUT_EXERCISE_SELECTOR_ATTR}="${CSS.escape(exerciseId)}"]`,
+    `[${WORKOUT_EXERCISE_SELECTOR_ATTR}="${CSS.escape(lineKey)}"]`,
   ) as HTMLElement | null
 }
 
 export function scrollToWorkoutExercise(
-  exerciseId: string,
+  lineKey: string,
   options?: Parameters<typeof scrollElementIntoViewWhenReady>[1],
 ) {
-  return scrollElementIntoViewWhenReady(() => getWorkoutExerciseElement(exerciseId), {
+  return scrollElementIntoViewWhenReady(() => getWorkoutExerciseElement(lineKey), {
     behavior: 'smooth',
     block: 'center',
     ...options,

@@ -6,8 +6,21 @@ import {
 } from '../bounds.ts'
 import type { ToolContext } from './registry.ts'
 
+/** Équipements acceptés partout ; ez_bar / smith_machine / trap_bar seulement via `equipment_options`. */
+const LINE_EQUIPMENT_V1 = new Set([
+  'barbell',
+  'dumbbell',
+  'cable',
+  'machine',
+  'bodyweight',
+  'kettlebell',
+  'band',
+  'other',
+])
+
 type TemplateExerciseInput = {
   exercise_id: string
+  equipment?: string
   position?: number
   sets?: Array<{
     reps?: number
@@ -40,6 +53,10 @@ function parseExercises(raw: unknown): TemplateExerciseInput[] {
     }
     return {
       exercise_id: row.exercise_id,
+      equipment:
+        typeof row.equipment === 'string' && row.equipment.trim()
+          ? row.equipment.trim().toLowerCase()
+          : undefined,
       position: typeof row.position === 'number' ? row.position : index,
       sets: sets.map((set) => {
         const s = (set ?? {}) as Record<string, unknown>
@@ -69,6 +86,7 @@ export async function runCreateOrUpdateTemplate(
     dry_run: dryRun,
     exercises: exercises.map((ex, i) => ({
       exercise_id: ex.exercise_id,
+      equipment: ex.equipment ?? null,
       sort_order: ex.position ?? i,
       sets: ex.sets ?? [],
     })),
@@ -78,6 +96,32 @@ export async function runCreateOrUpdateTemplate(
     return { preview, persisted: false }
   }
 
+  // Équipement par ligne : celui demandé, sinon celui du catalogue.
+  const catalog = await graphqlUserRequest<{
+    exercises: Array<{ id: string; equipment: string | null; equipment_options: string[] | null }>
+  }>(
+    `query AgentTemplateExerciseEquipment($ids: [uuid!]!) {
+      exercises(where: { id: { _in: $ids } }) {
+        id
+        equipment
+        equipment_options
+      }
+    }`,
+    ctx.accessToken,
+    { ids: [...new Set(exercises.map((ex) => ex.exercise_id))] },
+  )
+  const catalogById = new Map(catalog.exercises.map((exercise) => [exercise.id, exercise]))
+  /** Équipement demandé seulement s'il est connu ; v2 seulement s'il est dans les options. */
+  const lineEquipment = (ex: TemplateExerciseInput) => {
+    const exercise = catalogById.get(ex.exercise_id)
+    const fallback = exercise?.equipment ?? 'other'
+    const requested = ex.equipment
+    if (!requested) return fallback
+    if (exercise?.equipment_options?.includes(requested)) return requested
+    return LINE_EQUIPMENT_V1.has(requested) ? requested : fallback
+  }
+
+  // Modèle + lignes en une seule mutation imbriquée : pas de modèle vide si les lignes échouent.
   const template = await graphqlUserRequest<{
     insert_workout_templates_one: { id: string; name: string }
   }>(
@@ -92,35 +136,23 @@ export async function runCreateOrUpdateTemplate(
       object: {
         name,
         default_rest_seconds: 90,
+        workout_template_exercises: {
+          data: exercises.map((ex, i) => ({
+            exercise_id: ex.exercise_id,
+            equipment: lineEquipment(ex),
+            sort_order: ex.position ?? i,
+            workout_template_sets: {
+              data: (ex.sets ?? []).map((set, setIndex) => ({
+                set_index: setIndex,
+                reps: set.reps ?? null,
+                weight_kg: set.weight_kg ?? null,
+                rest_seconds: set.rest_seconds ?? null,
+              })),
+            },
+          })),
+        },
       },
     },
-  )
-
-  const templateId = template.insert_workout_templates_one.id
-  const lineObjects = exercises.map((ex, i) => ({
-    template_id: templateId,
-    exercise_id: ex.exercise_id,
-    sort_order: ex.position ?? i,
-    workout_template_sets: {
-      data: (ex.sets ?? []).map((set, setIndex) => ({
-        set_index: setIndex,
-        reps: set.reps ?? null,
-        weight_kg: set.weight_kg ?? null,
-        rest_seconds: set.rest_seconds ?? null,
-      })),
-    },
-  }))
-
-  await graphqlUserRequest(
-    `mutation AgentInsertTemplateExercises(
-      $objects: [workout_template_exercises_insert_input!]!
-    ) {
-      insert_workout_template_exercises(objects: $objects) {
-        affected_rows
-      }
-    }`,
-    ctx.accessToken,
-    { objects: lineObjects },
   )
 
   return {

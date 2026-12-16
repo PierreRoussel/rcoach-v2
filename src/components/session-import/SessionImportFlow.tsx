@@ -9,6 +9,8 @@ import { FeedbackMessage } from '@/components/ui/feedback-message'
 import { Textarea } from '@/components/ui/textarea'
 import { TemplateEditorForm } from '@/components/workout/TemplateEditorForm'
 import type { TemplateEditorSessionConfig } from '@/components/workout/TemplateEditorForm'
+import { canonicalizeExerciseName } from '@/lib/workout/exercise-canonical-name'
+import { toCurrentSchemaEquipment } from '@/lib/workout/exercise-merge-map'
 import { useAllExercises, useCreateExercise } from '@/hooks/useExercises'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 import { AI_IMPORT_QUOTA_KEY, useAiImportQuota, useImportAliases, useSaveImportAliases } from '@/hooks/useSessionImport'
@@ -370,9 +372,14 @@ export function SessionImportFlow({
   async function createPersonalExercise(name: string) {
     if (!choiceItem) return
     try {
-      const equipment = choiceItem.imported.equipment_hint ?? detectEquipmentHint(name) ?? 'other'
+      // Placeholder : mouvement nu (« Dumbbell Curl » → « Curl »), l'équipement va sur la ligne.
+      const canonical = canonicalizeExerciseName(name)
+      // Base actuelle : pas de barre EZ / guidée / trap bar sur un exercice créé.
+      const equipment = toCurrentSchemaEquipment(
+        choiceItem.imported.equipment_hint ?? detectEquipmentHint(name) ?? 'other',
+      )
       const created = await createExercise.mutateAsync({
-        name: name.trim().slice(0, 120),
+        name: (canonical.protected ? name : canonical.name || name).trim().slice(0, 120),
         muscle_group: 'other',
         equipment,
         is_public: false,

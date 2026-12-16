@@ -1,11 +1,11 @@
 import {
   buildCircuitSteps,
   findNextStepIndexAfter,
+  getExerciseInstanceDisplayName,
   type CircuitExercise,
   type CircuitStep,
 } from '@/lib/workout/workout-circuit'
 import type { ExerciseLocale } from '@/lib/workout/exercise-locale'
-import { resolveExerciseDisplayName } from '@/lib/workout/translate-exercise-name'
 
 export function formatActiveWorkoutElapsed(
   startedAt: string,
@@ -54,13 +54,9 @@ export function getWorkoutEncouragementMessage(
   }
 
   const exercise = exercises[nextStep.exerciseIndex]
-  const exerciseName = resolveExerciseDisplayName(
-    {
-      name: exercise?.exerciseName ?? 'cet exercice',
-      name_fr: exercise?.exerciseNameFr,
-    },
-    locale,
-  )
+  const exerciseName = exercise
+    ? getExerciseInstanceDisplayName(exercises, nextStep.exerciseIndex, locale)
+    : 'cet exercice'
   const pendingInExercise = exercise ? countPendingSets(exercise) : 0
   const exercisesWithPending = exercises.filter(
     (entry) => countPendingSets(entry) > 0,

@@ -53,7 +53,7 @@ export function navigateExerciseAddBack(
   const deferSessionClear = shouldDeferTemplateSessionClear()
   const navigationState =
     returnNavigationState && deferSessionClear
-      ? { scrollToExerciseId: returnNavigationState.scrollToExerciseId }
+      ? { scrollToLineKey: returnNavigationState.scrollToLineKey }
       : returnNavigationState
 
   void navigate({
@@ -108,7 +108,7 @@ export function useExerciseAddBackNavigation() {
         const deferSessionClear = shouldDeferTemplateSessionClear()
         const navigationState =
           returnNavigationState && deferSessionClear
-            ? { scrollToExerciseId: returnNavigationState.scrollToExerciseId }
+            ? { scrollToLineKey: returnNavigationState.scrollToLineKey }
             : returnNavigationState
 
         void navigate({

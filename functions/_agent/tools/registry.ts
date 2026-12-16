@@ -124,6 +124,11 @@ export const AGENT_TOOLS: ToolDefinition[] = [
             required: ['exercise_id'],
             properties: {
               exercise_id: { type: 'string' },
+              equipment: {
+                type: 'string',
+                description:
+                  'Équipement de la ligne (barbell, dumbbell, cable…). Défaut : celui du catalogue.',
+              },
               position: { type: 'integer' },
               sets: {
                 type: 'array',

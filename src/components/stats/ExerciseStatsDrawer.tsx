@@ -13,6 +13,7 @@ import {
 import type { StatsPeriod } from '@/lib/stats/exercise-progression'
 import { useExerciseDisplayName } from '@/hooks/useExerciseDisplayName'
 import { MUSCLE_GROUP_LABELS, normalizeMuscleGroup } from '@/lib/stats/muscle-groups'
+import { normalizeInstanceEquipment } from '@/lib/workout/exercise-instance-key'
 
 export type ExerciseStatsDrawerTarget = {
   exerciseId: string
@@ -69,7 +70,12 @@ export function ExerciseStatsDrawer({
                 <Link
                   to="/app/stats/exercises/$exerciseId"
                   params={{ exerciseId: exercise.exerciseId }}
-                  search={{ period }}
+                  search={{
+                    period,
+                    ...(exercise.equipment
+                      ? { equipment: normalizeInstanceEquipment(exercise.equipment) }
+                      : {}),
+                  }}
                   onClick={() => onOpenChange(false)}
                 >
                   Voir plus
@@ -87,6 +93,7 @@ export function ExerciseStatsDrawer({
           {exercise ? (
             <ExerciseStatsPanel
               exerciseId={exercise.exerciseId}
+              equipment={exercise.equipment ?? null}
               fallbackName={displayExerciseName || exercise.exerciseName}
               fallbackMuscleGroup={exercise.muscleGroup}
               fallbackEquipment={exercise.equipment}

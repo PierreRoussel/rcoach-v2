@@ -19,6 +19,7 @@ import { formatSetPerformanceSummary } from '@/lib/workout/format-set-performanc
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 import { cn } from '@/lib/utils'
 import { WORKOUT_EXERCISE_SELECTOR_ATTR } from '@/lib/workout/scroll-to-exercise'
+import { lineKeyOf } from '@/lib/workout/line-key'
 
 export function ActiveWorkoutEmomView() {
   const exercises = useActiveWorkoutStore((state) => state.exercises)
@@ -123,7 +124,7 @@ export function ActiveWorkoutEmomView() {
                   )
 
                   return (
-                    <div key={exercise.exerciseId} className="space-y-1">
+                    <div key={lineKeyOf(exercise, exerciseIndex)} className="space-y-1">
                       <p className="font-display text-lg font-black">
                         <DisplayExerciseName
                           name={exercise.exerciseName}
@@ -185,8 +186,8 @@ export function ActiveWorkoutEmomView() {
           <div className="space-y-2">
             {exercises.map((exercise, index) => (
               <div
-                key={exercise.exerciseId}
-                {...{ [WORKOUT_EXERCISE_SELECTOR_ATTR]: exercise.exerciseId }}
+                key={lineKeyOf(exercise, index)}
+                {...{ [WORKOUT_EXERCISE_SELECTOR_ATTR]: lineKeyOf(exercise, index) }}
                 className="space-y-2 rounded-xl border border-border/70 px-3 py-3"
               >
                 <div className="min-w-0">
@@ -279,7 +280,10 @@ export function ActiveWorkoutEmomView() {
 
       <div className="flex justify-center">
         <ExercisePicker
-          excludeIds={exercises.map((exercise) => exercise.exerciseId)}
+          presentLines={exercises.map((exercise) => ({
+            exerciseId: exercise.exerciseId,
+            equipment: exercise.equipment ?? null,
+          }))}
           triggerLabel="Ajouter exercice"
           context="active"
           returnTo={{ to: '/app/workout/active' }}

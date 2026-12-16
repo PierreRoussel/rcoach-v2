@@ -4,6 +4,10 @@ import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equi
 import { db } from '@/lib/db/dexie'
 import { isGraphqlMissingFieldError } from '@/lib/graphql/schema-errors'
 import { normalizeInstanceEquipment } from '@/lib/workout/exercise-instance-key'
+import {
+  getCurrentExerciseMergeMap,
+  remapExerciseIdsDeep,
+} from '@/lib/workout/exercise-merge-map'
 import type { NhostClient } from '@nhost/nhost-js'
 
 export async function enqueueWorkoutInsert(payload: object) {
@@ -72,7 +76,11 @@ export async function flushSyncQueue(nhost: NhostClient) {
     }
 
     try {
-      const object = JSON.parse(item.payload) as object
+      // Ids d'exercices fusionnés entre-temps : racine + équipement figé avant envoi.
+      const object = remapExerciseIdsDeep(
+        JSON.parse(item.payload),
+        getCurrentExerciseMergeMap(),
+      ) as object
       await insertWorkoutObject(nhost, object)
       if (item.id != null) {
         await db.syncQueue.delete(item.id)

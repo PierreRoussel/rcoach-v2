@@ -3,7 +3,12 @@ import type { NhostClient } from '@nhost/nhost-js'
 import {
   isLineEquipmentSchemaAvailable,
   isLineEquipmentSchemaError,
+  isLineTrackingModeSchemaAvailable,
+  isLineTrackingModeSchemaError,
   markLineEquipmentSchemaAvailable,
+  markLineTrackingModeSchemaAvailable,
+  stripLineTrackingModeSelection,
+  stripLineTrackingModeVariables,
   stripLineEquipmentSelection,
   stripLineEquipmentVariables,
 } from '@/lib/graphql/line-equipment-schema'
@@ -45,13 +50,37 @@ async function requestWithPrescriptionFallback<T>(
   }
 }
 
+/** `tracking_mode` seul manquant : on le retire sans toucher `equipment`. */
+async function requestWithTrackingModeFallback<T>(
+  run: (query: string, variables?: Record<string, unknown>) => Promise<T>,
+  query: string,
+  variables?: Record<string, unknown>,
+): Promise<T> {
+  const stripped = () =>
+    run(stripLineTrackingModeSelection(query), stripLineTrackingModeVariables(variables))
+  if (!isLineTrackingModeSchemaAvailable()) {
+    return stripped()
+  }
+  try {
+    return await run(query, variables)
+  } catch (error) {
+    if (!isLineTrackingModeSchemaError(error) || isLineEquipmentSchemaError(error)) {
+      throw error
+    }
+    markLineTrackingModeSchemaAvailable(false)
+    return stripped()
+  }
+}
+
 async function requestWithFallback<T>(
   rawRun: (query: string, variables?: Record<string, unknown>) => Promise<T>,
   query: string,
   variables?: Record<string, unknown>,
 ): Promise<T> {
-  const run = (nextQuery: string, nextVariables?: Record<string, unknown>) =>
+  const prescriptionRun = (nextQuery: string, nextVariables?: Record<string, unknown>) =>
     requestWithPrescriptionFallback(rawRun, nextQuery, nextVariables)
+  const run = (nextQuery: string, nextVariables?: Record<string, unknown>) =>
+    requestWithTrackingModeFallback(prescriptionRun, nextQuery, nextVariables)
 
   if (!isLineEquipmentSchemaAvailable()) {
     return run(

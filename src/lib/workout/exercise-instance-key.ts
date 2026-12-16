@@ -1,5 +1,5 @@
 import type { Exercise } from '@/lib/graphql/operations'
-import { EQUIPMENT, type Equipment } from '@/lib/workout/exercise-meta'
+import { EQUIPMENT, EQUIPMENT_V2, type Equipment } from '@/lib/workout/exercise-meta'
 import { siblingsForExercise } from '@/lib/workout/exercise-equipment-family'
 import { formatEquipmentLabel } from '@/lib/workout/exercise-labels'
 
@@ -22,7 +22,11 @@ export function allInstanceEquipmentOptions(
   const preferredNormalized = preferred
     .map((item) => normalizeInstanceEquipment(item))
     .filter((item, index, array) => array.indexOf(item) === index)
-  const rest = EQUIPMENT.filter((item) => !preferredNormalized.includes(item))
+  const rest = EQUIPMENT.filter(
+    (item) =>
+      !preferredNormalized.includes(item) &&
+      !(EQUIPMENT_V2 as readonly string[]).includes(item),
+  )
   return [...preferredNormalized, ...rest]
 }
 

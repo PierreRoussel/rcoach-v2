@@ -37,12 +37,15 @@ import {
 } from '@/lib/workout/workout-circuit'
 import {
   getLastSetSummary,
+  historyLineKeys,
   type TemplateSetHistory,
 } from '@/lib/workout/template-set-history'
 import type { OverloadSuggestion } from '@/lib/workout/progressive-overload'
 import { scrollElementIntoViewWhenReady } from '@/lib/stats/scroll-to-featured'
 import { formatActiveExerciseCollapsedSummary } from '@/lib/workout/format-exercise-collapsed-summary'
 import type { RpeValue } from '@/lib/workout/rpe-values'
+import { exerciseInstanceKey } from '@/lib/workout/exercise-instance-key'
+import { lineKeyOf } from '@/lib/workout/line-key'
 
 type ActiveWorkoutCircuitProps = {
   exercises: ActiveExerciseEntry[]
@@ -86,8 +89,9 @@ type ActiveWorkoutCircuitProps = {
     exerciseIndex: number,
     suggestion: OverloadSuggestion,
   ) => void
+  /** `lineKey` des lignes dont l'indice de surcharge a été traité dans cette séance. */
   overloadHintsHandled?: ReadonlySet<string>
-  onDismissOverloadHint?: (exerciseId: string) => void
+  onDismissOverloadHint?: (lineKey: string) => void
   bodyWeightKg?: number
   overloadGate?: {
     isPremium: boolean
@@ -145,6 +149,7 @@ export function ActiveWorkoutCircuit({
   overloadGate,
 }: ActiveWorkoutCircuitProps) {
   const steps = buildCircuitSteps(exercises)
+  const historyKeys = historyLineKeys(exercises)
   const nextPendingStepIndex = findNextStepIndexAfter(steps, exercises, lastCompletedStep)
   const targetStep =
     nextPendingStepIndex != null ? steps[nextPendingStepIndex] ?? null : null
@@ -266,7 +271,7 @@ export function ActiveWorkoutCircuit({
     const isWarmup = set.setType === 'warmup'
     const lastSetSummary =
       showLastSetColumn && templateSetHistory
-        ? getLastSetSummary(templateSetHistory, exercise.exerciseId, set.setIndex)
+        ? getLastSetSummary(templateSetHistory, historyKeys[exerciseIndex], set.setIndex)
         : null
     const trackingKind = getExerciseTrackingKind({
       name: exercise.exerciseName,
@@ -457,13 +462,13 @@ export function ActiveWorkoutCircuit({
               onKeyDown={(event) => event.stopPropagation()}
             >
               <Label
-                htmlFor={`rest-${exercise.exerciseId}`}
+                htmlFor={`rest-${lineKeyOf(exercise, index)}`}
                 className="shrink-0 text-xs font-semibold text-text2"
               >
                 Repos
               </Label>
               <RestSecondsInput
-                id={`rest-${exercise.exerciseId}`}
+                id={`rest-${lineKeyOf(exercise, index)}`}
                 value={exercise.defaultRestSeconds ?? 90}
                 onCommit={(seconds) => onUpdateExerciseRest(index, seconds)}
                 className="h-6 w-9 min-w-0 rounded-none border-0 bg-transparent p-0 text-center font-data text-xs font-semibold text-text2 shadow-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus focus-visible:ring-0 md:text-xs [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [appearance:textfield]"
@@ -514,7 +519,7 @@ export function ActiveWorkoutCircuit({
                 className="rounded-xl bg-surface2 px-3 py-2 text-[13px] leading-snug text-text2"
                 bodyWeightKg={bodyWeightKg}
                 rpeEnabled={rpeEnabled}
-                hidden={overloadHintsHandled?.has(exercise.exerciseId) ?? false}
+                hidden={overloadHintsHandled?.has(lineKeyOf(exercise, index)) ?? false}
                 exercise={{
                   id: exercise.exerciseId,
                   name: exercise.exerciseName,
@@ -527,12 +532,13 @@ export function ActiveWorkoutCircuit({
                     ? {
                         isPremium: overloadGate.isPremium,
                         isFreeExerciseOfDay:
-                          overloadGate.dailyExerciseId === exercise.exerciseId,
+                          overloadGate.dailyExerciseId ===
+                          exerciseInstanceKey(exercise.exerciseId, exercise.equipment),
                         isFreeQuotaAvailable: overloadGate.isFreeQuotaAvailable,
                       }
                     : undefined
                 }
-                onDismiss={() => onDismissOverloadHint?.(exercise.exerciseId)}
+                onDismiss={() => onDismissOverloadHint?.(lineKeyOf(exercise, index))}
                 onApply={
                   onApplyOverloadSuggestion
                     ? (suggestion) => onApplyOverloadSuggestion(index, suggestion)

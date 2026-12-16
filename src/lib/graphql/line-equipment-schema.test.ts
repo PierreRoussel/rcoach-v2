@@ -31,6 +31,40 @@ describe('stripLineEquipmentSelection', () => {
     `)
   })
 
+  it.each([
+    ['equipment', 'tracking_mode'],
+    ['tracking_mode', 'equipment'],
+  ])('removes %s and %s whatever their order', (first, second) => {
+    const query = `
+      workout_exercises {
+        id
+        ${first}
+        ${second}
+        exercise {
+          id
+          equipment
+          tracking_mode
+        }
+      }
+    `
+
+    expect(stripLineEquipmentSelection(query)).toBe(`
+      workout_exercises {
+        id
+        exercise {
+          id
+          equipment
+          tracking_mode
+        }
+      }
+    `)
+  })
+
+  it('handles CRLF line endings', () => {
+    const query = '  equipment\r\n  tracking_mode\r\n  exercise {\r\n    equipment\r\n  }'
+    expect(stripLineEquipmentSelection(query)).toBe('  exercise {\r\n    equipment\r\n  }')
+  })
+
   it('keeps catalog equipment_options and exercise.equipment', () => {
     const query = `
       exercises {

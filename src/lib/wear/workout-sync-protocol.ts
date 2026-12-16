@@ -1,3 +1,4 @@
+import { ambiguousExerciseIds, formatExerciseInstanceLabel } from '@/lib/workout/exercise-labels'
 import {
   formatSetTargetHints,
   hasSetPrescription,
@@ -87,6 +88,7 @@ export type ActiveWorkoutSnapshotSource = {
   exercises: Array<{
     exerciseId: string
     exerciseName: string
+    equipment?: string | null
     sets: Array<{
       setIndex: number
       weightKg: number | null
@@ -184,6 +186,12 @@ export function buildWorkoutSnapshot(
     currentStep != null ? source.exercises[currentStep.exerciseIndex] : null
   const currentSet =
     currentStep != null ? currentExercise?.sets[currentStep.setIndex] : null
+  // Libellé « · Haltères » seulement si le mouvement est en double ; la montre tronque à l'affichage.
+  const ambiguousIds = ambiguousExerciseIds(source.exercises)
+  const labelOf = (exercise: ActiveWorkoutSnapshotSource['exercises'][number]) =>
+    formatExerciseInstanceLabel(exercise.exerciseName, exercise.equipment, {
+      disambiguate: ambiguousIds.has(exercise.exerciseId),
+    })
 
   return {
     sessionId: source.startedAt,
@@ -194,7 +202,7 @@ export function buildWorkoutSnapshot(
       ? {
           exerciseIndex: currentStep.exerciseIndex,
           setIndex: currentStep.setIndex,
-          exerciseName: currentExercise?.exerciseName ?? 'Exercice',
+          exerciseName: currentExercise ? labelOf(currentExercise) : 'Exercice',
           setNumber: currentStep.setIndex + 1,
           totalSets: currentExercise?.sets.length ?? 0,
           weightKg: currentSet?.weightKg ?? null,
@@ -209,7 +217,7 @@ export function buildWorkoutSnapshot(
     nextStepLabel: options?.nextStepLabel ?? null,
     exercises: source.exercises.map((exercise) => ({
       exerciseId: exercise.exerciseId,
-      exerciseName: exercise.exerciseName,
+      exerciseName: labelOf(exercise),
       setsCount: exercise.sets.length,
       completedSetsCount: exercise.sets.filter((set) => Boolean(set.completedAt)).length,
       suggestedSet: getSuggestedSetValues(exercise.sets),

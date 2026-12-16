@@ -3,6 +3,7 @@ import {
   useExerciseDisplayNameFromExercise,
   type ExerciseDisplayInput,
 } from '@/hooks/useExerciseDisplayName'
+import { formatExerciseInstanceLabel } from '@/lib/workout/exercise-labels'
 
 type DisplayExerciseNameProps = {
   name: string | null | undefined
@@ -10,6 +11,10 @@ type DisplayExerciseNameProps = {
   name_fr?: string | null
   exerciseId?: string | null
   id?: string | null
+  /** Équipement de la ligne : suffixe « · Haltères » si `disambiguate`. */
+  equipment?: string | null
+  /** Vrai si ≥ 2 lignes de la vue partagent ce mouvement (`ambiguousExerciseIds`). */
+  disambiguate?: boolean
   className?: string
 }
 
@@ -19,13 +24,18 @@ export function DisplayExerciseName({
   name_fr: nameFrSnake,
   exerciseId,
   id,
+  equipment,
+  disambiguate = false,
   className,
 }: DisplayExerciseNameProps) {
-  const displayName = useExerciseDisplayName({
+  const baseName = useExerciseDisplayName({
     name: name ?? '',
     name_fr: nameFr ?? nameFrSnake,
     id: exerciseId ?? id,
   })
+  const displayName = baseName
+    ? formatExerciseInstanceLabel(baseName, equipment, { disambiguate })
+    : baseName
 
   if (!displayName) {
     return null
@@ -40,11 +50,21 @@ export function DisplayExerciseName({
 
 type DisplayExerciseProps = {
   exercise: ExerciseDisplayInput
+  equipment?: string | null
+  disambiguate?: boolean
   className?: string
 }
 
-export function DisplayExercise({ exercise, className }: DisplayExerciseProps) {
-  const displayName = useExerciseDisplayNameFromExercise(exercise)
+export function DisplayExercise({
+  exercise,
+  equipment,
+  disambiguate = false,
+  className,
+}: DisplayExerciseProps) {
+  const baseName = useExerciseDisplayNameFromExercise(exercise)
+  const displayName = baseName
+    ? formatExerciseInstanceLabel(baseName, equipment, { disambiguate })
+    : baseName
 
   if (!displayName) {
     return null

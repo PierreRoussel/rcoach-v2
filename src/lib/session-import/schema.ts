@@ -23,6 +23,10 @@ export const IMPORT_EQUIPMENTS = [
   'kettlebell',
   'band',
   'other',
+  // Renvoyés par la fonction seulement si `supports_equipment_v2`.
+  'ez_bar',
+  'smith_machine',
+  'trap_bar',
 ] as const
 
 export const confidenceSchema = z.enum(['high', 'medium', 'low'])

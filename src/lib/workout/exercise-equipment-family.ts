@@ -18,6 +18,9 @@ export const EQUIPMENT_NAME_SUFFIX: Record<Equipment, readonly string[]> = {
   kettlebell: ['kettlebell'],
   band: ['band', 'bands', 'élastique', 'elastique'],
   other: ['other', 'autre'],
+  ez_bar: ['ez bar', 'ez-bar', 'barre ez'],
+  smith_machine: ['smith machine', 'smith', 'barre guidée', 'barre guidee'],
+  trap_bar: ['trap bar', 'trap-bar', 'hex bar'],
 }
 
 const SUFFIX_PATTERN = new RegExp(

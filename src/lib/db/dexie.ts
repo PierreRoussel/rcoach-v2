@@ -45,6 +45,8 @@ export type ActiveSetDraft = {
 }
 
 export type ActiveExerciseDraft = {
+  /** Identité locale de la ligne (uuid client, jamais envoyé à Hasura). */
+  lineKey?: string
   exerciseId: string
   exerciseName: string
   exerciseNameFr?: string | null
@@ -93,6 +95,8 @@ export type ActiveWorkoutDraft = {
     exerciseId: string
     exerciseName: string
     exerciseNameFr?: string | null
+    /** Absent dans les brouillons créés avant la gestion multi-équipement. */
+    equipment?: string | null
   }> | null
   coachPrescriptionId?: string | null
   activeStepIndex?: number

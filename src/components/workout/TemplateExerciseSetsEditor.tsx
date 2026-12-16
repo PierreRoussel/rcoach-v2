@@ -27,6 +27,8 @@ import { formatSetTargetHints } from '@/lib/workout/set-prescription'
 
 type TemplateExerciseSetsEditorProps = {
   exercise: TemplateExerciseDraft
+  /** Clé d'historique de la ligne (`historyLineKeys`) : instance + rang. */
+  historyKey?: string
   templateId?: string
   includeRpeInHistory?: boolean
   onChange: (exercise: TemplateExerciseDraft) => void
@@ -59,6 +61,7 @@ type FocusSnapshot = {
 
 export function TemplateExerciseSetsEditor({
   exercise,
+  historyKey,
   templateId,
   includeRpeInHistory = true,
   onChange,
@@ -271,6 +274,7 @@ export function TemplateExerciseSetsEditor({
             name: exercise.exerciseName,
             equipment: exercise.equipment,
             muscle_group: exercise.muscleGroup,
+            tracking_mode: exercise.trackingMode ?? null,
           }}
           onApply={(suggestion) =>
             onChange({
@@ -297,6 +301,7 @@ export function TemplateExerciseSetsEditor({
           name: exercise.exerciseName,
           equipment: exercise.equipment,
           muscle_group: exercise.muscleGroup,
+          tracking_mode: exercise.trackingMode ?? null,
         }}
         onApply={(suggestion) =>
           onChange({
@@ -346,7 +351,7 @@ export function TemplateExerciseSetsEditor({
                     <LastSetPerformanceHint
                       summary={getLastSetSummary(
                         templateSetHistory,
-                        exercise.exerciseId,
+                        historyKey,
                         set.setIndex,
                       )}
                     />

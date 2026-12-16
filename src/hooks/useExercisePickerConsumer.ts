@@ -8,14 +8,14 @@ import {
   hasExercisePickerPendingWork,
   isExercisePickerReturnLocation,
   peekExercisePickerScrollTarget,
+  type PickedExercise,
 } from '@/lib/workout/exercise-picker-session'
-import type { Exercise } from '@/lib/graphql/operations'
 import { scrollToWorkoutExercise } from '@/lib/workout/scroll-to-exercise'
 
 type UseExercisePickerConsumerOptions = {
-  onAdd: (exercise: Exercise) => void | Promise<void>
-  onAdds?: (exercises: Exercise[]) => void | Promise<void>
-  onReplace?: (index: number, exercise: Exercise) => void | Promise<void>
+  onAdd: (exercise: PickedExercise) => void | Promise<void>
+  onAdds?: (exercises: PickedExercise[]) => void | Promise<void>
+  onReplace?: (index: number, exercise: PickedExercise) => void | Promise<void>
 }
 
 export function useExercisePickerConsumer({
@@ -66,10 +66,10 @@ export function useExercisePickerConsumer({
           }
         }
 
-        const scrollToExerciseId =
-          scrollTarget ?? outcome.pendingAdds[outcome.pendingAdds.length - 1]?.id
-        if (scrollToExerciseId) {
-          void scrollToWorkoutExercise(scrollToExerciseId)
+        const scrollToLineKey =
+          scrollTarget ?? outcome.pendingAdds[outcome.pendingAdds.length - 1]?.lineKey
+        if (scrollToLineKey) {
+          void scrollToWorkoutExercise(scrollToLineKey)
         }
 
         return
@@ -88,9 +88,9 @@ export function useExercisePickerConsumer({
           await onAddRef.current(exercise)
         }
 
-        const scrollToExerciseId = scrollTarget ?? exercise.id
-        if (scrollToExerciseId) {
-          void scrollToWorkoutExercise(scrollToExerciseId)
+        const scrollToLineKey = scrollTarget ?? exercise.lineKey
+        if (scrollToLineKey) {
+          void scrollToWorkoutExercise(scrollToLineKey)
         }
 
         return

@@ -40,7 +40,6 @@ import {
 import { cn } from '@/lib/utils'
 import {
   catalogEquipmentOptionsForLine,
-  exerciseInstanceKey,
   resolveCatalogExerciseForEquipment,
 } from '@/lib/workout/exercise-instance-key'
 import { formatEquipmentLabel } from '@/lib/workout/exercise-labels'
@@ -54,6 +53,7 @@ import {
 import type { ActiveExerciseEntry } from '@/lib/workout/active-store'
 import type { ReplaceExerciseSelection } from '@/lib/workout/replace-exercise'
 import { WORKOUT_EXERCISE_SELECTOR_ATTR } from '@/lib/workout/scroll-to-exercise'
+import { lineKeyOf } from '@/lib/workout/line-key'
 
 const SUPERSET_STYLES = [
   {
@@ -337,7 +337,7 @@ function SortableExerciseItem({
   supersetBadge?: number
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: exerciseInstanceKey(exercise.exerciseId, exercise.equipment), disabled: !dragEnabled })
+    useSortable({ id: lineKeyOf(exercise, index), disabled: !dragEnabled })
 
   const exerciseComplete = isExerciseComplete(exercise.sets)
   const [open, setOpen] = useState(() => !exerciseComplete)
@@ -483,7 +483,7 @@ function SortableExerciseItem({
   const card = (
     <div
       ref={setNodeRef}
-      {...{ [WORKOUT_EXERCISE_SELECTOR_ATTR]: exercise.exerciseId }}
+      {...{ [WORKOUT_EXERCISE_SELECTOR_ATTR]: lineKeyOf(exercise, index) }}
       style={{
         transform: CSS.Transform.toString(transform),
         transition,
@@ -811,9 +811,9 @@ export function SortableExerciseList({
     }
 
     launchExercisePickerPage({
-      excludeIds: exercises
+      presentLines: exercises
         .filter((_, itemIndex) => itemIndex !== index)
-        .map((exercise) => exercise.exerciseId),
+        .map((exercise) => ({ exerciseId: exercise.exerciseId, equipment: exercise.equipment ?? null })),
       mode: 'replace',
       replaceIndex: index,
       context: pickerContext,
@@ -829,12 +829,8 @@ export function SortableExerciseList({
       return
     }
 
-    const oldIndex = exercises.findIndex(
-      (item) => exerciseInstanceKey(item.exerciseId, item.equipment) === active.id,
-    )
-    const newIndex = exercises.findIndex(
-      (item) => exerciseInstanceKey(item.exerciseId, item.equipment) === over.id,
-    )
+    const oldIndex = exercises.findIndex((item, index) => lineKeyOf(item, index) === active.id)
+    const newIndex = exercises.findIndex((item, index) => lineKeyOf(item, index) === over.id)
     if (oldIndex < 0 || newIndex < 0) {
       return
     }
@@ -854,7 +850,7 @@ export function SortableExerciseList({
     const entry = exercises[index]!
     return (
       <SortableExerciseItem
-        key={exerciseInstanceKey(entry.exerciseId, entry.equipment)}
+        key={lineKeyOf(entry, index)}
         exercise={entry}
         index={index}
         exercises={exercises}
@@ -938,7 +934,7 @@ export function SortableExerciseList({
       onDragEnd={wrapSortableDragEnd(handleDragEnd)}
     >
       <SortableContext
-        items={exercises.map((exercise) => exerciseInstanceKey(exercise.exerciseId, exercise.equipment))}
+        items={exercises.map((exercise, index) => lineKeyOf(exercise, index))}
         strategy={verticalListSortingStrategy}
       >
         <div

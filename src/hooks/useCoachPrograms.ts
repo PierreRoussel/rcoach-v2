@@ -74,13 +74,14 @@ export function useProgramWorkouts(programId: string) {
     queryKey: ['coach-programs', programId, 'workouts'],
     enabled: isAuthenticated && Boolean(programId),
     queryFn: async () => {
-      const data = await graphqlRequest<{
+      const data = await graphqlRequestWithLineEquipmentFallback<{
         workouts: Array<{
           id: string
           program_session_id: string | null
           started_at: string
           workout_exercises: Array<{
-            exercise: { muscle_group: string | null }
+            equipment?: string | null
+            exercise: { muscle_group: string | null; equipment?: string | null }
             sets: Array<{
               weight_kg: number | null
               reps: number | null

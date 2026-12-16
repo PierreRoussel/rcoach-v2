@@ -93,7 +93,10 @@ function ZoneInsightCard({ zone }: { zone: TopExerciseByZone }) {
         void navigate({
           to: '/app/stats/exercises/$exerciseId',
           params: { exerciseId: zone.exerciseId! },
-          search: { from: 'featured' },
+          search: {
+            from: 'featured',
+            ...(zone.equipment ? { equipment: zone.equipment } : {}),
+          },
         })
       }
     >

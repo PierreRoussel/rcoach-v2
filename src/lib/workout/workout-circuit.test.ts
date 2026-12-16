@@ -8,6 +8,7 @@ import {
   findLastCompletedStep,
   findNextPendingStepIndex,
   findNextStepIndexAfter,
+  getExerciseInstanceDisplayName,
   getStepRestSeconds,
   isIntraSupersetTransition,
   isWorkoutComplete,
@@ -346,5 +347,18 @@ describe('workout-circuit', () => {
     expect(countPlannedSets(exercises)).toBe(4)
     expect(countCompletedSets(exercises)).toBe(2)
     expect(computeWorkoutProgressPercent(exercises)).toBe(50)
+  })
+})
+
+describe('getExerciseInstanceDisplayName', () => {
+  it('suffixe l’équipement seulement si le mouvement est en double', () => {
+    const exercises = [
+      { exerciseId: 'squat', exerciseName: 'Squat', equipment: 'barbell', sets: [] },
+      { exerciseId: 'squat', exerciseName: 'Squat', equipment: 'dumbbell', sets: [] },
+      { exerciseId: 'bench', exerciseName: 'Bench', equipment: 'barbell', sets: [] },
+    ]
+    expect(getExerciseInstanceDisplayName(exercises, 0)).toBe('Squat · Barre')
+    expect(getExerciseInstanceDisplayName(exercises, 1)).toBe('Squat · Haltères')
+    expect(getExerciseInstanceDisplayName(exercises, 2)).toBe('Bench')
   })
 })

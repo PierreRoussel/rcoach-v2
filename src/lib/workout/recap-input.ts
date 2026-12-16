@@ -7,6 +7,7 @@ import type {
   WorkoutSummary,
 } from '@/lib/graphql/operations'
 import { exerciseInstanceKey } from '@/lib/workout/exercise-instance-key'
+import { ambiguousExerciseIds, formatExerciseInstanceLabel } from '@/lib/workout/exercise-labels'
 import type {
   HeartRateHistoryEntry,
   RecapExerciseInput,
@@ -38,6 +39,9 @@ export function summaryToRecapInput(
   workout: (WorkoutSummary | WorkoutDetail) & { session_mode?: string | null },
   completedAt?: SetCompletedAtMap,
 ): RecapHistoryWorkout {
+  const ambiguousIds = ambiguousExerciseIds(
+    workout.workout_exercises.map((entry) => ({ exerciseId: entry.exercise?.id })),
+  )
   return {
     id: workout.id,
     title: workout.title,
@@ -49,7 +53,13 @@ export function summaryToRecapInput(
       (entry): RecapExerciseInput => ({
         key: summaryExerciseKey(entry),
         exerciseId: entry.exercise?.id ?? entry.id,
-        name: displayName(entry.exercise),
+        name: entry.exercise
+          ? formatExerciseInstanceLabel(
+              displayName(entry.exercise),
+              entry.equipment ?? entry.exercise.equipment,
+              { disambiguate: ambiguousIds.has(entry.exercise.id) },
+            )
+          : displayName(null),
         sets: entry.sets.map((set) => ({
           weightKg: set.weight_kg,
           reps: set.reps,
@@ -88,6 +98,7 @@ export function draftToRecapInput(draft: {
   templateId?: string | null
   exercises: DraftExercise[]
 }): RecapWorkoutInput {
+  const ambiguousIds = ambiguousExerciseIds(draft.exercises)
   return {
     title: draft.title,
     startedAt: draft.startedAt,
@@ -97,7 +108,11 @@ export function draftToRecapInput(draft: {
     exercises: draft.exercises.map((exercise) => ({
       key: exerciseInstanceKey(exercise.exerciseId, exercise.equipment ?? null),
       exerciseId: exercise.exerciseId,
-      name: exercise.exerciseNameFr?.trim() || exercise.exerciseName,
+      name: formatExerciseInstanceLabel(
+        exercise.exerciseNameFr?.trim() || exercise.exerciseName,
+        exercise.equipment,
+        { disambiguate: ambiguousIds.has(exercise.exerciseId) },
+      ),
       sets: exercise.sets.map((set) => ({
         weightKg: set.weightKg ?? null,
         reps: set.reps ?? null,

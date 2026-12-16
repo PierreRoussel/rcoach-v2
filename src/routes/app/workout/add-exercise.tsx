@@ -11,6 +11,7 @@ import {
   type ExerciseQuickAddState,
 } from '@/components/workout/ExerciseSearchList'
 import { Button } from '@/components/ui/button'
+import { exerciseSearchRowKey } from '@/lib/workout/exercise-search-row'
 import { FeedbackMessage } from '@/components/ui/feedback-message'
 import { Input } from '@/components/ui/input'
 import { Pill } from '@/design-system'
@@ -30,12 +31,15 @@ import { MUSCLE_GROUP_LABELS } from '@/lib/stats/muscle-groups'
 import { MUSCLE_GROUPS } from '@/lib/workout/exercise-meta'
 import {
   completeExercisePicker,
-  excludeExerciseFromPicker,
   getExercisePickerSession,
+  markExerciseAddedInPicker,
   markExercisePickerScrollTarget,
-  peekExercisePickerExcludeIds,
+  peekExercisePickerPresentLines,
+  presentEquipmentByExercise,
+  type ExercisePickerPresentLine,
   type ExercisePickerReturnTo,
 } from '@/lib/workout/exercise-picker-session'
+import { createLineKey } from '@/lib/workout/line-key'
 
 const addExerciseSearchSchema = z.object({
   context: z.enum(['active', 'template', 'program', 'replace']).optional(),
@@ -61,7 +65,9 @@ function AddExercisePage() {
 
   const [query, setQuery] = useState('')
   const [muscleGroup, setMuscleGroup] = useState<string>('all')
-  const [excludeIds, setExcludeIds] = useState<string[]>(session?.excludeIds ?? [])
+  const [presentLines, setPresentLines] = useState<ExercisePickerPresentLine[]>(
+    session?.presentLines ?? [],
+  )
   const [createOpen, setCreateOpen] = useState(false)
   const [detailExercise, setDetailExercise] = useState<Exercise | null>(null)
   const [quickAddState, setQuickAddState] = useState<ExerciseQuickAddState>(null)
@@ -92,7 +98,7 @@ function AddExercisePage() {
 
       if (!didInitialSyncRef.current) {
         didInitialSyncRef.current = true
-        setExcludeIds(currentSession.excludeIds)
+        setPresentLines(currentSession.presentLines)
         searchInputRef.current?.focus()
       }
 
@@ -130,12 +136,15 @@ function AddExercisePage() {
   const trimmedQuery = query.trim()
   const isSearchMode = trimmedQuery.length >= SEARCH_MIN_LENGTH
 
+  // Plus d'exclusion : un mouvement déjà présent reste sélectionnable (autre équipement).
   const filteredExercises = useMemo(
-    () =>
-      filterExercises(allExercises, query, muscleGroup).filter(
-        (exercise) => !excludeIds.includes(exercise.id),
-      ),
-    [allExercises, query, muscleGroup, excludeIds],
+    () => filterExercises(allExercises, query, muscleGroup),
+    [allExercises, query, muscleGroup],
+  )
+
+  const presentEquipment = useMemo(
+    () => presentEquipmentByExercise(presentLines),
+    [presentLines],
   )
 
   const recentRows = useMemo(() => {
@@ -143,19 +152,18 @@ function AddExercisePage() {
       return []
     }
 
-    const recentIds = new Set(recentExercises.map((exercise) => exercise.id))
-    return filterExercises(recentExercises, query, muscleGroup).filter(
-      (exercise) => !excludeIds.includes(exercise.id) && recentIds.has(exercise.id),
-    )
-  }, [recentExercises, query, muscleGroup, excludeIds, isSearchMode])
+    return filterExercises(recentExercises, query, muscleGroup)
+  }, [recentExercises, query, muscleGroup, isSearchMode])
 
   const catalogRows = useMemo(() => {
     if (isSearchMode) {
       return filteredExercises
     }
 
-    const recentIdSet = new Set(recentRows.map((exercise) => exercise.id))
-    return filteredExercises.filter((exercise) => !recentIdSet.has(exercise.id))
+    const recentInstanceSet = new Set(recentRows.map((exercise) => exerciseSearchRowKey(exercise)))
+    return filteredExercises.filter(
+      (exercise) => !recentInstanceSet.has(exerciseSearchRowKey(exercise)),
+    )
   }, [filteredExercises, recentRows, isSearchMode])
 
   function clearQuickAddResetTimer() {
@@ -165,15 +173,15 @@ function AddExercisePage() {
     }
   }
 
-  function syncExcludedExerciseIds() {
-    setExcludeIds(peekExercisePickerExcludeIds())
+  function syncPresentLines() {
+    setPresentLines([...peekExercisePickerPresentLines()])
   }
 
   function scheduleQuickAddReset() {
     clearQuickAddResetTimer()
     quickAddResetTimerRef.current = setTimeout(() => {
       setQuickAddState(null)
-      syncExcludedExerciseIds()
+      syncPresentLines()
       quickAddResetTimerRef.current = null
     }, QUICK_ADD_SUCCESS_MS)
   }
@@ -195,11 +203,13 @@ function AddExercisePage() {
 
   async function applyExerciseAdd(
     exercise: Exercise,
-    options?: { skipLocalExcludeUpdate?: boolean },
+    options?: { skipLocalPresentUpdate?: boolean },
   ) {
-    const resolvedExercise: Exercise = {
+    const lineKey = createLineKey()
+    const resolvedExercise: Exercise & { lineKey: string } = {
       ...exercise,
       equipment: exercise.equipment ?? defaultLineEquipment(exercise),
+      lineKey,
     }
     const pickerSession = getExercisePickerSession()
     if (!pickerSession) {
@@ -244,18 +254,18 @@ function AddExercisePage() {
           sortOrder: (day?.program_exercises.length ?? 0) + programAddCount,
           targetSets: 3,
           targetReps: '8-12',
+          equipment: resolvedExercise.equipment ?? defaultLineEquipment(resolvedExercise),
+          trackingMode: 'auto',
         })
         setProgramAddCount((count) => count + 1)
         break
       }
     }
 
-    excludeExerciseFromPicker(resolvedExercise.id)
-    markExercisePickerScrollTarget(resolvedExercise.id)
-    if (!options?.skipLocalExcludeUpdate) {
-      setExcludeIds((current) =>
-        current.includes(resolvedExercise.id) ? current : [...current, resolvedExercise.id],
-      )
+    markExerciseAddedInPicker(resolvedExercise.id, resolvedExercise.equipment)
+    markExercisePickerScrollTarget(lineKey)
+    if (!options?.skipLocalPresentUpdate) {
+      syncPresentLines()
     }
   }
 
@@ -277,18 +287,19 @@ function AddExercisePage() {
 
     setFeedback(null)
     clearQuickAddResetTimer()
-    setQuickAddState({ exerciseId: exercise.id, status: 'adding' })
+    const instanceKey = exerciseSearchRowKey(exercise)
+    setQuickAddState({ instanceKey, status: 'adding' })
 
     try {
       await applyExerciseAdd(exercise, {
-        skipLocalExcludeUpdate: true,
+        skipLocalPresentUpdate: true,
       })
 
       if (pickerSession.mode === 'replace') {
         return
       }
 
-      setQuickAddState({ exerciseId: exercise.id, status: 'success' })
+      setQuickAddState({ instanceKey, status: 'success' })
 
       if (returnAfterQuickAdd) {
         scheduleQuickAddReturn()
@@ -472,6 +483,7 @@ function AddExercisePage() {
           onSelect={setDetailExercise}
           onQuickAdd={(exercise) => void handleQuickAdd(exercise)}
           quickAddState={quickAddState}
+          presentEquipment={presentEquipment}
         />
       ) : null}
 
@@ -482,6 +494,7 @@ function AddExercisePage() {
           onSelect={setDetailExercise}
           onQuickAdd={(exercise) => void handleQuickAdd(exercise)}
           quickAddState={quickAddState}
+          presentEquipment={presentEquipment}
           emptyLabel="Aucun exercice trouvé."
         />
       ) : null}

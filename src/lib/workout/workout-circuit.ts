@@ -1,4 +1,5 @@
 import { DEFAULT_EXERCISE_LOCALE, type ExerciseLocale } from '@/lib/workout/exercise-locale'
+import { ambiguousExerciseIds, formatExerciseInstanceLabel } from '@/lib/workout/exercise-labels'
 import { buildExerciseUnits } from '@/lib/workout/exercise-units'
 import { resolveExerciseDisplayName } from '@/lib/workout/translate-exercise-name'
 
@@ -16,6 +17,8 @@ export type CircuitExercise = {
   exerciseId: string
   exerciseName: string
   exerciseNameFr?: string | null
+  /** Équipement de la ligne (libellé « · Haltères » si le mouvement est en double). */
+  equipment?: string | null
   supersetId?: number | null
   defaultRestSeconds?: number
   sets: CircuitSet[]
@@ -267,10 +270,7 @@ export function getStepLabel(
     return null
   }
 
-  const displayName = resolveExerciseDisplayName(
-    { name: exercise.exerciseName, name_fr: exercise.exerciseNameFr },
-    locale,
-  )
+  const displayName = getExerciseInstanceDisplayName(exercises, step.exerciseIndex, locale)
 
   return `${displayName} — série ${step.setIndex + 1}`
 }
@@ -289,13 +289,29 @@ export function getStepExerciseDisplayName(
     return null
   }
 
-  return resolveExerciseDisplayName(
+  return getExerciseInstanceDisplayName(exercises, step.exerciseIndex, locale)
+}
+
+/** Nom affiché d'une ligne de séance, suffixé de l'équipement si le mouvement est en double. */
+export function getExerciseInstanceDisplayName(
+  exercises: ReadonlyArray<Pick<CircuitExercise, 'exerciseId' | 'exerciseName' | 'exerciseNameFr' | 'equipment'>>,
+  index: number,
+  locale: ExerciseLocale = DEFAULT_EXERCISE_LOCALE,
+): string {
+  const exercise = exercises[index]
+  if (!exercise) {
+    return ''
+  }
+  const name = resolveExerciseDisplayName(
     { name: exercise.exerciseName, name_fr: exercise.exerciseNameFr },
     locale,
   )
+  return formatExerciseInstanceLabel(name, exercise.equipment, {
+    disambiguate: ambiguousExerciseIds(exercises).has(exercise.exerciseId),
+  })
 }
 
-export function getValidatedExercisesForSync(exercises: CircuitExercise[]) {
+export function getValidatedExercisesForSync<T extends CircuitExercise>(exercises: T[]): T[] {
   return exercises
     .map((exercise) => ({
       ...exercise,
@@ -305,6 +321,6 @@ export function getValidatedExercisesForSync(exercises: CircuitExercise[]) {
           ...set,
           setIndex: index,
         })),
-    }))
+    }) as T)
     .filter((exercise) => exercise.sets.length > 0)
 }

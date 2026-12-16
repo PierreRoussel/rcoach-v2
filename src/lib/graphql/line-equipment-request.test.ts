@@ -88,3 +88,4 @@ describe('isLineEquipmentSchemaError', () => {
     ).toBe(false)
   })
 })
+

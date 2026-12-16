@@ -9,6 +9,7 @@ export function templateExercisesToActive(
   const isEmom = sessionMode === 'emom'
 
   return exercises.map((exercise) => ({
+    lineKey: exercise.lineKey,
     exerciseId: exercise.exerciseId,
     exerciseName: exercise.exerciseName,
     exerciseNameFr: exercise.exerciseNameFr ?? null,

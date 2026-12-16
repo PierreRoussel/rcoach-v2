@@ -12,6 +12,7 @@ import {
 import { countWorkoutSets } from '@/hooks/useWorkouts'
 import { DisplayExercise } from '@/components/workout/DisplayExerciseName'
 import { cn } from '@/lib/utils'
+import { ambiguousExerciseIds } from '@/lib/workout/exercise-labels'
 
 const VISIBLE_EXERCISES = 3
 
@@ -32,13 +33,14 @@ function formatExerciseSummary(
   const setCount = entry.sets.length
 
   if (!entry.exercise) {
-    return { setCount, suffix: '', exercise: null as const }
+    return { setCount, exercise: null as const, equipment: null }
   }
 
-  const equipment = entry.exercise.equipment
-  const suffix = equipment ? ` (${equipment})` : ''
-
-  return { setCount, suffix, exercise: entry.exercise }
+  return {
+    setCount,
+    exercise: entry.exercise,
+    equipment: entry.equipment ?? entry.exercise.equipment,
+  }
 }
 
 export function WorkoutHistoryCard({
@@ -56,6 +58,9 @@ export function WorkoutHistoryCard({
   const duration = formatWorkoutDuration(workout.started_at, workout.ended_at)
   const visibleExercises = workout.workout_exercises.slice(0, VISIBLE_EXERCISES)
   const hiddenCount = workout.workout_exercises.length - visibleExercises.length
+  const ambiguousIds = ambiguousExerciseIds(
+    workout.workout_exercises.map((entry) => ({ exerciseId: entry.exercise?.id })),
+  )
 
   const body = (
     <>
@@ -87,11 +92,14 @@ export function WorkoutHistoryCard({
                 <span className="truncate">
                   {summary.setCount} série{summary.setCount > 1 ? 's' : ''} de{' '}
                   {summary.exercise ? (
-                    <DisplayExercise exercise={summary.exercise} />
+                    <DisplayExercise
+                      exercise={summary.exercise}
+                      equipment={summary.equipment}
+                      disambiguate={ambiguousIds.has(summary.exercise.id)}
+                    />
                   ) : (
                     <span>Exercice supprimé</span>
                   )}
-                  {summary.suffix}
                 </span>
               </li>
             )

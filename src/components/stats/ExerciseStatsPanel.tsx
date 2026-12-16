@@ -21,9 +21,12 @@ import { useMyProfile } from '@/hooks/useProfile'
 import type { StatsPeriod } from '@/lib/stats/exercise-progression'
 import { exercisePeriodToStatsWorkoutFetchPeriod } from '@/lib/stats/stats-workout-period'
 import { MUSCLE_GROUP_LABELS, normalizeMuscleGroup } from '@/lib/stats/muscle-groups'
+import { formatEquipmentLabel } from '@/lib/workout/exercise-labels'
 
 type ExerciseStatsPanelProps = {
   exerciseId: string
+  /** Instance affichée (mouvement × équipement) ; absent = toutes les lignes. */
+  equipment?: string | null
   fallbackName?: string
   fallbackMuscleGroup?: string | null
   fallbackEquipment?: string | null
@@ -35,6 +38,7 @@ type ExerciseStatsPanelProps = {
 
 export function ExerciseStatsPanel({
   exerciseId,
+  equipment,
   fallbackName,
   fallbackMuscleGroup,
   fallbackEquipment,
@@ -58,7 +62,8 @@ export function ExerciseStatsPanel({
     bestPerformance,
     highRpeComparison,
     loadComparison,
-  } = useExerciseProgression(workouts, exerciseId, period)
+  } = useExerciseProgression(workouts, exerciseId, period, equipment)
+  const equipmentLabel = equipment ? formatEquipmentLabel(equipment) : null
 
   const exerciseMeta = useMemo(() => {
     if (catalogEntry) {
@@ -123,7 +128,7 @@ export function ExerciseStatsPanel({
         <p className="text-sm text-muted-foreground">
           {[
             MUSCLE_GROUP_LABELS[normalizeMuscleGroup(exerciseMeta.muscleGroup)],
-            exerciseMeta.equipment,
+            equipmentLabel ?? formatEquipmentLabel(exerciseMeta.equipment),
             catalogEntry
               ? `${catalogEntry.sessionCount} séance${catalogEntry.sessionCount > 1 ? 's' : ''}`
               : 'Jamais réalisé',
@@ -205,8 +210,10 @@ export function ExerciseStatsPanel({
             </CardHeader>
             <CardContent>
               {sessions.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  Aucune séance sur cette période.
+                <p className="text-sm text-muted-foreground" data-testid="exercise-stats-empty">
+                  {equipmentLabel
+                    ? `Aucune séance avec ${equipmentLabel} sur cette période.`
+                    : 'Aucune séance sur cette période.'}
                 </p>
               ) : (
                 <ul className="divide-y divide-line overflow-hidden rounded-xl bg-surface2">

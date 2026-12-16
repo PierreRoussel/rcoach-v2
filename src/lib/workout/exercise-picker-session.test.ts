@@ -9,6 +9,8 @@ import {
   markExercisePickerScrollTarget,
   openExercisePicker,
   peekExercisePickerPendingAdds,
+  peekExercisePickerPresentLines,
+  presentEquipmentByExercise,
   resolveExercisePickerReturnPathname,
   shouldDeferTemplateSessionClear,
   shouldKeepTemplateAddSessionForConsumer,
@@ -44,7 +46,7 @@ describe('exercise picker return location', () => {
 describe('exercise picker session', () => {
   it('clears replaceIndex when opening add mode', () => {
     openExercisePicker({
-      excludeIds: [],
+      presentLines: [],
       mode: 'add',
       replaceIndex: 0,
       context: 'template',
@@ -58,7 +60,7 @@ describe('exercise picker session', () => {
 
   it('builds router navigation state for template pending adds', () => {
     openExercisePicker({
-      excludeIds: [],
+      presentLines: [],
       mode: 'add',
       context: 'template',
       returnTo: { to: '/app/sessions/$templateId', params: { templateId: 'abc-123' } },
@@ -72,39 +74,40 @@ describe('exercise picker session', () => {
       is_public: true,
     }
 
-    addPendingExercise(exercise)
-    markExercisePickerScrollTarget(exercise.id)
+    const lineKey = addPendingExercise(exercise)
+    expect(lineKey).toBeTruthy()
+    markExercisePickerScrollTarget(lineKey!)
 
     expect(buildExercisePickerReturnNavigationState()).toEqual({
-      exercisePickerAdds: [exercise],
-      scrollToExerciseId: 'ex-1',
+      exercisePickerAdds: [{ ...exercise, lineKey }],
+      scrollToLineKey: lineKey,
     })
   })
 
   it('builds scroll-only navigation state for active workout adds', () => {
     openExercisePicker({
-      excludeIds: [],
+      presentLines: [],
       mode: 'add',
       context: 'active',
       returnTo: { to: '/app/workout/active' },
     })
 
-    markExercisePickerScrollTarget('ex-2')
+    markExercisePickerScrollTarget('line-2')
 
     expect(buildExercisePickerReturnNavigationState()).toEqual({
-      scrollToExerciseId: 'ex-2',
+      scrollToLineKey: 'line-2',
     })
   })
 
   it('keeps template add sessions for the consumer until consumed', () => {
     openExercisePicker({
-      excludeIds: [],
+      presentLines: [],
       mode: 'add',
       context: 'template',
       returnTo: { to: '/app/sessions/$templateId', params: { templateId: 'abc-123' } },
     })
 
-    addPendingExercise({
+    const lineKey = addPendingExercise({
       id: 'ex-2',
       name: 'Pull-up',
       muscle_group: 'Back',
@@ -121,15 +124,42 @@ describe('exercise picker session', () => {
           muscle_group: 'Back',
           equipment: 'Bodyweight',
           is_public: true,
+          lineKey,
         },
       ],
-      scrollToExerciseId: 'ex-2',
+      scrollToLineKey: lineKey,
     })
+  })
+
+  it('allows the same movement twice with distinct line keys and keeps it in present lines', () => {
+    openExercisePicker({
+      presentLines: [{ exerciseId: 'squat', equipment: 'barbell' }],
+      mode: 'add',
+      context: 'template',
+      returnTo: { to: '/app/sessions/$templateId', params: { templateId: 'abc-123' } },
+    })
+
+    const squat = {
+      id: 'squat',
+      name: 'Squat',
+      muscle_group: 'Legs',
+      equipment: 'dumbbell',
+      is_public: true,
+    }
+    const first = addPendingExercise(squat)
+    const second = addPendingExercise(squat)
+
+    expect(first).not.toBe(second)
+    expect(peekExercisePickerPendingAdds()).toHaveLength(2)
+    expect(presentEquipmentByExercise(peekExercisePickerPresentLines()).get('squat')).toEqual([
+      'barbell',
+      'dumbbell',
+    ])
   })
 
   it('defers clearing template sessions until the editor consumes them', () => {
     openExercisePicker({
-      excludeIds: [],
+      presentLines: [],
       mode: 'add',
       context: 'template',
       returnTo: { to: '/app/sessions/$templateId', params: { templateId: 'abc-123' } },

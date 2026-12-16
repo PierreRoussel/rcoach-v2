@@ -8,10 +8,13 @@ import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/design-system'
 import { useEntitlement } from '@/hooks/useSubscription'
 import { useStatsWorkouts } from '@/hooks/useStatsWorkouts'
-import { useAllExercises } from '@/hooks/useExercises'
+import { useAllExercises, useExerciseMergeMap } from '@/hooks/useExercises'
+import { buildExerciseMergeMap, resolveMergeRoot } from '@/lib/workout/exercise-merge-map'
 import { useExerciseDisplayName } from '@/hooks/useExerciseDisplayName'
 import { useExerciseProgression } from '@/hooks/useExerciseProgression'
-import type { StatsPeriod } from '@/lib/stats/exercise-progression'
+import { resolveStatsEquipment, type StatsPeriod } from '@/lib/stats/exercise-progression'
+import { ExerciseEquipmentChips } from '@/components/workout/ExerciseEquipmentChips'
+import { formatEquipmentLabel } from '@/lib/workout/exercise-labels'
 import { exercisePeriodToStatsWorkoutFetchPeriod } from '@/lib/stats/stats-workout-period'
 import { markStatsScrollToFeatured } from '@/lib/stats/scroll-to-featured'
 import { MUSCLE_GROUP_LABELS, normalizeMuscleGroup } from '@/lib/stats/muscle-groups'
@@ -19,6 +22,8 @@ import { MUSCLE_GROUP_LABELS, normalizeMuscleGroup } from '@/lib/stats/muscle-gr
 type ExerciseStatsSearch = {
   period?: StatsPeriod
   from?: 'featured'
+  /** Instance affichée ; absent ou inconnu → dernier équipement utilisé. */
+  equipment?: string
 }
 
 export const Route = createFileRoute('/app/stats/exercises/$exerciseId')({
@@ -36,6 +41,10 @@ export const Route = createFileRoute('/app/stats/exercises/$exerciseId')({
       validated.from = 'featured'
     }
 
+    if (typeof search.equipment === 'string' && search.equipment.trim() !== '') {
+      validated.equipment = search.equipment.trim().toLowerCase()
+    }
+
     return validated
   },
   component: ExerciseStatsDetailPage,
@@ -43,14 +52,36 @@ export const Route = createFileRoute('/app/stats/exercises/$exerciseId')({
 
 function ExerciseStatsDetailPage() {
   const { exerciseId } = Route.useParams()
-  const { period = '3m', from } = Route.useSearch()
+  const { period = '3m', from, equipment: requestedEquipment } = Route.useSearch()
   const navigate = useNavigate()
   const { workouts, isLoading, error } = useStatsWorkouts(
     exercisePeriodToStatsWorkoutFetchPeriod(period),
   )
   const { data: allExercises = [] } = useAllExercises()
+  const { data: mergeRows = [] } = useExerciseMergeMap()
+
+  // Ancien id fusionné : redirection vers la racine, équipement figé en filtre.
+  useEffect(() => {
+    if (mergeRows.length === 0) {
+      return
+    }
+    const mergeMap = buildExerciseMergeMap(mergeRows)
+    const root = resolveMergeRoot(exerciseId, mergeMap)
+    if (root === exerciseId) {
+      return
+    }
+    const frozenEquipment = mergeMap.get(exerciseId)?.oldEquipment ?? undefined
+    void navigate({
+      to: '/app/stats/exercises/$exerciseId',
+      params: { exerciseId: root },
+      search: { period, from, equipment: requestedEquipment ?? frozenEquipment },
+      replace: true,
+    })
+  }, [exerciseId, from, mergeRows, navigate, period, requestedEquipment])
 
   const { catalogEntry } = useExerciseProgression(workouts, exerciseId, period)
+  const equipmentUsage = catalogEntry?.equipmentPerformances ?? []
+  const selectedEquipment = resolveStatsEquipment(equipmentUsage, requestedEquipment)
 
   const exerciseMeta = useMemo(() => {
     if (catalogEntry) {
@@ -87,15 +118,25 @@ function ExerciseStatsDetailPage() {
     }
   }, [from])
 
-  function setPeriod(next: StatsPeriod) {
+  function navigateWith(next: { period: StatsPeriod; equipment: string | null }) {
     void navigate({
       to: '/app/stats/exercises/$exerciseId',
       params: { exerciseId },
       search: {
-        period: next,
+        period: next.period,
         ...(from === 'featured' ? { from: 'featured' as const } : {}),
+        ...(next.equipment ? { equipment: next.equipment } : {}),
       },
+      replace: true,
     })
+  }
+
+  function setPeriod(next: StatsPeriod) {
+    navigateWith({ period: next, equipment: requestedEquipment ? selectedEquipment : null })
+  }
+
+  function setEquipment(next: string) {
+    navigateWith({ period, equipment: next })
   }
 
   return (
@@ -133,7 +174,9 @@ function ExerciseStatsDetailPage() {
             description={
               [
                 MUSCLE_GROUP_LABELS[normalizeMuscleGroup(exerciseMeta.muscleGroup)],
-                exerciseMeta.equipment,
+                equipmentUsage.length < 2
+                  ? formatEquipmentLabel(selectedEquipment ?? exerciseMeta.equipment)
+                  : null,
                 catalogEntry
                   ? `${catalogEntry.sessionCount} séance${catalogEntry.sessionCount > 1 ? 's' : ''}`
                   : 'Jamais réalisé',
@@ -142,6 +185,16 @@ function ExerciseStatsDetailPage() {
                 .join(' · ')
             }
           />
+
+          {equipmentUsage.length >= 2 ? (
+            <div data-testid="exercise-stats-equipment-chips">
+              <ExerciseEquipmentChips
+                options={equipmentUsage.map((entry) => entry.equipment)}
+                selectedEquipment={selectedEquipment}
+                onSelect={setEquipment}
+              />
+            </div>
+          ) : null}
 
           <PremiumGate
             entitled={hasAdvancedStats}
@@ -152,6 +205,7 @@ function ExerciseStatsDetailPage() {
           >
             <ExerciseStatsPanel
               exerciseId={exerciseId}
+              equipment={selectedEquipment}
               period={period}
               onPeriodChange={setPeriod}
               showSummaryLine={false}

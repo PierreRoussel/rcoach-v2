@@ -16,6 +16,8 @@ export function useExerciseProgression(
   workouts: WorkoutSummary[] | undefined,
   exerciseId: string | undefined,
   period: StatsPeriod,
+  /** Équipement de l'instance ; absent = toutes les lignes du mouvement. */
+  equipment?: string | null,
 ) {
   const catalog = useExerciseCatalogStats(workouts)
 
@@ -51,14 +53,15 @@ export function useExerciseProgression(
     }
 
     const list = workouts ?? []
+    const target = { exerciseId, equipment: equipment ?? null }
 
     return {
       catalogEntry: findExerciseInCatalog(catalog, exerciseId),
-      timeline: buildExerciseTimeline(list, exerciseId, period),
-      sessions: buildExerciseSessionRows(list, exerciseId, period),
-      bestPerformance: getBestPerformanceInPeriod(list, exerciseId, period),
-      highRpeComparison: compareHighRpePerformance(list, exerciseId, period),
-      loadComparison: compareBestLoadProgression(list, exerciseId, period),
+      timeline: buildExerciseTimeline(list, target, period),
+      sessions: buildExerciseSessionRows(list, target, period),
+      bestPerformance: getBestPerformanceInPeriod(list, target, period),
+      highRpeComparison: compareHighRpePerformance(list, target, period),
+      loadComparison: compareBestLoadProgression(list, target, period),
     }
-  }, [catalog, exerciseId, period, workouts])
+  }, [catalog, equipment, exerciseId, period, workouts])
 }

@@ -1,17 +1,23 @@
 import { useLayoutEffect, useRef } from 'react'
 import { useLocation, useNavigate } from '@tanstack/react-router'
 
-import type { Exercise } from '@/lib/graphql/operations'
-import type { ExercisePickerNavigationState } from '@/lib/workout/exercise-picker-session'
+import type {
+  ExercisePickerNavigationState,
+  PickedExercise,
+} from '@/lib/workout/exercise-picker-session'
+import {
+  getCurrentExerciseMergeMap,
+  resolveMergeRoot,
+} from '@/lib/workout/exercise-merge-map'
 import { scrollToWorkoutExercise } from '@/lib/workout/scroll-to-exercise'
 
 type ApplyExercisePickerNavigationStateOptions = {
-  onAdd?: (exercise: Exercise) => void
-  onAdds?: (exercises: Exercise[]) => void
+  onAdd?: (exercise: PickedExercise) => void
+  onAdds?: (exercises: PickedExercise[]) => void
 }
 
 export function useApplyExercisePickerNavigationState(
-  onAddOrOptions?: ((exercise: Exercise) => void) | ApplyExercisePickerNavigationStateOptions,
+  onAddOrOptions?: ((exercise: PickedExercise) => void) | ApplyExercisePickerNavigationStateOptions,
 ) {
   const location = useLocation()
   const navigate = useNavigate()
@@ -27,15 +33,20 @@ export function useApplyExercisePickerNavigationState(
 
   useLayoutEffect(() => {
     const navState = location.state as ExercisePickerNavigationState | null | undefined
-    const pendingAdds = navState?.exercisePickerAdds
-    const scrollToExerciseId =
-      navState?.scrollToExerciseId ?? pendingAdds?.[pendingAdds.length - 1]?.id
+    // Ajouts en attente dans l'historique de navigation : ids fusionnés depuis → racine.
+    const mergeMap = getCurrentExerciseMergeMap()
+    const pendingAdds = navState?.exercisePickerAdds?.map((exercise) => {
+      const root = resolveMergeRoot(exercise.id, mergeMap)
+      return root === exercise.id ? exercise : { ...exercise, id: root }
+    })
+    const scrollToLineKey =
+      navState?.scrollToLineKey ?? pendingAdds?.[pendingAdds.length - 1]?.lineKey
 
-    if (!pendingAdds?.length && !scrollToExerciseId) {
+    if (!pendingAdds?.length && !scrollToLineKey) {
       return
     }
 
-    const applyKey = `${location.pathname}:${pendingAdds?.map((exercise) => exercise.id).join(',') ?? ''}:${scrollToExerciseId ?? ''}`
+    const applyKey = `${location.pathname}:${pendingAdds?.map((exercise) => exercise.lineKey ?? exercise.id).join(',') ?? ''}:${scrollToLineKey ?? ''}`
     if (appliedRef.current === applyKey) {
       return
     }
@@ -58,10 +69,10 @@ export function useApplyExercisePickerNavigationState(
       state: {},
     })
 
-    if (!scrollToExerciseId) {
+    if (!scrollToLineKey) {
       return
     }
 
-    return scrollToWorkoutExercise(scrollToExerciseId)
+    return scrollToWorkoutExercise(scrollToLineKey)
   }, [location.pathname, location.search, location.state, navigate])
 }

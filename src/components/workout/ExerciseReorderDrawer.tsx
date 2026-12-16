@@ -24,6 +24,7 @@ import {
 import { cn } from '@/lib/utils'
 import { DisplayExerciseName } from '@/components/workout/DisplayExerciseName'
 import type { ActiveExerciseEntry } from '@/lib/workout/active-store'
+import { lineKeyOf } from '@/lib/workout/line-key'
 
 type ExerciseReorderDrawerProps = {
   open: boolean
@@ -40,7 +41,7 @@ function ReorderItem({
   index: number
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: exercise.exerciseId })
+    useSortable({ id: lineKeyOf(exercise, index) })
 
   return (
     <div
@@ -102,8 +103,8 @@ export function ExerciseReorderDrawer({
       return
     }
 
-    const oldIndex = exercises.findIndex((item) => item.exerciseId === active.id)
-    const newIndex = exercises.findIndex((item) => item.exerciseId === over.id)
+    const oldIndex = exercises.findIndex((item, index) => lineKeyOf(item, index) === active.id)
+    const newIndex = exercises.findIndex((item, index) => lineKeyOf(item, index) === over.id)
     if (oldIndex < 0 || newIndex < 0) {
       return
     }
@@ -138,12 +139,12 @@ export function ExerciseReorderDrawer({
           onDragEnd={wrapSortableDragEnd(handleDragEnd)}
         >
           <SortableContext
-            items={exercises.map((exercise) => exercise.exerciseId)}
+            items={exercises.map((exercise, index) => lineKeyOf(exercise, index))}
             strategy={verticalListSortingStrategy}
           >
             <div className="space-y-2 overflow-y-auto px-4 pb-6">
               {exercises.map((exercise, index) => (
-                <ReorderItem key={exercise.exerciseId} exercise={exercise} index={index} />
+                <ReorderItem key={lineKeyOf(exercise, index)} exercise={exercise} index={index} />
               ))}
             </div>
           </SortableContext>

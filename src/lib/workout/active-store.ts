@@ -1,5 +1,12 @@
 import { create } from 'zustand'
 
+import { toast } from 'sonner'
+import {
+  createLineKey,
+  DUPLICATE_LINE_TOAST,
+  ensureLineKeys,
+  hasDuplicateInstance,
+} from '@/lib/workout/line-key'
 import { db, type ActiveExerciseDraft, type ActiveSetDraft, type ActiveWorkoutDraft } from '@/lib/db/dexie'
 import {
   applyEmomGroupMembership as mergeEmomGroupMembership,
@@ -30,7 +37,6 @@ import {
 } from '@/lib/workout/replace-exercise'
 import {
   defaultLineEquipment,
-  exerciseInstanceKey,
   normalizeInstanceEquipment,
 } from '@/lib/workout/exercise-instance-key'
 import {
@@ -196,6 +202,16 @@ type ActiveWorkoutState = {
   holdEndsAt: number | null
   holdingStep: CircuitStep | null
   hydrate: () => Promise<void>
+  /** Remap d'ids fusionnés sur l'état en mémoire (pas de relecture Dexie en pleine séance). */
+  applyExerciseRemap: (
+    remap: (draft: {
+      exercises: ActiveExerciseEntry[]
+      sourceTemplateExerciseLineup: TemplateExerciseLineSnapshot[] | null
+    }) => {
+      exercises: ActiveExerciseEntry[]
+      sourceTemplateExerciseLineup: TemplateExerciseLineSnapshot[] | null
+    },
+  ) => Promise<boolean>
   startWorkout: (title: string, options?: StartWorkoutOptions) => Promise<void>
   startWorkoutFromTemplate: (
     title: string,
@@ -213,6 +229,8 @@ type ActiveWorkoutState = {
   ) => Promise<void>
   addExercise: (exercise: {
     id: string
+    /** `lineKey` pré-généré par le picker (scroll vers la nouvelle ligne). */
+    lineKey?: string
     name: string
     name_fr?: string | null
     muscle_group?: string | null
@@ -285,6 +303,18 @@ type ActiveWorkoutState = {
   getCircuitSteps: () => CircuitStep[]
   getCurrentStep: () => CircuitStep | null
   getNextStepLabel: () => string | null
+}
+
+/** Deux lignes identiques sont autorisées : on prévient seulement. */
+function notifyIfDuplicateInstance(
+  exercises: ActiveExerciseEntry[],
+  exerciseId: string,
+  equipment: string | null | undefined,
+  ignoreIndex?: number,
+) {
+  if (hasDuplicateInstance(exercises, exerciseId, equipment, ignoreIndex)) {
+    toast(DUPLICATE_LINE_TOAST)
+  }
 }
 
 function createEmptySet(
@@ -526,7 +556,11 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       return
     }
 
-    const exercises = draft.exercises
+    const missingLineKey = draft.exercises.some((exercise) => !exercise.lineKey)
+    const exercises = ensureLineKeys(draft.exercises)
+    if (missingLineKey) {
+      await db.activeDraft.put({ ...draft, exercises })
+    }
     const lastCompletedStep = resolveLastCompletedStep(
       exercises,
       draft.lastCompletedStep ?? null,
@@ -608,6 +642,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
     sourceTemplateId = null,
     options,
   ) => {
+    exercises = ensureLineKeys(exercises)
     const startedAt = new Date().toISOString()
     const { sessionMode, emom } = resolveStartWorkoutState(options)
     const coachProgramId = options?.coachProgramId ?? null
@@ -657,6 +692,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
     defaultRestSeconds = 90,
     options,
   ) => {
+    exercises = ensureLineKeys(exercises)
     const startedAt = new Date().toISOString()
     const { sessionMode, emom } = resolveStartWorkoutState(options)
     const { activeStepIndex, lastCompletedStep } =
@@ -697,15 +733,8 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
 
   addExercise: async (exercise) => {
     const lineEquipment =
-      exercise.equipment ?? defaultLineEquipment(exercise)
-    const instanceKey = exerciseInstanceKey(exercise.id, lineEquipment)
-    if (
-      get().exercises.some(
-        (item) => exerciseInstanceKey(item.exerciseId, item.equipment) === instanceKey,
-      )
-    ) {
-      return
-    }
+      exercise.equipment ?? defaultLineEquipment({ ...exercise, equipment: null })
+    notifyIfDuplicateInstance(get().exercises, exercise.id, lineEquipment)
 
     const defaultRestSeconds = get().defaultRestSeconds
     const isEmom = get().sessionMode === 'emom'
@@ -719,6 +748,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
     const nextExercises = [
       ...get().exercises,
       {
+        lineKey: exercise.lineKey ?? createLineKey(),
         exerciseId: exercise.id,
         exerciseName: exercise.name,
         exerciseNameFr: exercise.name_fr ?? null,
@@ -784,16 +814,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
     }
 
     const nextId = catalog?.id ?? current.exerciseId
-    const instanceKey = exerciseInstanceKey(nextId, normalized)
-    if (
-      get().exercises.some(
-        (entry, index) =>
-          index !== exerciseIndex &&
-          exerciseInstanceKey(entry.exerciseId, entry.equipment) === instanceKey,
-      )
-    ) {
-      return
-    }
+    notifyIfDuplicateInstance(get().exercises, nextId, normalized, exerciseIndex)
 
     const nextExercises = get().exercises.map((entry, index) =>
       index === exerciseIndex
@@ -844,21 +865,12 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
     }
 
     const lineEquipment =
-      exercise.equipment ?? defaultLineEquipment(exercise)
-    const instanceKey = exerciseInstanceKey(exercise.id, lineEquipment)
-    if (
-      get().exercises.some(
-        (entry, index) =>
-          index !== exerciseIndex &&
-          exerciseInstanceKey(entry.exerciseId, entry.equipment) === instanceKey,
-      )
-    ) {
-      return
-    }
-
+      exercise.equipment ?? defaultLineEquipment({ ...exercise, equipment: null })
     if (current.exerciseId === exercise.id && current.equipment === lineEquipment) {
       return
     }
+
+    notifyIfDuplicateInstance(get().exercises, exercise.id, lineEquipment, exerciseIndex)
 
     const nextExercises = get().exercises.map((entry, index) =>
       index === exerciseIndex ? replaceActiveExercise(entry, { ...exercise, id: exercise.id, equipment: lineEquipment }) : entry,
@@ -898,6 +910,33 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       activeStepIndex,
       lastCompletedStep,
     })
+  },
+
+  applyExerciseRemap: async (remap) => {
+    const current = {
+      exercises: get().exercises,
+      sourceTemplateExerciseLineup: get().sourceTemplateExerciseLineup,
+    }
+    const next = remap(current)
+    if (next === current || !get().startedAt) {
+      return false
+    }
+    set({
+      exercises: next.exercises,
+      sourceTemplateExerciseLineup: next.sourceTemplateExerciseLineup,
+    })
+    await persistDraft(get, {
+      title: get().title,
+      startedAt: get().startedAt,
+      defaultRestSeconds: get().defaultRestSeconds,
+      exercises: next.exercises,
+      sourceTemplateExerciseLineup: next.sourceTemplateExerciseLineup,
+      sessionMode: get().sessionMode,
+      emom: get().emom,
+      activeStepIndex: get().activeStepIndex,
+      lastCompletedStep: get().lastCompletedStep,
+    })
+    return true
   },
 
   updateExerciseDefaultRest: async (exerciseIndex, restSeconds) => {
