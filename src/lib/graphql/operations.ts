@@ -4045,3 +4045,16 @@ export const UPDATE_MY_HEART_RATE_SETTINGS = `
     }
   }
 `
+
+/** Analyses IA consommées depuis `$since` (minuit Europe/Paris) pour une feature. */
+export const GET_AI_USAGE_TODAY = `
+  query GetAiUsageToday($feature: String!, $since: timestamptz!) {
+    ai_usage_events_aggregate(
+      where: { feature: { _eq: $feature }, created_at: { _gte: $since } }
+    ) {
+      aggregate {
+        count
+      }
+    }
+  }
+`

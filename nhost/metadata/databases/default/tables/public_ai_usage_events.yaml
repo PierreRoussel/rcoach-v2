@@ -1,0 +1,14 @@
+table:
+  name: ai_usage_events
+  schema: public
+select_permissions:
+  - role: user
+    permission:
+      columns:
+        - id
+        - feature
+        - created_at
+      filter:
+        user_id:
+          _eq: X-Hasura-User-Id
+      allow_aggregations: true

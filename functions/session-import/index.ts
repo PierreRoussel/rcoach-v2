@@ -8,6 +8,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { readBearerToken, readUserIdFromAccessToken } from '../_billing/auth.ts'
 import { graphqlAdminRequest } from '../_exercise/hasura.ts'
 import { consumeRateLimit } from '../_agent/rate-limit.ts'
+import { sharedAnthropicClient } from '../_shared/anthropic.ts'
 import { applyFunctionCors, handleFunctionCorsPreflight } from '../_shared/cors.ts'
 import {
   SESSION_IMPORT_OUTPUT_SCHEMA,
@@ -43,12 +44,11 @@ type FunctionResponse = {
 
 type ImportStatus = 'success' | 'empty' | 'invalid' | 'error'
 
-let client: Anthropic | null = null
 function anthropic() {
-  if (!process.env.ANTHROPIC_API_KEY?.trim()) {
+  const client = sharedAnthropicClient()
+  if (!client) {
     throw new SessionImportError(503, 'Import IA non configuré sur le serveur.')
   }
-  client ??= new Anthropic({ maxRetries: 1, timeout: 60_000 })
   return client
 }
 

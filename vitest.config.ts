@@ -10,6 +10,6 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts', 'functions/_billing/**/*.test.ts', 'functions/_session-import/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'functions/_billing/**/*.test.ts', 'functions/_session-import/**/*.test.ts', 'functions/_meal-text/**/*.test.ts'],
   },
 })

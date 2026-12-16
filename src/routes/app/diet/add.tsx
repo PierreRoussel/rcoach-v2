@@ -3,6 +3,7 @@ import { ArrowLeft, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
 
+import { AiMealEntrySheet } from '@/components/nutrition/ai-entry/AiMealEntrySheet'
 import { FoodQuickActions, FoodSearchList, type FoodQuickAddState } from '@/components/nutrition/FoodSearchList'
 import { FoodSearchRecentSuggestions } from '@/components/nutrition/FoodSearchRecentSuggestions'
 import { PortionPickerSheet } from '@/components/nutrition/PortionPickerSheet'
@@ -46,6 +47,8 @@ const addSearchSchema = z.object({
   date: z.string().optional(),
   mealType: z.enum(['breakfast', 'lunch', 'snack', 'dinner']).optional(),
   tab: z.enum(['frequent', 'recent', 'favorites']).optional(),
+  /** Ouvre directement la saisie assistée IA (« Décrire mon repas »). */
+  ai: z.boolean().optional(),
 })
 
 type AddFoodTab = 'frequent' | 'recent' | 'favorites'
@@ -66,6 +69,7 @@ function AddFoodPage() {
   const date = search.date ?? toDateKey(new Date())
   const mealType = (search.mealType ?? 'breakfast') as MealType
   const activeTab = search.tab ?? 'frequent'
+  const aiEntryOpen = search.ai === true
 
   useDietAddBackNavigation(date, mealType)
 
@@ -372,6 +376,13 @@ function AddFoodPage() {
   const isSearchActive = searchFocused || trimmedQuery.length > 0
   const topBarMode = searchFocused ? 'hidden' : isSearchActive ? 'compact' : 'full'
 
+  function setAiEntryOpen(open: boolean) {
+    void navigate({
+      search: (current) => ({ ...current, ai: open ? true : undefined }),
+      replace: !open,
+    })
+  }
+
   async function handleScan() {
     setFeedback(null)
 
@@ -505,6 +516,7 @@ function AddFoodPage() {
             date={date}
             mealType={mealType}
             onScan={() => void handleScan()}
+            onDescribe={() => setAiEntryOpen(true)}
           />
         </div>
       </div>
@@ -600,6 +612,28 @@ function AddFoodPage() {
             .catch((error: Error) =>
               setFeedback({ text: error.message, variant: 'error' }),
             )
+        }}
+      />
+
+      <AiMealEntrySheet
+        open={aiEntryOpen}
+        onOpenChange={setAiEntryOpen}
+        date={date}
+        mealType={mealType}
+        personalCandidates={personalFoodSearchCandidates}
+        onAdded={({ offline }) => {
+          if (offline) {
+            setFeedback({
+              text: 'Enregistré localement. Synchronisation à la reconnexion.',
+              variant: 'success',
+            })
+          }
+          void navigate({
+            to: '/app/diet/meals/$mealType',
+            params: { mealType },
+            search: { date },
+            replace: true,
+          })
         }}
       />
 
