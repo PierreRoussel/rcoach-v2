@@ -1,6 +1,7 @@
 /**
- * P1-07 — corpus d'évaluation de l'import IA (texte, tableaux ; photos à ajouter
- * dans eval/images/ avec un cas `source: 'image'`). Toute régression remontée par
+ * P1-07 — corpus d'évaluation de l'import IA (texte, tableaux, photos ;
+ * images synthétiques dans eval/images/, régénérables par
+ * scripts/generate-session-import-eval-images.py). Toute régression remontée par
  * un utilisateur doit devenir un cas ici (sans données personnelles).
  */
 import type { EvalCase } from './score-extraction'
@@ -60,6 +61,49 @@ export const SESSION_IMPORT_EVAL_CORPUS: EvalCase[] = [
         exercises: [
           { name: 'Presse', sets: 4, reps: 10, weightKg: 150 },
           { name: 'Leg curl', sets: 3, reps: 12, weightKg: 40 },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'image-notebook-legs',
+    source: 'image',
+    input: 'images/notebook-legs.jpg',
+    expected: [
+      {
+        exercises: [
+          { name: 'Squat', sets: 4, reps: 6, weightKg: 110 },
+          { name: 'Presse', sets: 3, reps: 12, weightKg: 200 },
+          { name: 'Leg curl', sets: 3, reps: 10, weightKg: 45 },
+          { name: 'Mollets', sets: 4, reps: 15 },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'image-whiteboard-wod',
+    source: 'image',
+    input: 'images/whiteboard-wod.jpg',
+    expected: [
+      {
+        exercises: [
+          { name: 'Tractions', sets: 5, reps: 5 },
+          { name: 'Pompes', sets: 5, reps: 20 },
+          { name: 'Gainage', sets: 3 },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'image-spreadsheet-shoulders',
+    source: 'image',
+    input: 'images/spreadsheet-shoulders.jpg',
+    expected: [
+      {
+        exercises: [
+          { name: 'Développé militaire', sets: 4, reps: 8, weightKg: 40 },
+          { name: 'Élévations latérales', sets: 3, reps: 15, weightKg: 8 },
+          { name: 'Face pull', sets: 3, reps: 15, weightKg: 25 },
         ],
       },
     ],

@@ -49,3 +49,16 @@ describe('scoreExtraction', () => {
     }
   })
 })
+
+describe('corpus photo (P1-07)', () => {
+  it('chaque cas image pointe vers un JPEG présent', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { join } = await import('node:path')
+    const images = SESSION_IMPORT_EVAL_CORPUS.filter((item) => item.source === 'image')
+    expect(images.length).toBeGreaterThanOrEqual(3)
+    for (const item of images) {
+      const bytes = readFileSync(join(__dirname, item.input))
+      expect([bytes[0], bytes[1]]).toEqual([0xff, 0xd8])
+    }
+  })
+})
