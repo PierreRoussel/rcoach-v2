@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import type { ProgramProgressWorkout } from '@/lib/coach/program-overview'
 import { buildProgramTemplateSnapshot } from '@/lib/coach/program-snapshot'
 import type { ProgramSessionSlotInput } from '@/lib/coach/program-builder'
 import {
@@ -10,6 +11,7 @@ import {
   INSERT_PROGRAM_SESSION_ONE,
   INSERT_PROGRAM_SESSIONS,
   LIST_ASSIGNED_COACH_PROGRAMS,
+  LIST_COACH_PROGRAM_PROGRESS,
   LIST_PROGRAM_WORKOUTS,
   UPDATE_PROGRAM,
   UPDATE_PROGRAM_SESSION,
@@ -41,6 +43,26 @@ export function useAssignedCoachPrograms() {
         programs: Program[]
       }>(nhost, LIST_ASSIGNED_COACH_PROGRAMS)
       return data.programs
+    },
+  })
+}
+
+/** Séances réalisées des programmes listés (progression sur la page Programmes). */
+export function useCoachProgramProgress(programIds: string[]) {
+  const { nhost, isAuthenticated } = useAuth()
+  const key = [...programIds].sort()
+
+  return useQuery({
+    queryKey: ['coach-programs', 'progress', key],
+    enabled: isAuthenticated && key.length > 0,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const data = await graphqlRequest<{ workouts: ProgramProgressWorkout[] }>(
+        nhost,
+        LIST_COACH_PROGRAM_PROGRESS,
+        { programIds: key },
+      )
+      return data.workouts
     },
   })
 }
@@ -80,7 +102,7 @@ export function useCreateCoachProgram() {
     mutationFn: async (input: {
       name: string
       description?: string
-      athleteId: string
+      athleteId: string | null
       durationWeeks: number
       startDate: string
       status?: 'draft' | 'active'
@@ -328,9 +350,11 @@ export function useUpdateCoachProgram() {
     mutationFn: async (input: {
       programId: string
       name: string
-      athleteId: string
+      athleteId: string | null
       durationWeeks: number
       startDate: string
+      /** Ancien programme « jours » : bascule en programme client calendrier. */
+      convertFromTemplate?: boolean
     }) => {
       const data = await graphqlRequest<{ update_programs_by_pk: Program }>(
         nhost,
@@ -339,9 +363,12 @@ export function useUpdateCoachProgram() {
           id: input.programId,
           changes: {
             name: input.name.trim(),
-            athlete_id: input.athleteId,
+            athlete_id: input.athleteId || null,
             duration_weeks: input.durationWeeks,
             start_date: input.startDate,
+            // Le client décide du statut : assigné = actif, sans client = brouillon.
+            status: input.athleteId ? 'active' : 'draft',
+            ...(input.convertFromTemplate ? { is_template: false } : {}),
           },
         },
       )

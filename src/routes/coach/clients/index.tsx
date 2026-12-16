@@ -123,7 +123,7 @@ function CoachClientsPage() {
             >
               <div className="space-y-1">
                 <p className="font-display font-bold">
-                  {client.athlète?.display_name ??
+                  {client.athlete?.display_name ??
                     client.invited_email ??
                     'Client'}
                 </p>

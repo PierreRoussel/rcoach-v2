@@ -139,8 +139,12 @@ export type WorkoutTemplate = {
   session_mode?: string | null
   emom_interval_seconds?: number | null
   emom_total_minutes?: number | null
+  /** `personal` (app athlète) ou `coach` (bibliothèque de programmes). */
+  scope?: WorkoutTemplateScope | null
   workout_template_exercises: WorkoutTemplateExercise[]
 }
+
+export type WorkoutTemplateScope = 'personal' | 'coach'
 
 export type SharedWorkoutTemplate = WorkoutTemplate & {
   user: { display_name: string } | null
@@ -980,6 +984,7 @@ export type Program = {
   description: string | null
   is_template: boolean
   created_at: string
+  coach_id?: string | null
   athlete_id?: string | null
   duration_weeks?: number | null
   start_date?: string | null
@@ -1052,6 +1057,7 @@ export const LIST_MY_PROGRAMS = `
       name
       description
       is_template
+      coach_id
       athlete_id
       duration_weeks
       start_date
@@ -1679,9 +1685,13 @@ export const GET_TEMPLATE_BY_SOURCE_WORKOUT = `
 `
 
 export const LIST_MY_WORKOUT_TEMPLATES = `
-  query ListMyWorkoutTemplates {
+  query ListMyWorkoutTemplates($scope: String!) {
     # user_id NULL = modèle système du catalogue (lisible via la permission catalogue) : à exclure.
-    workout_templates(where: { user_id: { _is_null: false } }, order_by: { updated_at: desc }) {
+    # scope : « personal » = séances perso de l'app, « coach » = bibliothèque de programmes.
+    workout_templates(
+      where: { user_id: { _is_null: false }, scope: { _eq: $scope } }
+      order_by: { updated_at: desc }
+    ) {
       id
       name
       folder_name
@@ -1727,6 +1737,37 @@ export const LIST_MY_WORKOUT_TEMPLATES = `
           distance_m
         }
       }
+    }
+  }
+`
+
+/** Schéma sans `workout_templates.scope` (migration non appliquée) : tous les modèles perso. */
+export const LIST_MY_WORKOUT_TEMPLATES_LEGACY = LIST_MY_WORKOUT_TEMPLATES.replace(
+  'query ListMyWorkoutTemplates($scope: String!)',
+  'query ListMyWorkoutTemplatesLegacy',
+).replace(', scope: { _eq: $scope }', '')
+
+export const SET_WORKOUT_TEMPLATE_SCOPE = `
+  mutation SetWorkoutTemplateScope($id: uuid!, $scope: String!) {
+    update_workout_templates_by_pk(pk_columns: { id: $id }, _set: { scope: $scope }) {
+      id
+      scope
+    }
+  }
+`
+
+export const LIST_COACH_PROGRAM_PROGRESS = `
+  query ListCoachProgramProgress($programIds: [uuid!]!) {
+    workouts(
+      where: {
+        coach_program_id: { _in: $programIds }
+        program_session_id: { _is_null: false }
+      }
+    ) {
+      id
+      coach_program_id
+      program_session_id
+      started_at
     }
   }
 `

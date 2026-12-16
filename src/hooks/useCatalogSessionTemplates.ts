@@ -12,6 +12,7 @@ import {
 import { getCatalogSessionTemplateViewFromManifest } from '@/lib/catalog/session-templates'
 import {
   DEFAULT_GLOBAL_REST_SECONDS,
+  setWorkoutTemplateScope,
   templateToDraft,
 } from '@/hooks/useWorkoutTemplates'
 import {
@@ -20,6 +21,7 @@ import {
   IMPORT_CATALOG_SESSION_TEMPLATE,
   type CatalogSessionTemplateDetail,
   type WorkoutTemplate,
+  type WorkoutTemplateScope,
 } from '@/lib/graphql/operations'
 import { insertTemplateExercises } from '@/lib/workout/insert-template-exercises'
 import { insertWorkoutTemplateWithFallbacks } from '@/lib/workout/insert-workout-template'
@@ -96,33 +98,50 @@ async function importCatalogTemplateClientCopy(
   return created
 }
 
+async function importCatalogTemplate(
+  nhost: NhostClient,
+  slug: string,
+): Promise<WorkoutTemplate> {
+  try {
+    const data = await graphqlRequest<{
+      import_catalog_template: WorkoutTemplate
+    }>(nhost, IMPORT_CATALOG_SESSION_TEMPLATE, { slug })
+
+    if (!data.import_catalog_template?.id) {
+      throw new Error("Impossible d'ajouter le modèle.")
+    }
+
+    return data.import_catalog_template
+  } catch (error) {
+    if (!isGraphqlMissingFieldError(error, 'import_catalog_template')) {
+      throw toCatalogImportError(error)
+    }
+
+    try {
+      return await importCatalogTemplateClientCopy(nhost, slug)
+    } catch (fallbackError) {
+      throw toCatalogImportError(fallbackError)
+    }
+  }
+}
+
+/**
+ * Copie un modèle du catalogue RCoach dans les modèles de l'utilisateur.
+ * `scope: 'coach'` le range dans la bibliothèque coach (pas dans les séances perso).
+ */
 export function useImportCatalogSessionTemplate() {
   const { nhost } = useAuth()
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (slug: string) => {
-      try {
-        const data = await graphqlRequest<{
-          import_catalog_template: WorkoutTemplate
-        }>(nhost, IMPORT_CATALOG_SESSION_TEMPLATE, { slug })
-
-        if (!data.import_catalog_template?.id) {
-          throw new Error("Impossible d'ajouter le modèle.")
-        }
-
-        return data.import_catalog_template
-      } catch (error) {
-        if (!isGraphqlMissingFieldError(error, 'import_catalog_template')) {
-          throw toCatalogImportError(error)
-        }
-
-        try {
-          return await importCatalogTemplateClientCopy(nhost, slug)
-        } catch (fallbackError) {
-          throw toCatalogImportError(fallbackError)
-        }
+    mutationFn: async (input: string | { slug: string; scope?: WorkoutTemplateScope }) => {
+      const { slug, scope = 'personal' } =
+        typeof input === 'string' ? { slug: input } : input
+      const created = await importCatalogTemplate(nhost, slug)
+      if (scope !== 'personal') {
+        await setWorkoutTemplateScope(nhost, created.id, scope)
       }
+      return created
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['workout-templates'] })

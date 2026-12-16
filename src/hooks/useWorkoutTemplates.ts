@@ -7,10 +7,14 @@ import {
   GET_WORKOUT_TEMPLATE,
   INSERT_WORKOUT_TEMPLATE,
   LIST_MY_WORKOUT_TEMPLATES,
+  LIST_MY_WORKOUT_TEMPLATES_LEGACY,
+  SET_WORKOUT_TEMPLATE_SCOPE,
   UPDATE_WORKOUT_TEMPLATE,
   type Exercise,
   type WorkoutTemplate,
+  type WorkoutTemplateScope,
 } from '@/lib/graphql/operations'
+import { isGraphqlMissingFieldError } from '@/lib/graphql/schema-errors'
 import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import { graphqlRequest } from '@/lib/graphql/request'
 import { buildDuplicateTemplateName } from '@/lib/workout/duplicate-template-name'
@@ -81,22 +85,57 @@ export function isGraphqlTemplatesMissingError(error: unknown) {
   )
 }
 
-export function useWorkoutTemplates(options?: { enabled?: boolean }) {
+/**
+ * Modèles de séance de l'utilisateur pour un `scope` :
+ * - `personal` (défaut) : séances perso de l'app athlète ;
+ * - `coach` : bibliothèque du coach, utilisée pour construire des programmes.
+ */
+export function useWorkoutTemplates(options?: {
+  enabled?: boolean
+  scope?: WorkoutTemplateScope
+}) {
   const { nhost, isAuthenticated, user } = useAuth()
   const userId = user?.id
+  const scope = options?.scope ?? 'personal'
   const queryEnabled = (options?.enabled ?? true) && isAuthenticated && Boolean(userId)
 
   return useQuery({
-    queryKey: ['workout-templates', userId],
+    queryKey: ['workout-templates', userId, { scope }],
     enabled: queryEnabled,
     staleTime: 5 * 60_000,
     queryFn: async () => {
-      const data = await graphqlRequestWithLineEquipmentFallback<{
-        workout_templates: WorkoutTemplate[]
-      }>(nhost, LIST_MY_WORKOUT_TEMPLATES)
-      return data.workout_templates
+      try {
+        const data = await graphqlRequestWithLineEquipmentFallback<{
+          workout_templates: WorkoutTemplate[]
+        }>(nhost, LIST_MY_WORKOUT_TEMPLATES, { scope })
+        return data.workout_templates
+      } catch (error) {
+        if (!isGraphqlMissingFieldError(error, 'scope')) {
+          throw error
+        }
+        // Migration `scope` pas encore appliquée : un seul jeu de modèles.
+        const data = await graphqlRequestWithLineEquipmentFallback<{
+          workout_templates: WorkoutTemplate[]
+        }>(nhost, LIST_MY_WORKOUT_TEMPLATES_LEGACY)
+        return data.workout_templates
+      }
     },
   })
+}
+
+/** Range un modèle dans la bibliothèque coach (ou le rend aux séances perso). */
+export async function setWorkoutTemplateScope(
+  nhost: Parameters<typeof graphqlRequest>[0],
+  templateId: string,
+  scope: WorkoutTemplateScope,
+) {
+  try {
+    await graphqlRequest(nhost, SET_WORKOUT_TEMPLATE_SCOPE, { id: templateId, scope })
+  } catch (error) {
+    if (!isGraphqlMissingFieldError(error, 'scope')) {
+      throw error
+    }
+  }
 }
 
 export function useWorkoutTemplate(templateId: string) {
@@ -181,6 +220,7 @@ export function useCreateWorkoutTemplate() {
       emomIntervalSeconds = DEFAULT_EMOM_INTERVAL_SECONDS,
       emomTotalMinutes = 12,
       exercises = [],
+      scope = 'personal',
     }: {
       name: string
       defaultRestSeconds?: number
@@ -188,6 +228,7 @@ export function useCreateWorkoutTemplate() {
       emomIntervalSeconds?: number
       emomTotalMinutes?: number
       exercises?: TemplateExerciseDraft[]
+      scope?: WorkoutTemplateScope
     }) => {
       const data = await graphqlRequest<{
         insert_workout_templates_one: WorkoutTemplate
@@ -203,6 +244,10 @@ export function useCreateWorkoutTemplate() {
       })
 
       const template = data.insert_workout_templates_one
+
+      if (scope !== 'personal') {
+        await setWorkoutTemplateScope(nhost, template.id, scope)
+      }
 
       if (exercises.length > 0) {
         await insertTemplateExercises(nhost, template.id, exercises)
@@ -226,11 +271,13 @@ export function useCreateEmptyWorkoutTemplate() {
       sessionMode = DEFAULT_SESSION_MODE,
       emomIntervalSeconds = DEFAULT_EMOM_INTERVAL_SECONDS,
       emomTotalMinutes = 12,
+      scope = 'personal',
     }: {
       name: string
       sessionMode?: SessionMode
       emomIntervalSeconds?: number
       emomTotalMinutes?: number
+      scope?: WorkoutTemplateScope
     }) => {
       const data = await graphqlRequest<{
         insert_workout_templates_one: WorkoutTemplate
@@ -243,7 +290,11 @@ export function useCreateEmptyWorkoutTemplate() {
           emom_total_minutes: sessionMode === 'emom' ? emomTotalMinutes : null,
         },
       })
-      return data.insert_workout_templates_one
+      const template = data.insert_workout_templates_one
+      if (scope !== 'personal') {
+        await setWorkoutTemplateScope(nhost, template.id, scope)
+      }
+      return template
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['workout-templates'] })
@@ -322,7 +373,17 @@ export function useDeleteWorkoutTemplate() {
   })
 }
 
-export function useDuplicateWorkoutTemplate() {
+/**
+ * Duplique un modèle. `scope` : bibliothèque de la copie (« coach » depuis l'éditeur
+ * de programme, pour ne pas polluer les séances perso).
+ * `keepName` : garde le nom d'origine (copie vers une autre bibliothèque).
+ */
+export function useDuplicateWorkoutTemplate(options?: {
+  scope?: WorkoutTemplateScope
+  keepName?: boolean
+}) {
+  const scope = options?.scope ?? 'personal'
+  const keepName = options?.keepName ?? false
   const { nhost } = useAuth()
   const queryClient = useQueryClient()
 
@@ -332,8 +393,8 @@ export function useDuplicateWorkoutTemplate() {
       const defaultRestSeconds =
         template.default_rest_seconds ?? DEFAULT_GLOBAL_REST_SECONDS
 
-      return duplicateWorkoutTemplate(nhost, {
-        name: buildDuplicateTemplateName(template.name),
+      const created = await duplicateWorkoutTemplate(nhost, {
+        name: keepName ? template.name : buildDuplicateTemplateName(template.name),
         folderName: template.folder_name ?? null,
         defaultRestSeconds,
         sessionMode: draft.sessionMode,
@@ -341,6 +402,10 @@ export function useDuplicateWorkoutTemplate() {
         emomTotalMinutes: draft.emomTotalMinutes,
         exercises: draft.exercises,
       })
+      if (scope !== 'personal') {
+        await setWorkoutTemplateScope(nhost, created.id, scope)
+      }
+      return created
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['workout-templates'] })

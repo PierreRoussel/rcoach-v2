@@ -27,6 +27,7 @@ import {
   type TemplateExerciseDraft,
 } from '@/hooks/useWorkoutTemplates'
 import { BREAKPOINT_QUERIES, useMediaQuery } from '@/hooks/useMediaQuery'
+import type { WorkoutTemplateScope } from '@/lib/graphql/operations'
 import type { ExercisePickerReturnTo } from '@/lib/workout/exercise-picker-session'
 
 type ProgramCreateTemplateDialogProps = {
@@ -34,6 +35,10 @@ type ProgramCreateTemplateDialogProps = {
   onOpenChange: (open: boolean) => void
   pickerReturnTo: ExercisePickerReturnTo
   onCreated: (templateId: string) => void
+  /** Bibliothèque coach par défaut : le modèle n'apparaît pas dans les séances perso. */
+  scope?: WorkoutTemplateScope
+  /** Libellé de l'éditeur (ex. « Nouveau modèle de séance » hors programme). */
+  description?: string
 }
 
 const EDITOR_TITLE = 'Créateur de modèle'
@@ -45,6 +50,8 @@ export function ProgramCreateTemplateDialog({
   onOpenChange,
   pickerReturnTo,
   onCreated,
+  scope = 'coach',
+  description = EDITOR_DESCRIPTION,
 }: ProgramCreateTemplateDialogProps) {
   const [templateId, setTemplateId] = useState<string | null>(null)
   const createEmpty = useCreateEmptyWorkoutTemplate()
@@ -67,6 +74,7 @@ export function ProgramCreateTemplateDialog({
       sessionMode: sessionConfig?.sessionMode,
       emomIntervalSeconds: sessionConfig?.emomIntervalSeconds,
       emomTotalMinutes: sessionConfig?.emomTotalMinutes,
+      scope,
     })
     setTemplateId(created.id)
   }
@@ -111,7 +119,7 @@ export function ProgramCreateTemplateDialog({
         open={open}
         onOpenChange={handleOpenChange}
         title={EDITOR_TITLE}
-        description={EDITOR_DESCRIPTION}
+        description={description}
       >
         {editorBody}
       </ProgramBuilderSheet>
@@ -124,7 +132,7 @@ export function ProgramCreateTemplateDialog({
         <DialogHeader className="shrink-0 space-y-1 border-b border-line px-5 py-4 pr-12 text-left">
           <DialogTitle className="text-base font-bold">{EDITOR_TITLE}</DialogTitle>
           <DialogDescription className="text-[13px] text-text2">
-            {EDITOR_DESCRIPTION}
+            {description}
           </DialogDescription>
         </DialogHeader>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
