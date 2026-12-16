@@ -23,6 +23,7 @@
 - "!include public_workout_template_sets.yaml"
 - "!include public_catalog_session_templates.yaml"
 - "!include public_sets.yaml"
+- "!include public_coach_client_charges.yaml"
 - "!include public_coach_clients.yaml"
 - "!include public_coach_prescriptions.yaml"
 - "!include public_coach_prescription_exercises.yaml"

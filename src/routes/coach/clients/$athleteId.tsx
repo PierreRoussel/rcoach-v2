@@ -18,6 +18,8 @@ import {
   WeeklyAttendanceTile,
   WeightTile,
 } from '@/components/coach/insights/ClientInsightTiles'
+import { ClientBillingTile } from '@/components/coach/client-record/ClientBillingTile'
+import { ClientIdentityTile } from '@/components/coach/client-record/ClientIdentityTile'
 import { Button } from '@/components/ui/button'
 import { PageHeader, Pill } from '@/design-system'
 import { useCoachClients } from '@/hooks/useCoach'
@@ -36,6 +38,7 @@ import {
   programEndDate,
   type RiskLevel,
 } from '@/lib/coach/client-insights'
+import { clientFullName } from '@/lib/coach/client-identity'
 import { scheduledDateForSession } from '@/lib/coach/program-builder'
 
 export const Route = createFileRoute('/coach/clients/$athleteId')({
@@ -52,7 +55,14 @@ function CoachClientDetailPage() {
   const { athleteId } = Route.useParams()
   const { data, isLoading, error } = useCoachClientInsights(athleteId)
   const { data: clients } = useCoachClients()
-  const clientSince = clients?.find((c) => c.athlete_id === athleteId)?.created_at ?? null
+  const relation = useMemo(
+    () =>
+      clients?.find((c) => c.athlete_id === athleteId && c.status === 'active') ??
+      clients?.find((c) => c.athlete_id === athleteId) ??
+      null,
+    [clients, athleteId],
+  )
+  const clientSince = relation?.created_at ?? null
 
   const insights = useMemo(() => {
     if (!data) return null
@@ -87,7 +97,7 @@ function CoachClientDetailPage() {
     }
   }, [data, clientSince])
 
-  const name = data?.profile?.display_name ?? 'Client'
+  const name = clientFullName(relation, data?.profile?.display_name ?? 'Client')
 
   return (
     <div className="mx-auto w-full max-w-[1400px] space-y-4">
@@ -115,6 +125,15 @@ function CoachClientDetailPage() {
       ) : null}
       {data && !data.profile ? (
         <p className="text-sm text-text2">Ce client n&apos;est pas (ou plus) rattaché à votre compte coach.</p>
+      ) : null}
+
+      {relation && data?.profile ? (
+        <div className="rcp rcp-coach" data-testid="coach-client-record">
+          <div className="rcp-cgrid">
+            <ClientIdentityTile client={relation} />
+            <ClientBillingTile coachClientId={relation.id} />
+          </div>
+        </div>
       ) : null}
 
       {insights && data?.profile ? (
