@@ -3,7 +3,12 @@ import {
   readJsonBody,
   readUserIdFromAccessToken,
 } from '../_billing/auth.ts'
-import { invitationMatchesUser, parseInviteAction } from '../_coach/invite-response.ts'
+import {
+  invitationMatchesUser,
+  mapMyCoachRow,
+  parseInviteAction,
+  type MyCoachRow,
+} from '../_coach/invite-response.ts'
 import { graphqlAdminRequest } from '../_exercise/hasura.ts'
 import { applyFunctionCors, handleFunctionCorsPreflight } from '../_shared/cors.ts'
 
@@ -65,6 +70,11 @@ const MY_COACHES = `
     ) {
       id
       created_at
+      first_name
+      last_name
+      birth_date
+      phone
+      contact_email
       coach { id display_name avatar_url }
     }
   }
@@ -114,21 +124,10 @@ export default async function coachInviteRespond(req: FunctionRequest, res: Func
 
   try {
     if (input.action === 'coaches') {
-      const data = await graphqlAdminRequest<{
-        coach_clients: Array<{
-          id: string
-          created_at: string
-          coach: { id: string; display_name: string | null; avatar_url: string | null } | null
-        }>
-      }>(MY_COACHES, { athleteId: userId })
-      res.status(200).json({
-        coaches: data.coach_clients.map((row) => ({
-          id: row.id,
-          coachName: row.coach?.display_name ?? 'Coach',
-          avatarUrl: row.coach?.avatar_url ?? null,
-          since: row.created_at,
-        })),
+      const data = await graphqlAdminRequest<{ coach_clients: MyCoachRow[] }>(MY_COACHES, {
+        athleteId: userId,
       })
+      res.status(200).json({ coaches: data.coach_clients.map(mapMyCoachRow) })
       return
     }
 

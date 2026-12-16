@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import type { HeldIdentity } from '@/lib/coach/client-identity'
 import { COACH_RELATION_QUERY_KEYS } from '@/lib/coach/relation-query-keys'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { postNhostFunction } from '@/lib/nhost/function-request'
@@ -36,6 +37,8 @@ export type MyCoach = {
   coachName: string
   avatarUrl: string | null
   since: string
+  /** Identité que le coach détient sur l'athlète (accès RGPD, lecture seule). */
+  identity?: HeldIdentity
 }
 
 /** Coaches the signed-in athlete is actively linked to. */

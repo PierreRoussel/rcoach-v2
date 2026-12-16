@@ -29,8 +29,9 @@ select_permissions:
         - archived_at
         - last_invited_at
         - invite_count
-        # Identité tenue par le coach : visible du coach et de l'athlète
-        # concerné uniquement (droit d'accès RGPD).
+        # Identité tenue par le coach : lisible ici par le coach seul ;
+        # l'athlète concerné y accède (droit d'accès RGPD) via
+        # coach-invite-respond (action coaches → identity).
         - first_name
         - last_name
         - birth_date
