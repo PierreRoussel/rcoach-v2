@@ -34,12 +34,34 @@ type TileProps = {
   children: ReactNode
   testId?: string
   style?: React.CSSProperties
+  /** Rend la tuile cliquable (ouvre un détail). */
+  onOpen?: () => void
+  openLabel?: string
 }
 
-export function InsightTile({ span = 1, children, testId, style }: TileProps) {
+export function InsightTile({ span = 1, children, testId, style, onOpen, openLabel }: TileProps) {
   const spanClass = span === 1 ? '' : ` rcp-span${span}`
+  const interactive = onOpen
+    ? {
+        role: 'button' as const,
+        tabIndex: 0,
+        'aria-label': openLabel,
+        onClick: onOpen,
+        onKeyDown: (event: React.KeyboardEvent) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            onOpen()
+          }
+        },
+      }
+    : {}
   return (
-    <section className={`rcp-tile${spanClass}`} data-testid={testId} style={style}>
+    <section
+      className={`rcp-tile${spanClass}${onOpen ? ' rcp-tile-open' : ''}`}
+      data-testid={testId}
+      style={style}
+      {...interactive}
+    >
       {children}
     </section>
   )
@@ -343,7 +365,7 @@ function HabitRow({ label, counts, max }: { label: string; counts: number[]; max
 // Diète & poids
 // ---------------------------------------------------------------------------
 
-export function DietTile({ diet }: { diet: DietSummary }) {
+export function DietTile({ diet, onOpen }: { diet: DietSummary; onOpen?: () => void }) {
   const values = diet.days.map((d) => d.kcal)
   const top = Math.max(diet.target ?? 0, ...values, 1) * 1.1
   const width = 560
@@ -351,7 +373,7 @@ export function DietTile({ diet }: { diet: DietSummary }) {
   const slot = width / diet.days.length
   const targetY = diet.target ? height - (diet.target / top) * height : null
   return (
-    <InsightTile span={2} testId="client-tile-diet">
+    <InsightTile span={2} testId="client-tile-diet" onOpen={onOpen} openLabel="Ouvrir le détail diète">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
         <Eyebrow color={RC.green}>Diète · 28 jours</Eyebrow>
         <span className="rcp-tl">
@@ -415,7 +437,7 @@ export function DietTile({ diet }: { diet: DietSummary }) {
   )
 }
 
-export function WeightTile({ weight }: { weight: WeightTrend }) {
+export function WeightTile({ weight, onOpen }: { weight: WeightTrend; onOpen?: () => void }) {
   const values = weight.points.map((p) => p.weight_kg)
   const min = Math.min(...values)
   const max = Math.max(...values)
@@ -423,7 +445,7 @@ export function WeightTile({ weight }: { weight: WeightTrend }) {
   const width = 200
   const height = 62
   return (
-    <InsightTile testId="client-tile-weight">
+    <InsightTile testId="client-tile-weight" onOpen={onOpen} openLabel="Ouvrir le détail poids">
       <Eyebrow>Poids</Eyebrow>
       <div className="rcp-tv">
         {weight.latest == null ? '—' : fmt(weight.latest, 1)}

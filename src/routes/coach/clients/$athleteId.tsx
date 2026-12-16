@@ -2,7 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { ArrowLeft } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 
 import {
   AdherenceTile,
@@ -18,6 +18,7 @@ import {
   WeeklyAttendanceTile,
   WeightTile,
 } from '@/components/coach/insights/ClientInsightTiles'
+import { BodyMetricsDialog, MaintenanceTile, type BodyView } from '@/components/coach/insights/BodyMetricsDialog'
 import { ClientBillingTile } from '@/components/coach/client-record/ClientBillingTile'
 import { ClientIdentityTile } from '@/components/coach/client-record/ClientIdentityTile'
 import { Button } from '@/components/ui/button'
@@ -39,6 +40,7 @@ import {
   programEndDate,
   type RiskLevel,
 } from '@/lib/coach/client-insights'
+import { estimateMaintenance } from '@/lib/coach/body-metrics'
 import { clientFullName } from '@/lib/coach/client-identity'
 import { scheduledDateForSession } from '@/lib/coach/program-builder'
 
@@ -69,6 +71,7 @@ function CoachClientDetailPage() {
     [clients, athleteId, isSelf],
   )
   const clientSince = relation?.created_at ?? null
+  const [bodyView, setBodyView] = useState<BodyView | null>(null)
 
   const insights = useMemo(() => {
     if (!data) return null
@@ -100,6 +103,7 @@ function CoachClientDetailPage() {
       diet: buildDietSummary(data.meals, data.calorieTarget, now, 28),
       weight: buildWeightTrend(data.weights, now),
       muscles: muscleSetShare(data.workouts, now),
+      maintenance: estimateMaintenance(data.meals, data.weights, now),
     }
   }, [data, clientSince])
 
@@ -175,13 +179,23 @@ function CoachClientDetailPage() {
             <RpeTile weeks={insights.weeks} />
             <VolumeTile weeks={insights.weeks} />
 
-            <DietTile diet={insights.diet} />
+            <DietTile diet={insights.diet} onOpen={() => setBodyView('diet')} />
             <HabitsTile habits={insights.habits} />
 
-            <WeightTile weight={insights.weight} />
+            <WeightTile weight={insights.weight} onOpen={() => setBodyView('weight')} />
             <MusclesTile muscles={insights.muscles} />
+            <MaintenanceTile estimate={insights.maintenance} />
             <RecentSessionsTile workouts={data.workouts} />
           </div>
+          <BodyMetricsDialog
+            open={bodyView != null}
+            onOpenChange={(open) => (open ? null : setBodyView(null))}
+            initialView={bodyView ?? 'diet'}
+            meals={data.meals}
+            weights={data.weights}
+            target={data.calorieTarget}
+            now={insights.now}
+          />
         </div>
       ) : null}
     </div>

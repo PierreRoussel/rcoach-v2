@@ -19,8 +19,9 @@ import { useAuth } from '@/lib/nhost/AuthProvider'
 
 /** Fenêtres de données (jours). */
 export const CLIENT_WORKOUT_DAYS = 120
-export const CLIENT_MEAL_DAYS = 42
-export const CLIENT_WEIGHT_DAYS = 120
+/** 1 an : graphique « Année » et estimation du maintien. */
+export const CLIENT_MEAL_DAYS = 366
+export const CLIENT_WEIGHT_DAYS = 366
 export const PORTFOLIO_WORKOUT_DAYS = 56
 export const PORTFOLIO_MEAL_DAYS = 35
 const RECENT_SESSIONS_LIMIT = 8
