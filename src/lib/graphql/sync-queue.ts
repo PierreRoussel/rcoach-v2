@@ -4,11 +4,13 @@ import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equi
 import { db } from '@/lib/db/dexie'
 import { isGraphqlMissingFieldError } from '@/lib/graphql/schema-errors'
 import { normalizeInstanceEquipment } from '@/lib/workout/exercise-instance-key'
+import { isSyncItemOwnedBy, resolveSyncQueueUserId } from '@/lib/graphql/sync-queue-owner'
 import type { NhostClient } from '@nhost/nhost-js'
 
-export async function enqueueWorkoutInsert(payload: object) {
+export async function enqueueWorkoutInsert(payload: object, userId: string | null = null) {
   await db.syncQueue.add({
     type: 'insert_workout',
+    userId,
     payload: JSON.stringify(payload),
     createdAt: new Date().toISOString(),
     attempts: 0,
@@ -63,8 +65,27 @@ async function insertWorkoutObject(nhost: NhostClient, object: object) {
   }
 }
 
-export async function flushSyncQueue(nhost: NhostClient) {
-  const pending = await db.syncQueue.orderBy('createdAt').toArray()
+let inFlightFlush: Promise<void> | null = null
+
+/**
+ * Rejoue la file hors ligne. Les appels concurrents (retour en ligne, montage de
+ * `/app`, sync nutrition) partagent le même passage : sans cela une même entrée
+ * pouvait être insérée deux fois avant sa suppression.
+ */
+export function flushSyncQueue(nhost: NhostClient): Promise<void> {
+  if (!inFlightFlush) {
+    inFlightFlush = runFlushSyncQueue(nhost).finally(() => {
+      inFlightFlush = null
+    })
+  }
+  return inFlightFlush
+}
+
+async function runFlushSyncQueue(nhost: NhostClient) {
+  const userId = resolveSyncQueueUserId(nhost)
+  const pending = (await db.syncQueue.orderBy('createdAt').toArray()).filter((item) =>
+    isSyncItemOwnedBy(item, userId),
+  )
 
   for (const item of pending) {
     if (item.type !== 'insert_workout') {
@@ -85,6 +106,38 @@ export async function flushSyncQueue(nhost: NhostClient) {
   }
 
   await flushNutritionSyncQueue(nhost)
+}
+
+/** `sets.weight_kg` est NUMERIC(6, 2) : au-delà, Postgres rejette l'insert. */
+const MAX_WEIGHT_KG = 9999.99
+
+function finiteOrNull(value: number | null | undefined): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
+}
+
+/**
+ * Normalise les valeurs saisies avant envoi : une valeur NaN, négative ou décimale
+ * sur une colonne entière (`reps`, `duration_seconds`) faisait échouer l'insert,
+ * qui partait alors en file hors ligne et échouait indéfiniment (séance jamais
+ * enregistrée).
+ */
+export function sanitizeSetValuesForSync(set: {
+  weightKg: number | null
+  reps: number | null
+  rpe?: number | null
+  durationSeconds?: number | null
+}) {
+  const weight = finiteOrNull(set.weightKg)
+  const reps = finiteOrNull(set.reps)
+  const rpe = finiteOrNull(set.rpe)
+  const duration = finiteOrNull(set.durationSeconds)
+  return {
+    weight_kg:
+      weight != null && weight >= 0 && weight <= MAX_WEIGHT_KG ? Math.round(weight * 100) / 100 : null,
+    reps: reps != null && reps >= 0 ? Math.round(reps) : null,
+    rpe: rpe != null && rpe >= 1 && rpe <= 10 ? rpe : null,
+    duration_seconds: duration != null && duration >= 0 ? Math.round(duration) : null,
+  }
 }
 
 export async function syncWorkoutDraft(
@@ -133,10 +186,7 @@ export async function syncWorkoutDraft(
           data: exercise.sets.map((set) => ({
             set_index: set.setIndex,
             set_type: set.setType,
-            weight_kg: set.weightKg,
-            reps: set.reps,
-            rpe: set.rpe ?? null,
-            duration_seconds: set.durationSeconds ?? null,
+            ...sanitizeSetValuesForSync(set),
             completed_at: set.completedAt ?? null,
           })),
         },
@@ -148,7 +198,7 @@ export async function syncWorkoutDraft(
     const data = await insertWorkoutObject(nhost, object)
     return data.insert_workouts_one.id
   } catch {
-    await enqueueWorkoutInsert(object)
+    await enqueueWorkoutInsert(object, resolveSyncQueueUserId(nhost))
     throw new Error('Synchronisation reportée — réessayez quand vous serez en ligne.')
   }
 }

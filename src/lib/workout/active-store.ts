@@ -334,6 +334,26 @@ async function applyExerciseSetsChange(
   })
 }
 
+export function isRestorableDraft(draft: unknown): draft is ActiveWorkoutDraft {
+  if (!draft || typeof draft !== 'object') {
+    return false
+  }
+  const candidate = draft as Partial<ActiveWorkoutDraft>
+  if (typeof candidate.startedAt !== 'string' || Number.isNaN(Date.parse(candidate.startedAt))) {
+    return false
+  }
+  if (!Array.isArray(candidate.exercises)) {
+    return false
+  }
+  return candidate.exercises.every(
+    (exercise) =>
+      exercise != null &&
+      typeof exercise === 'object' &&
+      typeof exercise.exerciseId === 'string' &&
+      Array.isArray(exercise.sets),
+  )
+}
+
 async function persistDraft(
   get: () => ActiveWorkoutState,
   state: Omit<
@@ -521,8 +541,23 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
   },
 
   hydrate: async () => {
-    const draft = await db.activeDraft.get('current')
+    let draft: ActiveWorkoutDraft | undefined
+    try {
+      draft = await db.activeDraft.get('current')
+    } catch {
+      return
+    }
     if (!draft) {
+      return
+    }
+    if (!isRestorableDraft(draft)) {
+      // Brouillon corrompu (écriture interrompue, ancien schéma) : on le jette plutôt que
+      // de faire planter la page séance à chaque ouverture.
+      await db.activeDraft.delete('current').catch(() => undefined)
+      return
+    }
+    if (get().startedAt && get().startedAt !== draft.startedAt) {
+      // Une autre séance a démarré pendant la lecture : ne pas l'écraser.
       return
     }
 
@@ -1591,7 +1626,8 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       exercises,
     }
 
-    await db.activeDraft.delete('current')
+    // Remise à zéro synchrone avant tout `await` : un double appui sur « Terminer »
+    // relit `startedAt === null` et renvoie `null` au lieu d'enregistrer deux fois.
     set({
       title: '',
       startedAt: null,
@@ -1608,12 +1644,12 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       lastCompletedStep: null,
       ...IDLE_TIMER_STATE,
     })
+    await db.activeDraft.delete('current')
 
     return draft
   },
 
   cancelWorkout: async () => {
-    await db.activeDraft.delete('current')
     set({
       title: '',
       startedAt: null,
@@ -1630,5 +1666,6 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       lastCompletedStep: null,
       ...IDLE_TIMER_STATE,
     })
+    await db.activeDraft.delete('current')
   },
 }))

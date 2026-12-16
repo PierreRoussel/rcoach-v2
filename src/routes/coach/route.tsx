@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button'
 import { BrandLogo, CoachBottomNav, ThemeToggle } from '@/design-system'
 import { requireCoachProfile } from '@/lib/auth/guards'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+import { signOutAndClearLocalData } from '@/lib/auth/sign-out'
+import { queryClient } from '@/lib/query-client'
 import { COACH_LANDING_PATH, resolveCoachAccess } from '@/lib/coach/coach-access'
 import { isAdminProfile } from '@/lib/profile/roles'
 import { useMyProfile } from '@/hooks/useProfile'
@@ -22,10 +24,7 @@ function CoachLayout() {
   const { data: profile, isLoading: profileLoading } = useMyProfile()
 
   async function handleSignOut() {
-    const session = nhost.getUserSession()
-    if (session?.refreshTokenId) {
-      await nhost.auth.signOut({ refreshToken: session.refreshTokenId })
-    }
+    await signOutAndClearLocalData({ nhost, queryClient })
     await navigate({ to: '/auth/login' })
   }
 

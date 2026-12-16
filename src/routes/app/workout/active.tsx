@@ -302,6 +302,7 @@ function ActiveWorkoutPage() {
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
+  const saveInFlightRef = useRef(false)
   const [instanceEditIndex, setInstanceEditIndex] = useState<number | null>(null)
   const { data: exerciseCatalog = [] } = useAllExercises()
   const [recapOpen, setRecapOpen] = useState(false)
@@ -481,6 +482,12 @@ function ActiveWorkoutPage() {
   }, [hydrate])
 
   async function saveFinishedWorkout(updateTemplate: boolean) {
+    // Garde synchrone : `isSaving` n'est visible qu'au rendu suivant, un double appui
+    // relançait l'enregistrement.
+    if (saveInFlightRef.current) {
+      return
+    }
+    saveInFlightRef.current = true
     setTemplateUpdateOpen(false)
     setTemplateComparison(null)
     setIsSaving(true)
@@ -654,6 +661,7 @@ function ActiveWorkoutPage() {
           : 'Impossible de terminer la séance.',
       )
     } finally {
+      saveInFlightRef.current = false
       setIsSaving(false)
     }
   }

@@ -38,6 +38,8 @@ import { useTheme } from '@/design-system/theme-provider'
 import { WorkoutCalendarPanel } from '@/components/schedule/CalendarDayDetail'
 import { useMyProfile, useUpdateProfile } from '@/hooks/useProfile'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+import { signOutAndClearLocalData } from '@/lib/auth/sign-out'
+import { queryClient } from '@/lib/query-client'
 export const Route = createFileRoute('/app/profile/')({
   component: ProfilePage,
 })
@@ -96,10 +98,7 @@ function LogoutSection() {
   const { nhost } = useAuth()
 
   async function handleSignOut() {
-    const session = nhost.getUserSession()
-    if (session?.refreshTokenId) {
-      await nhost.auth.signOut({ refreshToken: session.refreshTokenId })
-    }
+    await signOutAndClearLocalData({ nhost, queryClient })
     window.location.href = '/auth/login'
   }
 

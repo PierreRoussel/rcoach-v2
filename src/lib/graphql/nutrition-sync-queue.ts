@@ -17,6 +17,7 @@ import {
 } from '@/lib/nutrition/offline-food'
 import type { Food } from '@/lib/nutrition/types'
 import type { NhostClient } from '@nhost/nhost-js'
+import { isSyncItemOwnedBy, resolveSyncQueueUserId } from '@/lib/graphql/sync-queue-owner'
 
 export type NutritionFlushResult = {
   syncedCount: number
@@ -30,9 +31,11 @@ export async function enqueueNutritionMutation(
     | 'delete_meal_entry'
     | 'upsert_food',
   payload: object,
+  userId: string | null = null,
 ) {
   await db.syncQueue.add({
     type,
+    userId,
     payload: JSON.stringify(payload),
     createdAt: new Date().toISOString(),
     attempts: 0,
@@ -52,7 +55,7 @@ export async function syncMealEntryInsert(
   await enqueueNutritionMutation('insert_meal_entry', {
     localId,
     object: payload.object,
-  })
+  }, payload.userId)
   await cacheMealEntryLocally(payload.userId, localId, payload.object, payload.food)
   return localId
 }
@@ -62,12 +65,12 @@ export async function syncMealEntryUpdate(
   id: string,
   changes: Record<string, unknown>,
 ) {
-  await enqueueNutritionMutation('update_meal_entry', { id, changes })
+  await enqueueNutritionMutation('update_meal_entry', { id, changes }, resolveSyncQueueUserId(_nhost))
   await updateCachedMealEntry(id, changes)
 }
 
 export async function syncMealEntryDelete(_nhost: NhostClient, id: string) {
-  await enqueueNutritionMutation('delete_meal_entry', { id })
+  await enqueueNutritionMutation('delete_meal_entry', { id }, resolveSyncQueueUserId(_nhost))
   await removeCachedMealEntry(id)
 }
 
@@ -87,12 +90,15 @@ export async function syncFoodUpsert(
   await enqueueNutritionMutation('upsert_food', {
     localId: resolvedLocalId,
     object,
-  })
+  }, userId)
   return localFood
 }
 
 export async function flushNutritionSyncQueue(nhost: NhostClient): Promise<NutritionFlushResult> {
-  const pending = await db.syncQueue.orderBy('createdAt').toArray()
+  const userId = resolveSyncQueueUserId(nhost)
+  const pending = (await db.syncQueue.orderBy('createdAt').toArray()).filter((item) =>
+    isSyncItemOwnedBy(item, userId),
+  )
   const foodIdMap = new Map<string, string>()
   let syncedCount = 0
   const affectedDates = new Set<string>()

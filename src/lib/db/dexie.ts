@@ -15,6 +15,8 @@ export type SyncQueueItem = {
   payload: string
   createdAt: string
   attempts: number
+  /** Propriétaire de l'entrée (absent sur les entrées antérieures). */
+  userId?: string | null
 }
 
 export type NutritionDayCache = {
