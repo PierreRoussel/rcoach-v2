@@ -79,8 +79,8 @@ export function useCalendarData(options?: CalendarDataOptions) {
   )
 
   const todayReminders = useMemo(
-    () => getTodayReminders(sessions as ScheduledSession[], now),
-    [sessions, now],
+    () => getTodayReminders(sessions as ScheduledSession[], now, [], coachOccurrences),
+    [sessions, now, coachOccurrences],
   )
 
   const emptyNutritionDays = useMemo(
