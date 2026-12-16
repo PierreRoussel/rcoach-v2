@@ -139,3 +139,28 @@ describe('clearLocalUserData', () => {
     expect(queryClient.clear).toHaveBeenCalled()
   })
 })
+
+describe('purgeUserScopedLocalStorage (RS-P2-01)', () => {
+  it('retire les préférences du compte et garde le reste', async () => {
+    const { purgeUserScopedLocalStorage } = await import('@/lib/auth/sign-out')
+    const data = new Map<string, string>([
+      ['goal-coaching-snooze-until', '1'],
+      ['goal-coaching-refusal-count', '2'],
+      ['trial-last-ended-at', 'x'],
+      ['trial-notification-opened:2026-12-01', 'y'],
+      ['rcoach:health_connect_enabled', 'true'],
+      ['theme', 'dark'],
+    ])
+    const store = {
+      get length() {
+        return data.size
+      },
+      key: (index: number) => [...data.keys()][index] ?? null,
+      removeItem: (key: string) => {
+        data.delete(key)
+      },
+    }
+    purgeUserScopedLocalStorage(store)
+    expect([...data.keys()]).toEqual(['theme'])
+  })
+})
