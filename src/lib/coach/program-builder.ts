@@ -15,7 +15,7 @@ export const PROGRAM_DURATION_PRESETS: Record<
 export const WEEKDAY_LABELS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] as const
 
 /** Cap the two-pane builder so library + calendar stay readable on wide screens. */
-export const PROGRAM_BUILDER_MAX_WIDTH_CLASS = 'mx-auto w-full max-w-7xl'
+export const PROGRAM_BUILDER_MAX_WIDTH_CLASS = 'mx-auto w-full max-w-[1800px]'
 
 export type ProgramRecurrenceIntervalWeeks = 1 | 2
 
@@ -507,4 +507,102 @@ export function buildProgramSessionDots(
   }
 
   return dots
+}
+/** Last day (noon) covered by the program: Sunday of the last week. */
+export function programEndDate(startDateIso: string, durationWeeks: number): Date | null {
+  const monday = programRangeMonday(startDateIso)
+  if (!monday) {
+    return null
+  }
+
+  const end = new Date(monday)
+  end.setDate(monday.getDate() + Math.max(1, durationWeeks) * 7 - 1)
+  return end
+}
+
+export type ProgramDayRange = { start: Date; end: Date }
+
+function atNoon(date: Date): Date {
+  const next = new Date(date)
+  next.setHours(12, 0, 0, 0)
+  return next
+}
+
+/** Orders the two ends of a range (anchor may come after the shift-clicked day). */
+export function normalizeDayRange(a: Date, b: Date): ProgramDayRange {
+  const first = atNoon(a)
+  const second = atNoon(b)
+  return first.getTime() <= second.getTime()
+    ? { start: first, end: second }
+    : { start: second, end: first }
+}
+
+/** Every day of the range (inclusive), at noon. */
+export function datesInDayRange(range: ProgramDayRange): Date[] {
+  const { start, end } = normalizeDayRange(range.start, range.end)
+  const days: Date[] = []
+  const cursor = new Date(start)
+  while (cursor.getTime() <= end.getTime()) {
+    days.push(new Date(cursor))
+    cursor.setDate(cursor.getDate() + 1)
+  }
+  return days
+}
+
+export function isDateInDayRange(range: ProgramDayRange, date: Date): boolean {
+  const { start, end } = normalizeDayRange(range.start, range.end)
+  const time = atNoon(date).getTime()
+  return time >= start.getTime() && time <= end.getTime()
+}
+
+/**
+ * Recurrence bounded by an optional window (`from` / `until`, inclusive).
+ * The weekday comes from `anchorDate`; the first occurrence is the first
+ * matching day on or after `from` (defaults to the anchor), keeping the
+ * N-week rhythm relative to that first occurrence.
+ */
+export function expandBoundedRecurrenceSlots(options: {
+  startDateIso: string
+  durationWeeks: number
+  anchorDate: Date
+  intervalWeeks: ProgramRecurrenceIntervalWeeks
+  from?: Date | null
+  until?: Date | null
+}): Array<{ weekIndex: number; dayOfWeek: number; date: Date }> {
+  const anchor = atNoon(options.anchorDate)
+  const from = options.from ? atNoon(options.from) : anchor
+  const programEnd = programEndDate(options.startDateIso, options.durationWeeks)
+  if (!programEnd) {
+    return []
+  }
+  const until =
+    options.until && atNoon(options.until).getTime() < programEnd.getTime()
+      ? atNoon(options.until)
+      : programEnd
+
+  const first = new Date(from)
+  const shift = (anchor.getDay() - first.getDay() + 7) % 7
+  first.setDate(first.getDate() + shift)
+
+  const slots: Array<{ weekIndex: number; dayOfWeek: number; date: Date }> = []
+  const cursor = new Date(first)
+  while (cursor.getTime() <= until.getTime()) {
+    if (isDateInProgramRange(options.startDateIso, options.durationWeeks, cursor)) {
+      const slot = sessionSlotFromDate(options.startDateIso, cursor)
+      if (slot) {
+        slots.push({ ...slot, date: new Date(cursor) })
+      }
+    }
+    cursor.setDate(cursor.getDate() + options.intervalWeeks * 7)
+  }
+
+  return slots
+}
+
+/** Inverse de `resolveDurationWeeks` : retrouve le préréglage d'une durée enregistrée. */
+export function durationPresetFromWeeks(weeks: number): ProgramDurationPresetId {
+  const match = (
+    Object.keys(PROGRAM_DURATION_PRESETS) as Array<Exclude<ProgramDurationPresetId, 'custom'>>
+  ).find((id) => PROGRAM_DURATION_PRESETS[id].weeks === weeks)
+  return match ?? 'custom'
 }

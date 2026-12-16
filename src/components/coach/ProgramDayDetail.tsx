@@ -3,6 +3,7 @@ import { fr } from 'date-fns/locale'
 import { FileInput, Plus, Trash2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -15,8 +16,32 @@ import {
   type ProgramSessionRecord,
 } from '@/lib/coach/program-builder'
 
+const RECURRENCE_OPTIONS: Array<{
+  value: ProgramRecurrenceIntervalWeeks | null
+  label: string
+  short: string
+}> = [
+  { value: null, label: 'Une fois', short: 'Une fois' },
+  { value: 1, label: 'Chaque semaine', short: 'Hebdo' },
+  { value: 2, label: 'Toutes les 2 semaines', short: '2 sem.' },
+]
+
+export type ProgramRecurrenceBounds = {
+  /** `yyyy-MM-dd`, vide = jour sélectionné. */
+  from: string
+  /** `yyyy-MM-dd`, vide = fin du programme. */
+  until: string
+}
+
 type ProgramDayDetailProps = {
   date: Date
+  /** Fin de plage quand plusieurs jours sont sélectionnés. */
+  rangeEnd?: Date | null
+  /** Bornes ISO du programme pour les champs de date. */
+  programStartIso: string
+  programEndIso: string
+  recurrenceBounds: ProgramRecurrenceBounds
+  onRecurrenceBoundsChange: (bounds: ProgramRecurrenceBounds) => void
   inRange: boolean
   sessions: ProgramSessionRecord[]
   addRecurrence: ProgramRecurrenceIntervalWeeks | null
@@ -32,10 +57,17 @@ type ProgramDayDetailProps = {
   onAddSession?: () => void
   /** Importer une séance (photo, texte, fichier) directement dans ce jour. */
   onImportSession?: () => void
+  /** Date de chaque séance listée (affichée quand une plage est sélectionnée). */
+  sessionDates?: Map<string, Date>
 }
 
 export function ProgramDayDetail({
   date,
+  rangeEnd = null,
+  programStartIso,
+  programEndIso,
+  recurrenceBounds,
+  onRecurrenceBoundsChange,
   inRange,
   sessions,
   addRecurrence,
@@ -46,16 +78,20 @@ export function ProgramDayDetail({
   onExtendRecurrence,
   onAddSession,
   onImportSession,
+  sessionDates,
 }: ProgramDayDetailProps) {
-  const heading = format(date, 'EEEE d MMMM', { locale: fr })
+  const isRange = rangeEnd != null && rangeEnd.getTime() !== date.getTime()
+  const heading = isRange
+    ? `Du ${format(date, 'EEE d MMM', { locale: fr })} au ${format(rangeEnd, 'EEE d MMM', { locale: fr })}`
+    : format(date, 'EEEE d MMMM', { locale: fr })
 
   return (
     <section className="space-y-3 rounded-[20px] bg-surface p-4" aria-label="Séances du jour">
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-accent">
-          Jour sélectionné
+          {isRange ? 'Plage sélectionnée' : 'Jour sélectionné'}
         </p>
-        <h2 className="mt-1 text-base font-bold capitalize text-text">{heading}</h2>
+        <h2 className={cn('mt-1 text-base font-bold text-text', !isRange && 'capitalize')}>{heading}</h2>
       </div>
 
       {!inRange ? (
@@ -66,37 +102,74 @@ export function ProgramDayDetail({
       ) : null}
 
       {inRange ? (
-        <div className="space-y-2">
-          <p className="text-[13px] font-semibold text-text">À l’ajout / au drop</p>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              size="sm"
-              className="w-auto"
-              variant={addRecurrence == null ? 'pill' : 'soft'}
-              onClick={() => onAddRecurrenceChange(null)}
-            >
-              Une fois
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              className="w-auto"
-              variant={addRecurrence === 1 ? 'pill' : 'soft'}
-              onClick={() => onAddRecurrenceChange(1)}
-            >
-              Chaque semaine
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              className="w-auto"
-              variant={addRecurrence === 2 ? 'pill' : 'soft'}
-              onClick={() => onAddRecurrenceChange(2)}
-            >
-              Toutes les 2 semaines
-            </Button>
+        <div className="space-y-2.5" data-testid="program-recurrence">
+          <p className="text-[13px] font-semibold text-text2">Répétition à l’ajout</p>
+          <div
+            role="radiogroup"
+            aria-label="Répétition à l’ajout"
+            className="grid grid-cols-3 gap-1 rounded-[14px] bg-surface2 p-1"
+          >
+            {RECURRENCE_OPTIONS.map((option) => {
+              const active = addRecurrence === option.value
+              return (
+                <button
+                  key={option.label}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  aria-label={option.label}
+                  onClick={() => onAddRecurrenceChange(option.value)}
+                  className={cn(
+                    'min-h-9 rounded-[10px] px-2 text-[13px] font-semibold text-text2 transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus',
+                    active ? 'bg-cta text-cta-fg' : 'hover:bg-surface hover:text-text',
+                  )}
+                >
+                  {option.short}
+                </button>
+              )
+            })}
           </div>
+          {addRecurrence != null ? (
+            <div className="space-y-1.5" data-testid="program-recurrence-bounds">
+              <div className="flex items-center gap-2">
+                <label htmlFor="recurrence-from" className="sr-only">
+                  Début de la récurrence
+                </label>
+                <span aria-hidden className="w-6 shrink-0 text-[13px] text-text2">Du</span>
+                <Input
+                  id="recurrence-from"
+                  type="date"
+                  className="h-9 min-w-0 flex-1 rounded-[10px] px-2.5 text-[13px]"
+                  min={programStartIso}
+                  max={programEndIso}
+                  value={recurrenceBounds.from || format(date, 'yyyy-MM-dd')}
+                  onChange={(event) =>
+                    onRecurrenceBoundsChange({ ...recurrenceBounds, from: event.target.value })
+                  }
+                />
+                <label htmlFor="recurrence-until" className="sr-only">
+                  Fin de la récurrence
+                </label>
+                <span aria-hidden className="shrink-0 text-[13px] text-text2">au</span>
+                <Input
+                  id="recurrence-until"
+                  type="date"
+                  className="h-9 min-w-0 flex-1 rounded-[10px] px-2.5 text-[13px]"
+                  min={programStartIso}
+                  max={programEndIso}
+                  value={recurrenceBounds.until || programEndIso}
+                  onChange={(event) =>
+                    onRecurrenceBoundsChange({ ...recurrenceBounds, until: event.target.value })
+                  }
+                />
+              </div>
+              <p className="text-[12px] text-text3">
+                {isRange
+                  ? 'Chaque jour de la plage est répété sur cette période.'
+                  : 'Le même jour de la semaine est répété sur cette période.'}
+              </p>
+            </div>
+          ) : null}
         </div>
       ) : null}
 
@@ -140,6 +213,9 @@ export function ProgramDayDetail({
                     {sessionTitle(session)}
                   </span>
                   <span className="block text-[13px] text-text2">
+                    {isRange && sessionDates?.get(session.id)
+                      ? `${format(sessionDates.get(session.id)!, 'EEE d MMM', { locale: fr })} · `
+                      : ''}
                     {formatProgramSessionTime(session.time_local) ?? 'Sans heure'}
                   </span>
                 </button>
@@ -175,7 +251,7 @@ export function ProgramDayDetail({
                     className="w-auto"
                     onClick={() => onExtendRecurrence(session, 1)}
                   >
-                    Étendre chaque semaine
+                    Répéter chaque semaine
                   </Button>
                   <Button
                     type="button"
@@ -184,7 +260,7 @@ export function ProgramDayDetail({
                     className="w-auto"
                     onClick={() => onExtendRecurrence(session, 2)}
                   >
-                    Étendre bi-hebdo
+                    Répéter toutes les 2 sem.
                   </Button>
                 </div>
               ) : null}

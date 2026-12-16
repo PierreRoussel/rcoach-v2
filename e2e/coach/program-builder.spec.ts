@@ -40,7 +40,7 @@ test.describe('coach program builder', () => {
     await expect(page.getByRole('heading', { name: 'Nouveau programme' })).toBeVisible()
     await expect(page.getByLabel('Programmation multi-mois')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Jour sélectionné' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Chaque semaine' })).toBeVisible()
+    await expect(page.getByRole('radio', { name: 'Chaque semaine', exact: true })).toBeVisible()
     await expect(page.getByRole('combobox', { name: 'Client' })).toBeVisible()
 
     await openLibraryIfNarrow(page)
@@ -127,5 +127,32 @@ test.describe('coach program builder', () => {
     await openLibraryIfNarrow(page)
     await expect(page.getByRole('tab', { name: 'Toutes' })).toBeVisible()
     await expect(page.getByRole('button', { name: /^Glisser / })).toHaveCount(0)
+  })
+
+  test('plage de jours (Maj+clic) et récurrence bornée sur desktop', async ({ page }) => {
+    test.skip(!coachAccount, 'Pas de compte coach dans .local/test-account.md')
+    test.skip(isNarrow(page), 'Sélection de plage à la souris : desktop uniquement')
+
+    await loginWithLocalCoachAccount(page, coachAccount!)
+    await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
+    await page.goto('/coach/programs/new')
+    await prepareStablePage(page)
+
+    // En-tête compact : le formulaire tient sur une seule bande.
+    await expect(page.getByTestId('program-editor-header')).toBeVisible()
+    // Bibliothèque collante avec son propre défilement.
+    const library = page.getByTestId('program-library-column')
+    await expect(library).toHaveCSS('position', 'sticky')
+    await expect(library).toHaveCSS('overflow-y', 'auto')
+
+    const days = page.locator('[data-program-day]')
+    await days.nth(10).click()
+    await days.nth(14).click({ modifiers: ['Shift'] })
+    await expect(page.getByTestId('program-range-summary')).toContainText('5 jours sélectionnés')
+    await expect(page.getByRole('heading', { name: /^Du / })).toBeVisible()
+
+    await page.getByRole('radio', { name: 'Chaque semaine', exact: true }).click()
+    await expect(page.getByLabel('Début de la récurrence')).toBeVisible()
+    await expect(page.getByLabel('Fin de la récurrence')).toBeVisible()
   })
 })

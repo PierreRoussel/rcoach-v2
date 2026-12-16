@@ -10,15 +10,23 @@ import { useMemo, useState } from 'react'
 
 import { ProgramBuilderSheet } from '@/components/coach/ProgramBuilderSheet'
 import { ProgramCreateTemplateDialog } from '@/components/coach/ProgramCreateTemplateDialog'
-import { ProgramDayDetail } from '@/components/coach/ProgramDayDetail'
-import { ProgramMultiMonthCalendar } from '@/components/coach/ProgramMultiMonthCalendar'
+import {
+  ProgramDayDetail,
+  type ProgramRecurrenceBounds,
+} from '@/components/coach/ProgramDayDetail'
+import { ProgramRangeCalendar } from '@/components/coach/ProgramRangeCalendar'
 import { ProgramSessionEditorPanel } from '@/components/coach/ProgramSessionEditorPanel'
 import { ProgramTemplateLibrary } from '@/components/coach/ProgramTemplateLibrary'
 import { BREAKPOINT_QUERIES, useMediaQuery } from '@/hooks/useMediaQuery'
 import type { CatalogSessionTemplateView } from '@/lib/catalog/session-templates'
 import {
   buildProgramSessionDots,
-  expandRecurrenceSlots,
+  datesInDayRange,
+  expandBoundedRecurrenceSlots,
+  normalizeDayRange,
+  programEndDate,
+  programRangeMonday,
+  type ProgramDayRange,
   isDateInProgramRange,
   parseProgramBuilderDragId,
   parseProgramDayDropId,
@@ -36,10 +44,9 @@ import {
 } from '@/lib/dnd/interaction'
 import { toProgramDayIso } from '@/lib/coach/program-session-import'
 import type { ExercisePickerReturnTo } from '@/lib/workout/exercise-picker-session'
-import type { CalendarMarkers } from '@/lib/schedule/calendar-markers'
 import type { WorkoutTemplate } from '@/lib/graphql/operations'
 
-type ProgramBuilderWorkspaceProps = {
+export type ProgramBuilderWorkspaceProps = {
   programName: string
   startDate: string
   durationWeeks: number
@@ -113,9 +120,16 @@ export function ProgramBuilderWorkspace({
   const isWide = useMediaQuery(BREAKPOINT_QUERIES.lg)
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [filter, setFilter] = useState<ProgramLibraryFilter>('all')
-  const [selected, setSelected] = useState<Date>(
-    () => initialSelectedDate ?? parseStartDate(startDate),
-  )
+  const [range, setRange] = useState<ProgramDayRange>(() => {
+    const initial = initialSelectedDate ?? parseStartDate(startDate)
+    return normalizeDayRange(initial, initial)
+  })
+  const selected = range.start
+  const setSelected = (date: Date) => setRange(normalizeDayRange(date, date))
+  const [recurrenceBounds, setRecurrenceBounds] = useState<ProgramRecurrenceBounds>({
+    from: '',
+    until: '',
+  })
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(
     initialEditTemplateId ?? null,
   )
@@ -129,34 +143,53 @@ export function ProgramBuilderWorkspace({
     [sessions, startDate],
   )
 
-  const markers = useMemo(() => {
-    const next: CalendarMarkers = new Map()
-    for (const dateKey of sessionDots.keys()) {
-      next.set(dateKey, {
-        date: dateKey,
-        kinds: new Set(['planned']),
-        workouts: [],
-        planned: [],
-      })
-    }
-    return next
-  }, [sessionDots])
-
-  const inRange = isDateInProgramRange(startDate, durationWeeks, selected)
-  const daySessions = sessionsOnDate(sessions, startDate, selected)
+  const rangeDates = datesInDayRange(range).filter((date) =>
+    isDateInProgramRange(startDate, durationWeeks, date),
+  )
+  const isMultiDay = range.end.getTime() !== range.start.getTime()
+  const inRange = rangeDates.length > 0
+  const sessionDates = new Map<string, Date>()
+  const daySessions = rangeDates.flatMap((date) =>
+    sessionsOnDate(sessions, startDate, date).map((session) => {
+      sessionDates.set(session.id, date)
+      return session
+    }),
+  )
+  const programStartIso = format(programRangeMonday(startDate) ?? selected, 'yyyy-MM-dd')
+  const programEndIso = format(programEndDate(startDate, durationWeeks) ?? selected, 'yyyy-MM-dd')
   const assignedTemplateIds = sessions.map((session) => session.workout_template_id)
-  const selectedDayLabel = format(selected, 'EEEE d MMMM', { locale: fr })
+  const selectedDayLabel = isMultiDay
+    ? `${rangeDates.length} jours (${format(range.start, 'd MMM', { locale: fr })} → ${format(range.end, 'd MMM', { locale: fr })})`
+    : format(selected, 'EEEE d MMMM', { locale: fr })
   const canAssign = inRange
+
+  function boundedSlots(anchorDate: Date, intervalWeeks: ProgramRecurrenceIntervalWeeks) {
+    // Début vide = le jour lui-même ; sur une plage, chaque jour garde son propre point de départ.
+    const from = recurrenceBounds.from
+      ? parseISO(`${recurrenceBounds.from}T12:00:00`)
+      : anchorDate
+    return expandBoundedRecurrenceSlots({
+      startDateIso: startDate,
+      durationWeeks,
+      anchorDate,
+      intervalWeeks,
+      from,
+      until: recurrenceBounds.until
+        ? parseISO(`${recurrenceBounds.until}T12:00:00`)
+        : null,
+    })
+  }
+
+  async function assignTemplateToDates(templateId: string, dates: Date[]) {
+    for (const date of dates) {
+      await assignTemplateToDate(templateId, date)
+    }
+  }
 
   async function assignTemplateToDate(templateId: string, date: Date) {
     const slots =
       addRecurrence != null
-        ? expandRecurrenceSlots({
-            startDateIso: startDate,
-            durationWeeks,
-            anchorDate: date,
-            intervalWeeks: addRecurrence,
-          })
+        ? boundedSlots(date, addRecurrence)
         : (() => {
             const slot = sessionSlotFromDate(startDate, date)
             return slot
@@ -191,7 +224,7 @@ export function ProgramBuilderWorkspace({
     }
 
     setLibraryOpen(false)
-    await assignTemplateToDate(templateId, selected)
+    await assignTemplateToDates(templateId, rangeDates)
   }
 
   function openEditor(templateId: string) {
@@ -199,11 +232,11 @@ export function ProgramBuilderWorkspace({
     setEditingTemplateId(templateId)
   }
 
-  async function handleCatalog(slug: string, assign: boolean, date = selected) {
+  async function handleCatalog(slug: string, assign: boolean, dates = rangeDates) {
     setLibraryOpen(false)
     const templateId = await onImportCatalog(slug)
     if (assign) {
-      await assignTemplateToDate(templateId, date)
+      await assignTemplateToDates(templateId, dates)
       return
     }
 
@@ -224,12 +257,7 @@ export function ProgramBuilderWorkspace({
       return
     }
 
-    const expanded = expandRecurrenceSlots({
-      startDateIso: startDate,
-      durationWeeks,
-      anchorDate: sessionDate,
-      intervalWeeks,
-    })
+    const expanded = boundedSlots(sessionDate, intervalWeeks)
 
     const pending = new Set<string>()
     for (const slot of expanded) {
@@ -290,14 +318,21 @@ export function ProgramBuilderWorkspace({
       return
     }
 
-    setSelected(date)
+    // Dépôt dans la plage sélectionnée : la plage entière reçoit le modèle.
+    const targetDates =
+      isMultiDay && rangeDates.some((day) => day.getTime() === date.getTime())
+        ? rangeDates
+        : [date]
+    if (targetDates.length === 1) {
+      setSelected(date)
+    }
 
     if (drag.kind === 'template') {
-      void assignTemplateToDate(drag.templateId, date)
+      void assignTemplateToDates(drag.templateId, targetDates)
       return
     }
 
-    void handleCatalog(drag.slug, true, date)
+    void handleCatalog(drag.slug, true, targetDates)
   })
 
   const editorPanel = editingTemplateId ? (
@@ -358,9 +393,13 @@ export function ProgramBuilderWorkspace({
       onDragEnd={handleDragEnd}
       onDragCancel={() => setActiveDragLabel(null)}
     >
-      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+      <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)] 2xl:grid-cols-[340px_minmax(0,1fr)] lg:items-start">
         {isWide ? (
-          <div className="min-w-0">
+          // Colonne bibliothèque : collante, à hauteur d'écran, avec son propre défilement.
+          <div
+            className="min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100svh-2rem)] lg:overflow-y-auto lg:overscroll-contain lg:rounded-[20px]"
+            data-testid="program-library-column"
+          >
             {editingTemplateId ? (
               <div className="rounded-[20px] bg-surface p-4">{editorPanel}</div>
             ) : (
@@ -369,17 +408,24 @@ export function ProgramBuilderWorkspace({
           </div>
         ) : null}
 
-        <div className="min-w-0 space-y-4 lg:sticky lg:top-4">
-          <ProgramMultiMonthCalendar
+        <div className="min-w-0 space-y-4 xl:grid xl:grid-cols-[minmax(0,1fr)_280px] 2xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start xl:gap-4 xl:space-y-0">
+          <ProgramRangeCalendar
+            key={`${startDate}:${durationWeeks}`}
             startDate={startDate}
             durationWeeks={durationWeeks}
-            markers={markers}
             sessionDots={sessionDots}
-            selected={selected}
-            onSelect={setSelected}
+            range={range}
+            onRangeChange={setRange}
             singleMonth={!isWide}
           />
+          <div className="xl:sticky xl:top-4">
           <ProgramDayDetail
+            rangeEnd={isMultiDay ? range.end : null}
+            programStartIso={programStartIso}
+            programEndIso={programEndIso}
+            recurrenceBounds={recurrenceBounds}
+            onRecurrenceBoundsChange={setRecurrenceBounds}
+            sessionDates={sessionDates}
             onAddSession={isWide ? undefined : () => setLibraryOpen(true)}
             onImportSession={
               onImportSession
@@ -400,6 +446,7 @@ export function ProgramBuilderWorkspace({
               void handleExtendRecurrence(session, intervalWeeks)
             }}
           />
+          </div>
         </div>
       </div>
 

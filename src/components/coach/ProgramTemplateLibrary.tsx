@@ -1,5 +1,5 @@
 import { useDraggable } from '@dnd-kit/core'
-import { ChevronDown, GripVertical, Plus } from 'lucide-react'
+import { ChevronDown, Plus } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -23,6 +23,7 @@ import {
   type ProgramExercisePreview,
   type ProgramLibraryFilter,
 } from '@/lib/coach/program-builder'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import type { WorkoutTemplate } from '@/lib/graphql/operations'
 
@@ -45,6 +46,13 @@ type ProgramTemplateLibraryProps = {
   dragEnabled?: boolean
   /** Rendered inside a sheet that already provides the surface and title. */
   embedded?: boolean
+}
+
+/** Libellés courts du sélecteur ; le libellé complet passe en infobulle. */
+const LIBRARY_TAB_SHORT_LABELS: Record<ProgramLibraryFilter, string> = {
+  all: 'Toutes',
+  program: 'Programme',
+  catalog: 'Catalogue',
 }
 
 export function ProgramTemplateLibrary({
@@ -106,16 +114,24 @@ export function ProgramTemplateLibrary({
         value={filter}
         onValueChange={(value) => onFilterChange(value as ProgramLibraryFilter)}
       >
-        <TabsList className="flex h-auto w-full flex-wrap gap-1 rounded-[16px] bg-surface2 p-1">
-          {(['all', 'program', 'catalog'] as const).map((id) => (
-            <TabsTrigger
-              key={id}
-              value={id}
-              className="flex-1 rounded-[12px] px-2 py-2 text-xs font-bold data-[state=active]:bg-surface data-[state=active]:text-text"
-            >
-              {programLibraryFilterLabel(id, programName)}
-            </TabsTrigger>
-          ))}
+        <TabsList className="grid h-auto w-full grid-cols-3 gap-1 rounded-[14px] bg-surface2 p-1">
+          {(['all', 'program', 'catalog'] as const).map((id) => {
+            const label = programLibraryFilterLabel(id, programName)
+            return (
+              <Tooltip key={id}>
+                <TooltipTrigger asChild>
+                  <TabsTrigger
+                    value={id}
+                    aria-label={label}
+                    className="min-h-9 min-w-0 rounded-[10px] px-1.5 text-[13px] font-semibold text-text2 hover:text-text data-[state=active]:bg-cta data-[state=active]:text-cta-fg"
+                  >
+                    <span className="block truncate">{LIBRARY_TAB_SHORT_LABELS[id]}</span>
+                  </TabsTrigger>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">{label}</TooltipContent>
+              </Tooltip>
+            )
+          })}
         </TabsList>
       </Tabs>
 
@@ -219,10 +235,13 @@ function LibraryRow({
   onAssign: () => void
 }) {
   const [open, setOpen] = useState(false)
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+  const { listeners, setNodeRef, isDragging } = useDraggable({
     id: dragId,
     disabled: !dragEnabled,
   })
+  // Clavier : Entrée ouvre le modèle (le « + » reste l'ajout accessible), pas de drag clavier.
+  const pointerListeners = { ...listeners }
+  delete pointerListeners.onKeyDown
 
   return (
     <div
@@ -233,21 +252,17 @@ function LibraryRow({
       )}
     >
       <div className="flex items-center gap-1">
-        {dragEnabled ? (
-          <button
-            type="button"
-            className="inline-flex size-11 shrink-0 touch-none items-center justify-center rounded-[12px] text-text2"
-            aria-label={`Glisser ${title}`}
-            {...listeners}
-            {...attributes}
-          >
-            <GripVertical className="size-4" />
-          </button>
-        ) : null}
+        {/* L'en-tête de la tuile sert de poignée : un clic ouvre le modèle, un glisser le dépose. */}
         <button
           type="button"
-          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-[12px] px-1 text-left"
+          className={cn(
+            'flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-[10px] px-2 text-left transition-colors',
+            dragEnabled &&
+              'cursor-grab touch-none hover:bg-surface hover:ring-1 hover:ring-border active:cursor-grabbing',
+          )}
+          title={dragEnabled ? 'Glisser sur un jour, ou cliquer pour ouvrir' : undefined}
           onClick={onOpen}
+          {...(dragEnabled ? pointerListeners : {})}
         >
           <span className={cn(PROGRAM_SESSION_DOT_CLASS[token], 'size-2.5 shrink-0')} />
           <span className="min-w-0">

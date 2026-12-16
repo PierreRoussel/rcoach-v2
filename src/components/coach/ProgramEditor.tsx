@@ -1,0 +1,232 @@
+import { Link } from '@tanstack/react-router'
+import { useMemo, useState, type ReactNode } from 'react'
+import { ArrowLeft } from 'lucide-react'
+
+import { CoachClientCombobox } from '@/components/coach/CoachClientCombobox'
+import {
+  ProgramBuilderWorkspace,
+  type ProgramBuilderWorkspaceProps,
+} from '@/components/coach/ProgramBuilderWorkspace'
+import { Button } from '@/components/ui/button'
+import { FeedbackMessage } from '@/components/ui/feedback-message'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Pill } from '@/design-system'
+import { useCoachClients } from '@/hooks/useCoach'
+import {
+  PROGRAM_BUILDER_MAX_WIDTH_CLASS,
+  PROGRAM_DURATION_PRESETS,
+  durationPresetFromWeeks,
+  resolveDurationWeeks,
+  type ProgramDurationPresetId,
+} from '@/lib/coach/program-builder'
+import { cn } from '@/lib/utils'
+
+export type ProgramEditorHeaderValues = {
+  name: string
+  athleteId: string
+  durationWeeks: number
+  startDate: string
+}
+
+type ProgramEditorProps = {
+  mode: 'create' | 'edit'
+  initialValues?: Partial<ProgramEditorHeaderValues>
+  /** Actions secondaires à droite du titre (ex. Analytics). */
+  headerActions?: ReactNode
+  submitLabel: string
+  submitPendingLabel: string
+  submitPending: boolean
+  /** Erreur de validation ou d'API renvoyée par la page. */
+  error?: string | null
+  onSubmit: (values: ProgramEditorHeaderValues) => void
+  workspace: Omit<ProgramBuilderWorkspaceProps, 'programName' | 'startDate' | 'durationWeeks'>
+}
+
+/**
+ * Écran unique de création / modification d'un programme client :
+ * en-tête compact (nom, client, durée, début) + bibliothèque + calendriers.
+ */
+export function ProgramEditor({
+  mode,
+  initialValues,
+  headerActions,
+  submitLabel,
+  submitPendingLabel,
+  submitPending,
+  error,
+  onSubmit,
+  workspace,
+}: ProgramEditorProps) {
+  const { data: clients } = useCoachClients()
+  const clientOptions = useMemo(
+    () =>
+      (clients ?? [])
+        .filter((client) => client.status === 'active' && client.athlete_id)
+        .map((client) => ({
+          id: client.id,
+          athleteId: client.athlete_id!,
+          label: client.athlete?.display_name ?? client.invited_email ?? 'Client',
+          secondary: client.athlete?.display_name ? client.invited_email : null,
+        })),
+    [clients],
+  )
+
+  const initialWeeks = initialValues?.durationWeeks ?? PROGRAM_DURATION_PRESETS['3m'].weeks
+  const [name, setName] = useState(initialValues?.name ?? '')
+  const [athleteId, setAthleteId] = useState(initialValues?.athleteId ?? '')
+  const [preset, setPreset] = useState<ProgramDurationPresetId>(() =>
+    durationPresetFromWeeks(initialWeeks),
+  )
+  const [customWeeks, setCustomWeeks] = useState(String(initialWeeks))
+  const [startDate, setStartDate] = useState(
+    () => initialValues?.startDate ?? new Date().toISOString().slice(0, 10),
+  )
+
+  const durationWeeks = resolveDurationWeeks(
+    preset,
+    preset === 'custom' ? Number.parseInt(customWeeks, 10) : undefined,
+  )
+
+  const values: ProgramEditorHeaderValues = { name, athleteId, durationWeeks, startDate }
+  const dirty =
+    mode === 'create' ||
+    name !== (initialValues?.name ?? '') ||
+    athleteId !== (initialValues?.athleteId ?? '') ||
+    durationWeeks !== initialWeeks ||
+    startDate !== (initialValues?.startDate ?? '')
+
+  const submitButton = (
+    <Button
+      variant="pill"
+      className="w-full md:min-h-11 md:w-auto md:px-6"
+      disabled={submitPending || !dirty}
+      onClick={() => onSubmit(values)}
+    >
+      {submitPending ? submitPendingLabel : submitLabel}
+    </Button>
+  )
+
+  return (
+    <div className={cn(PROGRAM_BUILDER_MAX_WIDTH_CLASS, 'space-y-4')}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <Button variant="ghost" size="icon" asChild aria-label="Programmes">
+            <Link to="/coach/programs">
+              <ArrowLeft className="size-4" />
+            </Link>
+          </Button>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-accent">
+              {mode === 'create' ? 'Coach' : 'Programme client'}
+            </p>
+            <h1 className="truncate font-display text-xl font-black text-text md:text-2xl">
+              {mode === 'create' ? 'Nouveau programme' : name.trim() || 'Programme'}
+            </h1>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {headerActions}
+          <div className="hidden md:block">{submitButton}</div>
+        </div>
+      </div>
+
+      <div
+        className="grid gap-3 rounded-[20px] bg-surface p-4 md:grid-cols-2 xl:grid-cols-[minmax(220px,1.4fr)_minmax(200px,1fr)_auto_180px] xl:items-end"
+        data-testid="program-editor-header"
+      >
+        <div className="space-y-1.5">
+          <Label htmlFor="programName">Nom</Label>
+          <Input
+            id="programName"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="Préparation force 12 semaines"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="athlete">Client</Label>
+          <CoachClientCombobox
+            id="athlete"
+            clients={clientOptions}
+            value={athleteId}
+            onChange={setAthleteId}
+            emptyLabel={clientOptions.length === 0 ? 'Aucun client actif' : 'Aucun résultat'}
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <Label>
+            Durée{' '}
+            <Pill tone="default" className="ml-1 align-middle">
+              {durationWeeks} sem.
+            </Pill>
+          </Label>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              Object.keys(PROGRAM_DURATION_PRESETS) as Array<
+                Exclude<ProgramDurationPresetId, 'custom'>
+              >
+            ).map((id) => (
+              <Button
+                key={id}
+                type="button"
+                variant={preset === id ? 'pill' : 'soft'}
+                size="sm"
+                className="min-h-10 w-auto"
+                onClick={() => setPreset(id)}
+              >
+                {PROGRAM_DURATION_PRESETS[id].label}
+              </Button>
+            ))}
+            <Button
+              type="button"
+              variant={preset === 'custom' ? 'pill' : 'soft'}
+              size="sm"
+              className="min-h-10 w-auto"
+              onClick={() => setPreset('custom')}
+            >
+              Personnalisée
+            </Button>
+            {preset === 'custom' ? (
+              <Input
+                type="number"
+                min={1}
+                max={52}
+                aria-label="Nombre de semaines"
+                value={customWeeks}
+                onChange={(event) => setCustomWeeks(event.target.value)}
+                className="w-20"
+              />
+            ) : null}
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="startDate">Date de début</Label>
+          <Input
+            id="startDate"
+            type="date"
+            value={startDate}
+            onChange={(event) => setStartDate(event.target.value)}
+          />
+        </div>
+      </div>
+
+      {error ? <FeedbackMessage variant="error">{error}</FeedbackMessage> : null}
+
+      <ProgramBuilderWorkspace
+        {...workspace}
+        programName={name.trim() || 'Programme'}
+        startDate={startDate}
+        durationWeeks={durationWeeks}
+      />
+
+      {/* Mobile : dock au-dessus de CoachBottomNav (rule 31). */}
+      <div className="sticky bottom-[calc(4.5rem+var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))] z-30 -mx-4 bg-background px-4 py-3 md:hidden">
+        {submitButton}
+      </div>
+    </div>
+  )
+}
