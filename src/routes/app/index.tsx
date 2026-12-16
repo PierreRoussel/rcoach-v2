@@ -3,6 +3,7 @@ import { CalendarDays, Plus, Target } from 'lucide-react'
 import { useMemo } from 'react'
 
 import { HomePageHeader } from '@/components/app/HomePageHeader'
+import { CoachInvitationsBanner } from '@/components/app/CoachInvitationsBanner'
 import { HomeSessionHero } from '@/components/app/HomeSessionHero'
 import { PremiumHomeWelcomeAnimation } from '@/components/subscription/PremiumHomeWelcomeAnimation'
 import { Button } from '@/components/ui/button'
@@ -75,6 +76,8 @@ function AppHomePage() {
         avatarUrl={profile?.avatar_url}
         isPremium={profile?.is_premium ?? false}
       />
+
+      <CoachInvitationsBanner />
 
       <HomeSessionHero todaySession={todaySession} nextSession={nextSession} />
 
