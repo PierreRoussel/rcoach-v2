@@ -1,5 +1,5 @@
 import {
-  formatSetPrescriptionChips,
+  formatSetTargetHints,
   hasSetPrescription,
   type SetPrescription,
 } from '@/lib/workout/set-prescription'
@@ -165,8 +165,9 @@ export function formatWearPrescriptionLabel(
   set: (SetPrescription & { reps?: number | null }) | null,
 ): string | null {
   if (!set || !hasSetPrescription(set)) return null
-  const chips = formatSetPrescriptionChips(set)
-  return chips.length > 0 ? chips.join(' · ') : null
+  const hints = formatSetTargetHints(set)
+  const parts = [hints.reps, hints.weight, ...hints.extras].filter(Boolean)
+  return parts.length > 0 ? parts.join(' · ') : null
 }
 
 export function buildWorkoutSnapshot(
