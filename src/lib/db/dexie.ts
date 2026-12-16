@@ -82,7 +82,15 @@ export type ActiveEmomDraft = {
 }
 
 export type ActiveWorkoutDraft = {
-  id: 'current'
+  /** `current` : séance en cours ; `saving` : séance terminée en attente d'enregistrement. */
+  id: 'current' | 'saving'
+  status?: 'active' | 'saving'
+  /** Fin de séance figée au moment de « Terminer » (brouillon `saving`). */
+  endedAt?: string
+  /** Identifiant client de la séance, envoyé comme `workouts.client_id` (idempotence). */
+  clientId?: string
+  /** Utilisateur propriétaire du brouillon (RS-P1-01). */
+  userId?: string
   title: string
   startedAt: string
   sessionMode?: SessionMode

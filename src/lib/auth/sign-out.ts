@@ -30,11 +30,14 @@ export async function clearLocalUserData({
     .cancelWorkout()
     .catch(() => undefined)
 
-  await Promise.all(
-    [db.activeDraft, db.importDrafts, db.nutritionDayCache, db.foodsCache].map((table) =>
+  await Promise.all([
+    // Une séance terminée en attente d'enregistrement (« saving ») est conservée :
+    // elle porte son propriétaire et n'est renvoyée que pour lui (RS-P0-02).
+    db.activeDraft.delete('current').catch(() => undefined),
+    ...[db.importDrafts, db.nutritionDayCache, db.foodsCache].map((table) =>
       table.clear().catch(() => undefined),
     ),
-  )
+  ])
 
   queryClient.clear()
 

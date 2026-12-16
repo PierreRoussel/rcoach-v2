@@ -71,7 +71,7 @@ import {
   bestEstimatedOneRepMaxByExercise,
   buildPercent1rmPrefillPatches,
 } from '@/lib/workout/set-prescription'
-import { syncWorkoutDraft } from '@/lib/graphql/sync-queue'
+import { saveFinishedDraft } from '@/lib/workout/finished-draft-sync'
 import { useSyncMyBadges } from '@/hooks/useBadges'
 import type { BadgeDefinition } from '@/lib/gamification/badges'
 import { pushWorkoutSession } from '@/lib/health/push-workout-session'
@@ -306,6 +306,7 @@ function ActiveWorkoutPage() {
   const [instanceEditIndex, setInstanceEditIndex] = useState<number | null>(null)
   const { data: exerciseCatalog = [] } = useAllExercises()
   const [recapOpen, setRecapOpen] = useState(false)
+  const [savedOffline, setSavedOffline] = useState(false)
   const [recapData, setRecapData] = useState<{
     model: RecapModel
     records: PersonalRecordHit[]
@@ -492,6 +493,7 @@ function ActiveWorkoutPage() {
     setTemplateComparison(null)
     setIsSaving(true)
     setIsRecapFlow(true)
+    setSavedOffline(false)
     setError(null)
     setMessage(null)
 
@@ -514,37 +516,20 @@ function ActiveWorkoutPage() {
             buildEmomSlots(activeExercises),
           )
         : getValidatedExercisesForSync(draft.exercises)
-      const endedAt = new Date().toISOString()
+      const endedAt = draft.endedAt ?? new Date().toISOString()
 
       const heartRatePromise = readHeartRateSummary(draft.startedAt, endedAt)
       let savedWorkoutId: string | null = null
 
       try {
-        const workoutId = await syncWorkoutDraft(nhost, {
-          title: draft.title,
-          startedAt: draft.startedAt,
-          sessionMode: draft.sessionMode ?? 'circuit',
-          workoutTemplateId: draft.sourceTemplateId,
-          coachProgramId: draft.coachProgramId,
-          programSessionId: draft.programSessionId,
-          coachPrescriptionId: draft.coachPrescriptionId ?? null,
-          exercises: validatedExercises.map((exercise) => ({
-            exerciseId: exercise.exerciseId,
-            equipment: exercise.equipment,
-            trackingMode: exercise.trackingMode,
-            sets: exercise.sets.map((set) => ({
-              setIndex: set.setIndex,
-              setType: set.setType ?? 'normal',
-              weightKg: set.weightKg,
-              reps: set.reps,
-              rpe: set.rpe ?? null,
-              durationSeconds: set.durationSeconds ?? null,
-              completedAt: set.completedAt ?? null,
-            })),
-          })),
-        })
-        setFinishedWorkoutId(workoutId)
-        savedWorkoutId = workoutId
+        const result = await saveFinishedDraft(nhost, draft, validatedExercises)
+        if (result.status === 'saved') {
+          setFinishedWorkoutId(result.workoutId)
+          savedWorkoutId = result.workoutId
+        } else {
+          // RS-P1-05 : hors ligne, la séance est en file ; le récap s'affiche quand même.
+          setSavedOffline(true)
+        }
       } catch (syncError) {
         void pushWorkoutSession(draft, endedAt).catch(() => undefined)
         throw syncError
@@ -750,6 +735,7 @@ function ActiveWorkoutPage() {
           open={recapOpen}
           model={recapData?.model ?? null}
           records={recapData?.records ?? []}
+          pendingSync={savedOffline}
           onClose={() => {
             setRecapOpen(false)
             setShareOpen(false)

@@ -62,7 +62,8 @@ describe('signOutAndClearLocalData', () => {
     expect(nhost.sessionStorage.remove).toHaveBeenCalled()
     expect(useActiveWorkoutStore.getState().startedAt).toBeNull()
     expect(useActiveWorkoutStore.getState().coachProgramId).toBeNull()
-    expect(tables.activeDraft.clear).toHaveBeenCalled()
+    expect(tables.activeDraft.delete).toHaveBeenCalledWith('current')
+    expect(tables.activeDraft.clear).not.toHaveBeenCalled()
     expect(tables.importDrafts.clear).toHaveBeenCalled()
     expect(tables.nutritionDayCache.clear).toHaveBeenCalled()
     expect(tables.foodsCache.clear).toHaveBeenCalled()
@@ -97,7 +98,8 @@ describe('signOutAndClearLocalData', () => {
       storage: null,
     })
     expect(nhost.auth.signOut).not.toHaveBeenCalled()
-    expect(tables.activeDraft.clear).toHaveBeenCalled()
+    expect(tables.activeDraft.delete).toHaveBeenCalledWith('current')
+    expect(tables.activeDraft.clear).not.toHaveBeenCalled()
   })
 })
 

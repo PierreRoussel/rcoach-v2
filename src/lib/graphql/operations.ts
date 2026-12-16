@@ -921,6 +921,14 @@ export const GET_LAST_TEMPLATE_WORKOUT = `
   }
 `
 
+export const FIND_MY_WORKOUT_BY_CLIENT_ID = `
+  query FindMyWorkoutByClientId($userId: uuid!, $clientId: uuid!) {
+    workouts(where: { user_id: { _eq: $userId }, client_id: { _eq: $clientId } }, limit: 1) {
+      id
+    }
+  }
+`
+
 export const INSERT_WORKOUT = `
   mutation InsertWorkout($object: workouts_insert_input!) {
     insert_workouts_one(object: $object) {

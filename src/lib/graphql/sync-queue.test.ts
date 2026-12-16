@@ -31,11 +31,13 @@ const queue = vi.hoisted(() => {
 })
 
 const insert = vi.hoisted(() => vi.fn())
+const plainRequest = vi.hoisted(() => vi.fn())
 
 vi.mock('@/lib/db/dexie', () => ({ db: { syncQueue: queue } }))
 vi.mock('@/lib/graphql/line-equipment-request', () => ({
   graphqlRequestWithLineEquipmentFallback: insert,
 }))
+vi.mock('@/lib/graphql/request', () => ({ graphqlRequest: plainRequest }))
 vi.mock('@/lib/graphql/nutrition-sync-queue', () => ({
   flushNutritionSyncQueue: vi.fn(async () => ({ syncedCount: 0, affectedDates: [] })),
 }))
@@ -235,5 +237,56 @@ describe('buildWorkoutInsertObject — coach prescription link (P0-04)', () => {
     expect(stripped).not.toBeNull()
     expect('coach_prescription_id' in (stripped as object)).toBe(false)
     expect(stripUnknownWorkoutColumns(object, new Error('network'))).toBeNull()
+  })
+})
+
+describe('idempotent workout save (RS-P0-01)', () => {
+  beforeEach(() => {
+    queue.reset()
+    vi.clearAllMocks()
+  })
+
+  it('sends the client id generated at session start', () => {
+    const object = buildWorkoutInsertObject({ ...draft, clientId: 'c-1' }, 'x')
+    expect(object).toMatchObject({ client_id: 'c-1' })
+  })
+
+  it('insert succeeded but response lost, then replay: a single workout', async () => {
+    // Serveur simulé : contrainte UNIQUE (user_id, client_id).
+    const serverRows: Array<{ id: string; user_id: string; client_id: string }> = []
+    insert.mockImplementation(async (_nhost, _query, variables: { object: { client_id: string } }) => {
+      if (serverRows.some((row) => row.client_id === variables.object.client_id)) {
+        throw new Error(
+          'Uniqueness violation. duplicate key value violates unique constraint "workouts_user_client_id_key"',
+        )
+      }
+      serverRows.push({ id: `w${serverRows.length + 1}`, user_id: 'u1', client_id: variables.object.client_id })
+      if (serverRows.length === 1) {
+        throw new TypeError('Failed to fetch') // réponse perdue
+      }
+      return { insert_workouts_one: { id: serverRows.at(-1)!.id } }
+    })
+    plainRequest.mockImplementation(async (_nhost, _query, variables: { userId: string; clientId: string }) => ({
+      workouts: serverRows
+        .filter((row) => row.user_id === variables.userId && row.client_id === variables.clientId)
+        .map((row) => ({ id: row.id })),
+    }))
+
+    await expect(syncWorkoutDraft(nhostFor('u1'), { ...draft, clientId: 'c-1' })).rejects.toThrow(/reportée/)
+    expect(queue.rows.size).toBe(1)
+
+    await flushSyncQueue(nhostFor('u1'))
+    expect(serverRows).toHaveLength(1)
+    expect(queue.rows.size).toBe(0)
+    expect(plainRequest.mock.calls[0][2]).toEqual({ userId: 'u1', clientId: 'c-1' })
+  })
+
+  it('does not adopt the workout of another user with the same client id', async () => {
+    insert.mockRejectedValue(
+      new Error('duplicate key value violates unique constraint "workouts_user_client_id_key"'),
+    )
+    plainRequest.mockResolvedValue({ workouts: [] })
+    await expect(syncWorkoutDraft(nhostFor('u2'), { ...draft, clientId: 'c-1' })).rejects.toThrow()
+    expect(queue.rows.size).toBe(1)
   })
 })

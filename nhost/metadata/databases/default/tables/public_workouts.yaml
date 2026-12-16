@@ -54,6 +54,7 @@ select_permissions:
         - coach_program_id
         - program_session_id
         - coach_prescription_id
+        - client_id
       filter:
         _or:
           - user_id:
@@ -115,6 +116,7 @@ insert_permissions:
         - coach_program_id
         - program_session_id
         - coach_prescription_id
+        - client_id
 update_permissions:
   - role: user
     permission:

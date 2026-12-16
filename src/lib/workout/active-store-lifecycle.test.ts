@@ -22,7 +22,12 @@ vi.mock('@/lib/workout/rest-timer-audio', () => ({
 vi.mock('@/lib/workout/timer-haptics', () => ({ notifyRestComplete: vi.fn() }))
 vi.mock('@/lib/workout/emom-timer-feedback', () => ({ handleEmomTickEvents: vi.fn() }))
 
-import { isRestorableDraft, useActiveWorkoutStore } from '@/lib/workout/active-store'
+import {
+  completeSavingDraft,
+  isRestorableDraft,
+  setActiveDraftOwner,
+  useActiveWorkoutStore,
+} from '@/lib/workout/active-store'
 import type { ActiveExerciseEntry } from '@/lib/workout/active-store'
 
 function exercise(id: string, completed = 0): ActiveExerciseEntry {
@@ -166,6 +171,90 @@ describe('active-store — cycle de vie de la séance', () => {
     await useActiveWorkoutStore.getState().finishWorkout()
     await useActiveWorkoutStore.getState().hydrate()
     expect(useActiveWorkoutStore.getState().startedAt).toBeNull()
+  })
+})
+
+describe('active-store — enregistrement robuste (RS-P0-01, RS-P0-02, RS-P1-01)', () => {
+  beforeEach(() => {
+    draftTable.rows.clear()
+    vi.clearAllMocks()
+    resetStore()
+    setActiveDraftOwner(null)
+  })
+
+  it('génère un client id au démarrage et le persiste', async () => {
+    await useActiveWorkoutStore.getState().startWorkout('A')
+    const clientId = useActiveWorkoutStore.getState().clientId
+    expect(clientId).toMatch(/[0-9a-f-]{36}/)
+    expect(draftTable.rows.get('current')).toMatchObject({ clientId })
+  })
+
+  it('finishWorkout conserve la séance sous « saving » jusqu’à confirmation', async () => {
+    await useActiveWorkoutStore.getState().startWorkout('A')
+    const clientId = useActiveWorkoutStore.getState().clientId
+    useActiveWorkoutStore.setState({ exercises: [exercise('squat', 1)] })
+    const draft = await useActiveWorkoutStore.getState().finishWorkout()
+    expect(draft).toMatchObject({ id: 'saving', status: 'saving', clientId })
+    expect(draft?.endedAt).toBeTruthy()
+    expect(draftTable.rows.get('saving')).toMatchObject({ clientId })
+    expect(draftTable.rows.has('current')).toBe(false)
+
+    await completeSavingDraft('autre-seance')
+    expect(draftTable.rows.has('saving')).toBe(true)
+    await completeSavingDraft(clientId)
+    expect(draftTable.rows.has('saving')).toBe(false)
+  })
+
+  it('écriture IndexedDB impossible à la fin : le brouillon en cours est conservé', async () => {
+    await useActiveWorkoutStore.getState().startWorkout('A')
+    useActiveWorkoutStore.setState({ exercises: [exercise('squat', 1)] })
+    draftTable.put.mockRejectedValueOnce(new Error('QuotaExceededError'))
+    const draft = await useActiveWorkoutStore.getState().finishWorkout()
+    expect(draft).not.toBeNull()
+    expect(draftTable.rows.has('current')).toBe(true)
+  })
+
+  it('kill entre « Terminer » et l’effacement : la séance n’est pas reproposée', async () => {
+    draftTable.rows.set('current', {
+      id: 'current',
+      title: 'A',
+      startedAt: '2026-12-16T09:00:00.000Z',
+      clientId: 'c-1',
+      exercises: [exercise('squat', 1)],
+    })
+    draftTable.rows.set('saving', {
+      id: 'saving',
+      status: 'saving',
+      title: 'A',
+      startedAt: '2026-12-16T09:00:00.000Z',
+      clientId: 'c-1',
+      exercises: [exercise('squat', 1)],
+    })
+    await useActiveWorkoutStore.getState().hydrate()
+    expect(useActiveWorkoutStore.getState().startedAt).toBeNull()
+    expect(draftTable.rows.has('current')).toBe(false)
+    expect(draftTable.rows.has('saving')).toBe(true)
+  })
+
+  it('hydrate ignore et purge le brouillon d’un autre utilisateur (RS-P1-01)', async () => {
+    setActiveDraftOwner('user-b')
+    draftTable.rows.set('current', {
+      id: 'current',
+      title: 'Séance de A',
+      startedAt: '2026-12-16T09:00:00.000Z',
+      userId: 'user-a',
+      coachPrescriptionId: 'presc-de-a',
+      exercises: [],
+    })
+    await useActiveWorkoutStore.getState().hydrate()
+    expect(useActiveWorkoutStore.getState().startedAt).toBeNull()
+    expect(draftTable.rows.has('current')).toBe(false)
+  })
+
+  it('le brouillon porte l’utilisateur courant', async () => {
+    setActiveDraftOwner('user-a')
+    await useActiveWorkoutStore.getState().startWorkout('A')
+    expect(draftTable.rows.get('current')).toMatchObject({ userId: 'user-a' })
   })
 })
 
