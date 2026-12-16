@@ -98,6 +98,10 @@ type TemplateEditorFormProps = {
   initialEmomTotalMinutes?: number
   isSaving?: boolean
   hidePrimaryActions?: boolean
+  /** `wide` : éditeur coach desktop (champs libellés, en-tête non collant). */
+  variant?: 'default' | 'wide'
+  /** Notifié à chaque changement de la liste d'exercices (ex. schéma musculaire). */
+  onExercisesChange?: (exercises: TemplateExerciseDraft[]) => void
   pickerReturnTo?: ExercisePickerReturnTo
   onDeleted?: () => void
   onSave: (
@@ -129,6 +133,8 @@ export const TemplateEditorForm = forwardRef<
   initialEmomTotalMinutes = 12,
   isSaving = false,
   hidePrimaryActions = false,
+  variant = 'default',
+  onExercisesChange,
   pickerReturnTo,
   onDeleted,
   onSave,
@@ -168,6 +174,7 @@ export const TemplateEditorForm = forwardRef<
   const [error, setError] = useState<string | null>(null)
   const exercisesSyncedForRef = useRef<string | null>(null)
   const isEmom = sessionMode === 'emom'
+  const isWide = variant === 'wide'
   const templateHasTargetRpe = exercises.some((exercise) =>
     exercise.sets.some((set) => set.targetRpe != null),
   )
@@ -183,6 +190,10 @@ export const TemplateEditorForm = forwardRef<
     initialEmomIntervalSeconds,
     initialEmomTotalMinutes,
   ])
+
+  useEffect(() => {
+    onExercisesChange?.(exercises)
+  }, [exercises, onExercisesChange])
 
   const historyKeys = useMemo(() => historyLineKeys(exercises), [exercises])
 
@@ -502,13 +513,30 @@ export const TemplateEditorForm = forwardRef<
   return (
     <div className="space-y-4">
       <Toaster position="top-center" />
-      <div className="sticky top-0 z-10 space-y-4 rounded-[20px] bg-surface p-5">
+      <div
+        className={
+          isWide
+            ? 'space-y-4 rounded-[20px] border border-line bg-surface p-5'
+            : 'sticky top-0 z-10 space-y-4 rounded-[20px] bg-surface p-5'
+        }
+      >
+        {isWide ? (
+          <Label htmlFor="templateName" className="text-xs font-semibold text-text2">
+            Nom du modèle
+          </Label>
+        ) : null}
         <div className="flex items-center gap-2">
           <Input
+            id="templateName"
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="Nom de la séance"
-            className="h-10 min-w-0 flex-1 border-0 bg-transparent px-1 text-xl font-bold focus-visible:ring-0"
+            aria-label="Nom du modèle"
+            className={
+              isWide
+                ? 'h-12 min-w-0 flex-1 text-lg font-bold'
+                : 'h-10 min-w-0 flex-1 border-0 bg-transparent px-1 text-xl font-bold focus-visible:ring-0'
+            }
           />
           {templateId ? (
             <TemplateEditorMenu
@@ -519,17 +547,29 @@ export const TemplateEditorForm = forwardRef<
             />
           ) : null}
         </div>
-        <Input
-          value={folderName}
-          onChange={(event) => setFolderName(event.target.value)}
-          placeholder="Dossier (optionnel)"
-          className="h-11 text-sm"
-        />
-        <div className="space-y-2">
-          <Label>Type de séance</Label>
-          <Pill tone={isEmom ? 'purple' : 'secondary'}>
-            {isEmom ? 'EMOM' : 'Circuit'}
-          </Pill>
+        <div className={isWide ? 'grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto]' : 'space-y-4'}>
+          <div className="space-y-2">
+            {isWide ? (
+              <Label htmlFor="templateFolder" className="text-xs font-semibold text-text2">
+                Dossier
+              </Label>
+            ) : null}
+            <Input
+              id="templateFolder"
+              value={folderName}
+              onChange={(event) => setFolderName(event.target.value)}
+              placeholder="Dossier (optionnel)"
+              className="h-11 text-sm"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label className={isWide ? 'text-xs font-semibold text-text2' : undefined}>
+              Type de séance
+            </Label>
+            <Pill tone={isEmom ? 'purple' : 'secondary'}>
+              {isEmom ? 'EMOM' : 'Circuit'}
+            </Pill>
+          </div>
         </div>
         {isEmom ? (
           <div className="grid gap-3 sm:grid-cols-2">

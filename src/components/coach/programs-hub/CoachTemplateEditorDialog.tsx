@@ -1,6 +1,6 @@
 import { ProgramBuilderSheet } from '@/components/coach/ProgramBuilderSheet'
 import { ProgramSessionEditorPanel } from '@/components/coach/ProgramSessionEditorPanel'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { TemplateEditorWideDialog } from '@/components/coach/template-editor/TemplateEditorWideDialog'
 import { BREAKPOINT_QUERIES, useMediaQuery } from '@/hooks/useMediaQuery'
 import type { ExercisePickerReturnTo } from '@/lib/workout/exercise-picker-session'
 
@@ -25,6 +25,7 @@ export function CoachTemplateEditorDialog({
 
   const body = templateId ? (
     <ProgramSessionEditorPanel
+      wide={isDesktop}
       key={templateId}
       templateId={templateId}
       pickerReturnTo={{
@@ -50,15 +51,8 @@ export function CoachTemplateEditorDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
-      {/* Le panneau porte sa propre croix : on masque celle du Dialog. */}
-      <DialogContent
-        className="[&>button:last-child]:hidden flex max-h-[90dvh] w-full max-w-2xl sm:max-w-2xl flex-col gap-0 overflow-hidden rounded-[20px] border-0 bg-surface p-0 shadow-none"
-      >
-        <DialogTitle className="sr-only">{TITLE}</DialogTitle>
-        <DialogDescription className="sr-only">{DESCRIPTION}</DialogDescription>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{body}</div>
-      </DialogContent>
-    </Dialog>
+    <TemplateEditorWideDialog open={open} onClose={onClose} title={TITLE} description={DESCRIPTION}>
+      {body}
+    </TemplateEditorWideDialog>
   )
 }

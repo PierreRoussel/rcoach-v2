@@ -36,4 +36,24 @@ test.describe('coach programmes hub', () => {
     await page.getByRole('link', { name: 'Nouveau programme' }).click()
     await expect(page).toHaveURL(/\/coach\/programs\/new/)
   })
+
+  test('l’éditeur de modèle s’ouvre en grande modale avec nom éditable et schéma musculaire', async ({ page }) => {
+    test.skip(!coachAccount, 'Pas de compte coach dans .local/test-account.md')
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await loginWithLocalCoachAccount(page, coachAccount!)
+    await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
+    await page.goto('/coach/programs?tab=modeles')
+    await prepareStablePage(page)
+
+    const editButtons = page.getByRole('button', { name: /Modifier/ })
+    test.skip((await editButtons.count()) === 0, 'Aucun modèle coach à modifier')
+    await editButtons.first().click()
+
+    const dialog = page.getByTestId('template-editor-dialog')
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByLabel('Nom du modèle')).toBeEditable()
+    await expect(dialog.getByTestId('template-muscle-map')).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Enregistrer' })).toBeVisible()
+  })
 })
