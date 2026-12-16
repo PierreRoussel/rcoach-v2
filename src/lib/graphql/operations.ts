@@ -4371,3 +4371,38 @@ export const GET_LAST_WORKOUT_FOR_TEMPLATE = `
     }
   }
 `
+
+/** Séances coach réalisées avec leur prescription (vue coach prévu / fait). */
+export const LIST_PRESCRIBED_WORKOUT_OUTCOMES = `
+  query ListPrescribedWorkoutOutcomes($where: workouts_bool_exp!, $limit: Int = 12) {
+    workouts(
+      where: { _and: [$where, { program_session_id: { _is_null: false } }, { ended_at: { _is_null: false } }] }
+      order_by: { started_at: desc }
+      limit: $limit
+    ) {
+      id
+      title
+      started_at
+      program_session_id
+      program_session {
+        id
+        week_index
+        template_snapshot
+      }
+      workout_exercises(order_by: { sort_order: asc }) {
+        exercise_id
+        prescribed_exercise_id
+        deviation_reason
+        skipped
+        exercise {
+          name
+        }
+        sets(order_by: { set_index: asc }) {
+          weight_kg
+          reps
+          set_type
+        }
+      }
+    }
+  }
+`

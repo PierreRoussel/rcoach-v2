@@ -67,7 +67,7 @@ export function InsightTile({ span = 1, children, testId, style, onOpen, openLab
   )
 }
 
-function Eyebrow({ children, color }: { children: ReactNode; color?: string }) {
+export function Eyebrow({ children, color }: { children: ReactNode; color?: string }) {
   return (
     <h2 className="rcp-eb" style={color ? { color, margin: 0 } : { margin: 0 }}>
       {children}
