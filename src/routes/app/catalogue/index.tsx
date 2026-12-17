@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { ArrowLeft, Search, SlidersHorizontal, X } from 'lucide-react'
-import { useDeferredValue, useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useRef, useState } from 'react'
 
 import { CatalogBannerCarousel } from '@/components/catalog/CatalogBannerCarousel'
 import { CatalogCover } from '@/components/catalog/CatalogCover'
@@ -40,6 +40,7 @@ function CatalogPage() {
   const { data, isLoading, error } = useCatalogBrowse()
   const { data: favoriteSlugs = [] } = useCatalogFavorites()
   const [facets, setFacets] = useState<CatalogFilters>(EMPTY_CATALOG_FILTERS)
+  const searchInputRef = useRef<HTMLInputElement | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const query = useDeferredValue(facets.query)
 
@@ -101,16 +102,28 @@ function CatalogPage() {
         <Search className="size-4 shrink-0" aria-hidden />
         <span className="sr-only">Rechercher une séance</span>
         <input
+          ref={searchInputRef}
           type="search"
+          enterKeyHint="search"
           value={facets.query}
           onChange={(event) => setFacets((current) => ({ ...current, query: event.target.value }))}
           placeholder="Rechercher une séance, un exercice, un muscle…"
           className="min-w-0 flex-1 bg-transparent text-[15px] text-text outline-none placeholder:text-text3"
         />
         {facets.query ? (
-          <button type="button" aria-label="Effacer la recherche" onClick={() => setFacets((c) => ({ ...c, query: '' }))}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="-my-2.5 -mr-2 shrink-0 rounded-full text-text2"
+            aria-label="Effacer la recherche"
+            onClick={() => {
+              setFacets((c) => ({ ...c, query: '' }))
+              searchInputRef.current?.focus()
+            }}
+          >
             <X className="size-4" />
-          </button>
+          </Button>
         ) : null}
       </label>
 
