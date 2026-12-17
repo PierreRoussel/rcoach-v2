@@ -88,10 +88,10 @@ function ProgramAnalyticsPage() {
   return (
     <div className="space-y-4">
       <CoachPageTitle title={`Statistiques · ${program.name}`} />
-      <Button variant="ghost" size="sm" asChild>
+      <Button variant="tonal" size="sm" className="max-w-full rounded-full" asChild>
         <Link to="/coach/programs/$programId" params={{ programId }} search={{}}>
-          <ArrowLeft className="size-4" />
-          {program.name}
+          <ArrowLeft className="size-4 shrink-0" />
+          <span className="truncate">{program.name}</span>
         </Link>
       </Button>
 
