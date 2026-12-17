@@ -1,0 +1,5 @@
+# Fichiers générés (TanStack Router, Capacitor) : toujours en LF pour que les
+# builds sous Windows (core.autocrlf=true) ne les marquent pas modifiés.
+src/routeTree*.gen.ts text eol=lf
+android/app/capacitor.build.gradle text eol=lf
+android/capacitor.settings.gradle text eol=lf
