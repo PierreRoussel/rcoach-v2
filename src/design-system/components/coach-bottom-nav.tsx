@@ -1,51 +1,47 @@
-import { Link } from '@tanstack/react-router'
-import { Activity, BarChart2, CalendarDays, Tag, Users } from 'lucide-react'
+import { Link, useRouterState } from '@tanstack/react-router'
 
+import { COACH_NAV_ICONS } from '@/design-system/components/coach-nav-icons'
+import {
+  COACH_ADMIN_MOBILE_NAV_ITEM,
+  COACH_NAV_ITEMS,
+  isCoachNavItemActive,
+} from '@/lib/coach/coach-nav'
 import { cn } from '@/lib/utils'
-
-const baseItems = [
-  { to: '/coach', label: 'Dashboard', icon: Activity, exact: true },
-  { to: '/coach/clients', label: 'Clients', icon: Users, exact: false },
-  { to: '/coach/programs', label: 'Programmes', icon: CalendarDays, exact: false },
-  { to: '/coach/analytics', label: 'Analytics', icon: BarChart2, exact: false },
-] as const
-
-const adminItems = [
-  { to: '/coach/validate-product-renames', label: 'Renommages', icon: Tag, exact: false },
-] as const
 
 type CoachBottomNavProps = {
   showAdminNav?: boolean
 }
 
 export function CoachBottomNav({ showAdminNav = false }: CoachBottomNavProps) {
-  const items = showAdminNav ? [...baseItems, ...adminItems] : [...baseItems]
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
+  const items = showAdminNav ? [...COACH_NAV_ITEMS, COACH_ADMIN_MOBILE_NAV_ITEM] : [...COACH_NAV_ITEMS]
 
   return (
     <nav
+      aria-label="Navigation coach"
       className={cn(
-        'fixed inset-x-0 bottom-0 z-40 grid border-t border-border bg-card/95 px-1 py-2 pb-safe-nav text-[10px] backdrop-blur md:hidden',
+        'fixed inset-x-0 bottom-0 z-40 grid gap-1 border-t border-line bg-bg px-1 py-1.5 pb-safe-nav md:hidden',
         showAdminNav ? 'grid-cols-5' : 'grid-cols-4',
       )}
     >
-      {items.map((item) => (
-        <Link
-          key={item.to}
-          to={item.to}
-          activeOptions={{ exact: item.exact }}
-          className="rounded-xl px-1 py-2 text-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          activeProps={{
-            className: cn(
-              'rounded-xl bg-soft-primary px-1 py-2 text-center font-bold text-soft-primary-fg',
-            ),
-          }}
-        >
-          <span className="mx-auto mb-1 flex justify-center">
-            <item.icon className="size-4" />
-          </span>
-          {item.label}
-        </Link>
-      ))}
+      {items.map((item) => {
+        const isActive = isCoachNavItemActive(pathname, item.id, { mergedAdmin: true })
+        const Icon = COACH_NAV_ICONS[item.id]
+        return (
+          <Link
+            key={item.to}
+            to={item.to}
+            aria-current={isActive ? 'page' : undefined}
+            className={cn(
+              'flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-center text-xs no-underline transition-colors focus-visible:outline-3 focus-visible:outline-offset-3',
+              isActive ? 'bg-surface2 font-bold text-brand-accent' : 'font-semibold text-text2',
+            )}
+          >
+            <Icon className="size-4" aria-hidden />
+            <span className="w-full truncate">{item.shortLabel}</span>
+          </Link>
+        )
+      })}
     </nav>
   )
 }

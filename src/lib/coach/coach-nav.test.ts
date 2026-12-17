@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest'
+
+import { COACH_NAV_ITEMS, isCoachNavItemActive } from './coach-nav'
+
+describe('COACH_NAV_ITEMS', () => {
+  it('utilise des libellés français', () => {
+    expect(COACH_NAV_ITEMS.map((item) => item.label)).toEqual([
+      'Tableau de bord',
+      'Clients',
+      'Programmes',
+      'Statistiques',
+    ])
+  })
+})
+
+describe('isCoachNavItemActive', () => {
+  it('ne marque le tableau de bord que sur /coach', () => {
+    expect(isCoachNavItemActive('/coach', 'dashboard')).toBe(true)
+    expect(isCoachNavItemActive('/coach/', 'dashboard')).toBe(true)
+    expect(isCoachNavItemActive('/coach/clients', 'dashboard')).toBe(false)
+  })
+
+  it('rattache les sous-pages à leur section', () => {
+    expect(isCoachNavItemActive('/coach/clients/abc/workouts/def', 'clients')).toBe(true)
+    expect(isCoachNavItemActive('/coach/prescriptions/abc', 'programs')).toBe(true)
+    expect(isCoachNavItemActive('/coach/programs/abc/analytics?x=1', 'programs')).toBe(true)
+    expect(isCoachNavItemActive('/coach/programs/abc/analytics', 'analytics')).toBe(false)
+    expect(isCoachNavItemActive('/coach/clientsx', 'clients')).toBe(false)
+  })
+
+  it('fusionne les pages admin sur mobile seulement', () => {
+    expect(isCoachNavItemActive('/coach/validate-product-renames', 'admin')).toBe(false)
+    expect(
+      isCoachNavItemActive('/coach/validate-product-renames', 'admin', { mergedAdmin: true }),
+    ).toBe(true)
+    expect(isCoachNavItemActive('/coach/validate-product-renames', 'renames')).toBe(true)
+  })
+})
