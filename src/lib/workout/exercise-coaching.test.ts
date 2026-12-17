@@ -82,3 +82,15 @@ describe('exercise-coaching', () => {
     expect(normalizeExerciseSearchName('Squat (Barbell)')).toBe('squat barbell')
   })
 })
+
+describe('resolveExerciseCoaching : description prioritaire', () => {
+  it('la description remplace le résumé des consignes générées', () => {
+    const fallback = buildTemplateCoachingCues({ muscleGroup: 'legs', equipment: 'barbell' })
+    const resolved = resolveExerciseCoaching(
+      { summary: 'Résumé générique.', cues: ['Gainage'] },
+      'Description du coach.',
+      fallback,
+    )
+    expect(resolved.summary).toBe('Description du coach.')
+  })
+})

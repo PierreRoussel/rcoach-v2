@@ -4,7 +4,7 @@ import { EXERCISE_DEMO_BUCKET_ID } from '@/lib/storage/exercise-demo'
 
 const MAX_IMAGE_WIDTH = 800
 
-async function resizeImage(file: File, maxWidth = MAX_IMAGE_WIDTH): Promise<Blob> {
+export async function resizeImage(file: File, maxWidth = MAX_IMAGE_WIDTH): Promise<Blob> {
   const bitmap = await createImageBitmap(file)
   const scale = Math.min(1, maxWidth / Math.max(bitmap.width, bitmap.height))
   const width = Math.max(1, Math.round(bitmap.width * scale))
