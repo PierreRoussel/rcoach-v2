@@ -69,6 +69,31 @@ describe('suggestProgressiveOverload', () => {
     expect(suggestion?.message).toContain('Plafond atteint')
   })
 
+  it('uses +5 kg on a barbell compound from 80 kg, +2,5 kg below', () => {
+    const heavy = summarizePerformance('Push day', '2026-01-01T10:00:00Z', [
+      { set_index: 0, set_type: 'normal', weight_kg: 80, reps: 8, rpe: 7 },
+    ])
+    expect(suggestProgressiveOverload(benchPress, heavy)).toMatchObject({
+      suggestedWeightKg: 85,
+      suggestedReps: 7,
+      actionable: true,
+    })
+
+    const belowThreshold = summarizePerformance('Push day', '2026-01-01T10:00:00Z', [
+      { set_index: 0, set_type: 'normal', weight_kg: 77.5, reps: 8, rpe: 7 },
+    ])
+    expect(suggestProgressiveOverload(benchPress, belowThreshold)).toMatchObject({
+      suggestedWeightKg: 80,
+    })
+
+    const dumbbellCompound = summarizePerformance('Push day', '2026-01-01T10:00:00Z', [
+      { set_index: 0, set_type: 'normal', weight_kg: 80, reps: 8, rpe: 7 },
+    ])
+    expect(
+      suggestProgressiveOverload({ ...benchPress, equipment: 'dumbbell' }, dumbbellCompound),
+    ).toMatchObject({ suggestedWeightKg: 82.5 })
+  })
+
   it('uses +1 kg for isolation exercises at rep ceiling', () => {
     const last = summarizePerformance('Arms', '2026-01-01T10:00:00Z', [
       { set_index: 0, set_type: 'normal', weight_kg: 12, reps: 12, rpe: 7 },
