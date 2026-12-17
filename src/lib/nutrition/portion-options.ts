@@ -1,6 +1,14 @@
 import type { FoodPortionType } from '@/hooks/useFoodRenameAndPortions'
 import type { PortionInput } from '@/lib/nutrition/nutrient-math'
+import {
+  findStandardPortions,
+  hasGenericDefaultPortion,
+  isStandardPortionId,
+  STANDARD_PORTION_ID_PREFIX,
+} from '@/lib/nutrition/standard-portions'
 import type { Food } from '@/lib/nutrition/types'
+
+type PortionFood = Pick<Food, 'serving_size_g' | 'serving_label'> & Partial<Pick<Food, 'name'>>
 
 export type PortionOptionId = 'grams' | 'default' | string
 
@@ -20,10 +28,41 @@ function coercePortionQuantity(value: unknown, fallback: number) {
   return Number.isFinite(parsed) ? parsed : fallback
 }
 
-export function buildPortionOptions(
-  food: Pick<Food, 'serving_size_g' | 'serving_label'>,
+/**
+ * Portions communautaires + portions usuelles (« œuf moyen », « pot »…) pour les aliments
+ * sans portion propre. Une portion usuelle de même taille ou même nom qu'une portion
+ * communautaire est ignorée.
+ */
+export function withStandardPortionTypes(
+  food: PortionFood,
   portionTypes: FoodPortionType[],
+): FoodPortionType[] {
+  const standard = findStandardPortions(food)
+  if (standard.length === 0) {
+    return portionTypes
+  }
+
+  const takenSizes = new Set(portionTypes.map((type) => Number(type.portion_size_g)))
+  const takenLabels = new Set(portionTypes.map((type) => type.portion_name.trim().toLowerCase()))
+
+  return [
+    ...portionTypes,
+    ...standard
+      .filter((item) => !takenSizes.has(item.sizeG) && !takenLabels.has(item.label.toLowerCase()))
+      .map((item) => ({
+        id: `${STANDARD_PORTION_ID_PREFIX}${item.slug}`,
+        portion_name: item.label,
+        portion_size_g: item.sizeG,
+        created_at: '',
+      })),
+  ]
+}
+
+export function buildPortionOptions(
+  food: PortionFood,
+  communityPortionTypes: FoodPortionType[],
 ): PortionOption[] {
+  const portionTypes = withStandardPortionTypes(food, communityPortionTypes)
   const options: PortionOption[] = [
     { id: 'grams', label: 'Grammes', sizeG: null, kind: 'grams' },
     {
@@ -67,10 +106,22 @@ export function portionInputFromOption(
 }
 
 export function resolveDefaultPortionSelection(
-  food: Pick<Food, 'serving_size_g'>,
+  food: Pick<Food, 'serving_size_g'> & Partial<Pick<Food, 'serving_label'>>,
   portionOptions: PortionOption[],
 ): { optionId: PortionOptionId; quantity: number } {
   const defaultOption = portionOptions.find((option) => option.id === 'default')
+
+  // « 1 × 100 g » ne veut rien dire pour un œuf : on propose « 1 œuf moyen ».
+  const standardOption = portionOptions.find((option) => isStandardPortionId(option.id))
+  if (
+    standardOption &&
+    hasGenericDefaultPortion({
+      serving_size_g: food.serving_size_g,
+      serving_label: food.serving_label ?? defaultOption?.label ?? '100 g',
+    })
+  ) {
+    return { optionId: standardOption.id, quantity: 1 }
+  }
 
   if (defaultOption?.kind === 'portion') {
     return { optionId: 'default', quantity: 1 }
@@ -86,9 +137,15 @@ export function resolveDefaultPortionSelection(
 
 export function resolveInitialPortionOption(
   portion: PortionInput,
-  food: Pick<Food, 'serving_size_g'>,
-  portionTypes: FoodPortionType[],
+  food: Pick<Food, 'serving_size_g'> & Partial<Pick<Food, 'serving_label' | 'name'>>,
+  communityPortionTypes: FoodPortionType[],
 ): { optionId: PortionOptionId; quantity: number } {
+  const portionTypes = food.name
+    ? withStandardPortionTypes(
+        { ...food, serving_label: food.serving_label ?? '100 g' },
+        communityPortionTypes,
+      )
+    : communityPortionTypes
   const defaultGramsFallback = Number(food.serving_size_g) || 100
 
   if (portion.mode === 'grams') {
