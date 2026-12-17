@@ -1,11 +1,15 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { createFileRoute, useBlocker, useNavigate } from '@tanstack/react-router'
+import { useRef, useState } from 'react'
 
 import { ProgramEditor, type ProgramEditorHeaderValues } from '@/components/coach/ProgramEditor'
 import { useCatalogSessionTemplates, useImportCatalogSessionTemplate } from '@/hooks/useCatalogSessionTemplates'
 import { useCreateCoachProgram } from '@/hooks/useCoachPrograms'
 import { useCoachSessionTemplates } from '@/hooks/useCoachSessionTemplates'
-import type { ProgramSessionRecord } from '@/lib/coach/program-builder'
+import {
+  programDraftLeaveDescription,
+  shouldWarnBeforeLeavingProgramDraft,
+  type ProgramSessionRecord,
+} from '@/lib/coach/program-builder'
 import {
   buildProgramTemplateSnapshot,
   type ProgramTemplateSnapshot,
@@ -13,6 +17,7 @@ import {
 import { GET_WORKOUT_TEMPLATE } from '@/lib/graphql/operations'
 import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+import { requestConfirm } from '@/lib/ui/confirm-store'
 
 export const Route = createFileRoute('/coach/programs/new')({
   validateSearch: (
@@ -48,6 +53,32 @@ function CoachProgramWizardPage() {
   })
   const [catalogBusySlug, setCatalogBusySlug] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const publishedRef = useRef(false)
+
+  // Séances en mémoire jusqu'à la publication : avertir avant de les perdre.
+  useBlocker({
+    shouldBlockFn: async ({ current, next }) => {
+      if (
+        !shouldWarnBeforeLeavingProgramDraft({
+          sessionCount: localSessions.length,
+          published: publishedRef.current,
+          currentPathname: current.pathname,
+          nextPathname: next.pathname,
+        })
+      ) {
+        return false
+      }
+      const leave = await requestConfirm({
+        title: 'Quitter sans publier ?',
+        description: programDraftLeaveDescription(localSessions.length),
+        confirmLabel: 'Quitter',
+        cancelLabel: 'Rester',
+        destructive: true,
+      })
+      return !leave
+    },
+    enableBeforeUnload: () => localSessions.length > 0 && !publishedRef.current,
+  })
 
   async function snapshotTemplate(templateId: string) {
     const templateData = await graphqlRequestWithLineEquipmentFallback<{
@@ -134,6 +165,7 @@ function CoachProgramWizardPage() {
         })),
       })
 
+      publishedRef.current = true
       await navigate({
         to: '/coach/programs/$programId',
         params: { programId: program.id },

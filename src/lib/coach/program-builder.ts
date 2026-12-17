@@ -606,3 +606,24 @@ export function durationPresetFromWeeks(weeks: number): ProgramDurationPresetId 
   ).find((id) => PROGRAM_DURATION_PRESETS[id].weeks === weeks)
   return match ?? 'custom'
 }
+
+/**
+ * Création de programme : les séances posées vivent en mémoire jusqu'à la publication.
+ * Avertir avant de quitter la page (changer seulement la recherche, ex. `editTemplate`,
+ * ne quitte pas la page).
+ */
+export function shouldWarnBeforeLeavingProgramDraft(options: {
+  sessionCount: number
+  published: boolean
+  currentPathname: string
+  nextPathname: string
+}): boolean {
+  if (options.published || options.sessionCount === 0) return false
+  return options.currentPathname !== options.nextPathname
+}
+
+export function programDraftLeaveDescription(sessionCount: number): string {
+  return sessionCount > 1
+    ? `Les ${sessionCount} séances posées sur le calendrier seront perdues.`
+    : 'La séance posée sur le calendrier sera perdue.'
+}
