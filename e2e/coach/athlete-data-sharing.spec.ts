@@ -14,7 +14,7 @@ const account = readLocalCoachTestAccount()
 test.describe('partage des données de santé avec le coach', () => {
   test.skip(!account, 'Pas de compte coach dans .local/test-account.md')
 
-  test("l'athlète active et coupe le partage depuis son profil", async ({ page }) => {
+  test("l'athlète active et coupe le partage depuis Mon cercle", async ({ page }) => {
     const calls: Array<{ clientId?: string; sharing?: Record<string, boolean> }> = []
     let sharing = { bodyMetrics: false, nutrition: false }
     await page.route(/\/v1\/coach-invite-respond$/, async (route) => {
@@ -45,7 +45,7 @@ test.describe('partage des données de santé avec le coach', () => {
 
     await loginWithLocalCoachAccount(page, account!)
     await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
-    await page.goto('/app/profile')
+    await page.goto('/app/friends?tab=cercle')
 
     const panel = page.getByTestId('my-coach-sharing')
     const body = panel.getByTestId('my-coach-sharing-bodyMetrics')
@@ -135,8 +135,8 @@ test.describe('partage des données de santé avec le coach', () => {
     await page.goto(`/coach/clients/${activeAthleteIds[0]}`)
     const card = page.getByTestId('client-sharing-request')
     await expect(card).toContainText('Non partagé par l’athlète : poids, mensurations et nutrition')
-    await expect(card).toContainText('Profil › Mon coach')
-    await expect(page.getByTestId('client-tile-weight-not-shared')).toContainText('Profil › Mon coach')
+    await expect(card).toContainText('Social › Mon cercle › Mon coach')
+    await expect(page.getByTestId('client-tile-weight-not-shared')).toContainText('Social › Mon cercle › Mon coach')
     await card.getByTestId('client-sharing-request-button').click()
     await expect(card).toContainText('par email et dans l’app')
     expect(requests).toHaveLength(1)
@@ -197,7 +197,7 @@ test.describe('partage des données de santé avec le coach', () => {
 
     await loginWithLocalCoachAccount(page, account!)
     await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
-    await page.goto('/app/profile')
+    await page.goto('/app/friends?tab=cercle')
     await expect(page.getByTestId('my-coach-sharing-requested')).toContainText('Coach E2E vous demande')
 
     await page.goto('/app')
@@ -206,7 +206,7 @@ test.describe('partage des données de santé avec le coach', () => {
     await expect(banner).toContainText('Coach E2E')
     await expect(banner.getByRole('link', { name: 'Choisir' })).toHaveAttribute(
       'href',
-      '/app/profile#coach-sharing-link-1',
+      '/app/friends?tab=cercle#coach-sharing-link-1',
     )
     await banner.getByRole('button', { name: 'Pas maintenant' }).click()
     await expect(banner).toHaveCount(0)
