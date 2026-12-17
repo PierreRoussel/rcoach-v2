@@ -174,7 +174,8 @@ test.describe('catalogue modèles de séance', () => {
     expect(await top(catalog)).toBeLessThan(await top(planning))
 
     const tile = page.locator('[data-slot="card"]').filter({ has: catalog })
-    await tile.getByRole('link', { name: 'Ouvrir' }).click()
+    await expect(tile.getByText(/à ajouter en un tap/)).toBeVisible()
+    await tile.getByRole('link', { name: 'Explorer' }).click()
     await expect(page).toHaveURL(/\/app\/catalogue/)
     await expect(page.getByRole('heading', { level: 1, name: 'Catalogue' })).toBeVisible()
   })
