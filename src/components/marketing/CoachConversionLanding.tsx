@@ -33,9 +33,12 @@ import {
   type CoachPlan,
   type ComparisonCell,
 } from '@/content/marketing/coach-landing'
-import { useMyProfile, useUpdateProfile } from '@/hooks/useProfile'
-import { COACH_COCKPIT_RETURN_TO } from '@/lib/auth/post-auth-redirect'
-import { coachActivationRole } from '@/lib/coach/coach-access'
+import { useMyProfile } from '@/hooks/useProfile'
+import {
+  COACH_ACTIVATION_PATH,
+  COACH_WELCOME_PATH,
+  coachActivationRole,
+} from '@/lib/coach/coach-access'
 import { isCoachProfile } from '@/lib/profile/roles'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { cn } from '@/lib/utils'
@@ -58,41 +61,33 @@ type BillingPeriod = 'monthly' | 'annual'
  * Landing de conversion coach du site vitrine (`/pour-les-coachs`, rendue dans `MarketingShell`).
  * `/coach` y renvoie visiteurs et comptes non-coach.
  * - Visiteur : CTA → inscription, retour sur `/coach`.
- * - Athlète connecté : CTA → profil passé en `both`, puis ERP.
+ * - Athlète connecté : CTA → onboarding coach (`both` posé à la fin).
  * - Coach : CTA → ouvre l'ERP.
  */
 export function CoachConversionLanding() {
   const { isAuthenticated } = useAuth()
   const { data: profile } = useMyProfile()
-  const updateProfile = useUpdateProfile()
   const navigate = useNavigate()
   const [period, setPeriod] = useState<BillingPeriod>('annual')
 
   const nextRole = coachActivationRole(profile?.role)
 
+  // Le rôle `both` n'est posé qu'à la fin de l'onboarding coach.
   function activate() {
     if (!profile?.id || !nextRole) return
-    updateProfile.mutate(
-      { profileId: profile.id, changes: { role: nextRole } },
-      { onSuccess: () => void navigate({ to: '/coach' }) },
-    )
+    void navigate({ to: COACH_WELCOME_PATH })
   }
 
   const activation: Activation = {
     mode: !isAuthenticated ? 'register' : isCoachProfile(profile) ? 'open' : 'activate',
     onActivate: activate,
-    pending: updateProfile.isPending,
+    pending: false,
     disabled: !profile?.id || !nextRole,
   }
 
   return (
     <div className="text-foreground" data-testid="coach-conversion-landing">
       <Hero activation={activation} />
-      {updateProfile.isError ? (
-        <p role="alert" className="mx-auto max-w-6xl px-5 pb-4 text-sm text-destructive">
-          L’activation a échoué. Vérifiez votre connexion puis réessayez.
-        </p>
-      ) : null}
       <PainSection />
       <CoachFeatureShowcase />
       <MidCta activation={activation} />
@@ -135,7 +130,7 @@ function ActivationCta({
   if (activation.mode === 'register') {
     return (
       <Button variant={variant} className={className} asChild>
-        <Link to="/auth/register" search={{ returnTo: COACH_COCKPIT_RETURN_TO }}>
+        <Link to="/auth/register" search={{ returnTo: COACH_ACTIVATION_PATH }}>
           {label}
           {arrow}
         </Link>

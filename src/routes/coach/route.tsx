@@ -15,7 +15,7 @@ import { PageMeta } from '@/lib/seo/PageMeta'
 import { createSectionNotFoundRedirect } from '@/lib/router/section-not-found-redirect'
 
 export const Route = createFileRoute('/coach')({
-  beforeLoad: requireCoachProfile,
+  beforeLoad: ({ search }) => requireCoachProfile({ search }),
   component: CoachLayout,
   notFoundComponent: createSectionNotFoundRedirect('/coach'),
 })

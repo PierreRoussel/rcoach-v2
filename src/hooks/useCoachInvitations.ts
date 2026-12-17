@@ -35,6 +35,8 @@ export function useReceivedCoachInvitations() {
 export type MyCoach = {
   id: string
   coachName: string
+  /** Structure du coach (profil pro), si renseignée. */
+  businessName?: string | null
   avatarUrl: string | null
   since: string
   /** Identité que le coach détient sur l'athlète (accès RGPD, lecture seule). */

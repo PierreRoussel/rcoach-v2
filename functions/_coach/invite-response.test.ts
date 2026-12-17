@@ -50,6 +50,7 @@ describe('mapMyCoachRow', () => {
     expect(mapped).toEqual({
       id: 'link',
       coachName: 'Coach Léa',
+      businessName: null,
       avatarUrl: null,
       since: '2026-01-01T00:00:00Z',
       identity: {
@@ -67,6 +68,34 @@ describe('mapMyCoachRow', () => {
     const mapped = mapMyCoachRow({ id: 'l', created_at: 'd', coach: null })
     expect(mapped.coachName).toBe('Coach')
     expect(Object.values(mapped.identity).every((value) => value === null)).toBe(true)
+  })
+})
+
+describe('mapMyCoachRow — profil pro', () => {
+  it('préfère le nom pro et expose la structure, rien d’autre du profil coach', () => {
+    const mapped = mapMyCoachRow({
+      id: 'l',
+      created_at: 'd',
+      coach: {
+        id: 'c',
+        display_name: 'lea',
+        avatar_url: null,
+        coach_profile: { display_name_pro: 'Léa Martin', business_name: 'Studio Kinetic' },
+        ...({ coach_profile_extra: { specialties: ['force'] } } as object),
+      },
+    })
+    expect(mapped.coachName).toBe('Léa Martin')
+    expect(mapped.businessName).toBe('Studio Kinetic')
+    expect(JSON.stringify(mapped)).not.toContain('force')
+  })
+
+  it('retombe sur display_name si le nom pro est vide', () => {
+    const mapped = mapMyCoachRow({
+      id: 'l',
+      created_at: 'd',
+      coach: { id: 'c', display_name: 'Léa', avatar_url: null, coach_profile: { display_name_pro: ' ', business_name: null } },
+    })
+    expect(mapped.coachName).toBe('Léa')
   })
 })
 

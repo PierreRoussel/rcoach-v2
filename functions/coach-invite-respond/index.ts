@@ -77,7 +77,7 @@ const MY_COACHES = `
       birth_date
       phone
       contact_email
-      coach { id display_name avatar_url }
+      coach { id display_name avatar_url coach_profile { display_name_pro business_name } }
     }
   }
 `
