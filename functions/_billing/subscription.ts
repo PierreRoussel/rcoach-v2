@@ -167,3 +167,12 @@ export async function fetchSubscriptionByUserId(
 
   return data.subscriptions[0] ?? null
 }
+
+/** Le compte existe encore (faux après une suppression de compte). */
+export async function authUserExists(userId: string): Promise<boolean> {
+  const data = await graphqlAdminRequest<{ user: { id: string } | null }>(
+    `query AuthUserExists($id: uuid!) { user(id: $id) { id } }`,
+    { id: userId },
+  )
+  return Boolean(data.user)
+}

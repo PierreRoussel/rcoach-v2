@@ -1,0 +1,83 @@
+export const meta = {
+  title: 'Importer une séance dans un programme (texte, Excel, photo)',
+  description: 'Reprendre une séance écrite dans un message, un tableur Excel ou CSV ou sur une photo, vérifier les exercices reconnus et l’ajouter directement à un jour du programme.',
+  updatedAt: '2026-12-17',
+  section: 'programmes',
+  order: 9,
+  screens: [
+    { label: 'Programmes', path: '/coach/programs' },
+  ],
+  howTo: {
+    name: 'Importer une séance existante dans un programme RCoach',
+    steps: [
+      { name: 'Choisir le jour', text: 'Ouvrez un programme, sélectionnez un jour du calendrier puis touchez « Importer une séance ».' },
+      { name: 'Choisir la source', text: 'Touchez Texte, Fichier Excel / CSV ou Photo, puis collez le texte, choisissez le fichier ou ajoutez vos photos.' },
+      { name: 'Vérifier les exercices', text: 'Relisez la liste, corrigez les exercices marqués Inconnu ou À vérifier avec « Choisir l’exercice », puis touchez « Continuer vers l’éditeur ».' },
+      { name: 'Enregistrer', text: 'Ajustez la séance dans l’éditeur et enregistrez : elle est ajoutée au jour choisi et vous revenez au programme.' },
+    ],
+  },
+  faq: [
+    { question: 'Quels formats de fichier sont acceptés ?', answer: 'Les fichiers .xlsx et .csv, jusqu’à 2 Mo. Les fichiers avec macros (.xlsm) et l’ancien format .xls ne sont pas acceptés : enregistrez-les en .xlsx ou .csv.' },
+    { question: 'L’import fonctionne-t-il hors connexion ?', answer: 'En partie. Le texte est d’abord lu sur votre appareil et le gabarit RCoach est lu même hors ligne. Les photos et les tableurs au format libre demandent une connexion.' },
+    { question: 'Pourquoi le bouton Importer une séance n’apparaît-il pas ?', answer: 'L’import se fait depuis un programme déjà publié, sur un jour compris dans sa durée. Publiez d’abord le programme, puis rouvrez-le depuis la page Programmes.' },
+  ],
+  relatedSlugs: ['programmes', 'modeles-seance'],
+}
+
+Vos séances existent déjà dans un tableur, une note ou un message ? L’import les transforme en séance RCoach et les pose directement sur un jour de programme, sans tout ressaisir.
+
+## Lancer l’import
+
+1. Ouvrez **Programmes**, puis un programme déjà publié.
+2. Sur le calendrier, sélectionnez le jour voulu.
+3. Dans le panneau du jour, touchez **Importer une séance**.
+
+L’écran **Importer une séance** rappelle le programme et le jour visé (« ajout au mardi 12 janvier », par exemple). Le lien **Retour au programme** vous ramène au calendrier sans rien ajouter.
+
+> **Bon à savoir** : l’import n’est pas proposé dans un programme en cours de création, ni sur un jour hors de la durée du programme. Publiez d’abord le programme.
+
+## Choisir la source
+
+### Texte
+
+Touchez **Texte**, collez la séance dans **Collez votre séance**, puis **Analyser**. Le texte peut venir de WhatsApp, de vos notes ou d’un mail. Les notations courantes sont comprises :
+
+- séries et répétitions : 4x8, 3x8-12, « 3 séries de 10 », pyramides 12/10/8/6 ;
+- charge et repos : « Squat 4x8 @80kg repos 2 min », pourcentages de 1RM, livres converties en kg ;
+- supersets A1 / A2, séries AMRAP, EMOM, tempo, durées et distances.
+
+Le texte est d’abord lu sur votre appareil. Si certaines lignes ne sont pas comprises et que vous êtes connecté, une analyse par IA prend le relais.
+
+### Fichier Excel / CSV
+
+Touchez **Fichier Excel / CSV**, puis **Choisir un fichier**. Si le classeur contient plusieurs onglets, RCoach demande **Quel onglet importer ?**
+
+Pour un résultat fiable, partez du gabarit : **Télécharger le gabarit** fournit un fichier CSV avec les colonnes **Exercice**, **Séries**, **Reps**, **Charge (kg)**, **Repos (s)**, **RPE**, **Tempo**, **Notes** et **Superset**. Le gabarit RCoach est lu instantanément, même hors ligne ; les autres mises en page sont analysées en ligne.
+
+### Photo
+
+Touchez **Photo**, puis **Prendre une photo** ou **Galerie** (jusqu’à 4 photos : carnet, tableau blanc, écran). Le bouton **Pivoter** redresse une image. Ne photographiez que le programme, sans données de santé ou d’identité sans rapport.
+
+> **Bon à savoir** : les analyses par IA (photo, texte non compris, tableur libre) sont décomptées d’un quota affiché à l’écran. Le contenu soumis est transmis au prestataire d’IA décrit dans la [politique de confidentialité](/legal/privacy) ; RCoach ne conserve pas les photos.
+
+## Plusieurs séances dans la même source
+
+Si la source contient plusieurs séances, l’écran **Plusieurs séances détectées** les liste. Choisissez celle à importer : une seule par passage. Relancez l’import pour les suivantes.
+
+## Vérifier avant d’enregistrer
+
+L’écran de revue résume le nombre d’exercices et de séries, puis les points à vérifier.
+
+1. Les exercices marqués **Inconnu** ou **À vérifier** se corrigent avec **Choisir l’exercice** (ou **Changer**). Vous pouvez rechercher dans le catalogue, créer un exercice perso ou **Ignorer cette ligne**.
+2. Les charges recopiées ou peu sûres sont surlignées. **Voir la source** affiche la photo d’origine.
+3. Les **Lignes non comprises** peuvent être ajoutées comme note à l’exercice précédent (**Ajouter comme note**) ou ignorées.
+4. Si le texte a été lu sans IA, **Améliorer avec l’IA** relance une analyse plus fine.
+5. Touchez **Continuer vers l’éditeur**, ajustez la séance, puis enregistrez.
+
+La séance est enregistrée dans vos modèles et ajoutée au jour choisi, puis vous revenez au programme. **Recommencer** repart de zéro.
+
+> **Astuce** : vos corrections d’exercices sont mémorisées. Au prochain import, le même nom sera reconnu directement.
+
+## Sur mobile
+
+Sur téléphone, **Prendre une photo** ouvre directement l’appareil photo : pratique pour reprendre une séance écrite sur un carnet ou un tableau de salle. Le reste du parcours est identique.

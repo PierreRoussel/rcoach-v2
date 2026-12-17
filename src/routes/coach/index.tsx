@@ -20,6 +20,7 @@ import { useMyProfile } from '@/hooks/useProfile'
 import { RISK_LABELS, type RiskLevel } from '@/lib/coach/client-insights'
 import { summarizePortfolio } from '@/lib/coach/client-portfolio'
 import { isAdminProfile } from '@/lib/profile/roles'
+import { CoachHelpLink } from '@/components/help/CoachHelpLink'
 
 export const Route = createFileRoute('/coach/')({
   component: CoachHomePage,
@@ -43,6 +44,7 @@ function CoachHomePage() {
         <PageHeader
           eyebrow="Coach"
           title="Tableau de bord"
+          titleAction={<CoachHelpLink slug="tableau-de-bord" label="lire le tableau de bord" />}
           description="Vos clients classés par risque de décrochage : ceux qui ont besoin de vous en premier."
         />
         <div className="flex shrink-0 flex-wrap gap-2">

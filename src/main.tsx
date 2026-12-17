@@ -4,6 +4,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HelmetProvider } from 'react-helmet-async'
 
+import { RouteErrorFallback } from '@/components/app/RouteErrorFallback'
 import { ThemeProvider } from '@/design-system'
 import { AuthProvider } from '@/lib/nhost/AuthProvider'
 import { queryClient } from '@/lib/query-client'
@@ -35,6 +36,7 @@ if (!isAndroidShell) {
 const router = createRouter({
   routeTree,
   context: {},
+  defaultErrorComponent: RouteErrorFallback,
   // View Transitions API leaves Android WebView stuck on a black frame at boot.
   ...(isAndroidShell
     ? {}

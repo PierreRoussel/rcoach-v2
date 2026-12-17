@@ -1,0 +1,81 @@
+export const meta = {
+  title: 'Inviter un client sur RCoach et gérer vos invitations',
+  description: 'Inviter un athlète par email ou par code, relancer une invitation, archiver, restaurer ou supprimer un client depuis la page Clients de l’espace coach.',
+  updatedAt: '2026-12-17',
+  section: 'clients',
+  order: 2,
+  screens: [
+    { label: 'Clients', path: '/coach/clients' },
+    { label: 'Tableau de bord coach', path: '/coach' },
+    { label: 'Social › Mon cercle (athlète)', path: '/app/friends?tab=cercle' },
+  ],
+  howTo: {
+    name: 'Inviter un client sur RCoach',
+    steps: [
+      { name: 'Ouvrir la page Clients', text: 'Dans l’espace coach, ouvrez Clients depuis la barre latérale ou la barre du bas sur mobile.' },
+      { name: 'Saisir l’adresse email', text: 'Dans la carte Inviter un client, saisissez l’adresse email de l’athlète puis cliquez sur Inviter.' },
+      { name: 'Attendre l’acceptation', text: 'Le client apparaît dans la liste avec le statut En attente. L’athlète reçoit un email pour créer son compte ou se connecter, puis accepte l’invitation sur l’accueil de son app.' },
+      { name: 'Ouvrir sa fiche', text: 'Une fois l’invitation acceptée, le statut passe à Actif et le nom du client devient un lien vers sa fiche.' },
+    ],
+  },
+  faq: [
+    { question: 'Mon client utilise une autre adresse email que celle de l’invitation, que faire ?', answer: 'Transmettez-lui le code affiché sous l’invitation en attente. Il le saisit dans Social, onglet Mon cercle, carte Rejoindre un coach. Vous voyez ensuite l’adresse du compte qui a saisi le code et vous cliquez sur Confirmer ou Refuser.' },
+    { question: 'Que se passe-t-il si je supprime un client ?', answer: 'La relation coach-client est supprimée définitivement. Les séances et programmes du client ne sont pas effacés. La suppression n’est proposée que pour un client archivé.' },
+    { question: 'Combien de temps attendre avant de renvoyer une invitation ?', answer: 'Un délai d’une minute est imposé entre deux envois du même email. Si vous cliquez trop tôt, un message vous indique dans combien de secondes réessayer.' },
+  ],
+  relatedSlugs: ['demarrer', 'partage-donnees', 'tableau-de-bord'],
+}
+
+Pour suivre un athlète dans RCoach, vous l’invitez depuis la page **Clients**. Il garde son propre compte et accepte votre invitation : la relation coach-client démarre à ce moment-là.
+
+## Inviter un client par email
+
+1. Ouvrez **Clients** dans la navigation de l’espace coach (ou le bouton **Gérer les clients** du tableau de bord).
+2. Dans la carte **Inviter un client**, saisissez son adresse dans le champ **Email**.
+3. Cliquez sur **Inviter**.
+
+Le message **Invitation envoyée à** suivi de l’adresse confirme l’envoi. L’athlète reçoit un email avec un lien **Créer mon compte**. S’il a déjà un compte RCoach avec cette adresse, il se connecte simplement : l’invitation l’attend sur l’accueil de son app, avec les boutons **Accepter** et **Refuser**.
+
+> **Bon à savoir** : si l’adresse saisie correspond déjà à un client de votre liste, RCoach vous le signale avant l’envoi (**Ce client est déjà invité.** ou **Ce client est déjà dans votre liste.**). Pour une invitation en attente, le bouton **Renvoyer l’invitation** apparaît directement sous le champ.
+
+## Suivre le statut de chaque client
+
+Chaque ligne de la carte **Liste** affiche un statut :
+
+- **En attente** : l’invitation est partie, l’athlète n’a pas encore répondu. La date d’envoi est indiquée sous l’adresse.
+- **Actif** : l’athlète a accepté. Son nom devient un lien vers sa [fiche client](/help/coach/fiche-client).
+- **Archivé** : le suivi est en pause, ou l’athlète a quitté le suivi de son côté.
+
+Pour un client actif, une étiquette indique aussi ce qu’il partage avec vous (par exemple **Santé non partagée** ou **Corps + nutrition partagés**). Le détail est expliqué dans [Données de santé : ce que vos clients partagent](/help/coach/partage-donnees).
+
+Le tableau de bord rappelle aussi vos invitations non acceptées, avec un raccourci **Voir les invitations**.
+
+## Relancer ou annuler une invitation
+
+Sur une ligne **En attente** :
+
+- **Renvoyer** renvoie le même email. Un délai d’une minute est imposé entre deux envois.
+- **Annuler** retire l’invitation après confirmation. Vous pourrez inviter la même adresse plus tard.
+
+## Votre client utilise une autre adresse email
+
+Sous chaque invitation en attente, RCoach affiche un code d’invitation au format ABCDE-12345.
+
+1. Transmettez ce code à votre client (message, SMS, de vive voix).
+2. Dans son app, il ouvre **Social**, onglet **Mon cercle**, carte **Rejoindre un coach**, saisit le **Code d’invitation** et touche **Envoyer**.
+3. Sur votre page **Clients**, la ligne indique quel compte a saisi le code. Cliquez sur **Confirmer** si c’est bien votre client, sinon sur **Refuser**.
+
+La relation n’est active qu’après votre confirmation : personne ne peut se rattacher à vous avec un code sans votre accord.
+
+## Archiver, restaurer ou supprimer un client
+
+- **Archiver** (client actif) met fin au suivi sans rien effacer. Le client passe en **Archivé** et disparaît de la liste par défaut.
+- Activez l’interrupteur **Afficher les archivés** pour retrouver ces clients.
+- **Restaurer** (client archivé) repasse l’invitation en attente et renvoie l’email : l’athlète doit accepter à nouveau.
+- **Supprimer** (client archivé) efface définitivement la relation, après confirmation. Ses séances et programmes ne sont pas effacés.
+
+> **Astuce** : préférez **Archiver** à **Supprimer** quand un client fait une pause. Vous le retrouverez en un clic avec **Restaurer**.
+
+## Les badges de nouveautés
+
+Une étiquette colorée signale ce qui s’est passé depuis votre dernière visite : **Invitation acceptée**, **1 nouvelle séance** ou **A quitté le suivi**. Elle disparaît dès que vous ouvrez la fiche du client. Voir aussi [Communiquer avec vos athlètes](/help/coach/messages-athletes).

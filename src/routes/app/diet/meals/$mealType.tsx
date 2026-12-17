@@ -12,6 +12,8 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { SwipeToDeleteRow } from '@/components/ui/SwipeToDeleteRow'
 import { Toaster } from '@/components/ui/sonner'
+import { TipCard } from '@/design-system'
+import { useDismissibleTip } from '@/hooks/useDismissibleTip'
 import { useMealLogMutations } from '@/hooks/useMealLogMutations'
 import { useDietMealBackNavigation } from '@/hooks/useDietMealBackNavigation'
 import { useNutritionDay } from '@/hooks/useNutritionDay'
@@ -34,6 +36,9 @@ const mealParamsSchema = z.object({
   mealType: z.enum(['breakfast', 'lunch', 'snack', 'dinner']),
 })
 
+/** Toaster dédié (bas d'écran, au-dessus de la barre d'actions) — le Toaster global reste en haut. */
+const MEAL_TOASTER_ID = 'meal-detail'
+
 const MEAL_TOAST_BOTTOM_OFFSET =
   'calc(84px + 5rem + 0.75rem + env(safe-area-inset-bottom))'
 
@@ -53,6 +58,7 @@ function MealDetailPage() {
   const { data: settings } = useNutritionSettings()
   const { data: daySummary } = useNutritionDay(date, settings)
   const { updateEntry, deleteEntry, restoreEntry } = useMealLogMutations()
+  const swipeTip = useDismissibleTip('meal-swipe-delete')
   const [editingEntry, setEditingEntry] = useState<MealLogEntry | null>(null)
   const [detailEntry, setDetailEntry] = useState<MealLogEntry | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
@@ -82,6 +88,7 @@ function MealDetailPage() {
       await deleteEntry.mutateAsync({ id: entry.id, loggedDate: date })
 
       toast('Aliment supprimé', {
+        toasterId: MEAL_TOASTER_ID,
         duration: 5000,
         closeButton: false,
         action: {
@@ -184,6 +191,12 @@ function MealDetailPage() {
           }}
         />
       </Card>
+
+      {entries.length > 0 && swipeTip.visible ? (
+        <TipCard onDismiss={swipeTip.dismiss} data-testid="tip-meal-swipe">
+          Astuce : faites glisser un aliment vers la gauche pour le supprimer.
+        </TipCard>
+      ) : null}
 
       <Card className={entries.length === 0 ? 'gap-2 px-5 py-8' : 'gap-0 p-0'}>
         {deleteError ? (
@@ -300,6 +313,7 @@ function MealDetailPage() {
       />
 
       <Toaster
+        id={MEAL_TOASTER_ID}
         className="meal-detail-toaster"
         position="bottom-center"
         closeButton={false}

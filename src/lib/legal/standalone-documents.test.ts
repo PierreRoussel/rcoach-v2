@@ -17,6 +17,12 @@ describe('standalone document helpers', () => {
     expect(isStandaloneDocumentPath('/app/profile')).toBe(false)
   })
 
+  it('treats help center sub-pages as standalone documents', () => {
+    expect(isStandaloneDocumentPath('/help/coach')).toBe(true)
+    expect(isStandaloneDocumentPath('/help/coach/inviter-clients?from=app')).toBe(true)
+    expect(isStandaloneDocumentPath('/helpdesk')).toBe(false)
+  })
+
   it('adds from=app when opening from the app shell', () => {
     const href = standaloneDocumentHref('/help', { fromApp: true })
     const url = new URL(href)

@@ -23,7 +23,10 @@ export const privacyPolicyDocument: LegalDocument = {
         `Abonnement Premium : statut d’abonnement, période d’essai, identifiants de facturation (Google Play ou Stripe).`,
         `Santé (optionnel, Android) : données d’activité synchronisées via Health Connect si vous activez la fonctionnalité.`,
         `Fonctions IA (optionnelles) : texte, photos ou tableurs que vous soumettez pour importer une séance, et texte libre décrivant un repas pour la saisie IA.`,
-        `Coaching (optionnel) : si vous acceptez l’invitation d’un coach, celui-ci consulte vos séances, votre journal alimentaire et votre poids tant que la relation est active.`,
+        // À valider DPO : visibilité coach décrite d'après les permissions Hasura (opt-in share_body_metrics / share_nutrition).
+        `Coaching (optionnel) : si vous acceptez l’invitation d’un coach, celui-ci consulte, tant que la relation est active, vos séances (exercices, séries, charges, notes), la fréquence cardiaque de vos séances, votre profil et vos programmes. Il ne voit vos mesures corporelles (poids, tour de taille, mensurations) que si vous activez le partage des mesures, et votre journal alimentaire et vos objectifs nutritionnels que si vous activez le partage de la nutrition. Vous pouvez désactiver ces partages à tout moment ; ils sont désactivés quand la relation prend fin.`,
+        // À valider DPO : données de la fiche client tenue par le coach (coach_clients, coach_client_charges).
+        `Données saisies par votre coach (optionnel) : un coach peut renseigner dans sa fiche client votre prénom, votre nom, votre date de naissance, votre téléphone, un email de contact et le suivi des montants qu’il vous facture. Ces informations ne sont visibles que de ce coach et de vous.`,
         `Technique : jetons de session, préférences d’affichage, logs techniques limités.`,
       ],
     },
@@ -48,6 +51,8 @@ export const privacyPolicyDocument: LegalDocument = {
         `Google (connexion OAuth, Google Play Billing sur Android, Health Connect si activé).`,
         `Stripe (paiement web, le cas échéant).`,
         `Open Food Facts (recherche de produits alimentaires — données de recherche, pas d’identité directe).`,
+        // À valider DPO : sous-traitant d'envoi d'emails (functions/_coach/invite-email.ts).
+        `Resend (envoi des emails transactionnels, États-Unis) — invitations envoyées par un coach et notifications au coach (acceptation d’une invitation, fin d’un suivi). Données transmises : adresse email du destinataire et contenu du message, qui contient le nom affiché du coach ou de l’athlète concerné.`,
         `Anthropic PBC (modèles d’IA Claude, États-Unis) — uniquement lorsque vous utilisez l’import de séance par IA ou la saisie de repas par IA. Données transmises : le contenu que vous soumettez (texte, photos, contenu du tableur) ; ni votre email ni votre nom ne sont envoyés. Finalité : extraire la séance ou estimer le repas, résultat renvoyé immédiatement. Selon les conditions commerciales d’Anthropic, ces données ne servent pas à entraîner ses modèles et ne sont conservées que pour une durée limitée à des fins de sécurité. Transfert hors UE encadré par les clauses contractuelles types de la Commission européenne. RCoach ne conserve pas les photos soumises ; seuls la séance ou le repas que vous validez et un compteur d’usage (date, type, modèle) sont enregistrés.`,
       ],
     },

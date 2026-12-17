@@ -42,6 +42,7 @@ test.describe('navigation de l’espace coach', () => {
       await page.getByRole('button', { name: 'Menu du compte' }).click()
       const drawer = page.getByRole('dialog', { name: 'Mon compte' })
       await expect(drawer).toBeVisible()
+      await expect(drawer.getByTestId('coach-menu-help')).toHaveAttribute('href', /\/help\/coach/)
       await drawer.getByRole('button', { name: 'Déconnexion' }).click()
     } else {
       await expect(nav.getByRole('link', { name: 'Tableau de bord' })).toBeVisible()

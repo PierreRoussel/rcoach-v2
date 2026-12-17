@@ -1,11 +1,17 @@
 import { Link } from '@tanstack/react-router'
 import { Barcode, Clock, History, Leaf, Plus, Sparkles, Star, Utensils } from 'lucide-react'
 
+import { FoodCookingStatePill } from '@/components/nutrition/FoodCookingStatePill'
 import { Button } from '@/components/ui/button'
 import { QuickAddIconButton } from '@/components/ui/quick-add-icon-button'
 import type { FoodSearchResult } from '@/hooks/useFoodSearch'
-import { COMMUNITY_FOOD_LABEL } from '@/lib/nutrition/food-search-result'
+import {
+  COMMUNITY_FOOD_LABEL,
+  formatFoodDisplayName,
+  formatPer100gPreview,
+} from '@/lib/nutrition/food-search-result'
 import { formatFoodPortionPreview } from '@/lib/nutrition/frequent-portion'
+import { resolveQuickAddPortion } from '@/lib/nutrition/portion-options'
 import type { MealType } from '@/lib/nutrition/types'
 import { cn } from '@/lib/utils'
 
@@ -24,18 +30,22 @@ type FoodSearchListProps = {
   emptyLabel?: string
   /** Titre de l'état vide (icône + titre + aide) — sinon simple message. */
   emptyTitle?: string
+  /** Action sous l'état vide (ex. « Créer « … » »). */
+  emptyAction?: React.ReactNode
   className?: string
 }
 
 function formatPortionLine(result: FoodSearchResult) {
-  const portion = result.quickAddPortion ?? { mode: 'servings' as const, servings: 1 }
   const food = result.food
 
   if (!food) {
-    return `${Math.round(result.calories)} kcal`
+    return formatPer100gPreview(result)
   }
 
-  return formatFoodPortionPreview(food, portion)
+  // Même portion que le bouton + (portion fréquente, sinon usuelle « 1 œuf moyen »).
+  const { portion, standardLabel } = resolveQuickAddPortion(food, result.quickAddPortion)
+  const preview = formatFoodPortionPreview(food, portion)
+  return standardLabel ? `1 ${standardLabel} · ${preview}` : preview
 }
 
 function QuickAddButton({
@@ -67,6 +77,7 @@ export function FoodSearchList({
   onToggleFavorite,
   emptyLabel = 'Aucun aliment trouvé.',
   emptyTitle,
+  emptyAction,
   className,
 }: FoodSearchListProps) {
   if (results.length === 0 && emptyTitle) {
@@ -79,6 +90,7 @@ export function FoodSearchList({
         </div>
         <h2 className="mt-2 text-base font-bold text-foreground">{emptyTitle}</h2>
         <p className="text-sm leading-[1.45] text-text2">{emptyLabel}</p>
+        {emptyAction ? <div className="mt-2 w-full max-w-xs">{emptyAction}</div> : null}
       </div>
     )
   }
@@ -92,6 +104,7 @@ export function FoodSearchList({
       {results.map((result) => {
         const favoriteId = result.food?.id ?? null
         const isFavorite = favoriteId ? favoriteFoodIds?.has(favoriteId) : false
+        const displayName = formatFoodDisplayName(result.name, result.source)
 
         return (
           <div key={result.id} className="flex items-center gap-3 py-3">
@@ -99,9 +112,18 @@ export function FoodSearchList({
               type="button"
               className="min-w-0 flex-1 text-left"
               onClick={() => onSelect(result)}
+              title={displayName.fullName}
             >
               <div className="flex min-w-0 items-center gap-1.5 font-semibold text-foreground">
-                <span className="truncate">{result.name}</span>
+                <span className="truncate">
+                  {displayName.title}
+                  {displayName.title !== displayName.fullName ? (
+                    <span className="sr-only"> — {displayName.fullName}</span>
+                  ) : null}
+                </span>
+                {displayName.cookingState ? (
+                  <FoodCookingStatePill state={displayName.cookingState} />
+                ) : null}
                 {result.usageBadge === 'recent' ? (
                   <Clock
                     className="size-3.5 shrink-0 text-primary"
@@ -121,6 +143,15 @@ export function FoodSearchList({
                   />
                 ) : null}
               </div>
+              {displayName.qualifiers ? (
+                <div
+                  className="line-clamp-1 text-xs text-text2"
+                  aria-hidden
+                  data-testid="food-search-qualifiers"
+                >
+                  {displayName.qualifiers}
+                </div>
+              ) : null}
               <div className="text-xs text-muted-foreground">
                 {[result.brand, formatPortionLine(result)].filter(Boolean).join(' · ')}
               </div>

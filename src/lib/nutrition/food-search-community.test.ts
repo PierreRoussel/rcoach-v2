@@ -110,8 +110,8 @@ describe('searchFoodsInDatabase — communauté', () => {
     graphqlRequest.mockImplementation(async (_client: unknown, query: string) => {
       if (query === SEARCH_USER_FOODS) return { foods: [mine] }
       if (query === SEARCH_COMMUNITY_FOODS) return { foods: [community] }
-      if (query === SEARCH_CIQUAL_FOODS) return { foods: [ciqual] }
-      if (query === SEARCH_OFF_CATALOG_FOODS) return { foods: [off] }
+      if (query === SEARCH_CIQUAL_FOODS) return { prefixMatches: [ciqual], containsMatches: [] }
+      if (query === SEARCH_OFF_CATALOG_FOODS) return { prefixMatches: [], containsMatches: [off] }
       return { foods: [] }
     })
 
@@ -127,12 +127,133 @@ describe('searchFoodsInDatabase — communauté', () => {
   })
 
   it('skips the community layer without a user id', async () => {
-    graphqlRequest.mockResolvedValue({ foods: [] })
+    graphqlRequest.mockResolvedValue({ foods: [], prefixMatches: [], containsMatches: [] })
 
     await searchFoodsInDatabase(nhost, 'riz')
 
     expect(graphqlRequest.mock.calls.some(([, query]) => query === SEARCH_COMMUNITY_FOODS)).toBe(
       false,
     )
+  })
+})
+
+describe('searchFoodsInDatabase — catalogue CIQUAL classé avant la coupe', () => {
+  beforeEach(() => {
+    graphqlRequest.mockReset()
+  })
+
+  function ciqualFood(code: string, name: string) {
+    return food({ id: `ciqual-${code}`, name, source: 'ciqual', ciqual_code: code })
+  }
+
+  it('« poulet » : le filet de poulet passe devant 30 plats alphabétiques', async () => {
+    const dishes = Array.from({ length: 30 }, (_, index) =>
+      ciqualFood(`d${index}`, `A${String(index).padStart(2, '0')} plat au poulet, préemballé`),
+    )
+    const fillet = ciqualFood('36018', 'Poulet, filet, sans peau, cru')
+
+    graphqlRequest.mockImplementation(async (_client: unknown, query: string) => {
+      if (query === SEARCH_CIQUAL_FOODS) {
+        return { prefixMatches: [fillet], containsMatches: [...dishes, fillet] }
+      }
+      return { foods: [], prefixMatches: [], containsMatches: [] }
+    })
+
+    const results = await searchFoodsInDatabase(nhost, 'poulet', { userId: ME })
+
+    expect(results[0]?.name).toBe('Poulet, filet, sans peau, cru')
+    const ciqualCall = graphqlRequest.mock.calls.find(([, query]) => query === SEARCH_CIQUAL_FOODS)
+    expect(ciqualCall?.[2]).toMatchObject({ prefix: 'poulet%', pattern: '%poulet%' })
+    expect(ciqualCall?.[2].limit).toBeGreaterThanOrEqual(CIQUAL_SEARCH_LIMIT * 4)
+  })
+
+  it('« œuf » : motif replié « oeuf » + variante « œuf », « Oeuf, cru » en tête', async () => {
+    const candidates = [
+      ciqualFood('22000', 'Oeuf, blanc (blanc d\'oeuf), cru'),
+      ciqualFood('22001', 'Oeuf de caille, cru'),
+      ciqualFood('22002', 'Oeuf, cru'),
+      ciqualFood('22003', 'Oeuf, dur'),
+    ]
+
+    graphqlRequest.mockImplementation(async (_client: unknown, query: string) => {
+      if (query === SEARCH_CIQUAL_FOODS) {
+        return { prefixMatches: candidates, containsMatches: [] }
+      }
+      return { foods: [], prefixMatches: [], containsMatches: [] }
+    })
+
+    const results = await searchFoodsInDatabase(nhost, 'œuf', { userId: ME })
+
+    expect(results[0]?.name).toBe('Oeuf, cru')
+    const ciqualCall = graphqlRequest.mock.calls.find(([, query]) => query === SEARCH_CIQUAL_FOODS)
+    expect(ciqualCall?.[2]).toMatchObject({
+      prefix: 'oeuf%',
+      prefixAlt: 'œuf%',
+      // Requête courte : « contient » limité aux débuts de mot.
+      pattern: '% oeuf%',
+      patternAlt: '% œuf%',
+    })
+    const userCall = graphqlRequest.mock.calls.find(([, query]) => query === SEARCH_USER_FOODS)
+    expect(userCall?.[2]).toMatchObject({ pattern: 'oeuf%', patternAlt: 'œuf%' })
+  })
+})
+
+describe('searchFoodsInDatabase — synonymes', () => {
+  beforeEach(() => {
+    graphqlRequest.mockReset()
+  })
+
+  it('« blanc de poulet » ajoute la couche CIQUAL « poulet filet »', async () => {
+    const fillet = food({
+      id: 'fillet',
+      name: 'Poulet, filet, sans peau, cru',
+      source: 'ciqual',
+      ciqual_code: '36018',
+    })
+
+    graphqlRequest.mockImplementation(
+      async (_client: unknown, query: string, variables: Record<string, unknown>) => {
+        if (
+          query.includes('SearchFoodsByTokens') &&
+          query.includes('ciqual') &&
+          variables.token0 === 'poulet%' &&
+          variables.token1 === '%filet%'
+        ) {
+          return { foods: [fillet] }
+        }
+        return { foods: [], prefixMatches: [], containsMatches: [] }
+      },
+    )
+
+    const results = await searchFoodsInDatabase(nhost, 'blanc de poulet', { userId: ME })
+
+    expect(results[0]?.id).toBe('fillet')
+  })
+})
+
+describe('searchFoodsInDatabase — une seule vague réseau', () => {
+  beforeEach(() => {
+    graphqlRequest.mockReset()
+  })
+
+  it('lance mes aliments, communauté, CIQUAL et OFF base ensemble', async () => {
+    let inFlight = 0
+    let maxInFlight = 0
+    graphqlRequest.mockImplementation(async () => {
+      inFlight += 1
+      maxInFlight = Math.max(maxInFlight, inFlight)
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      inFlight -= 1
+      return {
+        foods: [food({ id: 'x', name: 'Poulet rôti', source: 'user', user_id: ME })],
+        prefixMatches: [],
+        containsMatches: [],
+      }
+    })
+
+    await searchFoodsInDatabase(nhost, 'poulet', { userId: ME })
+
+    expect(graphqlRequest).toHaveBeenCalledTimes(4)
+    expect(maxInFlight).toBe(4)
   })
 })

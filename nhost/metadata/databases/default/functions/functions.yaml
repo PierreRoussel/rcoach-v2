@@ -9,6 +9,7 @@
 - "!include public_admin_support_requests.yaml"
 - "!include public_record_legal_consent.yaml"
 - "!include public_delete_my_account.yaml"
+- "!include public_record_health_data_consent.yaml"
 - "!include public_list_public_exercises.yaml"
 - "!include public_import_catalog_template.yaml"
 - "!include public_admin_save_catalog_template.yaml"
@@ -18,3 +19,5 @@
 - "!include public_consume_rate_limit.yaml"
 - "!include public_admin_approve_exercise_fork.yaml"
 - "!include public_admin_reject_exercise_fork.yaml"
+- "!include public_find_friend_profile.yaml"
+- "!include public_get_shared_workout.yaml"

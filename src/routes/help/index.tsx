@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { ChevronRight } from 'lucide-react'
 
 import { AppReturnNav } from '@/components/legal/AppReturnNav'
 import { JsonLdScript } from '@/components/marketing/JsonLdScript'
 import { LegalLinksRow } from '@/components/legal/LegalLinksRow'
+import { ACCOUNT_DELETION_IN_APP_STEPS } from '@/content/legal/account-deletion'
 import { BrandLogo } from '@/design-system'
 import {
   LEGAL_PATHS,
@@ -12,7 +14,7 @@ import {
 import { PageMeta } from '@/lib/seo/PageMeta'
 import { faqPageJsonLd } from '@/lib/seo/json-ld'
 
-export const Route = createFileRoute('/help')({
+export const Route = createFileRoute('/help/')({
   component: HelpPage,
 })
 
@@ -20,7 +22,7 @@ const faqItems = [
   {
     question: 'Comment supprimer mon compte ?',
     answer:
-      'Connectez-vous, ouvrez Profil → Configuration du compte → Supprimer mon compte. La suppression est définitive sous 30 jours.',
+      `Ouvrez ${ACCOUNT_DELETION_IN_APP_STEPS.join(' → ')}. Sans l’application, la procédure et les données conservées sont détaillées sur la page « Supprimer son compte ».`,
   },
   {
     question: 'Comment exporter mes données ?',
@@ -69,6 +71,23 @@ function HelpPage() {
         </a>
       </section>
 
+      <section className="mt-8">
+        <h2 className="font-display text-lg font-bold">Guides</h2>
+        <Link
+          to="/help/coach"
+          className="mt-3 flex items-center justify-between gap-3 rounded-[20px] bg-surface px-5 py-4 transition-colors hover:bg-surface2 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
+          data-testid="help-coach-entry"
+        >
+          <span>
+            <span className="block text-base font-bold">Aide de l’espace coach</span>
+            <span className="block text-sm text-text2">
+              Inviter vos clients, construire un programme, suivre la progression.
+            </span>
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-text3" aria-hidden />
+        </Link>
+      </section>
+
       <section className="mt-10 space-y-6">
         <h2 className="font-display text-lg font-bold">Questions fréquentes</h2>
         {faqItems.map((item) => (
@@ -77,11 +96,19 @@ function HelpPage() {
             <p className="mt-1 text-sm text-muted-foreground">{item.answer}</p>
           </div>
         ))}
+        <p className="text-sm">
+          <Link
+            to={LEGAL_PATHS.accountDeletion}
+            className="font-medium text-primary underline-offset-2 hover:underline"
+          >
+            Supprimer son compte et ses données
+          </Link>
+        </p>
       </section>
 
       <section className="mt-10">
         <h2 className="mb-3 font-display text-lg font-bold">Informations légales</h2>
-        <LegalLinksRow includeCgv className="justify-start" />
+        <LegalLinksRow includeCgv includeAccountDeletion className="justify-start" />
         <p className="mt-4 text-sm">
           <Link to={LEGAL_PATHS.about} className="text-primary underline-offset-2 hover:underline">
             À propos de RCoach

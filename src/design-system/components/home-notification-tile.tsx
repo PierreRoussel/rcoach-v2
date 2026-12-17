@@ -3,34 +3,25 @@ import type { ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
 
-/** Theme-safe warning surface (sports-candy light/dark + accents). Uses existing CSS vars only. */
-const warningSurfaceClass =
-  'border border-[var(--nutrient-warning-border)] bg-[color-mix(in_srgb,var(--soft-accent)_72%,var(--nutrient-warning-bg))]'
-
+/**
+ * Rule 35/36 : carte `surface` en aplat (ni bordure, ni ombre, ni dégradé) ; le ton
+ * passe par l'icône et le libellé d'action, jamais par la couleur du fond seule.
+ */
 const toneStyles = {
   warning: {
-    container: cn(warningSurfaceClass, 'shadow-sm active:opacity-95'),
-    iconWrap:
-      'bg-[color-mix(in_srgb,var(--soft-peach)_82%,var(--nutrient-warning-bg))] text-[var(--nutrient-warning-fg)]',
-    eyebrow: 'font-body text-xs font-semibold uppercase tracking-wide text-[var(--nutrient-warning-fg)]',
-    title: 'font-body text-sm font-bold leading-snug text-foreground',
-    action: 'font-body text-sm font-medium text-[var(--nutrient-warning-fg)]',
+    iconWrap: 'bg-surface2 text-flame',
+    eyebrow: 'font-body text-xs font-semibold uppercase tracking-wide text-flame',
+    action: 'font-body text-sm font-semibold text-flame',
   },
   encouraging: {
-    container:
-      'border border-primary/20 bg-card shadow-sm active:scale-[0.99]',
-    iconWrap: 'bg-soft-primary text-primary',
-    eyebrow: 'font-body text-xs font-bold uppercase tracking-wide text-primary',
-    title: 'font-display text-sm font-black leading-snug text-foreground',
-    action: 'font-body text-sm font-semibold text-primary',
+    iconWrap: 'bg-surface2 text-sage',
+    eyebrow: 'font-body text-xs font-semibold uppercase tracking-wide text-sage',
+    action: 'font-body text-sm font-semibold text-sage',
   },
   primary: {
-    container:
-      'border border-primary/35 bg-gradient-to-br from-soft-primary via-card to-soft-accent shadow-sm active:scale-[0.99]',
-    iconWrap: 'bg-primary/15 text-soft-primary-fg',
-    eyebrow: 'font-body text-xs font-bold uppercase tracking-wide text-soft-primary-fg',
-    title: 'font-display text-sm font-black leading-snug text-foreground',
-    action: 'font-body text-sm font-semibold text-soft-primary-fg',
+    iconWrap: 'bg-surface2 text-accent-ui',
+    eyebrow: 'font-body text-xs font-semibold uppercase tracking-wide text-text2',
+    action: 'font-body text-sm font-semibold text-foreground',
   },
 } as const
 
@@ -69,8 +60,7 @@ export function HomeNotificationTile({
       onClick={onClick}
       aria-label={ariaLabel}
       className={cn(
-        'block w-full rounded-2xl px-4 py-4 text-left transition-transform',
-        styles.container,
+        'block w-full rounded-[20px] bg-surface px-4 py-4 text-left transition-transform duration-120 active:scale-[0.99] motion-reduce:active:scale-100',
         className,
       )}
     >
@@ -86,7 +76,9 @@ export function HomeNotificationTile({
 
         <div className="min-w-0 flex-1">
           <p className={styles.eyebrow}>{eyebrow}</p>
-          <p className={cn('mt-0.5', styles.title)}>{title}</p>
+          <p className="mt-0.5 font-body text-sm font-bold leading-snug text-foreground">
+            {title}
+          </p>
           {actionLabel ? (
             <p className={cn('mt-2 flex items-center gap-1.5', styles.action)}>
               {ActionIcon ? (

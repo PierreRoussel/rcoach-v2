@@ -28,6 +28,7 @@ import {
   useCoachClients,
 } from '@/hooks/useCoach'
 import { CLIENT_INACTIVITY_DAYS, clientsNeedingAttention } from '@/lib/coach/client-attention'
+import { CoachHelpLink } from '@/components/help/CoachHelpLink'
 
 export const Route = createFileRoute('/coach/analytics/')({
   component: CoachAnalyticsPage,
@@ -62,6 +63,7 @@ function CoachAnalyticsPage() {
       <PageHeader
         eyebrow="Coach"
         title="Statistiques"
+        titleAction={<CoachHelpLink slug="statistiques" label="statistiques des clients" />}
         description="Volume et activité récente de vos clients actifs."
       />
 

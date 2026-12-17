@@ -19,7 +19,7 @@ import { StoredWorkoutRecapScreen } from '@/components/workout/recap/StoredWorko
 import { WorkoutDetailMenu } from '@/components/workout/WorkoutDetailMenu'
 import { WorkoutRecordsDrawer } from '@/components/workout/WorkoutRecordsDrawer'
 import { WorkoutSummaryHeader } from '@/components/workout/WorkoutSummaryHeader'
-import { Pill } from '@/design-system'
+import { ListSkeleton, Pill } from '@/design-system'
 import { DisplayExercise } from '@/components/workout/DisplayExerciseName'
 import { useMyProfile } from '@/hooks/useProfile'
 import { useMyWorkouts, useWorkoutById } from '@/hooks/useWorkouts'
@@ -59,7 +59,7 @@ function WorkoutDetailPage() {
   )
 
   if (isLoading) {
-    return <p className="text-sm text-muted-foreground">Chargement...</p>
+    return <ListSkeleton rows={3} label="Chargement de la séance" />
   }
 
   if (error || !workout) {

@@ -77,18 +77,6 @@ select_permissions:
                   _eq: X-Hasura-User-Id
                 status:
                   _eq: accepted
-  - role: public
-    permission:
-      columns:
-        - id
-        - title
-        - started_at
-        - ended_at
-        - notes
-        - share_token
-      filter:
-        share_token:
-          _is_null: false
 insert_permissions:
   - role: user
     permission:

@@ -6,7 +6,7 @@ import {
   useNavigate,
   useRouterState,
 } from '@tanstack/react-router'
-import { LogOut } from 'lucide-react'
+import { CircleHelp, LogOut } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { CoachAccountMenu } from '@/components/coach/CoachAccountMenu'
@@ -29,6 +29,9 @@ import { isAdminProfile } from '@/lib/profile/roles'
 import { useMyProfile } from '@/hooks/useProfile'
 import { PageMeta } from '@/lib/seo/PageMeta'
 import { createSectionNotFoundRedirect } from '@/lib/router/section-not-found-redirect'
+import { CoachHelpLink } from '@/components/help/CoachHelpLink'
+import { StandaloneDocumentLink } from '@/components/legal/StandaloneDocumentLink'
+import { COACH_HELP_PATH } from '@/lib/help/help-meta'
 
 export const Route = createFileRoute('/coach')({
   beforeLoad: ({ search }) => requireCoachProfile({ search }),
@@ -107,6 +110,14 @@ function CoachLayout() {
               </Link>
             )
           })}
+          <StandaloneDocumentLink
+            path={COACH_HELP_PATH}
+            className="flex min-h-10 items-center gap-2.5 rounded-xl px-3 py-2 text-sidebar-foreground hover:bg-sidebar-accent focus-visible:outline-3 focus-visible:outline-offset-3"
+            data-testid="coach-sidebar-help"
+          >
+            <CircleHelp className="size-4" aria-hidden />
+            Aide
+          </StandaloneDocumentLink>
         </nav>
         <div className="mt-8 space-y-2">
           <Button variant="soft" size="sm" className="w-full rounded-full" asChild>
@@ -127,6 +138,7 @@ function CoachLayout() {
           <BrandLogo compact />
           <div className="flex items-center gap-1">
             <ThemeToggle />
+            <CoachHelpLink label="centre d’aide coach" />
             <Button variant="soft" size="sm" asChild>
               <Link to="/app">Vue athlète</Link>
             </Button>

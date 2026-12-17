@@ -65,10 +65,6 @@ test.describe('builder de programme — garde de sortie', () => {
 
   test('retirer une séance propose « Annuler » dans un toast', async ({ page }) => {
     await placeOneSession(page)
-    test.skip(
-      (await page.locator('section[aria-label^="Notifications"]').count()) === 0,
-      'Toaster global non monté sur /coach dans cette branche',
-    )
     const remove = page.getByRole('button', { name: 'Retirer la séance' })
     await remove.first().click()
     await expect(remove).toHaveCount(0)

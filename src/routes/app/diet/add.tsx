@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, Search, X } from 'lucide-react'
+import { ArrowLeft, Plus, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
 
@@ -28,12 +28,16 @@ import { useBarcodeScanner } from '@/hooks/useBarcodeScanner'
 import { findFoodByBarcodeInDatabase } from '@/lib/nutrition/barcode-lookup'
 import { cacheFood } from '@/lib/nutrition/offline-food'
 import { resolveOffDraftFromBarcode } from '@/lib/nutrition/off-product-lookup'
-import { mapFoodToSearchResult } from '@/lib/nutrition/food-search-result'
+import {
+  mapFoodToSearchResult,
+  resolveCreateFoodPrefill,
+} from '@/lib/nutrition/food-search-result'
 import {
   buildPersonalFoodSearchCandidates,
   mergePersonalFoodsIntoSearchResults,
 } from '@/lib/nutrition/personal-food-search'
 import { formatFrenchDateLabel, toDateKey } from '@/lib/nutrition/dates'
+import { resolveQuickAddPortion } from '@/lib/nutrition/portion-options'
 import {
   pushFoodSearchHistory,
   readFoodSearchHistory,
@@ -106,6 +110,7 @@ function AddFoodPage() {
   } | null>(null)
 
   const trimmedQuery = query.trim()
+  const createFoodPrefill = resolveCreateFoodPrefill(trimmedQuery)
   const debouncedQuery = useDebouncedValue(trimmedQuery, SEARCH_HISTORY_DEBOUNCE_MS)
   const isBrowsingCatalog = trimmedQuery.length < 2
   const shouldLoadMealLogFoods = true
@@ -327,7 +332,7 @@ function AddFoodPage() {
         loggedDate: date,
         mealType,
         food,
-        portion: result.quickAddPortion ?? { mode: 'servings', servings: 1 },
+        portion: resolveQuickAddPortion(food, result.quickAddPortion).portion,
       })
 
       if (addResult.offline) {
@@ -556,7 +561,34 @@ function AddFoodPage() {
             onQuickAdd={(result) => void handleQuickAdd(result)}
             quickAddState={quickAddState}
             onToggleFavorite={handleToggleFavorite}
-            emptyLabel={isLoading ? 'Recherche en cours...' : 'Aucun résultat pour cette recherche.'}
+            emptyLabel={
+              isLoading
+                ? 'Recherche en cours...'
+                : 'Créez-le en quelques secondes : il sera disponible pour vos prochains repas.'
+            }
+            emptyTitle={isLoading ? undefined : 'Aucun aliment trouvé'}
+            emptyAction={
+              !isLoading && createFoodPrefill ? (
+                <Button
+                  variant="tonal"
+                  className="min-h-12 w-full rounded-3xl px-4 text-sm font-semibold"
+                  asChild
+                >
+                  <Link
+                    to="/app/diet/foods/new"
+                    search={{ date, mealType, ...createFoodPrefill }}
+                    data-testid="food-search-create-from-query"
+                  >
+                    <Plus className="size-[18px]" strokeWidth={1.75} />
+                    <span className="truncate">
+                      {createFoodPrefill.mode === 'barcode'
+                        ? 'Créer avec ce code-barres'
+                        : `Créer « ${createFoodPrefill.name} »`}
+                    </span>
+                  </Link>
+                </Button>
+              ) : null
+            }
           />
         </div>
       )}

@@ -1,0 +1,77 @@
+export const meta = {
+  title: 'Envoyer un message à vos athlètes et suivre leurs nouveautés',
+  description: 'Publier un message dans le fil Social de tous vos clients actifs, le supprimer, et repérer les invitations acceptées et les nouvelles séances de vos clients.',
+  updatedAt: '2026-12-17',
+  section: 'suivi',
+  order: 12,
+  screens: [
+    { label: 'Tableau de bord coach', path: '/coach' },
+    { label: 'Clients', path: '/coach/clients' },
+    { label: 'Social (athlète)', path: '/app/friends' },
+  ],
+  howTo: {
+    name: 'Publier un message pour tous vos athlètes',
+    steps: [
+      { name: 'Ouvrir le tableau de bord', text: 'Dans l’espace coach, ouvrez le Tableau de bord et descendez jusqu’à la carte Message à vos athlètes.' },
+      { name: 'Rédiger le message', text: 'Écrivez votre conseil, rappel ou encouragement, dans la limite de 500 caractères. Les retours à la ligne sont conservés.' },
+      { name: 'Publier', text: 'Cliquez sur Publier le message. Il apparaît dans l’onglet Social de tous vos clients actifs.' },
+    ],
+  },
+  faq: [
+    { question: 'Puis-je envoyer un message à un seul client ?', answer: 'Le message du tableau de bord est visible par tous vos clients actifs. Pour une consigne propre à un client, utilisez le commentaire coach d’une prescription, qu’il lit dans sa séance.' },
+    { question: 'Un client archivé voit-il encore mes messages ?', answer: 'Non. Seuls les athlètes dont la relation avec vous est active voient vos messages. Un client restauré qui accepte à nouveau votre invitation les retrouve dans son fil.' },
+    { question: 'Puis-je modifier un message déjà publié ?', answer: 'Non, un message publié ne se modifie pas. Supprimez-le avec l’icône corbeille puis publiez une version corrigée.' },
+  ],
+  relatedSlugs: ['tableau-de-bord', 'inviter-clients', 'prescriptions'],
+}
+
+RCoach vous permet de parler à tous vos clients d’un coup grâce au message du tableau de bord, et vous signale ce qui bouge chez chacun d’eux. Cette page couvre les deux sens : ce que vous leur dites, et ce qu’ils vous apprennent par leur activité.
+
+## Publier un message à vos athlètes
+
+1. Ouvrez le **Tableau de bord** et descendez jusqu’à la carte **Message à vos athlètes**.
+2. Écrivez votre texte dans le champ (« Un conseil, un rappel, un encouragement… »).
+3. Surveillez le compteur sous le champ : un message fait 500 caractères au plus.
+4. Cliquez sur **Publier le message**. La confirmation **Message publié.** s’affiche.
+
+Les retours à la ligne sont conservés ; les espaces en trop sont retirés. Le bouton reste grisé tant que le champ est vide.
+
+## Où vos athlètes le lisent
+
+Le message apparaît dans l’onglet **Social** de l’app de vos clients, sous **Fil**, mêlé aux séances publiées par leur cercle, du plus récent au plus ancien. Il porte votre nom, votre photo de profil et l’étiquette **Coach**, avec l’ancienneté (« à l’instant », « il y a 3 h », « hier »…).
+
+Seuls les clients dont la relation est **Actif** y ont accès. Un client archivé ne voit plus vos messages ; un nouveau client voit aussi ceux publiés avant son arrivée.
+
+Si vous utilisez aussi l’app athlète, vous retrouvez vos propres messages dans votre fil, signés **Vous**.
+
+## Supprimer un message
+
+Sous le champ de saisie, le tableau de bord affiche vos 3 derniers messages. L’icône corbeille (**Supprimer le message**) retire un message du fil de tous vos clients. La suppression est immédiate, sans confirmation : relisez-vous avant de cliquer.
+
+Vous pouvez aussi supprimer un message depuis votre propre fil Social, avec la même icône.
+
+## Suivre les nouveautés de vos clients
+
+RCoach vous signale trois types d’événements par une étiquette sur la page **Clients** :
+
+- **Invitation acceptée** : le client a rejoint votre suivi ;
+- **1 nouvelle séance** ou **3 nouvelles séances** : le client s’est entraîné depuis votre dernière visite ;
+- **A quitté le suivi** : le client a mis fin à la relation de son côté. Sa ligne passe en **Archivé** ; activez **Afficher les archivés** pour la voir.
+
+L’étiquette disparaît dès que vous ouvrez la fiche du client : ses nouveautés sont alors marquées comme lues.
+
+> **Bon à savoir** : quand un client accepte votre invitation ou quitte votre suivi, vous recevez aussi un email. Vous pouvez le désactiver avec l’interrupteur **Email quand un client accepte ou quitte**, dans **Profil** → **Réglages** → carte **Espace coach**. Les nouvelles séances, elles, ne déclenchent pas d’email.
+
+## Les autres façons d’échanger
+
+- **Consignes de séance** : le **Commentaire coach** d’une prescription peut accompagner chaque exercice ; l’athlète le retrouve pendant sa séance. Voir [Prescriptions](/help/coach/prescriptions).
+- **Données de santé** : le bouton **Demander le partage** de la fiche client prévient l’athlète dans l’app. Voir [Données de santé : ce que vos clients partagent](/help/coach/partage-donnees).
+- **Invitations** : relancez un client en attente avec **Renvoyer**. Voir [Inviter et gérer vos clients](/help/coach/inviter-clients).
+
+## Quelques bonnes pratiques
+
+- Préférez un message utile et court à plusieurs messages par jour : il reste visible dans le fil de tous vos clients.
+- Gardez un ton général : le message est lu par tous. Les remarques personnelles ont leur place dans une prescription ou en face à face.
+- Croisez avec le [tableau de bord](/help/coach/tableau-de-bord) : un client **À surveiller** mérite souvent un mot direct, en plus du message collectif.
+
+> **Astuce** : un rappel le dimanche soir pour la semaine à venir, ou un mot après une période de fêtes, relance souvent plusieurs clients d’un coup.

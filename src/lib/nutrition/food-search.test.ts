@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import {
   buildCiqualNamePrefixPattern,
+  buildFoodSearchAltPattern,
+  buildFoodSearchDbText,
   buildFoodSearchContainsPattern,
   buildFoodSearchPattern,
 } from '@/lib/nutrition/food-search'
@@ -52,5 +54,45 @@ describe('buildFoodSearchContainsPattern', () => {
 describe('buildCiqualNamePrefixPattern', () => {
   it('builds a case-normalized name prefix', () => {
     expect(buildCiqualNamePrefixPattern('  Tomate ')).toBe('tomate%')
+  })
+})
+
+describe('buildFoodSearchDbText — œ, apostrophes, pluriels', () => {
+  it.each([
+    ['œuf', 'oeuf'],
+    ['Œufs', 'oeuf'],
+    ['bœuf haché', 'boeuf hache'],
+    ['flocons d\'avoine', 'flocon d%avoine'],
+    ['flocons d’avoine', 'flocon d%avoine'],
+    ['pain-de-mie', 'pain_de_mie'],
+    ['poulet', 'poulet'],
+    ['riz', 'riz'],
+    ['jus', 'jus'],
+    ['noix', 'noi'],
+  ])('%s → %s', (query, expected) => {
+    expect(buildFoodSearchDbText(query)).toBe(expected)
+  })
+
+  it('builds the same contains pattern for both apostrophes', () => {
+    expect(buildFoodSearchPattern('flocons d’avoine').pattern).toBe('%flocon d%avoine%')
+    expect(buildFoodSearchPattern("flocons d'avoine").pattern).toBe('%flocon d%avoine%')
+  })
+
+  it('keeps « œuf » in prefix mode with a ligature variant', () => {
+    const { pattern, mode } = buildFoodSearchPattern('œuf')
+    expect({ pattern, mode }).toEqual({ pattern: 'oeuf%', mode: 'prefix' })
+    expect(buildFoodSearchAltPattern(pattern)).toBe('œuf%')
+    expect(buildFoodSearchAltPattern('%poulet%')).toBe('%poulet%')
+  })
+})
+
+describe('buildFoodSearchPattern — mots de cuisson', () => {
+  it('retire « cuit » / « cru » du motif SQL (CIQUAL : « Riz blanc, cuit »)', () => {
+    expect(buildFoodSearchPattern('riz cuit')).toEqual({ pattern: 'riz%', mode: 'prefix' })
+    expect(buildFoodSearchPattern('poulet cru').pattern).toBe('%poulet%')
+  })
+
+  it('garde la requête si elle ne contient que le mot de cuisson', () => {
+    expect(buildFoodSearchPattern('frites').pattern).toBe('%frite%')
   })
 })

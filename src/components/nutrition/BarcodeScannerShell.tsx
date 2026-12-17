@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { X } from 'lucide-react'
+import { AlertCircle, X } from 'lucide-react'
 import { createPortal } from 'react-dom'
 
 import { Button } from '@/components/ui/button'
@@ -12,6 +12,8 @@ type BarcodeScannerShellProps = {
   errorMessage: string | null
   video?: ReactNode
   frameTransparent?: boolean
+  /** Relance l'ouverture de la caméra après une erreur. */
+  onRetry?: () => void
 }
 
 export function BarcodeScannerShell({
@@ -21,6 +23,7 @@ export function BarcodeScannerShell({
   errorMessage,
   video,
   frameTransparent = false,
+  onRetry,
 }: BarcodeScannerShellProps) {
   if (!open) {
     return null
@@ -41,14 +44,14 @@ export function BarcodeScannerShell({
             type="button"
             variant="outline"
             size="icon"
-            className="size-10 rounded-full border-white/20 bg-black/40 text-white hover:bg-black/60"
+            className="size-11 rounded-full border-white/20 bg-black/40 text-white hover:bg-black/60"
             onClick={onClose}
             aria-label="Fermer le scanner"
           >
             <X className="size-5" />
           </Button>
           <p className="font-display text-sm font-bold text-white">Scanner un code-barres</p>
-          <div className="size-10" />
+          <div className="size-11" />
         </div>
 
         <div className="flex flex-1 items-center justify-center px-8">
@@ -62,14 +65,39 @@ export function BarcodeScannerShell({
           </div>
         </div>
 
-        <div className="space-y-2 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center">
+        <div className="space-y-3 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center">
           {status === 'starting' ? (
-            <p className="text-sm text-white/80">Ouverture de la camera...</p>
+            <p className="text-sm text-white/80" role="status">
+              Ouverture de la caméra…
+            </p>
           ) : status === 'error' ? (
-            <p className="text-sm text-red-300">{errorMessage}</p>
+            <>
+              <p className="text-sm font-semibold text-white" role="alert">
+                <AlertCircle
+                  className="mr-1.5 inline-block size-4 align-[-0.1875em]"
+                  aria-hidden="true"
+                />
+                {errorMessage ?? "Impossible d'ouvrir la caméra."}
+              </p>
+              {onRetry ? (
+                <div className="mx-auto flex max-w-sm gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-12 flex-1 border-white/30 text-white"
+                    onClick={onClose}
+                  >
+                    Fermer
+                  </Button>
+                  <Button type="button" variant="pill" className="flex-1" onClick={onRetry}>
+                    Réessayer
+                  </Button>
+                </div>
+              ) : null}
+            </>
           ) : (
             <p className="text-sm text-white/80">
-              Placez le code-barres dans le cadre. La detection est automatique.
+              Placez le code-barres dans le cadre. La détection est automatique.
             </p>
           )}
         </div>

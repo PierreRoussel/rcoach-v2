@@ -1,0 +1,91 @@
+export const meta = {
+  title: 'Suivre la progression de vos clients : statistiques coach',
+  description: 'Repérez les clients à relancer, comparez le volume de vos clients et analysez un programme : séries par groupe musculaire, prévu contre réalisé, tonnage.',
+  updatedAt: '2026-12-17',
+  section: 'suivi',
+  order: 11,
+  screens: [
+    { label: 'Statistiques', path: '/coach/analytics' },
+    { label: 'Programmes', path: '/coach/programs' },
+  ],
+  howTo: {
+    name: 'Ouvrir les analyses d’un programme',
+    steps: [
+      { name: 'Ouvrir Programmes', text: 'Dans la navigation coach, touchez Programmes.' },
+      { name: 'Choisir le programme', text: 'Touchez le programme à analyser pour l’ouvrir.' },
+      { name: 'Afficher les analyses', text: 'Dans l’en-tête du programme, touchez « Statistiques ».' },
+      { name: 'Comparer prévu et réalisé', text: 'Lisez la tuile Prévu / fait, puis les graphiques de séries et de tonnage.' },
+    ],
+  },
+  faq: [
+    { question: 'À partir de quand un client apparaît-il dans « Clients à relancer » ?', answer: 'Dès qu’un client actif n’a enregistré aucune séance depuis 7 jours ou plus. Un client qui n’a encore jamais fait de séance y figure aussi, avec la mention « Aucune séance ».' },
+    { question: 'Pourquoi le réalisé de mon programme reste à zéro ?', answer: 'Seules les séances lancées depuis le programme sont comptées dans le réalisé. Une séance libre faite par le client n’y apparaît pas.' },
+    { question: 'Les séries d’échauffement sont-elles comptées ?', answer: 'Non. Le volume par client, les séries et le tonnage des analyses de programme ne prennent en compte que les séries de travail.' },
+  ],
+  relatedSlugs: ['tableau-de-bord', 'programmes', 'fiche-client'],
+}
+
+RCoach vous donne deux niveaux de lecture : la page **Statistiques**, qui compare l’activité de tous vos clients, et les analyses d’un programme, qui confrontent ce que vous avez prévu à ce que votre client a réellement fait.
+
+## La page Statistiques
+
+Ouvrez **Statistiques** dans la navigation coach. La page présente l’activité récente de vos clients actifs.
+
+### Les trois chiffres clés
+
+- **Clients actifs** : le nombre de clients suivis en ce moment.
+- **Séances récentes** : le nombre de séances récentes de vos clients prises en compte.
+- **Volume total (kg·reps)** : la somme des charges multipliées par les répétitions sur ces séances.
+
+### Clients à relancer
+
+La carte **Clients à relancer** liste les clients actifs sans séance depuis 7 jours ou plus. Chaque ligne indique le nombre de jours sans séance, ou **Aucune séance** si le client n’a encore rien enregistré. Les clients inactifs depuis le plus longtemps apparaissent en premier.
+
+Touchez un nom pour ouvrir sa fiche et comprendre la situation. Quand tout le monde s’entraîne, la carte affiche **Tous vos clients actifs s’entraînent.**
+
+> **Astuce** : passez sur cette carte une fois par semaine. Un message court envoyé au bon moment évite souvent un décrochage. Voir [Communiquer avec vos athlètes](/help/coach/messages-athletes).
+
+### Volume par client
+
+Le graphique **Volume par client** additionne, pour chaque client, la charge multipliée par les répétitions de chaque série, hors échauffement. Il permet de repérer d’un coup d’œil qui s’entraîne beaucoup et qui ralentit.
+
+### Séances récentes
+
+La carte **Séances récentes** liste les dernières séances de vos clients, avec le nom du client, la date et le nombre d’exercices.
+
+> **Bon à savoir** : pour le détail d’un client (assiduité, fréquence, tonnage hebdomadaire, score de décrochage), ouvrez sa fiche. Voir [La fiche client](/help/coach/fiche-client).
+
+## Les analyses d’un programme
+
+1. Ouvrez **Programmes**, puis le programme qui vous intéresse.
+2. Dans l’en-tête, touchez **Statistiques**.
+
+La page **Statistiques du programme** compare le prévisionnel au réalisé, à partir des séances que votre client a lancées depuis ce programme.
+
+### Prévu / fait
+
+La tuile **Prévu / fait** liste les dernières séances réalisées du programme, avec leur semaine (S1, S2…) et un verdict : **Conforme** si la séance correspond à ce que vous aviez prévu, **Adaptée** sinon. Elle n’apparaît qu’une fois qu’au moins une séance du programme a été réalisée. La même tuile figure sur la fiche du client.
+
+Touchez une séance pour voir, exercice par exercice, la colonne **Prévu** face à la colonne **Fait**. Des mentions signalent les écarts : **Sauté**, **Remplacé**, **Ajouté**, ou une différence de charge ou de répétitions. Si votre client a indiqué une douleur dans les 14 derniers jours, un bandeau **Douleur signalée** s’affiche en tête de la tuile.
+
+### Groupes musculaires / semaine
+
+Ce graphique montre les **Séries de travail prescrites par semaine**, réparties par groupe musculaire. Il permet de vérifier l’équilibre du programme avant même que le client ne commence.
+
+### Séries / 2 semaines
+
+Les séries sont regroupées par blocs de deux semaines (**Bloc 1**, **Bloc 2**…), avec une barre **Prévu** et une barre **Réalisé**. Un écart qui se creuse signale des séances manquées ou raccourcies.
+
+### Tonnage dans le temps
+
+La courbe **Tonnage dans le temps** suit, semaine après semaine, le tonnage prévu et le tonnage réalisé.
+
+## Interpréter les écarts
+
+- **Réalisé nettement sous le prévu** : séances manquées ou séries sautées. Regardez l’assiduité sur la fiche du client.
+- **Beaucoup de séances « Adaptée »** : votre client remplace ou saute régulièrement des exercices. Ouvrez le détail pour en connaître la raison.
+- **Douleur signalée** : prenez contact avec votre client avant la séance suivante et adaptez le programme si besoin.
+
+## Sur mobile
+
+Les pages Statistiques s’ouvrent depuis la barre de navigation en bas de l’écran (onglet **Statistiques**). Les graphiques s’adaptent à la largeur du téléphone ; les cartes s’empilent les unes sous les autres.

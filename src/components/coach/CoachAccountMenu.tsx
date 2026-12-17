@@ -1,6 +1,7 @@
-import { LogOut, Menu } from 'lucide-react'
+import { CircleHelp, LogOut, Menu } from 'lucide-react'
 import { useState } from 'react'
 
+import { StandaloneDocumentLink } from '@/components/legal/StandaloneDocumentLink'
 import { Button } from '@/components/ui/button'
 import {
   Drawer,
@@ -9,13 +10,14 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from '@/components/ui/drawer'
+import { COACH_HELP_PATH } from '@/lib/help/help-meta'
 
 type CoachAccountMenuProps = {
   name: string | null
   onSignOut: () => void
 }
 
-/** Mobile : menu du compte coach (déconnexion), absent de la barre du bas. */
+/** Mobile : menu du compte coach (aide, déconnexion), absent de la barre du bas. */
 export function CoachAccountMenu({ name, onSignOut }: CoachAccountMenuProps) {
   const [open, setOpen] = useState(false)
 
@@ -38,6 +40,12 @@ export function CoachAccountMenu({ name, onSignOut }: CoachAccountMenuProps) {
             <DrawerDescription>{name ? `Connecté en tant que ${name}.` : 'Espace coach.'}</DrawerDescription>
           </DrawerHeader>
           <div className="space-y-2 px-4 pb-6">
+            <Button type="button" variant="tonal" className="w-full justify-start" asChild>
+              <StandaloneDocumentLink path={COACH_HELP_PATH} data-testid="coach-menu-help">
+                <CircleHelp className="size-4" aria-hidden />
+                Aide
+              </StandaloneDocumentLink>
+            </Button>
             <Button
               type="button"
               variant="tonal"

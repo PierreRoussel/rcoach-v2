@@ -7,6 +7,7 @@ import {
   startPwaBarcodeScan,
   type PwaBarcodeScanSession,
 } from '@/lib/nutrition/pwa-barcode-scanner'
+import { vibrateSoftTick } from '@/lib/workout/timer-haptics'
 
 type PwaBarcodeScannerOverlayProps = {
   open: boolean
@@ -24,6 +25,7 @@ export function PwaBarcodeScannerOverlay({
   const handledRef = useRef(false)
   const [status, setStatus] = useState<'idle' | 'starting' | 'scanning' | 'error'>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     if (!open) {
@@ -64,6 +66,7 @@ export function PwaBarcodeScannerOverlay({
           }
 
           handledRef.current = true
+          vibrateSoftTick()
           sessionRef.current?.stop()
           sessionRef.current = null
           onDetected(barcode)
@@ -90,7 +93,7 @@ export function PwaBarcodeScannerOverlay({
       sessionRef.current?.stop()
       sessionRef.current = null
     }
-  }, [onDetected, open, videoElement])
+  }, [onDetected, open, videoElement, attempt])
 
   function handleClose() {
     sessionRef.current?.stop()
@@ -104,6 +107,7 @@ export function PwaBarcodeScannerOverlay({
       onClose={handleClose}
       status={status}
       errorMessage={errorMessage}
+      onRetry={() => setAttempt((value) => value + 1)}
       video={
         <video
           ref={setVideoElement}

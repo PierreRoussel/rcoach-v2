@@ -40,6 +40,7 @@ export const PRERENDER_DIR_WILDCARDS = [
   '/exercices/*',
   '/modeles-seance/*',
   '/legal/*',
+  '/help/*',
 ]
 
 function xmlEscape(value) {
@@ -160,6 +161,30 @@ export function buildLlmsTxt(baseText, siteUrl, posts) {
   }
 
   const nextHeading = normalized.indexOf('\n## ', start + LLMS_BLOG_HEADING.length)
+  const tail = nextHeading === -1 ? '' : `\n${normalized.slice(nextHeading + 1)}`
+  return `${normalized.slice(0, start)}${section}${tail}`
+}
+
+const LLMS_HELP_HEADING = '## Coach help center'
+
+/**
+ * Ajoute (ou remplace) la section « Coach help center » de llms.txt, générée
+ * depuis les pages `src/content/help/coach/*.mdx`.
+ */
+export function appendLlmsHelpSection(text, siteUrl, articles) {
+  if (articles.length === 0) return text
+  const baseUrl = siteUrl.replace(/\/$/, '')
+  const lines = articles.map(
+    (article) => `- ${article.title}: ${baseUrl}${article.path} — ${article.description}`,
+  )
+  const section = `${LLMS_HELP_HEADING}\n\nStep-by-step guides (French) for the RCoach coach workspace: ${baseUrl}/help/coach\n\n${lines.join('\n')}\n`
+
+  const normalized = text.replace(/\r\n/g, '\n')
+  const start = normalized.indexOf(LLMS_HELP_HEADING)
+  if (start === -1) {
+    return `${normalized.trimEnd()}\n\n${section}`
+  }
+  const nextHeading = normalized.indexOf('\n## ', start + LLMS_HELP_HEADING.length)
   const tail = nextHeading === -1 ? '' : `\n${normalized.slice(nextHeading + 1)}`
   return `${normalized.slice(0, start)}${section}${tail}`
 }

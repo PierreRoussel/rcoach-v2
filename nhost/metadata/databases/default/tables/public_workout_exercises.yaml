@@ -57,21 +57,6 @@ select_permissions:
                     _eq: X-Hasura-User-Id
                   status:
                     _eq: accepted
-  - role: public
-    permission:
-      columns:
-        - id
-        - workout_id
-        - exercise_id
-        - sort_order
-        - superset_id
-        - notes
-        - equipment
-        - tracking_mode
-      filter:
-        workout:
-          share_token:
-            _is_null: false
 insert_permissions:
   - role: user
     permission:

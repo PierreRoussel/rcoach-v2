@@ -10,7 +10,7 @@ import { FriendMotivationSendButton } from '@/components/social/FriendMotivation
 import { MotivationPickerDialog } from '@/components/social/MotivationPickerDialog'
 import { WorkoutHistoryCard } from '@/components/workout/WorkoutHistoryCard'
 import { Button } from '@/components/ui/button'
-import { PageHeader, Pill } from '@/design-system'
+import { ListSkeleton, PageHeader, Pill } from '@/design-system'
 import { buildBadgeShelfItems } from '@/hooks/useBadges'
 import { useBadgeCatalog } from '@/hooks/useBadgeCatalog'
 import { useFriendProfile } from '@/hooks/useFriends'
@@ -45,7 +45,7 @@ function FriendProfilePage() {
   )
 
   if (isLoading) {
-    return <p className="text-sm text-muted-foreground">Chargement du profil...</p>
+    return <ListSkeleton rows={2} label="Chargement du profil" />
   }
 
   if (error || !friend) {

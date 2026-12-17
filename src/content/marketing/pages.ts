@@ -1,3 +1,5 @@
+import { PREMIUM_PLAN } from '@/lib/subscription/plans'
+
 export type MarketingFeature = {
   id: string
   title: string
@@ -317,7 +319,7 @@ export const PRICING_PAGE: MarketingPageContent = {
   faq: [
     {
       question: 'Y a-t-il un essai Premium ?',
-      answer: 'Oui, jusqu’à 14 jours d’essai selon l’offre en cours au moment de l’abonnement (web ou Google Play).',
+      answer: `Oui, ${PREMIUM_PLAN.trialDays} jours d’essai gratuit, sans carte bancaire, une seule fois par compte.`,
     },
     {
       question: 'Puis-je annuler à tout moment ?',

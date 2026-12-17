@@ -24,6 +24,7 @@ import {
   SetPerformanceInputs,
 } from '@/components/workout/SetPerformanceInputs'
 import { cn } from '@/lib/utils'
+import { vibrateSoftTick } from '@/lib/workout/timer-haptics'
 import { SetPrescriptionExtras } from '@/components/workout/SetPrescriptionExtras'
 import { formatSetTargetHints } from '@/lib/workout/set-prescription'
 import type { ActiveExerciseEntry, ActiveSet } from '@/lib/workout/active-store'
@@ -109,6 +110,13 @@ type ActiveWorkoutCircuitProps = {
 }
 
 /** Grille partagée en-tête / lignes : # · Préc. · champs · action (maquette Séance). */
+/**
+ * Disque visuel de 36 px conservé (grille de la ligne), zone tactile étendue à 44 px
+ * (rule 36 : cibles ≥ 44, souvent avec des gants).
+ */
+const SET_BUTTON_HIT_AREA =
+  "relative before:absolute before:-inset-1 before:rounded-full before:content-['']"
+
 function buildSetGridTemplate({
   showLastSetColumn,
   fieldCount,
@@ -246,6 +254,12 @@ export function ActiveWorkoutCircuit({
       return
     }
 
+    completeStepWithFeedback(exerciseIndex, setIndex)
+  }
+
+  /** Validation d'une série : retour tactile court (gants, sueur, écran non regardé). */
+  function completeStepWithFeedback(exerciseIndex: number, setIndex: number) {
+    vibrateSoftTick()
     onCompleteStep(exerciseIndex, setIndex)
   }
 
@@ -255,7 +269,7 @@ export function ActiveWorkoutCircuit({
     }
 
     onUpdateSet(pendingRpeStep.exerciseIndex, pendingRpeStep.setIndex, { rpe })
-    onCompleteStep(pendingRpeStep.exerciseIndex, pendingRpeStep.setIndex)
+    completeStepWithFeedback(pendingRpeStep.exerciseIndex, pendingRpeStep.setIndex)
     setPendingRpeStep(null)
   }
 
@@ -264,7 +278,7 @@ export function ActiveWorkoutCircuit({
       return
     }
 
-    onCompleteStep(pendingRpeStep.exerciseIndex, pendingRpeStep.setIndex)
+    completeStepWithFeedback(pendingRpeStep.exerciseIndex, pendingRpeStep.setIndex)
     setPendingRpeStep(null)
   }
 
@@ -405,7 +419,10 @@ export function ActiveWorkoutCircuit({
         {isCompleted ? (
           <button
             type="button"
-            className="flex size-9 items-center justify-center justify-self-center rounded-full bg-sage text-bg"
+            className={cn(
+              'flex size-9 items-center justify-center justify-self-center rounded-full bg-sage text-bg',
+              SET_BUTTON_HIT_AREA,
+            )}
             aria-label={`Dévalider la série ${setIndex + 1}`}
             onClick={() => onUncompleteStep(exerciseIndex, setIndex)}
           >
@@ -423,7 +440,10 @@ export function ActiveWorkoutCircuit({
         ) : (
           <button
             type="button"
-            className="size-9 justify-self-center rounded-full border-[1.5px] border-line-strong"
+            className={cn(
+              'size-9 justify-self-center rounded-full border-[1.5px] border-line-strong',
+              SET_BUTTON_HIT_AREA,
+            )}
             aria-label={isHoldCapable ? 'Démarrer le maintien' : 'Valider la série'}
             onClick={handleValidate}
           />

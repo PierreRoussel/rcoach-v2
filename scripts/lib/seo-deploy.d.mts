@@ -10,6 +10,11 @@ export function buildLlmsTxt(
   siteUrl: string,
   posts: ReadonlyArray<{ slug: string; title: string; description: string; publishedAt: string }>,
 ): string
+export function appendLlmsHelpSection(
+  text: string,
+  siteUrl: string,
+  articles: ReadonlyArray<{ path: string; title: string; description: string }>,
+): string
 export function checkPrerenderedHtml(routePath: string, html: string): string[]
 export function isCoveredByPrerenderWildcard(routePath: string): boolean
 export function isPrerenderWildcardHub(routePath: string): boolean

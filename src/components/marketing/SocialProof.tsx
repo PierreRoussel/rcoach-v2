@@ -1,10 +1,11 @@
 import { Pill } from '@/design-system'
+import { PREMIUM_PLAN } from '@/lib/subscription/plans'
 
 const STATS = [
   { value: '3-en-1', label: 'Séances, nutrition, objectifs' },
   { value: 'PWA', label: 'Web + Android installable' },
   { value: 'FR', label: 'Interface en français' },
-  { value: '7j', label: "Essai Premium possible" },
+  { value: `${PREMIUM_PLAN.trialDays}j`, label: 'Essai Premium possible' },
 ] as const
 
 export function SocialProof() {

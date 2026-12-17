@@ -1,0 +1,84 @@
+export const meta = {
+  title: 'Suivre la facturation d’un client : échéances et paiements',
+  description: 'Notez ce que chaque client vous doit : abonnement mensuel, séance ou pack, échéances, paiements reçus et retards, directement depuis sa fiche.',
+  updatedAt: '2026-12-17',
+  section: 'clients',
+  order: 6,
+  screens: [
+    { label: 'Liste des clients', path: '/coach/clients' },
+  ],
+  howTo: {
+    name: 'Ajouter un abonnement mensuel à la fiche d’un client',
+    steps: [
+      { name: 'Ouvrir la fiche client', text: 'Depuis Clients ou le tableau de bord, touchez le nom du client.' },
+      { name: 'Ajouter une ligne', text: 'Dans la tuile Facturation, touchez « Ajouter » pour ouvrir Nouvelle ligne de facturation.' },
+      { name: 'Choisir le type', text: 'Sélectionnez « Abonnement », indiquez le montant (par exemple 45 ou 45,50) et vérifiez le libellé.' },
+      { name: 'Régler les échéances', text: 'Choisissez la date de la première échéance et le nombre de mois, de 1 à 12. Cochez « Premier mois déjà payé » si besoin.' },
+      { name: 'Valider', text: 'Touchez « Ajouter » : une ligne est créée pour chaque mois, au même jour du mois.' },
+    ],
+  },
+  faq: [
+    { question: 'RCoach encaisse-t-il les paiements de mes clients ?', answer: 'Non. La tuile Facturation est un suivi personnel de ce que vos clients vous doivent. Rien n’est facturé ni envoyé au client : vous encaissez comme d’habitude, puis vous marquez la ligne comme payée.' },
+    { question: 'Mon client voit-il sa facturation ?', answer: 'Non. Les lignes de facturation ne sont visibles que de vous. Elles n’ont aucun lien avec votre propre abonnement RCoach.' },
+    { question: 'Que deviennent les lignes si je supprime un client ?', answer: 'Elles sont supprimées avec lui, tout comme son identité. Si vous voulez conserver votre historique, archivez le client plutôt que de le supprimer.' },
+  ],
+  relatedSlugs: ['fiche-client', 'inviter-clients', 'demarrer'],
+}
+
+La tuile **Facturation** de la fiche client vous permet de suivre ce que chaque client vous doit et ce qu’il a déjà réglé, sans tableur à côté. C’est un registre personnel : aucun paiement ne passe par RCoach.
+
+## Où trouver la facturation
+
+1. Ouvrez **Clients** (ou le **Tableau de bord**).
+2. Touchez le nom du client pour ouvrir sa fiche.
+3. La tuile **Facturation** se trouve en haut, à côté de la tuile **Identité**.
+
+Tant qu’aucune ligne n’existe, la tuile vous invite à ajouter un abonnement, une séance ou un pack.
+
+## Ajouter une ligne
+
+1. Touchez **Ajouter**. La fenêtre **Nouvelle ligne de facturation** s’ouvre.
+2. Choisissez le **Type** : **Abonnement**, **Séance**, **Pack de séances** ou **Autre**. Le **Libellé** se remplit selon le type ; vous pouvez le modifier.
+3. Saisissez le **Montant (€)**, par exemple 45 ou 45,50.
+4. Choisissez l’**Échéance**, c’est-à-dire la date à laquelle le paiement est attendu.
+5. Pour une séance, un pack ou autre, indiquez si vous le souhaitez le **Moyen de paiement** (virement, espèces…).
+6. Cochez **Déjà payé** si le client a déjà réglé.
+7. Touchez **Ajouter**. Le message **Ligne ajoutée** confirme l’enregistrement.
+
+Si le montant n’est pas reconnu, le message **Montant invalide (ex. 45 ou 45,50).** s’affiche.
+
+### Cas de l’abonnement mensuel
+
+Avec le type **Abonnement**, le formulaire demande la **Première échéance** et le **Nombre de mois**, de 1 à 12. RCoach crée une ligne par mois, au même jour du mois ; si ce jour n’existe pas, l’échéance tombe le dernier jour du mois. La case devient **Premier mois déjà payé** : elle ne marque que la première échéance.
+
+> **Astuce** : pour un pack de séances payé d’avance, créez une seule ligne **Pack de séances**, cochez **Déjà payé** et notez le moyen de paiement.
+
+## Lire la tuile Facturation
+
+En haut de la tuile, trois totaux :
+
+- **Reste dû** : tout ce qui n’est pas encore payé.
+- **En retard** : la part non payée dont l’échéance est passée, avec le nombre de lignes concernées.
+- **Encaissé** : le total déjà payé.
+
+La ligne **Prochaine échéance** rappelle le libellé, le montant et la date du prochain paiement attendu.
+
+Chaque ligne affiche son type, sa date d’échéance, la date de paiement et le moyen de paiement s’ils sont connus, ainsi qu’une pastille d’état : **À venir**, **En retard** ou **Payé**. Les lignes non payées passent en tête, les plus anciennes d’abord.
+
+## Marquer un paiement ou corriger une ligne
+
+- **Marquer payé** enregistre le paiement à la date du jour.
+- **Non payé** annule ce marquage si vous vous êtes trompé.
+- La corbeille supprime la ligne, après confirmation.
+
+> **Bon à savoir** : une ligne ne se modifie pas après coup. Pour corriger un montant ou une date, supprimez-la et créez-en une nouvelle.
+
+## Ce que voit votre client
+
+Votre client ne voit pas la facturation : les lignes ne sont visibles que de vous. Rien ne lui est envoyé, ni facture, ni relance. Ce suivi est indépendant de votre propre abonnement RCoach.
+
+Il voit en revanche, dans la carte **Mon coach** de son app, les informations d’identité que vous détenez sur lui. Voir [La fiche client](/help/coach/fiche-client).
+
+## Sur mobile
+
+La fenêtre d’ajout présente les champs sur une seule colonne. Les boutons **Marquer payé** et la corbeille restent sur chaque ligne de la tuile.
