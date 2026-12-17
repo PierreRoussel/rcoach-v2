@@ -76,6 +76,12 @@ function toPerformanceSummary(
   )
 }
 
+const LEGACY_OPTIONAL_EXERCISE_FIELDS = [
+  'equipment_options',
+  'forked_from_id',
+  'fork_status',
+] as const
+
 export function useAllExercises(options?: { enabled?: boolean }) {
   const { nhost, isAuthenticated } = useAuth()
   const enabled = options?.enabled ?? true
@@ -92,13 +98,18 @@ export function useAllExercises(options?: { enabled?: boolean }) {
         )
         return data.exercises
       } catch (error) {
-        if (!isGraphqlMissingFieldError(error, 'equipment_options')) {
+        const legacyFields = LEGACY_OPTIONAL_EXERCISE_FIELDS.filter((field) =>
+          isGraphqlMissingFieldError(error, field),
+        )
+        if (legacyFields.length === 0) {
           throw error
         }
 
-        const legacyQuery = LIST_ALL_EXERCISES.replace(
-          /^\s*equipment_options\r?\n/gm,
-          '',
+        // Schéma pas encore migré : on retire les colonnes récentes (options
+        // d'équipement, copies locales) plutôt que de casser le catalogue.
+        const legacyQuery = LEGACY_OPTIONAL_EXERCISE_FIELDS.reduce(
+          (query, field) => query.replace(new RegExp(`^\\s*${field}\\r?\\n`, 'gm'), ''),
+          LIST_ALL_EXERCISES,
         )
         const data = await graphqlRequest<{ exercises: Exercise[] }>(
           nhost,

@@ -5,6 +5,7 @@ import { useState, type Dispatch, type SetStateAction } from 'react'
 import { AdminDataTable, type AdminTableColumn } from '@/components/admin/AdminDataTable'
 import { AdminCatalogCategoriesPanel } from '@/components/admin/catalog/AdminCatalogCategoriesPanel'
 import { AdminCatalogCollectionsPanel } from '@/components/admin/catalog/AdminCatalogCollectionsPanel'
+import { AdminExerciseForksPanel } from '@/components/admin/catalog/AdminExerciseForksPanel'
 import { CatalogImageField } from '@/components/admin/catalog/CatalogImageField'
 import { CatalogCover } from '@/components/catalog/CatalogCover'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -68,7 +69,7 @@ import type { AdminCatalogSessionTemplate } from '@/lib/graphql/operations'
 
 const KEEP_CONTENT = '__keep__'
 
-/** Onglet admin « Catalogue » : séances, catégories, collections (bannières). */
+/** Onglet admin « Catalogue » : séances, catégories, collections (bannières), exercices modifiés. */
 export function AdminCatalogTab() {
   return (
     <Tabs defaultValue="sessions">
@@ -82,6 +83,9 @@ export function AdminCatalogTab() {
         <TabsTrigger value="collections" className="rounded-lg">
           Collections & bannières
         </TabsTrigger>
+        <TabsTrigger value="exercises" className="rounded-lg">
+          Exercices modifiés
+        </TabsTrigger>
       </TabsList>
       <TabsContent value="sessions">
         <AdminCatalogTemplatesPanel />
@@ -91,6 +95,9 @@ export function AdminCatalogTab() {
       </TabsContent>
       <TabsContent value="collections">
         <AdminCatalogCollectionsPanel />
+      </TabsContent>
+      <TabsContent value="exercises">
+        <AdminExerciseForksPanel />
       </TabsContent>
     </Tabs>
   )

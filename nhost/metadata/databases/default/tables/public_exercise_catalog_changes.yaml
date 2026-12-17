@@ -1,0 +1,32 @@
+table:
+  name: exercise_catalog_changes
+  schema: public
+object_relationships:
+  - name: exercise
+    using:
+      foreign_key_constraint_on: exercise_id
+  - name: proposer
+    using:
+      foreign_key_constraint_on: proposed_by
+select_permissions:
+  - role: user
+    permission:
+      columns:
+        - id
+        - exercise_id
+        - fork_id
+        - proposed_by
+        - approved_by
+        - before
+        - after
+        - created_at
+      filter:
+        _exists:
+          _table:
+            name: profiles
+            schema: public
+          _where:
+            id:
+              _eq: X-Hasura-User-Id
+            role:
+              _eq: admin

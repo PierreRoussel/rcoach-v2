@@ -40,6 +40,8 @@ import {
   type ExercisePickerReturnTo,
 } from '@/lib/workout/exercise-picker-session'
 import { createLineKey } from '@/lib/workout/line-key'
+import { useAuth } from '@/lib/nhost/AuthProvider'
+import { resolveUserExerciseCatalog } from '@/lib/workout/exercise-forks'
 
 const addExerciseSearchSchema = z.object({
   context: z.enum(['active', 'template', 'program', 'replace']).optional(),
@@ -86,7 +88,13 @@ function AddExercisePage() {
 
   useExerciseAddBackNavigation()
 
-  const { data: allExercises = [], isLoading } = useAllExercises()
+  const { user } = useAuth()
+  const { data: rawExercises = [], isLoading } = useAllExercises()
+  // Les copies perso remplacent l'exercice du catalogue dans le sélecteur.
+  const allExercises = useMemo(
+    () => resolveUserExerciseCatalog(rawExercises, user?.id),
+    [rawExercises, user?.id],
+  )
   const { data: recentExercises = [] } = useRecentExercises(20)
 
   useEffect(() => {

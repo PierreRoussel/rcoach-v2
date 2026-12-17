@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Pencil, Plus } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -25,7 +25,11 @@ import {
   groupExercisesByFamily,
 } from '@/lib/workout/exercise-equipment-family'
 import { EQUIPMENT, EQUIPMENT_V2, MUSCLE_GROUPS, inferExerciseMeta } from '@/lib/workout/exercise-meta'
+import { EditExerciseDialog } from '@/components/workout/EditExerciseDialog'
 import { ExistingMovementHint } from '@/components/workout/ExistingMovementHint'
+import type { Exercise } from '@/lib/graphql/operations'
+import { useAuth } from '@/lib/nhost/AuthProvider'
+import { resolveUserExerciseCatalog } from '@/lib/workout/exercise-forks'
 
 import { EQUIPMENT_LABELS, formatEquipmentOptionsSubtitle } from '@/lib/workout/exercise-labels'
 
@@ -39,7 +43,13 @@ export const Route = createFileRoute('/app/exercises/')({
 })
 
 function ExercisesPage() {
-  const { data: exercises = [], isLoading, error } = useAllExercises()
+  const { user } = useAuth()
+  const { data: rawExercises = [], isLoading, error } = useAllExercises()
+  const exercises = useMemo(
+    () => resolveUserExerciseCatalog(rawExercises, user?.id),
+    [rawExercises, user?.id],
+  )
+  const [editing, setEditing] = useState<Exercise | null>(null)
   const createExercise = useCreateExercise()
   const [query, setQuery] = useState('')
   const [muscleGroup, setMuscleGroup] = useState<string>('all')
@@ -226,7 +236,22 @@ function ExercisesPage() {
                       {formatEquipmentOptionsSubtitle(group.variants[0]!)}
                     </p>
                   </div>
-                  {isPersonal ? <Pill tone="purple">Perso</Pill> : null}
+                  <div className="flex items-center gap-2">
+                    {group.variants.some((variant) => variant.forked_from_id) ? (
+                      <Pill tone="accent">Modifié</Pill>
+                    ) : isPersonal ? (
+                      <Pill tone="purple">Perso</Pill>
+                    ) : null}
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      aria-label={`Modifier ${group.baseLabel}`}
+                      onClick={() => setEditing(group.variants[0] ?? null)}
+                    >
+                      <Pencil className="size-4" />
+                    </Button>
+                  </div>
                 </li>
               )
             })}
@@ -236,6 +261,12 @@ function ExercisesPage() {
           </Button>
         </CardContent>
       </Card>
+      <EditExerciseDialog
+        exercise={editing}
+        onOpenChange={(open) => {
+          if (!open) setEditing(null)
+        }}
+      />
     </div>
   )
 }

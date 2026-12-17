@@ -11,6 +11,7 @@
 - "!include public_profile_heart_rate_settings.yaml"
 - "!include public_exercises.yaml"
 - "!include public_exercise_merge_map.yaml"
+- "!include public_exercise_catalog_changes.yaml"
 - "!include public_programs.yaml"
 - "!include public_program_days.yaml"
 - "!include public_program_exercises.yaml"
