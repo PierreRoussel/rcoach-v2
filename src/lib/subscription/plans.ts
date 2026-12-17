@@ -14,8 +14,11 @@ export type PlanDefinition = {
   description: string
   monthlyPriceCents: number
   annualPriceCents: number
+  /**
+   * Durée de l'essai gratuit, appliquée côté serveur par `start_my_premium_trial`
+   * (`interval '7 days'`, test `plans.test.ts`). Seule durée d'essai affichée.
+   */
   trialDays: number
-  subscribeOfferTrialDays: number
   features: string[]
   entitlements: PremiumFeature[]
 }
@@ -28,8 +31,6 @@ export const PREMIUM_PLAN: PlanDefinition = {
   monthlyPriceCents: PREMIUM_MONTHLY_PRICE_CENTS,
   annualPriceCents: PREMIUM_ANNUAL_PRICE_CENTS,
   trialDays: 7,
-  /** Jours offerts sur le CTA « M'abonner tout de suite » (essai avant facturation). */
-  subscribeOfferTrialDays: 14,
   features: [
     'Ajustement illimité des charges',
     'Statistiques avancées',
@@ -61,7 +62,6 @@ export const FREE_PLAN: PlanDefinition = {
   monthlyPriceCents: 0,
   annualPriceCents: 0,
   trialDays: 0,
-  subscribeOfferTrialDays: 0,
   features: [
     'Suivi des séances',
     'Journal nutrition (sans coaching)',
