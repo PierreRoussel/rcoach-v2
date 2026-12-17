@@ -257,3 +257,27 @@ export function muscleShares(
     .slice(0, limit)
     .map(([label, count]) => ({ label, percent: Math.round((count / total) * 100) }))
 }
+
+/**
+ * Séances montrées dans la pile de la tuile Catalogue : à la une d'abord,
+ * puis une par catégorie pour varier les couleurs, complétées dans l'ordre.
+ */
+export function pickCatalogStackEntries<T extends Pick<CatalogSessionTemplateView, 'slug' | 'categorySlug' | 'isFeatured'>>(
+  entries: T[],
+  limit = 3,
+): T[] {
+  const ordered = [...entries.filter((e) => e.isFeatured), ...entries.filter((e) => !e.isFeatured)]
+  const picked: T[] = []
+  const seen = new Set<string | null>()
+  for (const entry of ordered) {
+    if (picked.length >= limit) break
+    if (seen.has(entry.categorySlug)) continue
+    seen.add(entry.categorySlug)
+    picked.push(entry)
+  }
+  for (const entry of ordered) {
+    if (picked.length >= limit) break
+    if (!picked.includes(entry)) picked.push(entry)
+  }
+  return picked
+}
