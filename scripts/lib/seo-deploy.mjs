@@ -199,6 +199,20 @@ export function buildLlmsTxt(baseText, siteUrl, posts) {
   return `${normalized.slice(0, start)}${section}${tail}`
 }
 
+/** Tableau JSX d'un MDX (`<tr><th>…</th></tr>`) → tableau Markdown. */
+function htmlTableToMarkdown(table) {
+  const rows = [...table.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((row) =>
+    [...row[1].matchAll(/<t[hd]>([\s\S]*?)<\/t[hd]>/g)].map((cell) =>
+      cell[1].replace(/<[^>]+>/g, '').replace(/\|/g, '\\|').trim(),
+    ),
+  )
+  if (rows.length === 0) {
+    return ''
+  }
+  const line = (cells) => `| ${cells.join(' | ')} |`
+  return [line(rows[0]), line(rows[0].map(() => '---')), ...rows.slice(1).map(line)].join('\n')
+}
+
 /**
  * Corps d'un MDX en Markdown lisible hors du site : sans le bloc `meta`, sans
  * imports/exports ni composants JSX (captures d'écran).
@@ -207,6 +221,7 @@ export function mdxBodyToMarkdown(mdxSource) {
   const withoutMeta = mdxSource
     .replace(/\r\n/g, '\n')
     .replace(/^export const meta = \{[\s\S]*?\n\}\s*/m, '')
+    .replace(/<table>[\s\S]*?<\/table>/g, htmlTableToMarkdown)
   return withoutMeta
     .split('\n')
     .filter((line) => !/^\s*(import|export)\s/.test(line) && !/^\s*<[A-Za-z/][^>]*>\s*$/.test(line))

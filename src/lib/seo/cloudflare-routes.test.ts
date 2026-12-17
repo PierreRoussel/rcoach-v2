@@ -253,6 +253,22 @@ describe('llms-full.txt', () => {
     expect(mdxBodyToMarkdown(source)).toBe('**En bref :** texte.\n\n## Section')
   })
 
+  it('turns JSX tables into Markdown tables', () => {
+    const source = `<div className="overflow-x-auto">
+<table>
+  <thead>
+    <tr><th>Levier</th><th>Exemple</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Charge</td><td>60 kg | 62,5 kg</td></tr>
+  </tbody>
+</table>
+</div>`
+    expect(mdxBodyToMarkdown(source)).toBe(
+      '| Levier | Exemple |\n| --- | --- |\n| Charge | 60 kg \\| 62,5 kg |',
+    )
+  })
+
   it('appends every article with its URL, FAQ and nested headings', () => {
     const out = buildLlmsFullTxt('# RCoach\n', 'https://rcoach.fr/', [
       {
