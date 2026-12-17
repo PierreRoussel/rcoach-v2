@@ -3,7 +3,6 @@ import { Plus } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import type { Exercise } from '@/lib/graphql/operations'
 import {
   openExercisePicker,
   type ExercisePickerContext,

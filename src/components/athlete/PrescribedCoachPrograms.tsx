@@ -28,7 +28,7 @@ import { cn } from '@/lib/utils'
 
 /** Séances prescrites par coach : liste datée, lecture seule (seul « Démarrer »). */
 export function PrescribedCoachPrograms() {
-  const { data: programs, isLoading, error } = useAssignedCoachPrograms()
+  const { data: programs, isLoading, error, refetch, isRefetching } = useAssignedCoachPrograms()
   const programIds = useMemo(() => (programs ?? []).map((p) => p.id), [programs])
   const { data: doneWorkouts } = useCoachProgramProgress(programIds)
   const { startPrescribedSession, isStarting } = useStartPrescribedSession()
@@ -44,7 +44,29 @@ export function PrescribedCoachPrograms() {
   if (isLoading) {
     return <p className="text-sm text-text2">Chargement du plan coach…</p>
   }
-  if (error || groups.length === 0) {
+  if (error) {
+    // P2-06 : l'erreur n'est plus avalée.
+    return (
+      <section className="space-y-2 rounded-[20px] bg-surface p-5" role="alert">
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-accent">
+          Plan coach
+        </p>
+        <h2 className="text-base font-bold">Mes séances coach</h2>
+        <p className="text-sm text-text2">Impossible de charger le plan de votre coach.</p>
+        <Button
+          type="button"
+          variant="soft"
+          size="sm"
+          disabled={isRefetching}
+          onClick={() => void refetch()}
+        >
+          Réessayer
+        </Button>
+      </section>
+    )
+  }
+
+  if (groups.length === 0) {
     return null
   }
 

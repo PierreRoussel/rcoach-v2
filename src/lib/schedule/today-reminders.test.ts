@@ -54,3 +54,34 @@ describe('getTodayReminders', () => {
     expect(formatTodayReminderMessage(reminders)).toBeNull()
   })
 })
+
+describe('getTodayReminders — plan coach (audit P1-04)', () => {
+  const now = new Date('2026-06-04T08:00:00')
+  const coach = (date: string, timeLocal: string | null) => ({
+    date,
+    sessionId: `coach:${date}`,
+    title: 'Séance coach',
+    workoutTemplateId: null,
+    workoutTemplateName: 'Séance coach',
+    timeLocal,
+  })
+
+  it('ajoute les séances du plan coach du jour, triées par heure', () => {
+    const reminders = getTodayReminders(
+      [baseSession({ time_local: '18:00:00' })],
+      now,
+      [],
+      [coach('2026-06-04', '07:30:00'), coach('2026-06-05', '07:00:00')],
+    )
+    expect(reminders.map((r) => r.sessionId)).toEqual(['coach:2026-06-04', 'session-1'])
+    expect(reminders[0].timeLabel).toBe('07h30')
+  })
+
+  it('aucun rappel coach si une séance est déjà faite aujourd’hui', () => {
+    expect(
+      getTodayReminders([], now, [{ started_at: '2026-06-04T07:00:00', ended_at: '2026-06-04T08:00:00' }], [
+        coach('2026-06-04', null),
+      ]),
+    ).toEqual([])
+  })
+})

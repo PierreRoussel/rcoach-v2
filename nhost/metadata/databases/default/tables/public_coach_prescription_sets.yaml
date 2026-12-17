@@ -25,8 +25,15 @@ select_permissions:
                   _eq: X-Hasura-User-Id
           - prescription_exercise:
               prescription:
-                athlete_id:
-                  _eq: X-Hasura-User-Id
+                _and:
+                  - athlete_id:
+                      _eq: X-Hasura-User-Id
+                  - coach:
+                      coach_clients_as_coach:
+                        athlete_id:
+                          _eq: X-Hasura-User-Id
+                        status:
+                          _eq: active
 insert_permissions:
   - role: user
     permission:

@@ -143,7 +143,7 @@ export async function updateMyProfile(
   const { onboarding_completed_at: _ignoredOnboarding, role, ...safeChanges } = changes
   const sanitizedChanges: ProfileUpdateInput = { ...safeChanges }
 
-  if (role && role !== 'admin') {
+  if (role && (role as string) !== 'admin') {
     sanitizedChanges.role = role
   }
 

@@ -50,7 +50,6 @@ export function TemplatePreviewContent({ template }: TemplatePreviewContentProps
                     weightKg: set.weight_kg,
                     reps: set.reps,
                     durationSeconds: set.duration_seconds ?? null,
-                    setType: set.set_type,
                   })}
                 </p>
               ))}

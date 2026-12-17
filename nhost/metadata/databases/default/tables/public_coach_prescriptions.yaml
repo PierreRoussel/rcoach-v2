@@ -40,14 +40,32 @@ select_permissions:
         _or:
           - coach_id:
               _eq: X-Hasura-User-Id
-          - athlete_id:
-              _eq: X-Hasura-User-Id
+          - _and:
+              - athlete_id:
+                  _eq: X-Hasura-User-Id
+              - coach:
+                  coach_clients_as_coach:
+                    athlete_id:
+                      _eq: X-Hasura-User-Id
+                    status:
+                      _eq: active
 insert_permissions:
   - role: user
     permission:
       check:
-        coach_id:
-          _eq: X-Hasura-User-Id
+        _and:
+          - coach_id:
+              _eq: X-Hasura-User-Id
+          # Assignation uniquement à un client actif du coach (ou aucun athlète).
+          - _or:
+              - athlete_id:
+                  _is_null: true
+              - athlete:
+                  coach_clients_as_athlete:
+                    coach_id:
+                      _eq: X-Hasura-User-Id
+                    status:
+                      _eq: active
       set:
         coach_id: x-hasura-User-Id
       columns:
@@ -72,8 +90,19 @@ update_permissions:
         coach_id:
           _eq: X-Hasura-User-Id
       check:
-        coach_id:
-          _eq: X-Hasura-User-Id
+        _and:
+          - coach_id:
+              _eq: X-Hasura-User-Id
+          # Assignation uniquement à un client actif du coach (ou aucun athlète).
+          - _or:
+              - athlete_id:
+                  _is_null: true
+              - athlete:
+                  coach_clients_as_athlete:
+                    coach_id:
+                      _eq: X-Hasura-User-Id
+                    status:
+                      _eq: active
 delete_permissions:
   - role: user
     permission:

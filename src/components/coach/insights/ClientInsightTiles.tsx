@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { addMonths, format } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -9,7 +10,9 @@ import { SegmentRing } from '@/components/workout/recap/SegmentRing'
 import {
   RISK_LABELS,
   TIME_SLOTS,
+  averageWorkoutHeartRate,
   buildMonthCalendar,
+  completedPrescriptions,
   type AdherenceSummary,
   type CalendarDayStatus,
   type DietSummary,
@@ -177,6 +180,25 @@ export function FrequencyTile({ risk, lastWorkoutAt }: { risk: EngagementRisk; l
               risk.daysSinceLastWorkout != null ? ` (J-${risk.daysSinceLastWorkout})` : ''
             }`
           : 'Aucune séance sur la période'}
+      </span>
+    </InsightTile>
+  )
+}
+
+/** Fréquence cardiaque des séances mesurées par la montre (audit P1-05). */
+export function HeartRateTile({ workouts }: { workouts: InsightWorkout[] }) {
+  const heart = averageWorkoutHeartRate(workouts)
+  return (
+    <InsightTile testId="client-tile-heart-rate">
+      <Eyebrow>FC des séances</Eyebrow>
+      <div className="rcp-tv">
+        {heart.avgBpm ?? '—'}
+        <small> bpm moy.</small>
+      </div>
+      <span className="rcp-tl" style={{ marginTop: 'auto' }}>
+        {heart.measuredCount > 0
+          ? `${heart.measuredCount} séance(s) mesurée(s)${heart.maxBpm ? ` · max ${heart.maxBpm} bpm` : ''}`
+          : 'Aucune séance mesurée par une montre'}
       </span>
     </InsightTile>
   )
@@ -587,7 +609,14 @@ export function ProgramCalendarTile({
 // Dernières séances
 // ---------------------------------------------------------------------------
 
-export function RecentSessionsTile({ workouts }: { workouts: InsightWorkout[] }) {
+export function RecentSessionsTile({
+  workouts,
+  athleteId,
+}: {
+  workouts: InsightWorkout[]
+  /** Renseigné : chaque séance ouvre son détail (audit P1-02). */
+  athleteId?: string
+}) {
   return (
     <InsightTile span={2} testId="client-tile-sessions">
       <Eyebrow>Dernières séances</Eyebrow>
@@ -605,9 +634,22 @@ export function RecentSessionsTile({ workouts }: { workouts: InsightWorkout[] })
             >
               <span style={{ color: RC.text3 }}>{format(new Date(workout.started_at), 'EEE d', { locale: fr })}</span>
               <span style={{ fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {workout.title || 'Séance'}
+                {athleteId ? (
+                  <Link
+                    to="/coach/clients/$athleteId/workouts/$workoutId"
+                    params={{ athleteId, workoutId: workout.id }}
+                    style={{ textDecoration: 'underline', textUnderlineOffset: 2 }}
+                  >
+                    {workout.title || 'Séance'}
+                  </Link>
+                ) : (
+                  workout.title || 'Séance'
+                )}
                 {workout.program_session_id ? (
                   <span style={{ color: RC.gold, fontWeight: 600 }}> · programme</span>
+                ) : null}
+                {workout.coach_prescription_id ? (
+                  <span style={{ color: RC.gold, fontWeight: 600 }}> · prescription</span>
                 ) : null}
               </span>
               <span style={{ color: RC.text2 }}>
@@ -623,6 +665,25 @@ export function RecentSessionsTile({ workouts }: { workouts: InsightWorkout[] })
           )
         })}
       </div>
+      <CompletedPrescriptionsList workouts={workouts} />
     </InsightTile>
+  )
+}
+
+function CompletedPrescriptionsList({ workouts }: { workouts: InsightWorkout[] }) {
+  const done = completedPrescriptions(workouts).slice(0, 5)
+  if (done.length === 0) return null
+  return (
+    <div style={{ marginTop: 12 }} data-testid="client-completed-prescriptions">
+      <Eyebrow>Prescriptions réalisées</Eyebrow>
+      <ul style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 6, fontSize: 13 }}>
+        {done.map((item) => (
+          <li key={item.prescriptionId}>
+            Prescription « {item.title} » réalisée le{' '}
+            {format(new Date(item.completedAt), 'd MMM yyyy', { locale: fr })}
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

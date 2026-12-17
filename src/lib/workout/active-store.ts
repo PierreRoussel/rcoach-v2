@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 
+import { clampWorkoutEndedAt } from '@/lib/workout/workout-end-time'
 import { toast } from 'sonner'
 import {
   createLineKey,
@@ -40,7 +41,6 @@ import {
   normalizeInstanceEquipment,
 } from '@/lib/workout/exercise-instance-key'
 import {
-  getExerciseTrackingKind,
   isHoldCapableExercise,
 } from '@/lib/workout/exercise-tracking'
 import {
@@ -189,6 +189,8 @@ type ActiveWorkoutState = {
   coachProgramId: string | null
   programSessionId: string | null
   coachPrescriptionId: string | null
+  /** Identifiant généré au démarrage : rend l'enregistrement idempotent (RS-P0-01). */
+  clientId: string | null
   exercises: ActiveExerciseEntry[]
   activeStepIndex: number
   lastCompletedStep: CircuitStep | null
@@ -299,7 +301,8 @@ type ActiveWorkoutState = {
   startHold: (exerciseIndex: number, setIndex: number) => void
   stopHold: () => Promise<void>
   tickHold: () => void
-  finishWorkout: () => Promise<ActiveWorkoutDraft | null>
+  /** RS-P2-02 : `endedAt` explicite (ex. heure de la dernière série), borné au début +24 h. */
+  finishWorkout: (options?: { endedAt?: string }) => Promise<ActiveWorkoutDraft | null>
   cancelWorkout: () => Promise<void>
   getCircuitSteps: () => CircuitStep[]
   getCurrentStep: () => CircuitStep | null
@@ -365,17 +368,72 @@ async function applyExerciseSetsChange(
   })
 }
 
+/** Propriétaire du brouillon (RS-P1-01) : renseigné par l'AuthProvider. */
+let draftOwnerUserId: string | null = null
+
+export function setActiveDraftOwner(userId: string | null) {
+  draftOwnerUserId = userId
+}
+
+export function getActiveDraftOwner() {
+  return draftOwnerUserId
+}
+
+export function createWorkoutClientId(): string {
+  return crypto.randomUUID()
+}
+
+/**
+ * Séance terminée et enregistrée (ou mise en file) : on retire le brouillon « saving »
+ * seulement s'il s'agit bien de celle-ci (RS-P0-02).
+ */
+export async function completeSavingDraft(clientId: string | null | undefined) {
+  const saving = await db.activeDraft.get('saving').catch(() => undefined)
+  if (!saving) return
+  if (clientId && saving.clientId && saving.clientId !== clientId) return
+  await db.activeDraft.delete('saving').catch(() => undefined)
+}
+
+export function isRestorableDraft(draft: unknown): draft is ActiveWorkoutDraft {
+  if (!draft || typeof draft !== 'object') {
+    return false
+  }
+  const candidate = draft as Partial<ActiveWorkoutDraft>
+  if (typeof candidate.startedAt !== 'string' || Number.isNaN(Date.parse(candidate.startedAt))) {
+    return false
+  }
+  if (!Array.isArray(candidate.exercises)) {
+    return false
+  }
+  return candidate.exercises.every(
+    (exercise) =>
+      exercise != null &&
+      typeof exercise === 'object' &&
+      typeof exercise.exerciseId === 'string' &&
+      Array.isArray(exercise.sets),
+  )
+}
+
 async function persistDraft(
   get: () => ActiveWorkoutState,
   state: Omit<
     PersistableState,
-    'sourceTemplateId' | 'sourceTemplateExerciseLineup' | 'coachProgramId' | 'programSessionId' | 'coachPrescriptionId'
+    | 'sourceTemplateId'
+    | 'sourceTemplateExerciseLineup'
+    | 'coachProgramId'
+    | 'programSessionId'
+    | 'coachPrescriptionId'
+    | 'sessionMode'
+    | 'emom'
   > & {
+    sessionMode?: SessionMode
+    emom?: ActiveEmomState | null
     sourceTemplateId?: string | null
     sourceTemplateExerciseLineup?: TemplateExerciseLineSnapshot[] | null
     coachProgramId?: string | null
     programSessionId?: string | null
     coachPrescriptionId?: string | null
+    clientId?: string | null
   },
 ) {
   if (!state.startedAt) {
@@ -408,13 +466,15 @@ async function persistDraft(
     title: state.title,
     startedAt: state.startedAt,
     sessionMode: state.sessionMode ?? get().sessionMode,
-    emom: state.emom !== undefined ? state.emom : get().emom ?? undefined,
+    emom: (state.emom !== undefined ? state.emom : get().emom) ?? undefined,
     defaultRestSeconds: state.defaultRestSeconds,
     sourceTemplateId,
     sourceTemplateExerciseLineup,
     coachProgramId,
     programSessionId,
     coachPrescriptionId,
+    clientId: (state.clientId !== undefined ? state.clientId : get().clientId) ?? undefined,
+    ...(draftOwnerUserId ? { userId: draftOwnerUserId } : {}),
     activeStepIndex: state.activeStepIndex,
     lastCompletedStep: state.lastCompletedStep,
     exercises: state.exercises,
@@ -521,6 +581,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
   coachProgramId: null,
   programSessionId: null,
   coachPrescriptionId: null,
+  clientId: null,
   exercises: [],
   activeStepIndex: 0,
   lastCompletedStep: null,
@@ -552,8 +613,35 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
   },
 
   hydrate: async () => {
-    const draft = await db.activeDraft.get('current')
+    let draft: ActiveWorkoutDraft | undefined
+    try {
+      draft = await db.activeDraft.get('current')
+    } catch {
+      return
+    }
     if (!draft) {
+      return
+    }
+    if (!isRestorableDraft(draft)) {
+      // Brouillon corrompu (écriture interrompue, ancien schéma) : on le jette plutôt que
+      // de faire planter la page séance à chaque ouverture.
+      await db.activeDraft.delete('current').catch(() => undefined)
+      return
+    }
+    if (get().startedAt && get().startedAt !== draft.startedAt) {
+      // Une autre séance a démarré pendant la lecture : ne pas l'écraser.
+      return
+    }
+    if (draft.userId && draftOwnerUserId && draft.userId !== draftOwnerUserId) {
+      // RS-P1-01 : brouillon d'un autre compte (session expirée sans déconnexion).
+      await db.activeDraft.delete('current').catch(() => undefined)
+      return
+    }
+    const saving = await db.activeDraft.get('saving').catch(() => undefined)
+    if (saving?.clientId && draft.clientId && saving.clientId === draft.clientId) {
+      // RS-P0-02 : app tuée entre « Terminer » et l'effacement du brouillon en cours ;
+      // la séance est déjà en attente d'enregistrement, ne pas la reproposer.
+      await db.activeDraft.delete('current').catch(() => undefined)
       return
     }
 
@@ -583,6 +671,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       coachProgramId: draft.coachProgramId ?? null,
       programSessionId: draft.programSessionId ?? null,
       coachPrescriptionId: draft.coachPrescriptionId ?? null,
+      clientId: draft.clientId ?? createWorkoutClientId(),
       exercises,
       activeStepIndex,
       lastCompletedStep,
@@ -593,7 +682,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       const secondsLeft = syncEmomSecondsLeft(draft.emom.emomEndsAt)
       set({
         emom: {
-          ...draft.emom,
+          ...normalizeEmomState(draft.emom),
           secondsLeftInMinute: secondsLeft,
         },
       })
@@ -602,6 +691,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
 
   startWorkout: async (title, options) => {
     const startedAt = new Date().toISOString()
+    const clientId = createWorkoutClientId()
     const { sessionMode, emom } = resolveStartWorkoutState(options)
     set({
       title,
@@ -614,6 +704,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       coachProgramId: null,
       programSessionId: null,
       coachPrescriptionId: null,
+      clientId,
       exercises: [],
       activeStepIndex: 0,
       lastCompletedStep: null,
@@ -630,6 +721,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       coachProgramId: null,
       programSessionId: null,
       coachPrescriptionId: null,
+      clientId,
       exercises: [],
       activeStepIndex: 0,
       lastCompletedStep: null,
@@ -645,6 +737,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
   ) => {
     exercises = ensureLineKeys(exercises)
     const startedAt = new Date().toISOString()
+    const clientId = createWorkoutClientId()
     const { sessionMode, emom } = resolveStartWorkoutState(options)
     const coachProgramId = options?.coachProgramId ?? null
     const programSessionId = options?.programSessionId ?? null
@@ -664,6 +757,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       coachProgramId,
       programSessionId,
       coachPrescriptionId: null,
+      clientId,
       exercises,
       activeStepIndex,
       lastCompletedStep,
@@ -680,6 +774,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       coachProgramId,
       programSessionId,
       coachPrescriptionId: null,
+      clientId,
       exercises,
       activeStepIndex,
       lastCompletedStep,
@@ -695,6 +790,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
   ) => {
     exercises = ensureLineKeys(exercises)
     const startedAt = new Date().toISOString()
+    const clientId = createWorkoutClientId()
     const { sessionMode, emom } = resolveStartWorkoutState(options)
     const { activeStepIndex, lastCompletedStep } =
       syncAfterExerciseStructureChange(exercises)
@@ -710,6 +806,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       coachProgramId: null,
       programSessionId: null,
       coachPrescriptionId,
+      clientId,
       exercises,
       activeStepIndex,
       lastCompletedStep,
@@ -726,6 +823,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       coachProgramId: null,
       programSessionId: null,
       coachPrescriptionId,
+      clientId,
       exercises,
       activeStepIndex,
       lastCompletedStep,
@@ -1504,7 +1602,8 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       return
     }
 
-    if (!get().isHolding || !get().holdingStep) {
+    const holdingStep = get().holdingStep
+    if (!get().isHolding || !holdingStep) {
       return
     }
 
@@ -1512,7 +1611,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       1,
       get().holdTargetSeconds - syncHoldSecondsLeft(get().holdEndsAt),
     )
-    const { exerciseIndex, setIndex } = get().holdingStep
+    const { exerciseIndex, setIndex } = holdingStep
 
     set(clearHoldTimerState())
 
@@ -1624,7 +1723,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
     })
   },
 
-  finishWorkout: async () => {
+  finishWorkout: async (options) => {
     const {
       title,
       startedAt,
@@ -1637,13 +1736,18 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       coachProgramId,
       programSessionId,
       coachPrescriptionId,
+      clientId,
     } = get()
     if (!startedAt) {
       return null
     }
 
     const draft: ActiveWorkoutDraft = {
-      id: 'current',
+      id: 'saving',
+      status: 'saving',
+      endedAt: clampWorkoutEndedAt(startedAt, options?.endedAt ?? new Date().toISOString()),
+      clientId: clientId ?? createWorkoutClientId(),
+      ...(draftOwnerUserId ? { userId: draftOwnerUserId } : {}),
       title,
       startedAt,
       sessionMode,
@@ -1657,7 +1761,8 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       exercises,
     }
 
-    await db.activeDraft.delete('current')
+    // Remise à zéro synchrone avant tout `await` : un double appui sur « Terminer »
+    // relit `startedAt === null` et renvoie `null` au lieu d'enregistrer deux fois.
     set({
       title: '',
       startedAt: null,
@@ -1669,17 +1774,26 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       coachProgramId: null,
       programSessionId: null,
       coachPrescriptionId: null,
+      clientId: null,
       exercises: [],
       activeStepIndex: 0,
       lastCompletedStep: null,
       ...IDLE_TIMER_STATE,
     })
+    // RS-P0-02 : la séance terminée est conservée sous « saving » jusqu'à ce que
+    // l'enregistrement (ou la mise en file) soit confirmé ; si l'écriture échoue,
+    // le brouillon « current » est gardé pour ne rien perdre.
+    try {
+      await db.activeDraft.put(draft)
+      await db.activeDraft.delete('current')
+    } catch {
+      // IndexedDB indisponible : l'enregistrement en ligne reste tenté par l'appelant.
+    }
 
     return draft
   },
 
   cancelWorkout: async () => {
-    await db.activeDraft.delete('current')
     set({
       title: '',
       startedAt: null,
@@ -1691,10 +1805,12 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       coachProgramId: null,
       programSessionId: null,
       coachPrescriptionId: null,
+      clientId: null,
       exercises: [],
       activeStepIndex: 0,
       lastCompletedStep: null,
       ...IDLE_TIMER_STATE,
     })
+    await db.activeDraft.delete('current')
   },
 }))

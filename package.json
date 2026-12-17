@@ -19,6 +19,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "codegen": "graphql-codegen --config codegen.ts",
+    "eval:session-import": "tsx scripts/eval-session-import.ts",
     "verify:graphql": "node scripts/verify-graphql-schema.mjs",
     "verify:routes": "npm run build && node scripts/verify-routes.mjs",
     "sync:blog-content": "node scripts/sync-blog-content-manifest.mjs",
@@ -157,6 +158,7 @@
     "typescript-eslint": "^8.59.2",
     "vite": "^8.0.12",
     "vite-plugin-pwa": "^1.3.0",
-    "vitest": "^4.1.9"
+    "vitest": "^4.1.9",
+    "yaml": "^2.9.0"
   }
 }

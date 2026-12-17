@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -62,7 +62,7 @@ export function FullscreenCarouselOverlay({
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape' && isLastStep) {
-        onDismissLastStep()
+        onDismissLastStep?.()
       }
     }
 

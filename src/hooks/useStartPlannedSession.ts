@@ -8,8 +8,10 @@ import {
 import { GET_WORKOUT_TEMPLATE } from '@/lib/graphql/operations'
 import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import type { ScheduleOccurrence } from '@/lib/schedule/expand-occurrences'
+import { useStartPrescribedSession } from '@/hooks/useStartPrescribedSession'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
+import { confirmReplaceActiveWorkout } from '@/lib/workout/replace-active-workout'
 import { templateExercisesToActive } from '@/lib/workout/template-mapper'
 import { DEFAULT_EMOM_COUNTDOWN_SECONDS } from '@/lib/workout/emom-store'
 
@@ -21,8 +23,18 @@ export function useStartPlannedSession() {
     (state) => state.startWorkoutFromTemplate,
   )
   const [isStarting, setIsStarting] = useState(false)
+  const prescribed = useStartPrescribedSession()
 
   async function startPlannedSession(occurrence: ScheduleOccurrence) {
+    if (occurrence.coachProgram) {
+      // P1-04 : séance du plan coach — démarrée depuis son snapshot, liée au programme.
+      await prescribed.startPrescribedSession(
+        occurrence.coachProgram.program,
+        occurrence.coachProgram.session,
+      )
+      return
+    }
+    if (!(await confirmReplaceActiveWorkout())) return
     setIsStarting(true)
 
     try {
@@ -75,5 +87,5 @@ export function useStartPlannedSession() {
     }
   }
 
-  return { startPlannedSession, isStarting }
+  return { startPlannedSession, isStarting: isStarting || prescribed.isStarting }
 }

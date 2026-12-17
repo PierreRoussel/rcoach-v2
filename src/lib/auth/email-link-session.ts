@@ -1,4 +1,5 @@
-import type { NhostClient, Session } from '@nhost/nhost-js'
+import type { NhostClient } from '@nhost/nhost-js'
+import type { Session } from '@nhost/nhost-js/auth'
 
 /**
  * Establish a session from a refresh token embedded in an email verify/reset redirect

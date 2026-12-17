@@ -39,7 +39,7 @@ function pushExerciseAddBackTrap() {
 
 export function navigateExerciseAddBack(
   navigate: (
-    options: ExercisePickerReturnTo & { replace?: boolean; state?: unknown },
+    options: ExercisePickerReturnTo & { replace?: boolean; state?: unknown; viewTransition?: boolean },
   ) => void | Promise<void>,
   fallbackReturnTo?: ExercisePickerReturnTo,
 ) {
@@ -70,7 +70,7 @@ export function navigateExerciseAddBack(
 
 export function handleExerciseAddPageBack(
   navigate: (
-    options: ExercisePickerReturnTo & { replace?: boolean; state?: unknown },
+    options: ExercisePickerReturnTo & { replace?: boolean; state?: unknown; viewTransition?: boolean },
   ) => void | Promise<void>,
   fallbackReturnTo?: ExercisePickerReturnTo,
 ) {
@@ -135,7 +135,7 @@ export function useExerciseAddBackNavigation() {
 
 export function cancelExerciseAddNavigation(
   navigate: (
-    options: ExercisePickerReturnTo & { replace?: boolean; state?: unknown },
+    options: ExercisePickerReturnTo & { replace?: boolean; state?: unknown; viewTransition?: boolean },
   ) => void | Promise<void>,
   fallbackReturnTo?: ExercisePickerReturnTo,
 ) {

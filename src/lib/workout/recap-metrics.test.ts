@@ -289,6 +289,15 @@ describe('Effort : moyenne sur 4 semaines', () => {
     expect(avg).toBeCloseTo((effortScoreFromPerMinute(a, 190) + effortScoreFromPerMinute(b, 190)) / 2)
   })
 
+  it('utilise la FC max figée à la séance quand elle existe (P1-08)', () => {
+    const a = flat(160)
+    const entries = [{ workoutId: 'a', startedAt: daysBefore(3), perMinute: a, maxHeartRate: 200 }]
+    const before = averageEffortLastFourWeeks(entries, current, 180)
+    const after = averageEffortLastFourWeeks(entries, current, 170)
+    expect(before).toBeCloseTo(effortScoreFromPerMinute(a, 200))
+    expect(after).toBe(before)
+  })
+
   it('exclut séance courante, > 4 semaines, futures et FC insuffisante', () => {
     expect(
       averageEffortLastFourWeeks(

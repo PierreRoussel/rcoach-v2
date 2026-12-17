@@ -108,15 +108,20 @@ export const AGENT_TOOLS: ToolDefinition[] = [
   {
     name: 'create_or_update_template',
     description:
-      'Crée un template d’entraînement. dry_run=true (défaut) renvoie une preview sans persist.',
+      'Crée un modèle d’entraînement (circuit ou EMOM, personnel ou coach). dry_run=true (défaut) renvoie une preview sans persist.',
     requiredScopes: TOOL_REQUIRED_SCOPES.create_or_update_template,
     inputSchema: {
       type: 'object',
       required: ['name', 'exercises'],
       properties: {
-        name: { type: 'string' },
+        name: { type: 'string', maxLength: 120 },
         dry_run: { type: 'boolean', default: true },
         client_request_id: { type: 'string' },
+        scope: { type: 'string', enum: ['personal', 'coach'], default: 'personal' },
+        default_rest_seconds: { type: 'integer', minimum: 0, maximum: 900 },
+        session_mode: { type: 'string', enum: ['circuit', 'emom'], default: 'circuit' },
+        emom_interval_seconds: { type: 'integer', minimum: 10, maximum: 600 },
+        emom_total_minutes: { type: 'integer', minimum: 1, maximum: 180 },
         exercises: {
           type: 'array',
           items: {
@@ -130,14 +135,30 @@ export const AGENT_TOOLS: ToolDefinition[] = [
                   'Équipement de la ligne (barbell, dumbbell, cable…). Défaut : celui du catalogue.',
               },
               position: { type: 'integer' },
+              superset_id: { type: 'integer', description: 'Même valeur = exercices enchaînés.' },
+              emom_group_id: { type: 'integer', description: 'Groupe EMOM (même minute).' },
+              tracking_mode: {
+                type: 'string',
+                enum: ['auto', 'weighted', 'bodyweight', 'timed', 'loaded_timed', 'cardio'],
+              },
+              notes: { type: 'string', maxLength: 500 },
+              default_rest_seconds: { type: 'integer', minimum: 0, maximum: 900 },
               sets: {
                 type: 'array',
                 items: {
                   type: 'object',
                   properties: {
+                    set_type: { type: 'string', enum: ['normal', 'warmup', 'failure'] },
                     reps: { type: 'integer' },
+                    reps_max: { type: 'integer' },
                     weight_kg: { type: 'number' },
                     rest_seconds: { type: 'integer' },
+                    duration_seconds: { type: 'integer' },
+                    distance_m: { type: 'integer' },
+                    target_rpe: { type: 'number' },
+                    target_percent_1rm: { type: 'number' },
+                    tempo: { type: 'string', pattern: '^[0-9X]{4}$' },
+                    is_amrap: { type: 'boolean' },
                   },
                 },
               },

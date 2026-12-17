@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import type { HeldIdentity } from '@/lib/coach/client-identity'
+import { COACH_RELATION_QUERY_KEYS } from '@/lib/coach/relation-query-keys'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { postNhostFunction } from '@/lib/nhost/function-request'
 
@@ -35,6 +37,8 @@ export type MyCoach = {
   coachName: string
   avatarUrl: string | null
   since: string
+  /** Identité que le coach détient sur l'athlète (accès RGPD, lecture seule). */
+  identity?: HeldIdentity
 }
 
 /** Coaches the signed-in athlete is actively linked to. */
@@ -72,8 +76,45 @@ export function useRespondCoachInvitation() {
       )
     },
     onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['coach-invitations'] })
-      await queryClient.invalidateQueries({ queryKey: ['coach'] })
+      await Promise.all(
+        COACH_RELATION_QUERY_KEYS.map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey: [...queryKey] }),
+        ),
+      )
+    },
+  })
+}
+
+/** P2-02 — l'athlète saisit le code transmis par son coach (autre adresse email). */
+export function useClaimCoachInvite() {
+  const { nhost } = useAuth()
+
+  return useMutation({
+    mutationFn: async (code: string) => {
+      const token = nhost.getUserSession()?.accessToken
+      if (!token) throw new Error('Session expirée, reconnectez-vous.')
+      return postNhostFunction<{ ok: true; status: 'claimed'; coachName: string }>(
+        token,
+        'coach-invite-respond',
+        { action: 'claim', code },
+      )
+    },
+  })
+}
+
+/** P2-02 — le coach confirme ou refuse le compte qui a saisi le code. */
+export function useResolveCoachInviteClaim() {
+  const { nhost } = useAuth()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (input: { clientId: string; action: 'confirm-claim' | 'reject-claim' }) => {
+      const token = nhost.getUserSession()?.accessToken
+      if (!token) throw new Error('Session expirée, reconnectez-vous.')
+      return postNhostFunction<{ ok: true; status: string }>(token, 'coach-invite-respond', input)
+    },
+    onSettled: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['coach', 'clients'] })
     },
   })
 }

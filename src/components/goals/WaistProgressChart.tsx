@@ -291,7 +291,14 @@ export function WaistProgressChart({ entries, className }: WaistProgressChartPro
               interval={0}
               tickLine={false}
               axisLine={{ stroke: 'var(--line)' }}
-              tick={(props) => <MonthTick {...props} chartData={chartData} />}
+              tick={(props) => (
+                <MonthTick
+                  x={Number(props.x)}
+                  y={Number(props.y)}
+                  payload={props.payload as { value?: string } | undefined}
+                  chartData={chartData}
+                />
+              )}
               height={36}
             />
             <YAxis domain={yDomain} hide width={0} />

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { startOfDay } from 'date-fns'
 import { useMemo } from 'react'
 
 import {
@@ -17,6 +18,7 @@ import {
   toScheduleDeployError,
 } from '@/lib/graphql/schema-errors'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+import { useCoachPlanOccurrences } from '@/hooks/useCoachPlanOccurrences'
 import { getTodayReminders } from '@/lib/schedule/today-reminders'
 import { useMyLastCompletedWorkout } from '@/hooks/useWorkouts'
 
@@ -156,14 +158,19 @@ export function useTodayReminders(now = new Date()) {
   const { data: lastCompletedWorkout, isLoading: workoutLoading } =
     useMyLastCompletedWorkout()
 
+  // Audit P1-04 : les séances du plan coach du jour rappellent aussi.
+  const today = startOfDay(now)
+  const coachOccurrences = useCoachPlanOccurrences(today, today)
+
   const todayReminders = useMemo(
     () =>
       getTodayReminders(
         sessionsResult?.sessions ?? [],
         now,
         lastCompletedWorkout ? [lastCompletedWorkout] : [],
+        coachOccurrences,
       ),
-    [sessionsResult?.sessions, now, lastCompletedWorkout],
+    [sessionsResult?.sessions, now, lastCompletedWorkout, coachOccurrences],
   )
 
   return {

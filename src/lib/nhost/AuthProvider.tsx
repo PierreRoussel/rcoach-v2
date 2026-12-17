@@ -14,6 +14,10 @@ import type { StoredSession } from '@nhost/nhost-js/session'
 import { markAuthBootReady } from '@/lib/auth/auth-boot'
 import { nhostSessionStorage } from '@/lib/auth/native-session-storage'
 import { subscribeCrossTabSessionSync } from '@/lib/auth/session-cross-tab-sync'
+import { createSessionUserTransitionTracker } from '@/lib/auth/session-user-transition'
+import { clearLocalUserData } from '@/lib/auth/sign-out'
+import { queryClient } from '@/lib/query-client'
+import { setActiveDraftOwner } from '@/lib/workout/active-store'
 
 const subdomain = import.meta.env.VITE_NHOST_SUBDOMAIN
 const region = import.meta.env.VITE_NHOST_REGION
@@ -40,12 +44,34 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
+/**
+ * Session expirée, refresh en échec ou changement de compte dans un autre onglet :
+ * les données locales du compte précédent sont purgées comme lors d'une
+ * déconnexion explicite (RS-P1-02). La file hors ligne est conservée (entrées
+ * marquées par utilisateur).
+ */
+const trackSessionUser = createSessionUserTransitionTracker(() => {
+  void clearLocalUserData({ queryClient, storage: safeSessionStorage() })
+})
+
+function safeSessionStorage(): Storage | null {
+  try {
+    return typeof window !== 'undefined' ? window.sessionStorage : null
+  } catch {
+    return null
+  }
+}
+
 function applySessionState(
   nextSession: StoredSession | null,
   setUser: (user: StoredSession['user'] | null) => void,
   setSession: (session: StoredSession | null) => void,
   setIsAuthenticated: (value: boolean) => void,
 ) {
+  const userId = nextSession?.user?.id ?? null
+  // RS-P1-01 : le brouillon de séance est marqué avec son propriétaire.
+  setActiveDraftOwner(userId)
+  trackSessionUser(userId)
   setUser(nextSession?.user ?? null)
   setSession(nextSession)
   setIsAuthenticated(Boolean(nextSession))

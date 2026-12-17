@@ -27,7 +27,7 @@ const incompleteFood = {
   ciqual_code: null,
   created_at: '',
   updated_at: '',
-}
+} as unknown as Food
 
 describe('normalizeFoodNutrients', () => {
   it('fills missing numeric fields with safe defaults', () => {

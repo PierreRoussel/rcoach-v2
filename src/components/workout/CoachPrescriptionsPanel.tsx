@@ -10,6 +10,7 @@ import {
 } from '@/hooks/useCoachPrescription'
 import { coachPrescriptionToActiveExercises } from '@/lib/coach/prescription-to-active'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
+import { confirmReplaceActiveWorkout } from '@/lib/workout/replace-active-workout'
 
 type CoachPrescriptionsPanelProps = {
   className?: string
@@ -24,6 +25,9 @@ function CoachPrescriptionStartButton({ prescriptionId }: { prescriptionId: stri
 
   async function handleStart() {
     if (!prescription) {
+      return
+    }
+    if (!(await confirmReplaceActiveWorkout())) {
       return
     }
 
@@ -52,13 +56,39 @@ function CoachPrescriptionStartButton({ prescriptionId }: { prescriptionId: stri
 }
 
 export function CoachPrescriptionsPanel({ className }: CoachPrescriptionsPanelProps) {
-  const { data: prescriptions = [], isLoading, error } = useAthleteCoachPrescriptions()
+  const {
+    data: prescriptions = [],
+    isLoading,
+    error,
+    refetch,
+    isRefetching,
+  } = useAthleteCoachPrescriptions()
 
   if (isLoading) {
     return null
   }
 
-  if (error || prescriptions.length === 0) {
+  if (error) {
+    // P2-06 : erreur visible avec possibilité de réessayer.
+    return (
+      <Card className={className ?? 'rounded-[20px] p-5'} role="alert">
+        <h2 className="text-base font-bold">Coach</h2>
+        <p className="mt-1 text-sm text-text2">Impossible de charger les séances de votre coach.</p>
+        <Button
+          type="button"
+          size="sm"
+          variant="soft"
+          className="mt-3"
+          disabled={isRefetching}
+          onClick={() => void refetch()}
+        >
+          Réessayer
+        </Button>
+      </Card>
+    )
+  }
+
+  if (prescriptions.length === 0) {
     return null
   }
 

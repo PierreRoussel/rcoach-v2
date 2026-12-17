@@ -10,6 +10,8 @@ import {
   startOfDay,
 } from 'date-fns'
 
+import type { Program, ProgramSession } from '@/lib/graphql/operations'
+
 export type ScheduleRecurrenceType = 'once' | 'weekly' | 'aba'
 
 export type ScheduledSession = {
@@ -35,13 +37,21 @@ export type ScheduleOccurrence = {
   workoutTemplateId: string | null
   workoutTemplateName: string | null
   timeLocal: string | null
+  /** Séance issue du plan coach (audit P1-04) : démarrée depuis son snapshot. */
+  coachProgram?: {
+    program: Pick<Program, 'id' | 'name'>
+    session: ProgramSession
+  } | null
 }
 
 function parseDateOnly(value: string): Date {
   return startOfDay(parseISO(value.length === 10 ? `${value}T12:00:00` : value))
 }
 
-function isWithinRuleBounds(date: Date, session: ScheduledSession): boolean {
+function isWithinRuleBounds(
+  date: Date,
+  session: Pick<ScheduledSession, 'start_date' | 'end_date'>,
+): boolean {
   const start = parseDateOnly(session.start_date)
   if (isBefore(date, start)) {
     return false

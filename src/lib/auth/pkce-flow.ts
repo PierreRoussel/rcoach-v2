@@ -1,5 +1,6 @@
 import { generatePKCEPair } from '@nhost/nhost-js/auth'
-import type { NhostClient, Session } from '@nhost/nhost-js'
+import type { NhostClient } from '@nhost/nhost-js'
+import type { Session } from '@nhost/nhost-js/auth'
 import { Browser } from '@capacitor/browser'
 import { Capacitor } from '@capacitor/core'
 

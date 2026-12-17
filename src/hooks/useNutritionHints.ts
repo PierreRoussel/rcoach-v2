@@ -172,7 +172,7 @@ export function useNutritionHints(
   const cacheRevision = useNutritionDayCacheRevision(userId, windowDates)
 
   return useQuery({
-    queryKey: [...nutritionHintsQueryKey(userId, anchorDate), cacheRevision] as const,
+    queryKey: [...nutritionHintsQueryKey(userId, anchorDate), cacheRevision, weightKg ?? null] as const,
     enabled: open && isAuthenticated && Boolean(settings) && Boolean(userId),
     staleTime: 60_000,
     queryFn: async () => {
@@ -184,7 +184,7 @@ export function useNutritionHints(
         settings!,
       )
       const byDate = groupEntriesByDate(entries)
-      const metrics = buildNutritionHintMetrics(anchorDate, byDate, settings!)
+      const metrics = buildNutritionHintMetrics(anchorDate, byDate, settings!, weightKg)
       const hint = pickNutritionHint(metrics)
 
       return {

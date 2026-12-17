@@ -1,6 +1,5 @@
 import {
   addWeeks,
-  differenceInCalendarWeeks,
   eachWeekOfInterval,
   format,
   startOfDay,
@@ -181,7 +180,6 @@ export function buildWeightGoalProjectionChartData(
   const rangeStart = startOfWeek(today, WEEK_OPTS)
   const rangeEnd = startOfWeek(projectedEnd, WEEK_OPTS)
   const weeks = eachWeekOfInterval({ start: rangeStart, end: rangeEnd }, WEEK_OPTS)
-  const totalWeeks = Math.max(1, differenceInCalendarWeeks(rangeEnd, rangeStart, WEEK_OPTS))
   const step = Math.max(1, Math.ceil(weeks.length / MAX_CHART_POINTS))
   const sampledWeeks =
     weeks.length <= MIN_CHART_POINTS

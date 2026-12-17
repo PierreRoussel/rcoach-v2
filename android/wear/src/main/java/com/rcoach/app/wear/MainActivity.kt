@@ -117,6 +117,8 @@ fun WearApp() {
         state = state,
         onWeightChange = viewModel::setWeight,
         onRepsChange = viewModel::setReps,
+        onRpeChange = viewModel::setRpe,
+        onCycleSetType = viewModel::cycleSetType,
         onLogSet = viewModel::logSet,
         onPrevStep = viewModel::goToPreviousStep,
         onNextStep = viewModel::goToNextStep,

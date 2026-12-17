@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
 
+import { CoachInvitationsBanner } from '@/components/app/CoachInvitationsBanner'
 import { FeatureSlidesCarousel } from '@/components/onboarding/FeatureSlidesCarousel'
 import { OnboardingSetupScreen } from '@/components/onboarding/OnboardingSetupScreen'
 import { ProfileOnboardingSteps } from '@/components/onboarding/ProfileOnboardingSteps'
@@ -134,17 +135,23 @@ function OnboardingPage() {
   }
 
   return (
-    <ProfileOnboardingSteps
-      initialForm={profileOnboardingFormFromStoredBodyData(
-        userMeasurements,
-        currentWeightKg,
-      )}
-      onComplete={async (data) => {
-        beginSetup(data)
-      }}
-      onSkipAll={async () => {
-        beginSetup(createEmptyProfileOnboardingForm())
-      }}
-    />
+    <>
+      {/* P2-04 : une invitation coach en attente est visible dès l'onboarding. */}
+      <div className="mx-auto max-w-lg px-5 pt-safe-header empty:hidden">
+        <CoachInvitationsBanner />
+      </div>
+      <ProfileOnboardingSteps
+        initialForm={profileOnboardingFormFromStoredBodyData(
+          userMeasurements,
+          currentWeightKg,
+        )}
+        onComplete={async (data) => {
+          beginSetup(data)
+        }}
+        onSkipAll={async () => {
+          beginSetup(createEmptyProfileOnboardingForm())
+        }}
+      />
+    </>
   )
 }

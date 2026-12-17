@@ -64,6 +64,8 @@ export function buildCalendarMarkers(
   rangeStart: Date,
   rangeEnd: Date,
   now = new Date(),
+  /** Occurrences hors règles de planification (plan coach, audit P1-04). */
+  extraOccurrences: ScheduleOccurrence[] = [],
 ): CalendarMarkers {
   const markers = new Map<string, DayMarker>()
   const today = startOfDay(now)
@@ -75,7 +77,9 @@ export function buildCalendarMarkers(
     markers.set(date, marker)
   }
 
-  const planned = expandAllOccurrences(sessions, rangeStart, rangeEnd)
+  const planned = [...expandAllOccurrences(sessions, rangeStart, rangeEnd), ...extraOccurrences].sort(
+    (left, right) => left.date.localeCompare(right.date),
+  )
   const consumedFulfillmentWorkouts = new Set<string>()
 
   for (const occurrence of planned) {

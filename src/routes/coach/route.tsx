@@ -4,6 +4,10 @@ import { Button } from '@/components/ui/button'
 import { BrandLogo, CoachBottomNav, ThemeToggle } from '@/design-system'
 import { requireCoachProfile } from '@/lib/auth/guards'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+import { signOutAndClearLocalData } from '@/lib/auth/sign-out'
+import { confirmSignOutWithActiveWorkout } from '@/lib/workout/replace-active-workout'
+import { GlobalConfirmDialog } from '@/components/ui/GlobalConfirmDialog'
+import { queryClient } from '@/lib/query-client'
 import { COACH_LANDING_PATH, resolveCoachAccess } from '@/lib/coach/coach-access'
 import { isAdminProfile } from '@/lib/profile/roles'
 import { useMyProfile } from '@/hooks/useProfile'
@@ -22,10 +26,8 @@ function CoachLayout() {
   const { data: profile, isLoading: profileLoading } = useMyProfile()
 
   async function handleSignOut() {
-    const session = nhost.getUserSession()
-    if (session?.refreshTokenId) {
-      await nhost.auth.signOut({ refreshToken: session.refreshTokenId })
-    }
+    if (!(await confirmSignOutWithActiveWorkout())) return
+    await signOutAndClearLocalData({ nhost, queryClient })
     await navigate({ to: '/auth/login' })
   }
 
@@ -149,6 +151,7 @@ function CoachLayout() {
             <ThemeToggle />
           </div>
           <Outlet />
+          <GlobalConfirmDialog />
         </main>
         <CoachBottomNav showAdminNav={showAdminNav} />
       </div>

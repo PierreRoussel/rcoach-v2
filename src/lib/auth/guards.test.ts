@@ -54,7 +54,9 @@ import {
   isAppOnboardingComplete,
   requireAppOnboardingComplete,
   requireAuth,
+  requireAdmin,
   requireAuthenticatedUser,
+  requireCoachProfile,
   resolveDefaultAuthenticatedPath,
   resolvePostAuthDestination,
 } from '@/lib/auth/guards'
@@ -256,5 +258,70 @@ describe('resolvePostAuthDestination', () => {
     await expect(resolvePostAuthDestination('/coach')).resolves.toBe('/coach')
     await expect(resolvePostAuthDestination('https://evil.example')).resolves.toBe('/app')
     await expect(resolvePostAuthDestination(undefined)).resolves.toBe('/app')
+  })
+})
+
+describe('requireCoachProfile (garde /coach)', () => {
+  beforeEach(() => {
+    resetAuthBootForTests()
+    markAuthBootReady()
+    getUserSessionMock.mockReset()
+    loadMyProfileCachedMock.mockReset()
+    hasEnsuredProfileForUserMock.mockReturnValue(true)
+    redirectMock.mockClear()
+  })
+
+  afterEach(() => {
+    resetAuthBootForTests()
+  })
+
+  it('renvoie un visiteur non connecté vers la landing coach (pas le login)', async () => {
+    getUserSessionMock.mockReturnValue(null)
+    await expect(requireCoachProfile()).rejects.toMatchObject({ to: '/pour-les-coachs' })
+  })
+
+  it.each(['athlete', null])('refuse un profil %s', async (role) => {
+    getUserSessionMock.mockReturnValue({ user: { id: 'u1' } })
+    loadMyProfileCachedMock.mockResolvedValue(role ? { id: 'u1', role } : null)
+    await expect(requireCoachProfile()).rejects.toMatchObject({ isRedirect: true })
+  })
+
+  it('échoue fermé si le profil est illisible (réseau)', async () => {
+    getUserSessionMock.mockReturnValue({ user: { id: 'u1' } })
+    loadMyProfileCachedMock.mockRejectedValue(new TypeError('Failed to fetch'))
+    await expect(requireCoachProfile()).rejects.toMatchObject({ isRedirect: true })
+  })
+
+  it.each(['coach', 'both'])('laisse passer un profil %s', async (role) => {
+    getUserSessionMock.mockReturnValue({ user: { id: 'u1' } })
+    loadMyProfileCachedMock.mockResolvedValue({ id: 'u1', role })
+    await expect(requireCoachProfile()).resolves.toBeUndefined()
+  })
+})
+
+describe('requireAdmin', () => {
+  beforeEach(() => {
+    resetAuthBootForTests()
+    markAuthBootReady()
+    getUserSessionMock.mockReset()
+    loadMyProfileCachedMock.mockReset()
+    redirectMock.mockClear()
+  })
+
+  afterEach(() => {
+    resetAuthBootForTests()
+  })
+
+  it('redirige un non connecté vers le login', async () => {
+    getUserSessionMock.mockReturnValue(null)
+    await expect(requireAdmin()).rejects.toMatchObject({ to: '/auth/login' })
+  })
+
+  it('redirige un coach non admin et échoue fermé sur erreur', async () => {
+    getUserSessionMock.mockReturnValue({ user: { id: 'u1' } })
+    loadMyProfileCachedMock.mockResolvedValueOnce({ id: 'u1', role: 'coach' })
+    await expect(requireAdmin()).rejects.toMatchObject({ to: '/coach' })
+    loadMyProfileCachedMock.mockRejectedValueOnce(new Error('500'))
+    await expect(requireAdmin()).rejects.toMatchObject({ to: '/coach' })
   })
 })

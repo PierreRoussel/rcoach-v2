@@ -14,6 +14,13 @@ export async function pushWorkoutSession(
     return { pushed: false as const, reason: 'disabled' as const }
   }
 
+  const start = Date.parse(draft.startedAt)
+  const end = Date.parse(endedAt)
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
+    // Health Connect rejette endTime <= startTime (horloge modifiée pendant la séance).
+    return { pushed: false as const, reason: 'invalid_range' as const }
+  }
+
   await writeHealthConnectExerciseSession({
     clientRecordId: buildWorkoutClientRecordId(draft),
     title: draft.title,

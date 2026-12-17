@@ -15,7 +15,8 @@ import {
 import { Button } from '@/components/ui/button'
 import { FormMessage } from '@/components/ui/form'
 import { LegalLinksRow } from '@/components/legal/LegalLinksRow'
-import { clearAuthSession } from '@/lib/auth/clear-auth-session'
+import { signOutAndClearLocalData } from '@/lib/auth/sign-out'
+import { queryClient } from '@/lib/query-client'
 import { deleteMyAccount } from '@/lib/legal/delete-my-account'
 import { StandaloneDocumentLink } from '@/components/legal/StandaloneDocumentLink'
 import { LEGAL_PATHS, supportMailto } from '@/lib/legal/config'
@@ -33,7 +34,7 @@ export function AccountLegalSupportSection() {
 
     try {
       await deleteMyAccount(nhost)
-      await clearAuthSession(nhost)
+      await signOutAndClearLocalData({ nhost, queryClient, discardPendingSync: true })
       await navigate({ to: '/auth/login' })
     } catch (deleteError) {
       setError(

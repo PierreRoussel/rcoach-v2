@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
+import { useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { Eye, Pencil, Plus, Trash2 } from 'lucide-react'
 
 import { AdminDataTable } from '@/components/admin/AdminDataTable'

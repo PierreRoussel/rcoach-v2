@@ -64,7 +64,7 @@ export async function recognizeLabelTextFromImage(
     let bestScore = -1
     let bestCandidate: Blob | null = null
 
-    const recognizeCandidate = async (candidate: Blob, pagesegMode: number) => {
+    const recognizeCandidate = async (candidate: Blob, pagesegMode: (typeof PSM)[keyof typeof PSM]) => {
       await worker.setParameters({
         tessedit_pageseg_mode: pagesegMode,
       })

@@ -10,6 +10,7 @@ import {
   INSERT_PROGRAM_DAY,
   INSERT_PROGRAM_EXERCISE,
   LIST_CLIENT_WORKOUTS,
+  LIST_CLIENTS_LAST_WORKOUT,
   LIST_MY_COACH_CLIENTS,
   LIST_MY_PROGRAMS,
   UPDATE_COACH_CLIENT_STATUS,
@@ -360,6 +361,23 @@ export function useClientWorkouts(limit = 50) {
         LIST_CLIENT_WORKOUTS,
         { limit },
       )
+      return data.workouts
+    },
+  })
+}
+
+/** P2-09 — dernière séance par athlète (non tronquée par une limite globale). */
+export function useClientsLastWorkout(athleteIds: string[]) {
+  const { nhost, isAuthenticated } = useAuth()
+  const ids = [...athleteIds].sort()
+
+  return useQuery({
+    queryKey: ['coach', 'clients-last-workout', ids],
+    enabled: isAuthenticated && ids.length > 0,
+    queryFn: async () => {
+      const data = await graphqlRequest<{
+        workouts: Array<{ id: string; started_at: string; user_id: string }>
+      }>(nhost, LIST_CLIENTS_LAST_WORKOUT, { athleteIds: ids })
       return data.workouts
     },
   })
