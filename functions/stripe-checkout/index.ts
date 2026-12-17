@@ -13,6 +13,7 @@ import {
 } from '../_billing/stripe.ts'
 import {
   applyBillingSubscription,
+  authUserExists,
   fetchSubscriptionByUserId,
   readStripePriceId,
   type BillingPeriod,
@@ -123,6 +124,12 @@ export async function syncStripeSubscription(
   const billingPeriod = billingPeriodFromStripeInterval(interval)
   const status = mapStripeSubscriptionStatus(stripeSubscription.status)
   const tier = status === 'canceled' ? 'free' : 'premium'
+
+  // Résiliation déclenchée par une suppression de compte : plus rien à synchroniser
+  // (sinon la contrainte FK échoue et Stripe rejoue le webhook pendant 3 jours).
+  if (tier === 'free' && !(await authUserExists(userId))) {
+    return
+  }
 
   await applyBillingSubscription({
     userId,

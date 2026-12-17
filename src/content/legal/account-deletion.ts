@@ -34,6 +34,7 @@ export const accountDeletionDocument: LegalDocument = {
       paragraphs: [
         `Ouvrez ${ACCOUNT_DELETION_IN_APP_STEPS.join(' → ')}, puis confirmez.`,
         `La suppression est immédiate : vous êtes déconnecté et ne pouvez plus vous reconnecter avec ce compte.`,
+        `Abonnement Premium payé par carte (web, Stripe) : il est résilié automatiquement lors de la suppression.`,
         `Abonnement Premium souscrit sur Google Play : résiliez-le d’abord dans le Play Store (Paiements et abonnements → Abonnements). RCoach ne peut pas l’annuler à votre place.`,
       ],
     },
@@ -53,6 +54,7 @@ export const accountDeletionDocument: LegalDocument = {
         `Entraînement : séances, séries, notes, programmes, modèles, fréquence cardiaque importée de Health Connect.`,
         `Nutrition et mesures : journal alimentaire, objectifs, poids, tour de taille et autres mesures.`,
         `Social et coaching : amitiés, publications et photos du fil, messages de motivation, relations avec un coach.`,
+        `Fichiers : photo de profil et photos publiées dans le fil sont effacées du stockage.`,
         `Connecteurs : accès accordés à des agents IA tiers.`,
       ],
     },

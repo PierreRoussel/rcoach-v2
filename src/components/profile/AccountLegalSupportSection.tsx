@@ -17,7 +17,12 @@ import { FormMessage } from '@/components/ui/form'
 import { LegalLinksRow } from '@/components/legal/LegalLinksRow'
 import { signOutAndClearLocalData } from '@/lib/auth/sign-out'
 import { queryClient } from '@/lib/query-client'
-import { deleteMyAccount } from '@/lib/legal/delete-my-account'
+import { PLAY_SUBSCRIPTIONS_URL } from '@/lib/billing/play-billing'
+import {
+  accountDeletionBillingNotice,
+  deleteMyAccount,
+} from '@/lib/legal/delete-my-account'
+import { useSubscription } from '@/hooks/useSubscription'
 import { StandaloneDocumentLink } from '@/components/legal/StandaloneDocumentLink'
 import { LEGAL_PATHS, supportMailto } from '@/lib/legal/config'
 import { useAuth } from '@/lib/nhost/AuthProvider'
@@ -27,6 +32,8 @@ export function AccountLegalSupportSection() {
   const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
+  const { data: subscription } = useSubscription()
+  const billingNotice = accountDeletionBillingNotice(subscription)
 
   async function handleDeleteAccount() {
     setError(null)
@@ -81,6 +88,33 @@ export function AccountLegalSupportSection() {
                 perdus.
               </AlertDialogDescription>
             </AlertDialogHeader>
+            {billingNotice === 'play' ? (
+              <div
+                role="note"
+                className="rounded-[12px] bg-surface2 p-3 text-sm text-text2"
+              >
+                <p className="font-semibold text-foreground">
+                  Résiliez d’abord votre abonnement Google Play
+                </p>
+                <p className="mt-1">
+                  Supprimer votre compte n’arrête pas les prélèvements Google Play. Résiliez
+                  l’abonnement dans le Play Store avant de confirmer.
+                </p>
+                <a
+                  href={PLAY_SUBSCRIPTIONS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex font-medium text-primary underline-offset-2 hover:underline"
+                >
+                  Gérer mes abonnements Google Play
+                </a>
+              </div>
+            ) : null}
+            {billingNotice === 'stripe' ? (
+              <p role="note" className="rounded-[12px] bg-surface2 p-3 text-sm text-text2">
+                Votre abonnement Premium (paiement par carte) sera résilié automatiquement.
+              </p>
+            ) : null}
             <AlertDialogFooter>
               <AlertDialogCancel disabled={isDeleting}>Annuler</AlertDialogCancel>
               <AlertDialogAction
