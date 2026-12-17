@@ -62,4 +62,26 @@ test.describe('blog SEO visuel', () => {
     await expect(links).toHaveCount(3)
     await expect(links.first()).not.toHaveAttribute('href', '/blog/volume-entrainement-musculation')
   })
+
+  for (const slug of ['surcharge-progressive-musculation', 'proteines-par-jour-musculation']) {
+    test(`article ${slug} : tableau, FAQ et maillage`, async ({ page }) => {
+      await page.goto(`/blog/${slug}`)
+      await prepareStablePage(page)
+
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+      await expect(page.locator('article table').first()).toBeVisible()
+      await expect(page.locator('article table tbody tr').first()).toBeVisible()
+      await expect(page.getByTestId('blog-related').locator('h3 a')).toHaveCount(3)
+      await expect(page.locator('article a[href^="/blog/"]').first()).toBeVisible()
+
+      const faqCount = await page.evaluate(() =>
+        [...document.querySelectorAll('script[type="application/ld+json"]')]
+          .map((script) => JSON.parse(script.textContent ?? 'null') as unknown)
+          .flatMap((data) => (Array.isArray(data) ? data : [data]))
+          .filter((item) => (item as { '@type'?: string } | null)?.['@type'] === 'FAQPage').length,
+      )
+      expect(faqCount).toBe(1)
+    })
+  }
 })
+
