@@ -114,7 +114,7 @@ function CatalogPage() {
         ) : null}
       </label>
 
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" role="group" aria-label="Catégories">
+      <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]" role="group" aria-label="Catégories">
         <CatalogChip selected={!filters.category && !collection} onClick={() => setCategory(null)}>
           Tout
         </CatalogChip>
@@ -213,7 +213,7 @@ function SectionHero({
   fileId: string | null | undefined
 }) {
   return (
-    <CatalogCover fileId={fileId} color={color} width={1600} scrim className="-mx-4 -mt-4 h-[200px] md:mx-0 md:mt-0 md:rounded-[20px]">
+    <CatalogCover fileId={fileId} color={color} width={1600} scrim className="-mx-5 -mt-5 h-[200px] md:mx-0 md:mt-0 md:rounded-[20px]">
       <div className="flex h-full flex-col justify-between p-4 text-white md:p-6">
         <Link
           to="/app/catalogue"
@@ -271,7 +271,7 @@ function CatalogHome({
           <h2 id={`rail-${rail.id}`} className="m-0 mb-2.5 text-lg font-extrabold">
             {rail.title}
           </h2>
-          <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+          <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
             {rail.entries.map((entry) => (
               <CatalogTemplateCard key={entry.slug} entry={entry} category={categoryBySlug.get(entry.categorySlug ?? '')} layout="rail" />
             ))}

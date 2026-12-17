@@ -55,7 +55,7 @@ function CatalogTemplatePage() {
   }
 
   return (
-    <div className="-mx-4 -mt-4 pb-28 md:mx-0 md:mt-0" data-testid="catalog-template-page">
+    <div className="-mx-5 -mt-5 -mb-[100px] pb-28 md:mx-0 md:mt-0" data-testid="catalog-template-page">
       <CatalogCover fileId={entry?.coverFileId} color={category?.color} width={1600} scrim className="h-[330px] md:rounded-[20px]">
         <div className="flex h-full flex-col justify-between p-4 pb-12 text-white md:p-6 md:pb-12">
           <div className="flex justify-between">
@@ -81,21 +81,21 @@ function CatalogTemplatePage() {
         </div>
       </CatalogCover>
 
-      <div className="relative -mt-7 space-y-4 px-4 md:px-0">
+      <div className="relative -mt-7 space-y-4 px-5 md:px-0">
         <dl className="m-0 grid grid-cols-3 gap-2">
           {[
             { label: 'Durée', value: entry?.durationMinutes ? `${entry.durationMinutes} min` : '—' },
-            { label: 'Niveau', value: level ?? '—' },
+            { label: 'Niveau', value: (level === 'Intermédiaire' ? 'Inter.' : level) ?? '—' },
             { label: 'Exercices', value: String(model?.exercises.length ?? entry?.exerciseCount ?? '—') },
           ].map((stat) => (
             <div key={stat.label} className="rounded-[14px] bg-surface p-2.5 text-center shadow-[0_4px_14px_rgb(0_0_0/0.08)]">
-              <dd className="m-0 text-[17px] font-bold">{stat.value}</dd>
+              <dd className="m-0 truncate text-[17px] font-bold">{stat.value}</dd>
               <dt className="text-[11px] text-text2">{stat.label}</dt>
             </div>
           ))}
         </dl>
 
-        {entry?.tagline && model?.description ? <p className="m-0 text-sm text-text2">{model.description}</p> : null}
+        {entry?.tagline && model?.description ? <p className="m-0 pt-1 text-sm text-text2">{model.description}</p> : null}
         {actions.error ? (
           <p role="alert" className="text-sm text-destructive">
             {actions.error}
@@ -160,7 +160,7 @@ function CatalogTemplatePage() {
         ) : null}
       </div>
 
-      <div className="fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-20 flex gap-2.5 px-4 md:static md:mt-6 md:px-0">
+      <div className="fixed inset-x-0 bottom-0 z-20 mx-auto flex max-w-lg gap-2.5 bg-gradient-to-t from-bg via-bg/95 to-transparent px-5 pt-6 pb-[calc(16px+env(safe-area-inset-bottom))]">
         <Button
           type="button"
           variant="outline"
