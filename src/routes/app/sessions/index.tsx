@@ -30,7 +30,7 @@ import {
 import { CoachPrescriptionsPanel } from '@/components/workout/CoachPrescriptionsPanel'
 import { TemplateCatalogList } from '@/components/workout/TemplateCatalogList'
 import { WorkoutSessionConflictDialog } from '@/components/workout/WorkoutSessionConflictDialog'
-import { Pill } from '@/design-system'
+import { ListSkeleton, Pill } from '@/design-system'
 import { SessionTemplateActionsDialog } from '@/components/workout/SessionTemplateActionsDialog'
 import {
   DEFAULT_GLOBAL_REST_SECONDS,
@@ -488,7 +488,7 @@ function CatalogTab() {
         </div>
         <div>
           {isLoading ? (
-            <p className="px-5 pb-5 text-sm text-text2">Chargement...</p>
+            <ListSkeleton variant="rows" rows={3} label="Chargement des séances" className="pb-2" />
           ) : null}
           {error ? (
             <div className="mx-5 mb-5 rounded-[12px] bg-surface2 p-4 text-sm">
@@ -609,7 +609,7 @@ function HistoryTab() {
           </div>
         ) : null}
         {isLoading ? (
-          <p className="px-5 pb-5 text-sm text-text2">Chargement...</p>
+          <ListSkeleton variant="rows" rows={4} label="Chargement de l’historique" className="pb-2" />
         ) : null}
         {error ? (
           <p className="px-5 pb-5 text-sm text-destructive">

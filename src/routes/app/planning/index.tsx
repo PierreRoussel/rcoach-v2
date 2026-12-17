@@ -22,7 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { PageHeader } from '@/design-system'
+import { ListSkeleton, PageHeader } from '@/design-system'
 import { useMyProfile } from '@/hooks/useProfile'
 import {
   useCreateScheduledSession,
@@ -225,7 +225,7 @@ function PlanningPage() {
       ) : null}
 
       {sessionsLoading ? (
-        <p className="text-sm text-text2">Chargement du calendrier...</p>
+        <ListSkeleton rows={1} label="Chargement du calendrier" />
       ) : null}
 
       {sessionsError && !scheduleMissing ? (
