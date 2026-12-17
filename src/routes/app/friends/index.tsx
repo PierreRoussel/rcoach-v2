@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { Check, Copy, Loader2, UserMinus, UserPlus } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { Check, Copy, Loader2, Share2, UserMinus, UserPlus } from 'lucide-react'
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { toast } from 'sonner'
 
 import { AthleteGreetingHeader } from '@/components/app/AthleteGreetingHeader'
 import { ClaimCoachInviteCard } from '@/components/profile/ClaimCoachInviteCard'
@@ -17,6 +18,7 @@ import {
 import { FeedbackMessage } from '@/components/ui/feedback-message'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Skeleton } from '@/components/ui/skeleton'
 import { FriendMotivationSendButton } from '@/components/social/FriendMotivationSendButton'
 import { MotivationPickerDialog } from '@/components/social/MotivationPickerDialog'
 import { FriendsSection } from '@/components/social/FriendsSection'
@@ -33,6 +35,9 @@ import { useAuth } from '@/lib/nhost/AuthProvider'
 import { isValidFriendCode, normalizeFriendCode } from '@/lib/social/friend-code'
 import { getFriendProfile } from '@/lib/social/friend-utils'
 import { getSentMotivationDisplay } from '@/lib/social/sent-motivation'
+import { canShareText, shareFriendCode } from '@/lib/social/share-friend-code'
+import { requestConfirm } from '@/lib/ui/confirm-store'
+import { nextTabIndex } from '@/lib/ui/roving-tabs'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/app/friends/')({
@@ -58,6 +63,9 @@ function FriendsPage() {
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [inviteError, setInviteError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [canShare] = useState(canShareText)
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const inviteInputRef = useRef<HTMLInputElement | null>(null)
   const [motivationTarget, setMotivationTarget] = useState<{
     id: string
     name: string
@@ -97,9 +105,69 @@ function FriendsPage() {
       return
     }
 
-    await navigator.clipboard.writeText(profile.friend_code)
-    setCopied(true)
-    window.setTimeout(() => setCopied(false), 2000)
+    try {
+      await navigator.clipboard.writeText(profile.friend_code)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2000)
+    } catch {
+      toast.error('Copie impossible. Sélectionnez le code pour le copier.')
+    }
+  }
+
+  async function handleShareCode() {
+    if (!profile?.friend_code) {
+      return
+    }
+
+    try {
+      const outcome = await shareFriendCode(profile.friend_code)
+      if (outcome === 'unsupported') {
+        await handleCopyCode()
+      }
+    } catch {
+      toast.error('Partage impossible pour le moment.')
+    }
+  }
+
+  async function handleRemoveFriend(friendshipId: string, name: string) {
+    const confirmed = await requestConfirm({
+      title: `Retirer ${name} ?`,
+      description:
+        'Vous ne verrez plus ses séances et il ne verra plus les vôtres. Une nouvelle invitation sera nécessaire pour vous reconnecter.',
+      confirmLabel: 'Retirer',
+      destructive: true,
+    })
+    if (!confirmed) {
+      return
+    }
+
+    try {
+      await removeFriend.mutateAsync(friendshipId)
+      toast(`${name} a été retiré de vos amis.`)
+    } catch {
+      toast.error('Impossible de retirer cet ami. Réessayez.')
+    }
+  }
+
+  function selectTab(value: SocialTab) {
+    void navigate({
+      search: value === 'cercle' ? { tab: 'cercle' } : {},
+      replace: true,
+    })
+  }
+
+  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const next = nextTabIndex(event.key, index, SOCIAL_TABS.length)
+    if (next === null) {
+      return
+    }
+    event.preventDefault()
+    selectTab(SOCIAL_TABS[next].value)
+    tabRefs.current[next]?.focus()
+  }
+
+  function focusInviteField() {
+    inviteInputRef.current?.focus()
   }
 
   async function handleInvite() {
@@ -142,35 +210,46 @@ function FriendsPage() {
       <div
         role="tablist"
         aria-label="Sections de Social"
-        className="grid grid-cols-2 gap-1 rounded-full bg-surface2 p-1"
+        className="grid grid-cols-2 gap-1 rounded-full bg-surface p-1"
       >
-        {SOCIAL_TABS.map(({ value, label }) => (
+        {SOCIAL_TABS.map(({ value, label }, index) => (
           <button
             key={value}
+            ref={(node) => {
+              tabRefs.current[index] = node
+            }}
             type="button"
             role="tab"
+            id={`social-tab-${value}`}
             aria-selected={tab === value}
+            aria-controls={`social-panel-${value}`}
+            tabIndex={tab === value ? 0 : -1}
             data-testid={`social-tab-${value}`}
             className={cn(
-              'h-10 rounded-full text-sm font-semibold transition-colors',
-              tab === value ? 'bg-surface text-foreground' : 'text-text2',
+              'h-11 rounded-full text-sm font-semibold transition-colors',
+              tab === value ? 'bg-surface2 text-foreground' : 'text-text2',
             )}
-            onClick={() =>
-              void navigate({
-                search: value === 'cercle' ? { tab: 'cercle' } : {},
-                replace: true,
-              })
-            }
+            onClick={() => selectTab(value)}
+            onKeyDown={(event) => handleTabKeyDown(event, index)}
           >
             {label}
           </button>
         ))}
       </div>
 
-      {tab === 'fil' ? <SocialFeed /> : null}
+      {tab === 'fil' ? (
+        <div role="tabpanel" id="social-panel-fil" aria-labelledby="social-tab-fil">
+          <SocialFeed />
+        </div>
+      ) : null}
 
       {tab === 'cercle' ? (
-        <>
+        <div
+          role="tabpanel"
+          id="social-panel-cercle"
+          aria-labelledby="social-tab-cercle"
+          className="space-y-4"
+        >
           <MyCoachCard />
           <ClaimCoachInviteCard />
 
@@ -197,6 +276,18 @@ function FriendsPage() {
                 {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
                 {copied ? 'Copié' : 'Copier'}
               </Button>
+              {canShare ? (
+                <Button
+                  type="button"
+                  variant="soft"
+                  size="sm"
+                  onClick={() => void handleShareCode()}
+                  disabled={!profile?.friend_code}
+                >
+                  <Share2 className="size-4" aria-hidden />
+                  Partager
+                </Button>
+              ) : null}
             </CardContent>
           </Card>
 
@@ -207,78 +298,96 @@ function FriendsPage() {
                 Une demande doit être acceptée des deux côtés.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  type="button"
-                  variant="tonal"
-                  className={
-                    inviteMode === 'email'
-                      ? 'outline outline-2 outline-offset-0 outline-accent-ui'
-                      : undefined
-                  }
-                  onClick={() => setInviteMode('email')}
-                >
-                  Email
-                </Button>
-                <Button
-                  type="button"
-                  variant="tonal"
-                  className={
-                    inviteMode === 'code'
-                      ? 'outline outline-2 outline-offset-0 outline-accent-ui'
-                      : undefined
-                  }
-                  onClick={() => setInviteMode('code')}
-                >
-                  Code
-                </Button>
-              </div>
-
-              {inviteMode === 'email' ? (
-                <div className="space-y-2">
-                  <Label htmlFor="friend-email">Email de votre ami</Label>
-                  <Input
-                    id="friend-email"
-                    type="email"
-                    value={email}
-                    placeholder="ami@example.com"
-                    autoComplete="email"
-                    onChange={(event) => setEmail(event.target.value)}
-                  />
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <Label htmlFor="friend-code">Code ami</Label>
-                  <Input
-                    id="friend-code"
-                    value={friendCode}
-                    placeholder="RCOACH-ABC123"
-                    onChange={(event) => setFriendCode(event.target.value.toUpperCase())}
-                  />
-                </div>
-              )}
-
-              <Button
-                type="button"
-                variant="pill"
-                disabled={inviteFriend.isPending}
-                onClick={() => void handleInvite()}
+            <CardContent>
+              <form
+                className="space-y-4"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  void handleInvite()
+                }}
               >
-                {inviteFriend.isPending ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <UserPlus className="size-4" />
-                )}
-                Envoyer l’invitation
-              </Button>
+                <div className="grid grid-cols-2 gap-2" role="group" aria-label="Inviter par">
+                  <Button
+                    type="button"
+                    variant="tonal"
+                    aria-pressed={inviteMode === 'email'}
+                    className={
+                      inviteMode === 'email'
+                        ? 'outline outline-2 outline-offset-0 outline-accent-ui'
+                        : undefined
+                    }
+                    onClick={() => setInviteMode('email')}
+                  >
+                    Email
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="tonal"
+                    aria-pressed={inviteMode === 'code'}
+                    className={
+                      inviteMode === 'code'
+                        ? 'outline outline-2 outline-offset-0 outline-accent-ui'
+                        : undefined
+                    }
+                    onClick={() => setInviteMode('code')}
+                  >
+                    Code
+                  </Button>
+                </div>
 
-              {successMessage ? (
-                <FeedbackMessage variant="success">{successMessage}</FeedbackMessage>
-              ) : null}
-              {inviteError ? (
-                <FeedbackMessage variant="error">{inviteError}</FeedbackMessage>
-              ) : null}
+                {inviteMode === 'email' ? (
+                  <div className="space-y-2">
+                    <Label htmlFor="friend-email">Email de votre ami</Label>
+                    <Input
+                      ref={inviteInputRef}
+                      id="friend-email"
+                      type="email"
+                      inputMode="email"
+                      enterKeyHint="send"
+                      value={email}
+                      placeholder="ami@example.com"
+                      autoComplete="email"
+                      onChange={(event) => setEmail(event.target.value)}
+                    />
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <Label htmlFor="friend-code">Code ami</Label>
+                    <Input
+                      ref={inviteInputRef}
+                      id="friend-code"
+                      autoCapitalize="characters"
+                      autoComplete="off"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      enterKeyHint="send"
+                      value={friendCode}
+                      placeholder="RCOACH-ABC123"
+                      onChange={(event) => setFriendCode(event.target.value.toUpperCase())}
+                    />
+                  </div>
+                )}
+
+                <Button
+                  type="submit"
+                  variant="pill"
+                  disabled={inviteFriend.isPending}
+                >
+                  {inviteFriend.isPending ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <UserPlus className="size-4" />
+                  )}
+                  Envoyer l’invitation
+                </Button>
+
+                {successMessage ? (
+                  <FeedbackMessage variant="success">{successMessage}</FeedbackMessage>
+                ) : null}
+                {inviteError ? (
+                  <FeedbackMessage variant="error">{inviteError}</FeedbackMessage>
+                ) : null}
+              </form>
             </CardContent>
           </Card>
 
@@ -309,15 +418,33 @@ function FriendsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="font-display font-bold">Tous mes amis</CardTitle>
-              <CardDescription>
-                {acceptedFriends.length === 0
-                  ? 'Aucun ami pour le moment.'
-                  : `${acceptedFriends.length} ami${acceptedFriends.length > 1 ? 's' : ''}`}
-              </CardDescription>
+              {friendshipsQuery.isLoading ? null : (
+                <CardDescription>
+                  {acceptedFriends.length === 0
+                    ? 'Aucun ami pour le moment.'
+                    : `${acceptedFriends.length} ami${acceptedFriends.length > 1 ? 's' : ''}`}
+                </CardDescription>
+              )}
             </CardHeader>
             <CardContent className="space-y-2">
               {friendshipsQuery.isLoading ? (
-                <p className="text-sm text-muted-foreground">Chargement...</p>
+                <div aria-busy="true" className="space-y-2">
+                  <span className="sr-only">Chargement</span>
+                  <Skeleton className="h-[68px] rounded-xl" />
+                  <Skeleton className="h-[68px] rounded-xl" />
+                </div>
+              ) : null}
+
+              {!friendshipsQuery.isLoading && acceptedFriends.length === 0 ? (
+                <Button
+                  type="button"
+                  variant="tonal"
+                  className="h-11 w-full"
+                  onClick={focusInviteField}
+                >
+                  <UserPlus className="size-4" aria-hidden />
+                  Inviter un ami
+                </Button>
               ) : null}
 
               {acceptedFriends.map(({ friendship, friend }) => (
@@ -360,7 +487,9 @@ function FriendsPage() {
                       variant="ghost"
                       aria-label={`Retirer ${friend.display_name}`}
                       disabled={removeFriend.isPending}
-                      onClick={() => void removeFriend.mutateAsync(friendship.id)}
+                      onClick={() =>
+                        void handleRemoveFriend(friendship.id, friend.display_name)
+                      }
                     >
                       <UserMinus className="size-4" />
                     </Button>
@@ -369,7 +498,7 @@ function FriendsPage() {
               ))}
             </CardContent>
           </Card>
-        </>
+        </div>
       ) : null}
 
       <MotivationPickerDialog
