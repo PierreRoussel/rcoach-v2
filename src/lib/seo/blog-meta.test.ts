@@ -35,6 +35,13 @@ describe('parseBlogPostMeta', () => {
     expect(parsed.faq).toEqual([{ question: 'Q ?', answer: 'R.' }])
   })
 
+  it('accepts an optional updatedAt date', () => {
+    expect(parseBlogPostMeta({ ...SAMPLE_META, updatedAt: '2026-12-01' }, 'test').updatedAt).toBe(
+      '2026-12-01',
+    )
+    expect(parseBlogPostMeta(SAMPLE_META, 'test').updatedAt).toBeUndefined()
+  })
+
   it('rejects invalid category', () => {
     expect(() =>
       parseBlogPostMeta({ ...SAMPLE_META, category: 'invalid' }, 'bad'),

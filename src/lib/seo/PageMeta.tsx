@@ -11,6 +11,9 @@ type PageMetaProps = {
   noIndex?: boolean
   /** Avec `noIndex` : laisser les robots suivre les liens (`noindex, follow`). */
   followLinks?: boolean
+  /** Articles (`ogType="article"`) : dates ISO AAAA-MM-JJ → article:published_time / modified_time. */
+  publishedTime?: string
+  modifiedTime?: string
   /** Mots-clés FR ciblés AEO (macros, poids, séances) — optionnel. */
   keywords?: string
 }
@@ -23,6 +26,8 @@ export function PageMeta({
   ogType = 'website',
   noIndex = false,
   followLinks = false,
+  publishedTime,
+  modifiedTime,
   keywords,
 }: PageMetaProps) {
   const canonical = absoluteUrl(path)
@@ -47,6 +52,12 @@ export function PageMeta({
       <meta property="og:description" content={description} />
       <meta property="og:url" content={canonical} />
       <meta property="og:image" content={imageUrl} />
+      {ogType === 'article' && publishedTime ? (
+        <meta property="article:published_time" content={publishedTime} />
+      ) : null}
+      {ogType === 'article' && (modifiedTime ?? publishedTime) ? (
+        <meta property="article:modified_time" content={modifiedTime ?? publishedTime} />
+      ) : null}
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content={fullTitle} />
       <meta name="twitter:description" content={description} />

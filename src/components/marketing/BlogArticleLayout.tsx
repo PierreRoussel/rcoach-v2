@@ -26,6 +26,8 @@ export function BlogArticleLayout({ post, Content }: BlogArticleLayoutProps) {
         path={`/blog/${slug}`}
         ogImage={coverImage}
         ogType="article"
+        publishedTime={post.publishedAt}
+        modifiedTime={post.updatedAt}
       />
       <JsonLdScript
         data={[
@@ -49,6 +51,12 @@ export function BlogArticleLayout({ post, Content }: BlogArticleLayoutProps) {
           <time className="text-sm text-muted-foreground" dateTime={post.publishedAt}>
             {formatBlogDate(post.publishedAt)}
           </time>
+          {post.updatedAt && post.updatedAt > post.publishedAt ? (
+            <span className="text-sm text-muted-foreground">
+              · Mis à jour le{' '}
+              <time dateTime={post.updatedAt}>{formatBlogDate(post.updatedAt)}</time>
+            </span>
+          ) : null}
           <span className="text-sm text-muted-foreground" aria-label="Durée de lecture">
             · {formatBlogReadingTime(readingMinutes)}
           </span>

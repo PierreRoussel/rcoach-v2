@@ -6,6 +6,7 @@ import {
 import {
   PLAY_STORE_URL,
   SITE_DEFAULT_DESCRIPTION,
+  SITE_DEFAULT_OG_IMAGE,
   SITE_NAME,
   SITE_URL,
   absoluteUrl,
@@ -119,21 +120,31 @@ export function blogPostingJsonLd(input: {
   description: string
   slug: string
   publishedAt: string
+  updatedAt?: string
   coverImage?: string
   tags?: string[]
 }) {
+  const url = absoluteUrl(`/blog/${input.slug}`)
+  // Couverture WebP + image matricielle PNG par défaut (jamais le SVG, refusé par Google).
+  const images = [
+    ...(input.coverImage ? [absoluteUrl(input.coverImage)] : []),
+    absoluteUrl(SITE_DEFAULT_OG_IMAGE),
+  ]
   return {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
     headline: input.title,
     description: input.description,
+    url,
     datePublished: input.publishedAt,
+    dateModified: input.updatedAt ?? input.publishedAt,
     inLanguage: 'fr',
     ...(input.tags && input.tags.length > 0 ? { keywords: input.tags.join(', ') } : {}),
-    image: input.coverImage ? absoluteUrl(input.coverImage) : absoluteUrl('/og-share-default.svg'),
+    image: images,
     author: {
       '@type': 'Organization',
       name: SITE_NAME,
+      url: absoluteUrl('/about'),
     },
     publisher: {
       '@type': 'Organization',
@@ -143,7 +154,7 @@ export function blogPostingJsonLd(input: {
         url: absoluteUrl('/logo.png'),
       },
     },
-    mainEntityOfPage: absoluteUrl(`/blog/${input.slug}`),
+    mainEntityOfPage: url,
   }
 }
 

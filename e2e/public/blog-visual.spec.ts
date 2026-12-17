@@ -25,4 +25,31 @@ test.describe('blog SEO visuel', () => {
       /comment-suivre-ses-macros\.webp/,
     )
   })
+
+  test('article : un seul H1, dates et JSON-LD BlogPosting complets', async ({ page }) => {
+    await page.goto('/blog/volume-entrainement-musculation')
+    await prepareStablePage(page)
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+    await expect(page.locator('meta[property="article:published_time"]')).toHaveAttribute(
+      'content',
+      /^\d{4}-\d{2}-\d{2}$/,
+    )
+
+    const blogPosting = await page.evaluate(() => {
+      for (const script of document.querySelectorAll('script[type="application/ld+json"]')) {
+        const data = JSON.parse(script.textContent ?? 'null') as unknown
+        const items = Array.isArray(data) ? data : [data]
+        const found = items.find(
+          (item) => (item as { '@type'?: string } | null)?.['@type'] === 'BlogPosting',
+        )
+        if (found) return found as { dateModified?: string; url?: string; image?: string[] }
+      }
+      return null
+    })
+    expect(blogPosting?.dateModified).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect(blogPosting?.url).toMatch(/\/blog\/volume-entrainement-musculation$/)
+    expect(blogPosting?.image?.some((url) => url.endsWith('.png'))).toBe(true)
+  })
 })
+
