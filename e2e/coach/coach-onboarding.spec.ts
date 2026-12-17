@@ -131,7 +131,7 @@ test.describe('onboarding coach', () => {
 
       await page.getByTestId('coach-onboarding-primary').click()
       await page.waitForURL(/\/coach$/, { timeout: 30_000 })
-      await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible({ timeout: 30_000 })
+      await expect(page.getByRole('heading', { name: 'Tableau de bord', exact: true })).toBeVisible({ timeout: 30_000 })
       expect(state.role).toBe('both')
       expect(state.row?.onboarding_completed_at).toBeTruthy()
     })

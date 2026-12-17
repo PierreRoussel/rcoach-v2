@@ -110,7 +110,7 @@ function ProgramDetailPage() {
             search={{}}
           >
             <BarChart3 className="size-4" />
-            Analytics
+            Statistiques
           </Link>
         </Button>
       }

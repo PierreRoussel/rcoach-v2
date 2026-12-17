@@ -94,7 +94,7 @@ function ProgramAnalyticsPage() {
       </Button>
 
       <PageHeader
-        eyebrow="Analytics programme"
+        eyebrow="Statistiques du programme"
         title={program.name}
         description="Prévisionnel (prescription) et réalisé lorsque des séances sont liées."
       />

@@ -41,7 +41,7 @@ function ProgramSessionImportPage() {
   )
 
   if (isLoading) {
-    return <p className="text-sm text-muted-foreground">Chargement...</p>
+    return <p className="text-sm text-muted-foreground">Chargement…</p>
   }
 
   if (error || !program) {

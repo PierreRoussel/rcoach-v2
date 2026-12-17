@@ -142,7 +142,7 @@ function CoachClientDetailPage() {
       <Button variant="tonal" size="sm" className="rounded-full" asChild>
         <Link to="/coach">
           <ArrowLeft className="mr-1 size-4" />
-          Dashboard
+          Tableau de bord
         </Link>
       </Button>
 

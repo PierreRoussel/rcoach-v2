@@ -49,8 +49,8 @@ function CoachAnalyticsPage() {
     <div className="space-y-4">
       <PageHeader
         eyebrow="Coach"
-        title="Analytics"
-        description="Volume et activité recente de vos clients actifs."
+        title="Statistiques"
+        description="Volume et activité récente de vos clients actifs."
       />
 
       <div className="grid gap-3 sm:grid-cols-3">

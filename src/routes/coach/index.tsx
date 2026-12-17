@@ -39,7 +39,7 @@ function CoachHomePage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <PageHeader
           eyebrow="Coach"
-          title="Dashboard"
+          title="Tableau de bord"
           description="Vos clients classés par risque de décrochage : ceux qui ont besoin de vous en premier."
         />
         <div className="flex shrink-0 flex-wrap gap-2">
@@ -47,7 +47,7 @@ function CoachHomePage() {
             <Button variant="tonal" className="rounded-full" asChild>
               <Link to="/coach/admin">
                 <LayoutDashboard className="mr-2 size-4" />
-                Dashboard admin
+                Tableau de bord admin
               </Link>
             </Button>
           ) : null}
@@ -111,7 +111,7 @@ function CoachHomePage() {
               Voir tous les clients ({summary.total})
             </button>
           ) : null}
-          <span className="rcp-tl">Score de décrochage sur 14 jours · cliquez pour ouvrir la fiche</span>
+          <span className="rcp-tl">Score de décrochage sur 14 jours · ouvrez une ligne pour voir la fiche</span>
         </div>
         {isLoading ? <p className="rcp-tl pb-2">Chargement…</p> : null}
         {error ? (
