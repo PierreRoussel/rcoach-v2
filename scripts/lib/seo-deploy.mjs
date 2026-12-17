@@ -42,6 +42,20 @@ export const PRERENDER_DIR_WILDCARDS = [
   '/legal/*',
 ]
 
+/**
+ * Fichier HTML prérendu d'une route, relatif à `dist/`.
+ *
+ * `/tarifs` → `tarifs.html` (et non `tarifs/index.html`) : Cloudflare Pages sert
+ * `X.html` à l'adresse `/X` en 200 et redirige `/X/` vers `/X`, alors qu'avec
+ * `X/index.html` il redirige `/X` vers `/X/` (308). Canonical, sitemap, og:url et
+ * liens internes visent `/X` : l'URL servie doit être celle-là, sans redirection.
+ * Un hub et ses enfants cohabitent (`blog.html` + `blog/<slug>.html`).
+ */
+export function prerenderOutputRelativePath(routePath) {
+  const normalized = routePath.replace(/^\/+/, '').replace(/\/+$/, '')
+  return normalized === '' ? 'index.html' : `${normalized}.html`
+}
+
 function xmlEscape(value) {
   return value
     .replaceAll('&', '&amp;')
@@ -116,6 +130,9 @@ export function checkPrerenderedHtml(routePath, html) {
     const normalize = (value) => (value.length > 1 ? value.replace(/\/$/, '') : value)
     if (normalize(pathname) !== normalize(routePath)) {
       problems.push(`canonical points to "${canonicals[0]}"`)
+    } else if (pathname.length > 1 && pathname.endsWith('/')) {
+      // `/x/` est redirigé vers `/x` (page servie depuis `x.html`).
+      problems.push(`canonical "${canonicals[0]}" has a trailing slash`)
     }
   }
 

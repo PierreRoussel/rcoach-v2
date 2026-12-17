@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 
 import { listPublicPrerenderPathsAsync, listSitemapLastmodByPath } from './lib/public-routes.mjs'
-import { buildSitemapXml, checkPrerenderedHtml } from './lib/seo-deploy.mjs'
+import { buildSitemapXml, checkPrerenderedHtml, prerenderOutputRelativePath } from './lib/seo-deploy.mjs'
 
 // Miroir de src/lib/seo/static-head.ts (script Node sans alias TS).
 const STATIC_HEAD_ATTRIBUTE = 'data-static-head'
@@ -96,12 +96,7 @@ function stopPreview(child) {
 }
 
 function routeToOutputFile(routePath) {
-  if (routePath === '/') {
-    return path.join(distDir, 'index.html')
-  }
-
-  const normalized = routePath.replace(/^\//, '').replace(/\/$/, '')
-  return path.join(distDir, normalized, 'index.html')
+  return path.join(distDir, prerenderOutputRelativePath(routePath))
 }
 
 /**

@@ -13,6 +13,7 @@ import {
   buildLlmsTxt,
   buildSitemapXml,
   checkPrerenderedHtml,
+  prerenderOutputRelativePath,
   removeSitemapPaths,
   isCoveredByPrerenderWildcard,
   isPrerenderWildcardHub,
@@ -149,6 +150,13 @@ describe('checkPrerenderedHtml', () => {
     ).toEqual([])
   })
 
+  it('flags a canonical with a trailing slash (redirected URL)', () => {
+    const html = page(`${description}<link rel="canonical" href="https://rcoach.fr/tarifs/">`)
+    expect(checkPrerenderedHtml('/tarifs', html)).toEqual([
+      'canonical "https://rcoach.fr/tarifs/" has a trailing slash',
+    ])
+  })
+
   it('flags a canonical to another page, duplicates and a missing h1', () => {
     const home = '<link rel="canonical" href="https://rcoach.fr/">'
     expect(checkPrerenderedHtml('/tarifs', page(`${description}${home}`))[0]).toMatch(/canonical points to/)
@@ -159,6 +167,30 @@ describe('checkPrerenderedHtml', () => {
       'no <h1>',
       'expected exactly 1 meta description, found 2',
     ])
+  })
+})
+
+describe('prerenderOutputRelativePath', () => {
+  it('writes route.html so Cloudflare Pages serves /route without a trailing-slash redirect', () => {
+    expect(prerenderOutputRelativePath('/')).toBe('index.html')
+    expect(prerenderOutputRelativePath('/tarifs')).toBe('tarifs.html')
+    expect(prerenderOutputRelativePath('/tarifs/')).toBe('tarifs.html')
+    expect(prerenderOutputRelativePath('/blog')).toBe('blog.html')
+    expect(prerenderOutputRelativePath('/blog/volume-entrainement-musculation')).toBe(
+      'blog/volume-entrainement-musculation.html',
+    )
+    expect(prerenderOutputRelativePath('/exercices/dos/tirage-vertical')).toBe(
+      'exercices/dos/tirage-vertical.html',
+    )
+  })
+
+  it('never produces a directory index that would trigger the /x → /x/ redirect', () => {
+    for (const routePath of listPublicPrerenderPaths()) {
+      const file = prerenderOutputRelativePath(routePath)
+      if (routePath !== '/') {
+        expect(file, routePath).not.toMatch(/(^|\/)index\.html$/)
+      }
+    }
   })
 })
 
