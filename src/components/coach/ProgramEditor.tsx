@@ -17,10 +17,15 @@ import {
   PROGRAM_BUILDER_MAX_WIDTH_CLASS,
   PROGRAM_DURATION_PRESETS,
   durationPresetFromWeeks,
+  isCustomWeeksOutOfRange,
+  localTodayIso,
   resolveDurationWeeks,
   type ProgramDurationPresetId,
 } from '@/lib/coach/program-builder'
 import { cn } from '@/lib/utils'
+
+/** Durée choisie : contour 2 px accent-ui (rule 36 « Actif »), pas une 2ᵉ CTA pleine. */
+const DURATION_ACTIVE_CLASS = 'font-bold text-text ring-2 ring-inset ring-accent-ui'
 
 export type ProgramEditorHeaderValues = {
   name: string
@@ -89,7 +94,7 @@ export function ProgramEditor({
   )
   const [customWeeks, setCustomWeeks] = useState(String(initialWeeks))
   const [startDate, setStartDate] = useState(
-    () => initialValues?.startDate ?? new Date().toISOString().slice(0, 10),
+    () => initialValues?.startDate ?? localTodayIso(),
   )
 
   const durationWeeks = resolveDurationWeeks(
@@ -97,6 +102,7 @@ export function ProgramEditor({
     preset === 'custom' ? Number.parseInt(customWeeks, 10) : undefined,
   )
 
+  const customWeeksInvalid = preset === 'custom' && isCustomWeeksOutOfRange(customWeeks)
   const values: ProgramEditorHeaderValues = { name, athleteId, durationWeeks, startDate }
   const dirty =
     mode === 'create' ||
@@ -184,9 +190,10 @@ export function ProgramEditor({
               <Button
                 key={id}
                 type="button"
-                variant={preset === id ? 'pill' : 'soft'}
+                variant="soft"
                 size="sm"
-                className="min-h-10 w-auto"
+                aria-pressed={preset === id}
+                className={cn('min-h-10 w-auto', preset === id && DURATION_ACTIVE_CLASS)}
                 onClick={() => setPreset(id)}
               >
                 {PROGRAM_DURATION_PRESETS[id].label}
@@ -194,9 +201,10 @@ export function ProgramEditor({
             ))}
             <Button
               type="button"
-              variant={preset === 'custom' ? 'pill' : 'soft'}
+              variant="soft"
               size="sm"
-              className="min-h-10 w-auto"
+              aria-pressed={preset === 'custom'}
+              className={cn('min-h-10 w-auto', preset === 'custom' && DURATION_ACTIVE_CLASS)}
               onClick={() => setPreset('custom')}
             >
               Personnalisée
@@ -204,15 +212,22 @@ export function ProgramEditor({
             {preset === 'custom' ? (
               <Input
                 type="number"
+                inputMode="numeric"
                 min={1}
                 max={52}
                 aria-label="Nombre de semaines"
+                aria-describedby={customWeeksInvalid ? 'customWeeksHint' : undefined}
                 value={customWeeks}
                 onChange={(event) => setCustomWeeks(event.target.value)}
                 className="w-20"
               />
             ) : null}
           </div>
+          {customWeeksInvalid ? (
+            <p id="customWeeksHint" className="text-[13px] text-text2" role="status">
+              Entre 1 et 52 semaines : le programme durera {durationWeeks} sem.
+            </p>
+          ) : null}
         </div>
 
         <div className="space-y-1.5">

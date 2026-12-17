@@ -8,6 +8,7 @@ import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
 import { ProgramEditor } from '@/components/coach/ProgramEditor'
 import { Button } from '@/components/ui/button'
 import { useProgram } from '@/hooks/useCoach'
+import { localTodayIso } from '@/lib/coach/program-builder'
 import {
   parseProgramDayIso,
   programDayIsoToDate,
@@ -73,7 +74,7 @@ function ProgramDetailPage() {
   const isLegacyTemplate = program.is_template
   const durationWeeks = program.duration_weeks ?? (isLegacyTemplate ? 12 : 1)
   const startDate =
-    program.start_date ?? new Date().toISOString().slice(0, 10)
+    program.start_date ?? localTodayIso()
   const sessions = (program.program_sessions ?? []).map((session) => ({
     id: session.id,
     week_index: session.week_index,

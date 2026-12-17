@@ -21,6 +21,7 @@ import { useCoachPrograms } from '@/hooks/useCoach'
 import { useCoachProgramProgress } from '@/hooks/useCoachPrograms'
 import { useWorkoutTemplates } from '@/hooks/useWorkoutTemplates'
 import { countTemplateProgramUsage } from '@/lib/coach/coach-session-templates'
+import { localTodayIso } from '@/lib/coach/program-builder'
 import { buildProgramOverview } from '@/lib/coach/program-overview'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 
@@ -40,12 +41,6 @@ export const Route = createFileRoute('/coach/programs/')({
   },
   component: CoachProgramsPage,
 })
-
-function todayIso() {
-  const now = new Date()
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000)
-  return local.toISOString().slice(0, 10)
-}
 
 function CoachProgramsPage() {
   const { tab = 'programmes', editTemplate } = Route.useSearch()
@@ -71,7 +66,7 @@ function CoachProgramsPage() {
     programs.filter((program) => !program.is_template).map((program) => program.id),
   )
   const overview = useMemo(
-    () => buildProgramOverview(programs, progressQuery.data ?? [], todayIso()),
+    () => buildProgramOverview(programs, progressQuery.data ?? [], localTodayIso()),
     [programs, progressQuery.data],
   )
   const usage = useMemo(() => countTemplateProgramUsage(programs), [programs])

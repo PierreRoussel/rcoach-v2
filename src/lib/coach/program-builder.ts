@@ -227,7 +227,8 @@ export function resolveDurationWeeks(
   customWeeks?: number,
 ): number {
   if (preset === 'custom') {
-    const weeks = customWeeks ?? 4
+    // Champ vidé (NaN) : on retombe sur 4 semaines plutôt que de propager NaN.
+    const weeks = customWeeks != null && Number.isFinite(customWeeks) ? customWeeks : 4
     return Math.min(52, Math.max(1, Math.round(weeks)))
   }
   return PROGRAM_DURATION_PRESETS[preset].weeks
@@ -626,4 +627,21 @@ export function programDraftLeaveDescription(sessionCount: number): string {
   return sessionCount > 1
     ? `Les ${sessionCount} séances posées sur le calendrier seront perdues.`
     : 'La séance posée sur le calendrier sera perdue.'
+}
+
+/** Durée personnalisée saisie hors 1–52 semaines (ou vide) : la valeur sera ajustée. */
+export function isCustomWeeksOutOfRange(raw: string): boolean {
+  const weeks = Number.parseInt(raw, 10)
+  return !Number.isFinite(weeks) || weeks < 1 || weeks > 52
+}
+
+/**
+ * Date du jour au format `yyyy-MM-dd` en heure LOCALE : `toISOString()` donnerait la veille
+ * entre minuit et 1–2 h en France (UTC+1/+2).
+ */
+export function localTodayIso(now = new Date()): string {
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
 }
