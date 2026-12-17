@@ -17,7 +17,12 @@ import {
 import { getSentMotivationDisplay } from '@/lib/social/sent-motivation'
 import type { MotivationNotification } from '@/lib/social/motivation-notifications'
 
-export function FriendsSection() {
+type FriendsSectionProps = {
+  /** Sur la page Social elle-même : pas de renvoi vers « Voir tout » / « Ajouter un ami ». */
+  embedded?: boolean
+}
+
+export function FriendsSection({ embedded = false }: FriendsSectionProps = {}) {
   const { items, isLoading } = useFriendRecap(5)
   const { pending, isLoading: pendingLoading } = usePendingIncomingFriendRequests()
   const respondRequest = useRespondFriendRequest()
@@ -67,9 +72,11 @@ export function FriendsSection() {
             Streaks et encouragements.
           </p>
         </div>
-        <Button variant="soft" size="sm" asChild>
-          <Link to="/app/friends">Voir tout</Link>
-        </Button>
+        {embedded ? null : (
+          <Button variant="soft" size="sm" asChild>
+            <Link to="/app/friends">Voir tout</Link>
+          </Button>
+        )}
       </div>
 
       {pending.length > 0 ? (
@@ -99,9 +106,11 @@ export function FriendsSection() {
           <p className="text-sm text-text2">
             Ajoutez des amis pour suivre leurs streaks.
           </p>
-          <Button variant="soft" className="mt-4" asChild>
-            <Link to="/app/friends">Ajouter un ami</Link>
-          </Button>
+          {embedded ? null : (
+            <Button variant="soft" className="mt-4" asChild>
+              <Link to="/app/friends">Ajouter un ami</Link>
+            </Button>
+          )}
         </div>
       ) : (
         <div className="space-y-4">

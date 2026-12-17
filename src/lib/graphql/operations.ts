@@ -4966,3 +4966,74 @@ export const LIST_EXERCISE_CATALOG_CHANGES = `
     }
   }
 `
+
+// ---- Fil Social (publications manuelles de séances) ----
+
+export type FeedPost = {
+  id: string
+  user_id: string
+  workout_id: string
+  format: 'photo' | 'gauges'
+  caption: string
+  photo_file_id: string | null
+  snapshot: unknown
+  created_at: string
+  author?: {
+    id: string
+    display_name: string
+    avatar_url: string | null
+    is_premium?: boolean
+    role?: ProfileRole
+  } | null
+}
+
+const FEED_POST_FIELDS = `
+  id
+  user_id
+  workout_id
+  format
+  caption
+  photo_file_id
+  snapshot
+  created_at
+  author {
+    id
+    display_name
+    avatar_url
+    is_premium
+    role
+  }
+`
+
+export const LIST_FEED_POSTS = `
+  query ListFeedPosts($limit: Int!) {
+    feed_posts(order_by: { created_at: desc }, limit: $limit) {
+      ${FEED_POST_FIELDS}
+    }
+  }
+`
+
+export const GET_MY_FEED_POST_FOR_WORKOUT = `
+  query GetMyFeedPostForWorkout($workoutId: uuid!) {
+    feed_posts(where: { workout_id: { _eq: $workoutId } }, limit: 1) {
+      id
+    }
+  }
+`
+
+export const INSERT_FEED_POST = `
+  mutation InsertFeedPost($object: feed_posts_insert_input!) {
+    insert_feed_posts_one(object: $object) {
+      id
+    }
+  }
+`
+
+export const DELETE_FEED_POST = `
+  mutation DeleteFeedPost($id: uuid!) {
+    delete_feed_posts_by_pk(id: $id) {
+      id
+      photo_file_id
+    }
+  }
+`

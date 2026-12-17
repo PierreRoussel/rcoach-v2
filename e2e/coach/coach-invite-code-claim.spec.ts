@@ -29,7 +29,7 @@ test.describe('rejoindre un coach avec un code', () => {
 
     await loginWithLocalCoachAccount(page, account!)
     await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
-    await page.goto('/app/profile')
+    await page.goto('/app/friends?tab=cercle')
 
     const card = page.getByTestId('claim-coach-invite-card')
     const submit = card.getByRole('button', { name: 'Envoyer' })

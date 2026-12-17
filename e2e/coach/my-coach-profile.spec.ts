@@ -49,7 +49,7 @@ test.describe('athlete profile coach card', () => {
 
     await loginWithLocalCoachAccount(page, account!)
     await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
-    await page.goto('/app/profile')
+    await page.goto('/app/friends?tab=cercle')
 
     const card = page.getByTestId('my-coach-card')
     await expect(card.getByText('Coach E2E')).toBeVisible()

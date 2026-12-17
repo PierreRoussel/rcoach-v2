@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { CalendarDays } from 'lucide-react'
 import { useMemo } from 'react'
 
-import { UserAvatar } from '@/components/profile/UserAvatar'
+import { ProfileAvatarLink } from '@/components/profile/ProfileAvatarLink'
 import { Button } from '@/components/ui/button'
 import { formatTodayDateLabel } from '@/lib/schedule/today-reminders'
 
@@ -35,7 +35,7 @@ export function HomePageHeader({
 
   return (
     <div className="flex items-center gap-3">
-      <UserAvatar
+      <ProfileAvatarLink
         displayName={displayName?.trim() || 'athlète'}
         avatarUrl={avatarUrl}
         isPremium={isPremium}

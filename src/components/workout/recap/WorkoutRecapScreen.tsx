@@ -159,6 +159,10 @@ type WorkoutRecapScreenProps = {
   onViewDetails?: () => void
   /** Séance mise en file hors ligne : bandeau d'information (RS-P1-05). */
   pendingSync?: boolean
+  /** Absent → pas de publication dans le fil (séance locale, hors ligne). */
+  onPublishToFeed?: () => void
+  /** Séance déjà publiée dans le fil. */
+  publishedToFeed?: boolean
 }
 
 /** Écran plein « Récap Bento » (remplace l'ancienne modale WorkoutRecapDialog). */
@@ -171,6 +175,8 @@ export function WorkoutRecapScreen({
   onShare,
   onViewDetails,
   pendingSync = false,
+  onPublishToFeed,
+  publishedToFeed = false,
 }: WorkoutRecapScreenProps) {
   const [recordsOpen, setRecordsOpen] = useState(false)
 
@@ -213,6 +219,17 @@ export function WorkoutRecapScreen({
         <button type="button" className="rcp-cta" onClick={onShare}>
           Partager ma séance
         </button>
+        {onPublishToFeed ? (
+          <button
+            type="button"
+            className="rcp-cta2"
+            data-testid="recap-publish-feed"
+            disabled={publishedToFeed}
+            onClick={onPublishToFeed}
+          >
+            {publishedToFeed ? 'Publiée dans mon fil' : 'Publier dans mon fil'}
+          </button>
+        ) : null}
         {onViewDetails ? (
           <button type="button" className="rcp-cta2" onClick={onViewDetails}>
             Voir le détail des séries

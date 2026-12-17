@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 
-import { UserAvatar } from '@/components/profile/UserAvatar'
+import { ProfileAvatarLink } from '@/components/profile/ProfileAvatarLink'
 
 function getFirstName(displayName: string | null | undefined): string {
   if (!displayName?.trim()) {
@@ -31,7 +31,7 @@ export function AthleteGreetingHeader({
 
   return (
     <div className="flex items-center gap-3">
-      <UserAvatar
+      <ProfileAvatarLink
         displayName={displayName?.trim() || 'athlète'}
         avatarUrl={avatarUrl}
         isPremium={isPremium}

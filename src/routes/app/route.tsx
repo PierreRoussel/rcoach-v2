@@ -16,6 +16,7 @@ import {
   requireAppOnboardingComplete,
   requireAuthenticatedUser,
 } from '@/lib/auth/guards'
+import { isSocialHomePath } from '@/lib/app/main-nav'
 import { resolveDisplayName } from '@/lib/profile/resolve-display-name'
 import { flushSyncQueue } from '@/lib/graphql/sync-queue'
 import { GlobalConfirmDialog } from '@/components/ui/GlobalConfirmDialog'
@@ -26,7 +27,7 @@ import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 import { useExerciseMergeRemap } from '@/hooks/useExerciseMergeRemap'
 import { useMyProfile } from '@/hooks/useProfile'
 import { useNutritionSync } from '@/hooks/useNutritionSync'
-import { useProfileNavBadgeCount, useRefreshFriendMotivationsOnAppResume } from '@/hooks/useFriends'
+import { useSocialNavBadgeCount, useRefreshFriendMotivationsOnAppResume } from '@/hooks/useFriends'
 import { createSectionNotFoundRedirect } from '@/lib/router/section-not-found-redirect'
 import { cn } from '@/lib/utils'
 
@@ -56,24 +57,26 @@ function AppLayout() {
   const isSessions = pathname.startsWith('/app/sessions')
   const isPlanning = pathname.startsWith('/app/planning')
   const isProfile = pathname.startsWith('/app/profile')
+  const isSocialHome = isSocialHomePath(pathname)
   const isActiveWorkout = pathname.startsWith('/app/workout/active')
   const isCatalogue = pathname.startsWith('/app/catalogue')
   // Fiche séance du catalogue : barre d'actions en bas à la place de la navigation.
   const isCatalogueDetail = /^\/app\/catalogue\/[^/]+\/?$/.test(pathname)
-  // Home / Diète / Séances / Planning / Profil portent leur propre en-tête.
+  // Home / Diète / Séances / Planning / Social / Profil portent leur propre en-tête.
   const hideChromeHeader =
     isHome ||
     isDiet ||
     isSessions ||
     isPlanning ||
     isProfile ||
+    isSocialHome ||
     isCatalogue ||
     isActiveWorkout
   const hideBottomNav = isActiveWorkout || isCatalogueDetail
 
   useNutritionSync()
   useExerciseMergeRemap()
-  useProfileNavBadgeCount()
+  useSocialNavBadgeCount()
   useRefreshFriendMotivationsOnAppResume()
 
   useEffect(() => {

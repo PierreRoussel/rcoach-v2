@@ -31,7 +31,7 @@ export function PendingInviteCodeClaim({ client }: { client: CoachClient }) {
         <p>
           Autre adresse ? Transmettez le code{' '}
           <span className="font-mono font-bold text-foreground">{code}</span> : l’athlète le saisit dans
-          Profil → Rejoindre un coach, puis vous confirmez.
+          Social → Rejoindre un coach, puis vous confirmez.
         </p>
       ) : null}
       {client.claimed_email ? (

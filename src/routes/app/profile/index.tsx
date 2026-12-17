@@ -1,5 +1,6 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
-import { useState } from 'react'
+import { createFileRoute, Link, useRouter, type LinkProps } from '@tanstack/react-router'
+import { ArrowLeft, ChevronRight } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 
 import {
   AlertDialog,
@@ -29,14 +30,10 @@ import { LEGAL_PATHS } from '@/lib/legal/config'
 import { ProfileSubscriptionHighlightCard } from '@/components/profile/ProfileSubscriptionHighlightCard'
 import { UserMeasurementsSection } from '@/components/profile/UserMeasurementsSection'
 import { WearWatchSetupCard } from '@/components/wear/WearWatchSetupCard'
-import { ClaimCoachInviteCard } from '@/components/profile/ClaimCoachInviteCard'
-import { MyCoachCard } from '@/components/profile/MyCoachCard'
-import { FriendsSection } from '@/components/social/FriendsSection'
 import { ProfileIdentitySection } from '@/components/profile/ProfileIdentitySection'
 import { ThemePicker, ThemeSetting } from '@/design-system'
 import { themeSupportsColorModePreference } from '@/design-system/themes'
 import { useTheme } from '@/design-system/theme-provider'
-import { WorkoutCalendarPanel } from '@/components/schedule/CalendarDayDetail'
 import { useMyProfile, useUpdateProfile } from '@/hooks/useProfile'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { signOutAndClearLocalData } from '@/lib/auth/sign-out'
@@ -138,128 +135,145 @@ function LogoutSection() {
   )
 }
 
+function ProfileGroup({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <section className="space-y-3" aria-label={label}>
+      <h2 className="m-0 px-1 text-xs font-semibold uppercase tracking-[0.12em] text-brand-accent">
+        {label}
+      </h2>
+      {children}
+    </section>
+  )
+}
+
+function ProfileLinkRow({
+  to,
+  title,
+  description,
+}: {
+  to: LinkProps['to']
+  title: string
+  description: string
+}) {
+  return (
+    <Link
+      to={to}
+      className="flex min-h-14 items-center gap-3 py-2 text-text no-underline"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-base font-semibold">{title}</span>
+        <span className="block text-[13px] text-text2">{description}</span>
+      </span>
+      <ChevronRight className="size-[18px] shrink-0 text-text2" strokeWidth={1.75} aria-hidden />
+    </Link>
+  )
+}
+
 function ProfilePage() {
+  const router = useRouter()
   const { themeId } = useTheme()
   const showColorModeSetting = themeSupportsColorModePreference(themeId)
   const { data: profile } = useMyProfile()
 
+  // Le profil s'ouvre depuis l'avatar d'un onglet : « Retour » y ramène, sinon Home.
+  function handleBack() {
+    if (window.history.length > 1) {
+      router.history.back()
+      return
+    }
+    void router.navigate({ to: '/app' })
+  }
+
   return (
     <div className="space-y-4">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="bg-surface"
+        aria-label="Retour"
+        onClick={handleBack}
+      >
+        <ArrowLeft className="size-5" strokeWidth={1.75} aria-hidden />
+      </Button>
+
       <h1 className="m-0 text-[28px] font-bold leading-[1.15] tracking-[-0.01em]">
         Profil
       </h1>
 
       <ProfileIdentitySection />
 
-      <MyCoachCard />
-      <ClaimCoachInviteCard />
-
-      <FriendsSection />
-
-      <UserMeasurementsSection />
-
-      <Card>
-        <CardHeader>
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <CardTitle className="text-base">Calendrier</CardTitle>
-              <CardDescription className="text-sm">
-                Régularité et séances prévues.
-              </CardDescription>
+      <ProfileGroup label="Mon suivi">
+        <UserMeasurementsSection />
+        <Card>
+          <CardContent className="divide-y divide-line py-1 [&:last-child]:pb-1">
+            <ProfileLinkRow
+              to="/app/diet/settings"
+              title="Objectifs nutrition"
+              description="Calories et macros."
+            />
+            <div className="py-3">
+              {profile ? <RpePreferenceToggle key={profile.id} profile={profile} /> : null}
             </div>
-            <Button variant="soft" size="sm" className="shrink-0" asChild>
-              <Link to="/app/planning">Planning</Link>
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <WorkoutCalendarPanel mode="compact" />
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </ProfileGroup>
 
-      <HealthConnectProfileCard />
+      <ProfileGroup label="Appareils">
+        <HealthConnectProfileCard />
+        <WearWatchSetupCard />
+      </ProfileGroup>
 
-      <ProfileSubscriptionHighlightCard />
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Nutrition</CardTitle>
-          <CardDescription className="text-sm">
-            Objectifs et macros.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button variant="soft" asChild>
-            <Link to="/app/diet/settings">Réglages nutrition</Link>
-          </Button>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Configurer le compte</CardTitle>
-          <CardDescription className="text-sm">
-            Identité et sécurité.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button variant="soft" asChild>
-            <Link to="/app/profile/settings">Ouvrir la configuration</Link>
-          </Button>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Entraînement</CardTitle>
-          <CardDescription className="text-sm">
-            Suivi de vos séances.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {profile ? <RpePreferenceToggle key={profile.id} profile={profile} /> : null}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Apparence</CardTitle>
-          <CardDescription className="text-sm">
-            Mode clair / sombre et couleur primaire.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label>Couleur primaire</Label>
-            <ThemePicker />
-          </div>
-
-          {showColorModeSetting ? (
+      <ProfileGroup label="Compte">
+        <ProfileSubscriptionHighlightCard />
+        <Card>
+          <CardContent className="py-1 [&:last-child]:pb-1">
+            <ProfileLinkRow
+              to="/app/profile/settings"
+              title="Compte et sécurité"
+              description="Identité, mot de passe, connecteurs."
+            />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Apparence</CardTitle>
+            <CardDescription className="text-sm">
+              Mode clair / sombre et couleur primaire.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label>Mode clair / sombre</Label>
-              <ThemeSetting />
+              <Label>Couleur primaire</Label>
+              <ThemePicker />
             </div>
-          ) : null}
-        </CardContent>
-      </Card>
 
-      <WearWatchSetupCard />
+            {showColorModeSetting ? (
+              <div className="space-y-2">
+                <Label>Mode clair / sombre</Label>
+                <ThemeSetting />
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+      </ProfileGroup>
 
-      <LogoutSection />
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Aide & support</CardTitle>
-          <CardDescription className="text-sm">Questions, légal et contact.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button variant="soft" asChild>
-            <StandaloneDocumentLink path={LEGAL_PATHS.help}>
-              Ouvrir le centre d&apos;aide
-            </StandaloneDocumentLink>
-          </Button>
-        </CardContent>
-      </Card>
+      <ProfileGroup label="Aide">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Aide & support</CardTitle>
+            <CardDescription className="text-sm">Questions, légal et contact.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button variant="soft" asChild>
+              <StandaloneDocumentLink path={LEGAL_PATHS.help}>
+                Ouvrir le centre d&apos;aide
+              </StandaloneDocumentLink>
+            </Button>
+          </CardContent>
+        </Card>
+        <LogoutSection />
+      </ProfileGroup>
     </div>
   )
 }

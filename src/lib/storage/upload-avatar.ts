@@ -15,7 +15,7 @@ function getStorageBaseUrl(nhost: NhostClient): string {
   )
 }
 
-async function resizeImageToWebp(file: File, maxSize = AVATAR_MAX_SIZE): Promise<Blob> {
+export async function resizeImageToWebp(file: Blob, maxSize = AVATAR_MAX_SIZE): Promise<Blob> {
   const bitmap = await createImageBitmap(file)
   const scale = Math.min(1, maxSize / Math.max(bitmap.width, bitmap.height))
   const width = Math.max(1, Math.round(bitmap.width * scale))

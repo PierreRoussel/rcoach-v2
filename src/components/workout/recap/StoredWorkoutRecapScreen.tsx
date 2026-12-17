@@ -1,6 +1,8 @@
 import { useState } from 'react'
 
+import { FeedPublishDrawer } from '@/components/social/feed/FeedPublishDrawer'
 import { WorkoutShareDialog } from '@/components/workout/WorkoutShareDialog'
+import { useMyFeedPostId } from '@/hooks/useFeed'
 import { useStoredWorkoutRecap } from '@/hooks/useWorkoutRecap'
 import type { WorkoutDetail, WorkoutSummary } from '@/lib/graphql/operations'
 import { storedRecapErrorMessage } from '@/lib/workout/recap-history'
@@ -25,6 +27,8 @@ export function StoredWorkoutRecapScreen({
   onViewDetails,
 }: StoredWorkoutRecapScreenProps) {
   const [shareOpen, setShareOpen] = useState(false)
+  const [publishOpen, setPublishOpen] = useState(false)
+  const feedPostId = useMyFeedPostId(workout.id, open)
   const recap = useStoredWorkoutRecap(workout, open)
 
   if (!open) {
@@ -58,9 +62,12 @@ export function StoredWorkoutRecapScreen({
         records={recap.records}
         onClose={() => {
           setShareOpen(false)
+          setPublishOpen(false)
           onClose()
         }}
         onShare={() => setShareOpen(true)}
+        onPublishToFeed={feedPostId.isSuccess ? () => setPublishOpen(true) : undefined}
+        publishedToFeed={Boolean(feedPostId.data)}
         onViewDetails={onViewDetails}
       />
       <WorkoutShareDialog
@@ -68,6 +75,12 @@ export function StoredWorkoutRecapScreen({
         onOpenChange={setShareOpen}
         workout={workout}
         recapModel={recap.model}
+      />
+      <FeedPublishDrawer
+        open={publishOpen}
+        onOpenChange={setPublishOpen}
+        workoutId={workout.id}
+        model={recap.model}
       />
     </>
   )

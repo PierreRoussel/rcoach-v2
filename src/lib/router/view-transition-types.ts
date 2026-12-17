@@ -2,7 +2,7 @@ const MAIN_TAB_PATTERNS = [
   /^\/app\/?$/,
   /^\/app\/sessions\/?$/,
   /^\/app\/diet\/?$/,
-  /^\/app\/profile\/?$/,
+  /^\/app\/friends\/?$/,
 ] as const
 
 export function getMainTabIndex(pathname: string): number | null {

@@ -244,7 +244,7 @@ export function usePendingIncomingFriendRequests() {
   }
 }
 
-export function useProfileNavBadgeCount() {
+export function useSocialNavBadgeCount() {
   const { data: unreadMotivations = 0 } = useUnreadMotivationsCount()
   const { count: pendingFriendRequests } = usePendingIncomingFriendRequests()
 

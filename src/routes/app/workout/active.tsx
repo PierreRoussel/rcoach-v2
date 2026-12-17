@@ -28,6 +28,8 @@ import { DeviationReasonDialog } from '@/components/workout/DeviationReasonDialo
 import { UpdateTemplateFromWorkoutDialog } from '@/components/workout/UpdateTemplateFromWorkoutDialog'
 import { WorkoutRecapScreen } from '@/components/workout/recap/WorkoutRecapScreen'
 import { WorkoutShareDialog } from '@/components/workout/WorkoutShareDialog'
+import { FeedPublishDrawer } from '@/components/social/feed/FeedPublishDrawer'
+import { useMyFeedPostId } from '@/hooks/useFeed'
 import { fetchRecentWorkoutHeartRates, saveWorkoutHeartRate } from '@/hooks/useWorkoutRecap'
 import type { PersonalRecordHit } from '@/lib/stats/workout-metrics'
 import type { WorkoutSummary } from '@/lib/graphql/operations'
@@ -131,6 +133,8 @@ import {
   templateLineupChanged,
   type TemplateExerciseLineSnapshot,
 } from '@/lib/workout/template-lineup'
+
+const PREVIEW_FEED_WORKOUT_ID = '00000000-0000-4000-8000-000000000000'
 
 export const Route = createFileRoute('/app/workout/active')({
   validateSearch: (search: Record<string, unknown>) => {
@@ -342,6 +346,14 @@ function ActiveWorkoutPage() {
     shareWorkout: WorkoutSummary
   } | null>(null)
   const [shareOpen, setShareOpen] = useState(false)
+  const [publishOpen, setPublishOpen] = useState(false)
+  // Aperçu DEV (?previewRecap) : identifiant factice pour montrer le parcours de publication.
+  const feedWorkoutId = recapData
+    ? previewRecap && import.meta.env.DEV
+      ? PREVIEW_FEED_WORKOUT_ID
+      : recapData.shareWorkout.id
+    : null
+  const feedPostId = useMyFeedPostId(feedWorkoutId, recapOpen && !savedOffline)
   const [celebrationQueue, setCelebrationQueue] = useState<WorkoutCelebrationItem[]>([])
   const [finishedWorkoutId, setFinishedWorkoutId] = useState<string | null>(null)
   const [isRecapFlow, setIsRecapFlow] = useState(false)
@@ -796,13 +808,17 @@ function ActiveWorkoutPage() {
           onClose={() => {
             setRecapOpen(false)
             setShareOpen(false)
+            setPublishOpen(false)
             setIsRecapFlow(false)
             setCelebrationQueue([])
           }}
           onShare={() => setShareOpen(true)}
+          onPublishToFeed={feedPostId.isSuccess ? () => setPublishOpen(true) : undefined}
+          publishedToFeed={Boolean(feedPostId.data)}
           onViewDetails={() => {
             setRecapOpen(false)
             setShareOpen(false)
+            setPublishOpen(false)
             setIsRecapFlow(false)
             setCelebrationQueue([])
             setPendingBadgeUnlocks([])
@@ -822,6 +838,14 @@ function ActiveWorkoutPage() {
             onOpenChange={setShareOpen}
             workout={recapData.shareWorkout}
             recapModel={recapData.model}
+          />
+        ) : null}
+        {recapData && feedWorkoutId ? (
+          <FeedPublishDrawer
+            open={publishOpen}
+            onOpenChange={setPublishOpen}
+            workoutId={feedWorkoutId}
+            model={recapData.model}
           />
         ) : null}
         <WorkoutCelebrationOverlay

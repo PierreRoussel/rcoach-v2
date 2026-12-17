@@ -1,0 +1,145 @@
+import { expect, test, type Page } from '@playwright/test'
+
+import { loginWithLocalAccount, readLocalTestAccount } from '../helpers/auth'
+import { NHOST_GRAPHQL_URL, prepareStablePage } from '../helpers/stable'
+
+const account = readLocalTestAccount()
+
+const FRIEND_POST = {
+  id: '11111111-1111-4111-8111-111111111111',
+  user_id: '22222222-2222-4222-8222-222222222222',
+  workout_id: '33333333-3333-4333-8333-333333333333',
+  format: 'gauges',
+  caption: 'Jambes en feu.',
+  photo_file_id: null,
+  created_at: new Date().toISOString(),
+  snapshot: {
+    title: 'Jambes lourdes',
+    durationSeconds: 3480,
+    tonnageKg: 8420,
+    setsCount: 18,
+    loadScore: 14.2,
+    recordsCount: 1,
+    bestRecord: { name: 'Squat', weightKg: 110, reps: 5 },
+    avgBpm: null,
+    muscles: [{ label: 'Jambes', pct: 80 }],
+    timeline: [
+      { cumulative: 1200, hasWork: true, isRecord: false },
+      { cumulative: 4300, hasWork: true, isRecord: true },
+      { cumulative: 8420, hasWork: true, isRecord: false },
+    ],
+  },
+  author: {
+    id: '22222222-2222-4222-8222-222222222222',
+    display_name: 'Camille Coach',
+    avatar_url: null,
+    is_premium: true,
+    role: 'coach',
+  },
+}
+
+type FeedMock = { posts: unknown[]; inserts: Array<Record<string, unknown>> }
+
+/** Le fil est simulé : les autres requêtes GraphQL partent vers le vrai backend. */
+async function mockFeed(page: Page, posts: unknown[] = []): Promise<FeedMock> {
+  const state: FeedMock = { posts: [...posts], inserts: [] }
+
+  await page.route(NHOST_GRAPHQL_URL, async (route) => {
+    const body = route.request().postDataJSON() as {
+      query?: string
+      variables?: { object?: Record<string, unknown> }
+    } | null
+    const query = body?.query ?? ''
+
+    if (query.includes('insert_feed_posts_one')) {
+      const object = body?.variables?.object ?? {}
+      state.inserts.push(object)
+      state.posts.unshift({ ...FRIEND_POST, ...object, id: 'mine' })
+      await route.fulfill({ json: { data: { insert_feed_posts_one: { id: 'mine' } } } })
+      return
+    }
+    if (query.includes('GetMyFeedPostForWorkout')) {
+      const feed_posts = state.inserts.length > 0 ? [{ id: 'mine' }] : []
+      await route.fulfill({ json: { data: { feed_posts } } })
+      return
+    }
+    if (query.includes('ListFeedPosts')) {
+      await route.fulfill({ json: { data: { feed_posts: state.posts } } })
+      return
+    }
+    await route.continue()
+  })
+
+  return state
+}
+
+test.describe('fil Social', () => {
+  test.skip(!account, 'Pas de .local/test-account.md — skip fil Social')
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('fil vide : invitation à publier, « Mon cercle » garde amis et coach', async ({ page }) => {
+    await mockFeed(page)
+    await loginWithLocalAccount(page, account!)
+    await page.goto('/app/friends')
+
+    await expect(page.getByTestId('feed-empty')).toContainText('Publier dans mon fil')
+    await expect(page.getByRole('heading', { name: 'Mes amis' })).toHaveCount(0)
+
+    await page.getByTestId('social-tab-cercle').click()
+    await expect(page.getByRole('heading', { name: 'Mes amis' })).toBeVisible()
+    await expect(page.getByTestId('feed-empty')).toHaveCount(0)
+  })
+
+  test('séance d’un ami : tuile jauges, record, badge Coach et Premium', async ({ page }) => {
+    await mockFeed(page, [FRIEND_POST])
+    await loginWithLocalAccount(page, account!)
+    await page.goto('/app/friends')
+
+    const post = page.getByTestId('feed-post')
+    await expect(post).toHaveCount(1)
+    await expect(post).toContainText('Camille Coach')
+    await expect(post.getByTestId('feed-post-coach-badge')).toHaveText('Coach')
+    await expect(post.getByLabel('Compte Premium')).toBeVisible()
+    await expect(post.getByTestId('feed-post-tile')).toHaveAttribute('data-format', 'gauges')
+    await expect(post.getByTestId('feed-post-tile')).toContainText('Jambes lourdes')
+    await expect(post.getByTestId('feed-post-tile')).toContainText('8,4 t')
+    await expect(post.getByTestId('feed-post-record')).toContainText('Squat · 110 kg × 5')
+    await expect(post).toContainText('Jambes en feu.')
+    // La publication d'un ami ne se retire pas.
+    await expect(post.getByRole('button', { name: 'Retirer du fil' })).toHaveCount(0)
+  })
+
+  test('fin de séance : rien n’est publié sans action, puis publication manuelle', async ({
+    page,
+  }) => {
+    const feed = await mockFeed(page)
+    await loginWithLocalAccount(page, account!)
+    await page.goto('/app/workout/active?previewRecap=nowear')
+    await prepareStablePage(page)
+
+    const publish = page.getByTestId('recap-publish-feed')
+    await expect(publish).toHaveText('Publier dans mon fil')
+    // Le partage existant reste l'action principale.
+    await expect(page.getByRole('button', { name: 'Partager ma séance' })).toBeVisible()
+    expect(feed.inserts).toHaveLength(0)
+
+    await publish.click()
+    const drawer = page.getByTestId('feed-publish-drawer')
+    await expect(drawer.getByTestId('feed-post-tile')).toHaveAttribute('data-format', 'gauges')
+
+    // Format photo : impossible de publier sans photo.
+    await drawer.getByTestId('feed-format-photo').click()
+    await expect(drawer.getByTestId('feed-publish-submit')).toBeDisabled()
+    await drawer.getByTestId('feed-format-gauges').click()
+
+    await drawer.getByLabel('Légende de la publication').fill('Belle séance')
+    await drawer.getByTestId('feed-publish-submit').click()
+
+    await expect(drawer).toBeHidden()
+    await expect(publish).toHaveText('Publiée dans mon fil')
+    await expect(publish).toBeDisabled()
+    expect(feed.inserts).toHaveLength(1)
+    expect(feed.inserts[0]).toMatchObject({ format: 'gauges', caption: 'Belle séance' })
+    expect(feed.inserts[0].photo_file_id).toBeNull()
+  })
+})
