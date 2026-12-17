@@ -4,10 +4,9 @@ import { Trash2 } from 'lucide-react'
 import { UserAvatar } from '@/components/profile/UserAvatar'
 import { Button } from '@/components/ui/button'
 import { FeedPostTile } from '@/components/social/feed/FeedPostTile'
+import { useFeedPhotoUrl } from '@/hooks/useFeed'
 import type { FeedPost } from '@/lib/graphql/operations'
-import { useAuth } from '@/lib/nhost/AuthProvider'
 import { formatFeedPostAge, isCoachRole, parseFeedPostSnapshot } from '@/lib/social/feed-post'
-import { getFeedPhotoUrl } from '@/lib/storage/upload-feed-photo'
 
 type FeedPostCardProps = {
   post: FeedPost
@@ -18,7 +17,7 @@ type FeedPostCardProps = {
 
 /** Publication du fil : auteur (avatar, badges Premium / Coach), tuile séance, légende. */
 export function FeedPostCard({ post, isMine, onDelete, isDeleting = false }: FeedPostCardProps) {
-  const { nhost } = useAuth()
+  const photoUrl = useFeedPhotoUrl(post.photo_file_id)
   const authorName = isMine ? 'Vous' : (post.author?.display_name ?? 'Ami')
   const avatar = (
     <UserAvatar
@@ -74,7 +73,7 @@ export function FeedPostCard({ post, isMine, onDelete, isDeleting = false }: Fee
       <FeedPostTile
         snapshot={parseFeedPostSnapshot(post.snapshot)}
         format={post.format}
-        photoUrl={post.photo_file_id ? getFeedPhotoUrl(nhost, post.photo_file_id) : null}
+        photoUrl={photoUrl}
       />
       {post.caption ? <p className="m-0 px-1 text-sm">{post.caption}</p> : null}
     </article>

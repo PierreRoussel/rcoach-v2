@@ -22,7 +22,11 @@ import {
   type FeedPostFormat,
   type FeedPostSnapshot,
 } from '@/lib/social/feed-post'
-import { deleteFeedPhoto, uploadFeedPhoto } from '@/lib/storage/upload-feed-photo'
+import {
+  deleteFeedPhoto,
+  fetchFeedPhotoObjectUrl,
+  uploadFeedPhoto,
+} from '@/lib/storage/upload-feed-photo'
 
 const FEED_QUERY_KEY = ['feed-posts']
 const FEED_PAGE_SIZE = 30
@@ -231,4 +235,21 @@ export function useDeleteCoachPost() {
     mutationFn: (postId: string) => graphqlRequest(nhost, DELETE_COACH_POST, { id: postId }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: COACH_POSTS_QUERY_KEY }),
   })
+}
+
+/**
+ * URL affichable d'une photo du fil, téléchargée avec la session (photos réservées
+ * à l'auteur et à ses amis, audit sécurité H4). `null` pendant le chargement ou en erreur.
+ */
+export function useFeedPhotoUrl(fileId: string | null | undefined): string | null {
+  const { nhost, isAuthenticated } = useAuth()
+  const query = useQuery({
+    queryKey: ['feed-photo', fileId],
+    enabled: isAuthenticated && Boolean(fileId),
+    queryFn: () => fetchFeedPhotoObjectUrl(nhost, fileId!),
+    staleTime: Infinity,
+    gcTime: 30 * 60_000,
+    retry: 1,
+  })
+  return query.data ?? null
 }

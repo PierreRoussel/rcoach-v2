@@ -52,6 +52,18 @@ object_relationships:
   - name: bucket
     using:
       foreign_key_constraint_on: bucket_id
+# Publication du fil qui affiche ce fichier (photo) : sert au filtre de lecture des
+# photos du fil, réservées à l'auteur et à ses amis acceptés (audit sécurité H4).
+array_relationships:
+  - name: feed_posts
+    using:
+      manual_configuration:
+        column_mapping:
+          id: photo_file_id
+        insertion_order: null
+        remote_table:
+          name: feed_posts
+          schema: public
 insert_permissions:
   - role: user
     permission:
@@ -103,12 +115,36 @@ select_permissions:
         - updated_at
         - uploaded_by_user_id
       filter:
-        bucket_id:
-          _in:
-            - avatars
-            - catalog-media
-            - exercise-illustrations
-            - feed-photos
+        _or:
+          - bucket_id:
+              _in:
+                - avatars
+                - catalog-media
+                - exercise-illustrations
+          # Photos du fil : l'auteur, et les amis acceptés via la publication
+          # (même règle que la lecture de public.feed_posts).
+          - _and:
+              - bucket_id:
+                  _eq: feed-photos
+              - _or:
+                  - uploaded_by_user_id:
+                      _eq: X-Hasura-User-Id
+                  - feed_posts:
+                      _or:
+                        - user_id:
+                            _eq: X-Hasura-User-Id
+                        - author:
+                            friendships_as_addressee:
+                              requester_id:
+                                _eq: X-Hasura-User-Id
+                              status:
+                                _eq: accepted
+                        - author:
+                            friendships_as_requester:
+                              addressee_id:
+                                _eq: X-Hasura-User-Id
+                              status:
+                                _eq: accepted
   - role: public
     permission:
       columns:
@@ -123,13 +159,13 @@ select_permissions:
         - created_at
         - updated_at
         - uploaded_by_user_id
+      # Pas de feed-photos en anonyme (audit sécurité H4).
       filter:
         bucket_id:
           _in:
             - avatars
             - catalog-media
             - exercise-illustrations
-            - feed-photos
 update_permissions:
   - role: user
     permission:

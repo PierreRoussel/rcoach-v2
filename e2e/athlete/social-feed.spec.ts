@@ -131,6 +131,30 @@ test.describe('fil Social', () => {
     await expect(post.getByRole('button', { name: 'Retirer du fil' })).toHaveCount(0)
   })
 
+  test('photo d’un ami : téléchargée avec la session, jamais en lien anonyme (audit H4)', async ({
+    page,
+  }) => {
+    const PHOTO_ID = '66666666-6666-4666-8666-666666666666'
+    const PNG_1PX = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64',
+    )
+    const photoRequests: Array<string | null> = []
+    await page.route(new RegExp(`/v1/files/${PHOTO_ID}`), async (route) => {
+      photoRequests.push(route.request().headers()['authorization'] ?? null)
+      await route.fulfill({ status: 200, contentType: 'image/png', body: PNG_1PX })
+    })
+    await mockFeed(page, [{ ...FRIEND_POST, format: 'photo', photo_file_id: PHOTO_ID }])
+    await loginWithLocalAccount(page, account!)
+    await page.goto('/app/friends')
+
+    const photo = page.getByTestId('feed-post').getByRole('img', { name: /Photo de la séance/ })
+    await expect(photo).toBeVisible()
+    await expect(photo).toHaveAttribute('src', /^blob:/)
+    expect(photoRequests.length).toBeGreaterThan(0)
+    expect(photoRequests.every((header) => header?.startsWith('Bearer '))).toBe(true)
+  })
+
   test('message du coach : mêlé aux séances, le plus récent en premier', async ({ page }) => {
     await mockFeed(page, [FRIEND_POST], [COACH_POST])
     await loginWithLocalAccount(page, account!)
