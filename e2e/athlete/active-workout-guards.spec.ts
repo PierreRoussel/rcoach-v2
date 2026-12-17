@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { loginWithLocalAccount, readLocalTestAccount } from '../helpers/auth'
+import { enableTips, loginWithLocalAccount, readLocalTestAccount } from '../helpers/auth'
 import { dismissAccountDialogs, prepareStablePage } from '../helpers/stable'
 
 /**
@@ -150,6 +150,7 @@ test.describe('séance active : écran allumé et fin de séance', () => {
   test('conseil de réordonnancement : affiché une fois, masqué après « Compris »', async ({
     page,
   }) => {
+    await enableTips(page)
     await loginWithLocalAccount(page, account!)
     await dismissAccountDialogs(page)
     await writeActiveDraft(page, {
