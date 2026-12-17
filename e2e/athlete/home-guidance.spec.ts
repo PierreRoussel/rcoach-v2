@@ -38,4 +38,39 @@ test.describe('accueil : guidage diète', () => {
     await expect(page.getByRole('link', { name: /^Ajouter au/ })).toHaveCount(0)
     await expect(page.getByText('Configurez vos objectifs pour suivre vos calories.')).toBeVisible()
   })
+
+  test('calories : chiffre animé jusqu’à la valeur réelle, immédiat en reduced-motion', async ({
+    page,
+  }) => {
+    await loginWithLocalAccount(page, account!)
+
+    const headline = (reduced: boolean) =>
+      page.evaluate((r) => {
+        const progress = document.querySelector('[role="progressbar"][aria-label="Calories consommées"]')
+        const block = progress?.closest('section')
+        const shown = block?.querySelector('span[aria-hidden="true"]')?.textContent ?? null
+        const real = block?.querySelector('.sr-only')?.textContent ?? null
+        return { shown, real, r }
+      }, reduced)
+
+    // Animation : la valeur affichée finit par rejoindre la valeur annoncée.
+    await page.goto('/app')
+    const bar = page.getByRole('progressbar', { name: 'Calories consommées' })
+    const configured = await bar
+      .waitFor({ state: 'visible', timeout: 20_000 })
+      .then(() => true)
+      .catch(() => false)
+    test.skip(!configured, 'Objectifs non configurés sur le compte de test')
+    await expect.poll(async () => {
+      const { shown, real } = await headline(false)
+      return shown !== null && shown === real
+    }, { timeout: 5_000 }).toBe(true)
+
+    // Reduced-motion : valeur finale dès le premier rendu.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.reload()
+    await expect(bar).toBeVisible({ timeout: 20_000 })
+    const { shown, real } = await headline(true)
+    expect(shown).toBe(real)
+  })
 })

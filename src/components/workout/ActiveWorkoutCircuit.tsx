@@ -338,6 +338,9 @@ export function ActiveWorkoutCircuit({
     })
     const fieldCount =
       getSetPerformanceColumnLabels(trackingKind).length + (rpeEnabled ? 1 : 0)
+    const validateLabel = isHoldCapable
+      ? `Démarrer le maintien, série ${setIndex + 1} — ${exercise.exerciseName}`
+      : `Valider la série ${setIndex + 1} — ${exercise.exerciseName}`
     const handleValidate = () =>
       isHoldCapable
         ? onStartHold(exerciseIndex, setIndex)
@@ -359,7 +362,7 @@ export function ActiveWorkoutCircuit({
         key={`${exerciseIndex}-${setIndex}`}
         data-circuit-step-key={`${exerciseIndex}:${setIndex}`}
         className={cn(
-          '-mx-2 grid items-center gap-1.5 rounded-xl px-2 py-1.5 text-center text-base transition-colors',
+          '-mx-2 grid items-center gap-1.5 rounded-xl px-2 py-1.5 text-center text-base transition-colors duration-300',
           rowState === 'done' && 'bg-sage/10',
           rowState === 'active' && 'shadow-[0_0_0_2px_var(--accent-ui)]',
           hasColumnHints && 'pb-4',
@@ -421,9 +424,10 @@ export function ActiveWorkoutCircuit({
             type="button"
             className={cn(
               'flex size-9 items-center justify-center justify-self-center rounded-full bg-sage text-bg',
+              'animate-in zoom-in-50 fade-in duration-200 motion-reduce:animate-none',
               SET_BUTTON_HIT_AREA,
             )}
-            aria-label={`Dévalider la série ${setIndex + 1}`}
+            aria-label={`Dévalider la série ${setIndex + 1} — ${exercise.exerciseName}`}
             onClick={() => onUncompleteStep(exerciseIndex, setIndex)}
           >
             <Check className="size-[18px]" strokeWidth={2.5} />
@@ -432,7 +436,7 @@ export function ActiveWorkoutCircuit({
           <button
             type="button"
             className="flex size-11 items-center justify-center rounded-full bg-cta text-cta-fg"
-            aria-label={isHoldCapable ? 'Démarrer le maintien' : 'Valider la série'}
+            aria-label={validateLabel}
             onClick={handleValidate}
           >
             <Check className="size-5" strokeWidth={2.5} />
@@ -444,7 +448,7 @@ export function ActiveWorkoutCircuit({
               'size-9 justify-self-center rounded-full border-[1.5px] border-line-strong',
               SET_BUTTON_HIT_AREA,
             )}
-            aria-label={isHoldCapable ? 'Démarrer le maintien' : 'Valider la série'}
+            aria-label={validateLabel}
             onClick={handleValidate}
           />
         )}

@@ -11,6 +11,7 @@ import { HomeSessionHero } from '@/components/app/HomeSessionHero'
 import { PremiumHomeWelcomeAnimation } from '@/components/subscription/PremiumHomeWelcomeAnimation'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useCountUp } from '@/hooks/useCountUp'
 import { useMyProfile } from '@/hooks/useProfile'
 import { useNutritionDay } from '@/hooks/useNutritionDay'
 import { useNutritionSettings } from '@/hooks/useNutritionSettings'
@@ -85,6 +86,9 @@ function AppHomePage() {
   const headlineCalories = overTarget ? Math.abs(remaining) : Math.max(remaining, 0)
   const progress = target > 0 ? Math.min((consumed / target) * 100, 100) : 0
   const addMealLabel = MEAL_LABELS[mealType].toLowerCase()
+  // Chiffre et jauge animés (count-up depuis 0 à l'ouverture, statiques en reduced-motion).
+  const animatedHeadline = useCountUp(isOnboarded ? headlineCalories : 0, 700)
+  const animatedProgress = useCountUp(isOnboarded ? progress : 0, 700)
 
   return (
     <div className="flex flex-col gap-4">
@@ -197,8 +201,9 @@ function AppHomePage() {
           ) : isOnboarded ? (
             <>
               <div className="flex items-baseline gap-2">
-                <span className="text-[28px] font-bold">
-                  {formatCalories(headlineCalories)}
+                <span className="text-[28px] font-bold tabular-nums">
+                  <span aria-hidden>{formatCalories(animatedHeadline)}</span>
+                  <span className="sr-only">{formatCalories(headlineCalories)}</span>
                 </span>
                 <span className="text-sm text-text2">
                   {overTarget ? 'kcal dépassées' : 'kcal restantes'}
@@ -217,7 +222,7 @@ function AppHomePage() {
                   {progress > 0 ? (
                     <div
                       className="h-2 rounded bg-sage"
-                      style={{ width: `${progress}%` }}
+                      style={{ width: `${animatedProgress}%` }}
                     />
                   ) : null}
                 </div>
