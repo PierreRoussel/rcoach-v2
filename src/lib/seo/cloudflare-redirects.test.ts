@@ -44,3 +44,26 @@ describe('public/_redirects', () => {
     expect(fs.existsSync(path.resolve(__dirname, '../../../public/404.html'))).toBe(false)
   })
 })
+
+describe('public/_headers', () => {
+  const headers = fs.readFileSync(path.resolve(__dirname, '../../../public/_headers'), 'utf8')
+
+  function cacheControlFor(pattern: string): string | undefined {
+    const lines = headers.split(/\r?\n/)
+    const start = lines.findIndex((line) => line.trim() === pattern)
+    if (start === -1) return undefined
+    for (const line of lines.slice(start + 1)) {
+      if (!/^\s/.test(line)) break
+      const match = /^\s+Cache-Control:\s*(.+)$/.exec(line)
+      if (match) return match[1]?.trim()
+    }
+    return undefined
+  }
+
+  it('caches public images for 30 days but keeps HTML revalidated', () => {
+    for (const pattern of ['/marketing/*', '/blog/covers/*', '/onboarding/*']) {
+      expect(cacheControlFor(pattern), pattern).toMatch(/max-age=2592000/)
+    }
+    expect(cacheControlFor('/*.html')).toMatch(/max-age=0/)
+  })
+})

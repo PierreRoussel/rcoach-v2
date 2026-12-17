@@ -8,6 +8,32 @@
 /*.html
   Cache-Control: public, max-age=0, must-revalidate
 
+# Images publiques non hachées (captures, couvertures, illustrations) :
+# 30 jours, puis revalidation en arrière-plan (au lieu de 4 h par défaut).
+/marketing/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/blog/covers/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/onboarding/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/badges/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/exercise-fallbacks/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/og-share-default.png
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+
+/llms-full.txt
+  Content-Type: text/plain; charset=utf-8
+
 /*
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
