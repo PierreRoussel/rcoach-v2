@@ -64,6 +64,8 @@ export const MARKETING_NAV = [
   { label: 'Fonctionnalités', to: '/fonctionnalites' },
   { label: 'Outils', to: '/outils' },
   { label: 'Exercices', to: '/exercices' },
+  { label: 'Modèles de séance', to: '/modeles-seance' },
+  { label: 'Générateur de séance', to: '/generateur-entrainement' },
   { label: 'Musculation', to: '/application-musculation' },
   { label: 'Nutrition', to: '/application-nutrition' },
   { label: 'Coachs', to: '/pour-les-coachs' },
