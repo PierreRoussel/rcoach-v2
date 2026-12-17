@@ -1,3 +1,5 @@
+import { CATALOG_NAME_FR } from './exercise-name-fr-catalog.ts'
+
 /** null en base = anglicisme conservé en UI FR (name affiché tel quel). */
 
 const ENGLISH_EQUIPMENT_SUFFIXES = [
@@ -62,6 +64,48 @@ const ANGLICISM_PATTERNS = [
   /\bkettlebell high pull\b/i,
 ]
 
+/**
+ * Noms FR imposés : wger traduit parfois littéralement (« Squat » → « Accroupi »)
+ * ou rattache la traduction d'un autre exercice. Prioritaire sur wger.
+ */
+export const EXERCISE_NAME_FR_OVERRIDES: ReadonlyMap<string, string> = new Map([
+  ...CATALOG_NAME_FR,
+  ['Squat', 'Squat'],
+  ['Calf Raise (Machine)', 'Extension des mollets (Machine)'],
+  ['Chest Fly (Dumbbell)', 'Écarté (Haltères)'],
+  ['Dip', 'Dips'],
+  ['Lat Pulldown (Cable)', 'Tirage vertical (Poulie)'],
+  ['Overhead Press', 'Développé militaire'],
+  ['Pull Up', 'Traction'],
+  ['Dumbbell Bench Press', 'Développé couché aux haltères'],
+  ['Lateral Raise (Dumbbell)', 'Élévations latérales (Haltères)'],
+  ['Kettlebell deadlifts', 'Soulevé de terre à la kettlebell'],
+  ['Bicep Curl (Dumbbell)', 'Curl biceps (Haltères)'],
+  ['Triceps Pushdown (Cable)', 'Extension triceps (Poulie)'],
+  ['Tricep Dumbbell Kickback', "Kickback triceps à l'haltère"],
+  ['Seated W Curl (Dumbbell)', 'Curl en W assis (Haltères)'],
+  ['Calf raises, one legged', 'Extension des mollets sur une jambe'],
+  ['Dumbbell Concentration Curl', "Curl concentré à l'haltère"],
+  ['Plank', 'Gainage'],
+  ['Side Plank', 'Gainage latéral'],
+  ['Pistol Squat', 'Pistol squat'],
+  ['Crunches', 'Crunchs'],
+  ['Deadlift', 'Soulevé de terre'],
+  ['Squat Thrust', 'Squat thrust'],
+  ['Step-ups', 'Step-ups'],
+  ['Mountain climbers', 'Mountain climbers'],
+  ['Jumping Jacks', 'Jumping jacks'],
+  ['Kneeling kickbacks', 'Kickbacks fessiers à genoux'],
+  ['Facepull', 'Face pull'],
+  ['Battle Ropes', 'Battle ropes'],
+  ['Ball Slams', 'Ball slams'],
+])
+
+/** Traductions littérales wger à ramener au terme de salle usuel. */
+const LITERAL_TRANSLATION_FIXES: ReadonlyArray<[RegExp, string]> = [
+  [/\baccroupis?\b/gi, 'Squat'],
+]
+
 export function extractEnglishEquipmentSuffix(
   canonicalName: string,
 ): EnglishEquipmentSuffix | null {
@@ -101,11 +145,19 @@ export function buildFrenchExerciseTranslation(input: {
   canonicalName: string
   wgerNameFr: string | null | undefined
 }): string | null {
+  const override = EXERCISE_NAME_FR_OVERRIDES.get(input.canonicalName.trim())
+  if (override) {
+    return override
+  }
+
   if (isExerciseAnglicism(input.canonicalName)) {
     return null
   }
 
-  const frenchName = input.wgerNameFr?.trim()
+  const frenchName = LITERAL_TRANSLATION_FIXES.reduce(
+    (value, [pattern, replacement]) => value.replace(pattern, replacement),
+    input.wgerNameFr?.trim() ?? '',
+  ).trim()
   if (!frenchName) {
     return null
   }

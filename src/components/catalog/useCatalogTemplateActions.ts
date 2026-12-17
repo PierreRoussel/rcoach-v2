@@ -7,7 +7,11 @@ import {
   DEFAULT_GLOBAL_REST_SECONDS,
   templateToDraft,
 } from '@/hooks/useWorkoutTemplates'
-import { CATALOG_NOT_DEPLOYED_MESSAGE, CatalogImportError } from '@/lib/catalog/catalog-import-errors'
+import {
+  CATALOG_NOT_DEPLOYED_MESSAGE,
+  CATALOG_PREMIUM_REQUIRED_MESSAGE,
+  CatalogImportError,
+} from '@/lib/catalog/catalog-import-errors'
 import type { CatalogSessionTemplateView } from '@/lib/catalog/session-templates'
 import type { WorkoutTemplate } from '@/lib/graphql/operations'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
@@ -18,7 +22,7 @@ import { templateExercisesToActive } from '@/lib/workout/template-mapper'
 export function useCatalogTemplateActions() {
   const navigate = useNavigate()
   const importCatalog = useImportCatalogSessionTemplate()
-  const { atTemplateLimit } = useFreeTemplateQuota()
+  const { atTemplateLimit, isPremium } = useFreeTemplateQuota()
   const startWorkoutFromTemplate = useActiveWorkoutStore((state) => state.startWorkoutFromTemplate)
   const startedAt = useActiveWorkoutStore((state) => state.startedAt)
   const cancelWorkout = useActiveWorkoutStore((state) => state.cancelWorkout)
@@ -26,7 +30,11 @@ export function useCatalogTemplateActions() {
   const [limitDialogOpen, setLimitDialogOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function addToMyTemplates(entry: Pick<CatalogSessionTemplateView, 'slug' | 'source'>) {
+  async function addToMyTemplates(entry: Pick<CatalogSessionTemplateView, 'slug' | 'source' | 'isPremium'>) {
+    if (entry.isPremium && !isPremium) {
+      setError(CATALOG_PREMIUM_REQUIRED_MESSAGE)
+      return
+    }
     if (atTemplateLimit) {
       setLimitDialogOpen(true)
       return
@@ -77,6 +85,7 @@ export function useCatalogTemplateActions() {
     addToMyTemplates,
     startNow,
     hasActiveWorkout: Boolean(startedAt),
+    isPremium,
     currentSessionTitle,
     isAdding: importCatalog.isPending,
     error,

@@ -76,6 +76,12 @@ function toPerformanceSummary(
   )
 }
 
+const LEGACY_OPTIONAL_EXERCISE_FIELDS = [
+  'equipment_options',
+  'forked_from_id',
+  'fork_status',
+] as const
+
 export function useAllExercises(options?: { enabled?: boolean }) {
   const { nhost, isAuthenticated } = useAuth()
   const enabled = options?.enabled ?? true
@@ -92,13 +98,18 @@ export function useAllExercises(options?: { enabled?: boolean }) {
         )
         return data.exercises
       } catch (error) {
-        if (!isGraphqlMissingFieldError(error, 'equipment_options')) {
+        const legacyFields = LEGACY_OPTIONAL_EXERCISE_FIELDS.filter((field) =>
+          isGraphqlMissingFieldError(error, field),
+        )
+        if (legacyFields.length === 0) {
           throw error
         }
 
-        const legacyQuery = LIST_ALL_EXERCISES.replace(
-          /^\s*equipment_options\r?\n/gm,
-          '',
+        // Schéma pas encore migré : on retire les colonnes récentes (options
+        // d'équipement, copies locales) plutôt que de casser le catalogue.
+        const legacyQuery = LEGACY_OPTIONAL_EXERCISE_FIELDS.reduce(
+          (query, field) => query.replace(new RegExp(`^\\s*${field}\\r?\\n`, 'gm'), ''),
+          LIST_ALL_EXERCISES,
         )
         const data = await graphqlRequest<{ exercises: Exercise[] }>(
           nhost,
@@ -136,7 +147,18 @@ export function useCreateExercise() {
       equipment: string
       is_public?: boolean
       tracking_mode?: string
+      description_fr?: string | null
+      demo_poster_file_id?: string | null
     }) => {
+      // Contenu fourni par l'utilisateur : pas d'enrichissement automatique qui l'écraserait.
+      const customContent = Boolean(input.description_fr?.trim() || input.demo_poster_file_id)
+      const contentFields = customContent
+        ? {
+            description_fr: input.description_fr?.trim() || null,
+            demo_poster_file_id: input.demo_poster_file_id ?? null,
+            content_status: 'partial',
+          }
+        : { content_status: 'pending' }
       try {
         const data = await graphqlRequest<{ insert_exercises_one: Exercise | null }>(
           nhost,
@@ -148,7 +170,7 @@ export function useCreateExercise() {
               equipment: input.equipment,
               is_public: input.is_public ?? false,
               tracking_mode: input.tracking_mode ?? 'auto',
-              content_status: 'pending',
+              ...contentFields,
             },
           },
         )
@@ -172,7 +194,7 @@ export function useCreateExercise() {
               equipment: input.equipment,
               is_public: input.is_public ?? false,
               tracking_mode: input.tracking_mode ?? 'auto',
-              content_status: 'pending',
+              ...contentFields,
             },
           },
         )
@@ -181,7 +203,9 @@ export function useCreateExercise() {
     },
     onSuccess: (exercise) => {
       if (exercise) {
-        void requestExerciseContentEnrichment(nhost, exercise.id)
+        if (exercise.content_status === 'pending') {
+          void requestExerciseContentEnrichment(nhost, exercise.id)
+        }
         queryClient.setQueryData<Exercise[]>(['exercises', 'all'], (current) => {
           if (!current) {
             return [exercise]

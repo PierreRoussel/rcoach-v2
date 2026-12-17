@@ -73,8 +73,10 @@ export function resolveExerciseCoaching(
   fallback: ExerciseCoachingCues,
 ): ExerciseCoachingCues {
   const parsed = parseExerciseCoachingCues(coachingCues)
+  const description = descriptionFr?.trim()
   if (parsed && hasCoachingContent(parsed, null)) {
-    return parsed
+    // La description (saisie par le coach / l'admin) prime sur le résumé généré.
+    return description ? { ...parsed, summary: description } : parsed
   }
 
   if (descriptionFr?.trim()) {

@@ -1,0 +1,94 @@
+export const meta = {
+  title: 'Maintien calorique : l’estimer avec ses repas et son poids réels',
+  description:
+    'Comment calculer son maintien calorique réel (TDEE) à partir des apports saisis et de la tendance de poids sur 6 semaines, avec fourchette et niveau de confiance.',
+  publishedAt: '2026-12-17',
+  category: 'nutrition',
+  tags: ['maintien calorique', 'TDEE', 'dépense énergétique', 'suivi du poids', 'coach nutrition'],
+  coverImage: '/blog/covers/maintien-calorique-estimation.webp',
+  relatedSlugs: ['objectif-poids-methode-progressive', 'comment-suivre-ses-macros', 'journal-alimentaire-sportif'],
+  faq: [
+    {
+      question: 'Comment calculer son maintien calorique réel ?',
+      answer:
+        'Faites la moyenne de vos apports sur les jours saisis, mesurez la tendance de votre poids sur plusieurs semaines, puis corrigez : maintien ≈ apport moyen − (variation de poids par jour × 7 700 kcal/kg). Si vous perdez du poids, votre maintien est au-dessus de vos apports.',
+    },
+    {
+      question: 'Combien de données faut-il pour une estimation fiable ?',
+      answer:
+        'RCoach demande au minimum 14 jours de repas saisis, 4 pesées et 14 jours d’écart entre la première et la dernière pesée, sur une fenêtre de 42 jours.',
+    },
+    {
+      question: 'Pourquoi les jours à 0 kcal sont-ils ignorés ?',
+      answer:
+        'Un jour à 0 kcal correspond presque toujours à un oubli de saisie. Le compter ferait baisser la moyenne et fausserait l’estimation.',
+    },
+    {
+      question: 'Pourquoi ne pas utiliser une formule comme Harris-Benedict ?',
+      answer:
+        'Ces formules donnent un point de départ, mais peuvent se tromper de plusieurs centaines de calories selon l’activité et la morphologie. Les données réelles de l’athlète corrigent cet écart.',
+    },
+  ],
+}
+
+# Maintien calorique : l’estimer avec ses repas et son poids réels
+
+**En bref :** le maintien calorique réel se déduit de ce que l’on mange et de l’évolution du poids. RCoach calcule, sur les 42 derniers jours, l’apport moyen des jours saisis, la tendance de poids, et en tire une estimation avec fourchette et niveau de confiance, visible par le coach sur la fiche client.
+
+Les calculateurs en ligne donnent un point de départ, mais ils se trompent souvent de plusieurs centaines de calories. Le meilleur indicateur reste l’athlète lui-même.
+
+## La méthode : apports moins variation de poids
+
+Sur les **42 derniers jours**, RCoach prend :
+
+- l’**apport moyen** des jours où les repas ont été saisis ;
+- la **tendance de poids**, calculée par régression sur toutes les pesées ;
+- une conversion d’environ **7 700 kcal par kilo** de poids corporel.
+
+**Exemple :** un athlète mange en moyenne 2 600 kcal par jour et perd 0,3 kg par semaine. Ces 0,3 kg représentent environ 2 310 kcal sur la semaine, soit 330 kcal par jour. Son maintien est donc proche de **2 930 kcal**.
+
+L’estimation est affichée avec une **fourchette**, un **niveau de confiance**, un bilan (déficit, équilibre, surplus) et les apports visés pour perdre 0,5 kg ou prendre 0,25 kg par semaine.
+
+## Des données honnêtes avant tout
+
+Tant que les données sont trop minces, RCoach l’affiche clairement au lieu d’inventer un chiffre. Il faut au minimum :
+
+- 14 jours de repas saisis ;
+- 4 pesées ;
+- 14 jours d’écart entre la première et la dernière pesée.
+
+Les **jours à 0 kcal sont considérés comme non remplis** et exclus de tous les calculs.
+
+## Diète × poids sur un même graphique
+
+Les tuiles Diète et Poids de la fiche client s’ouvrent sur un graphique réglable **Semaine / Mois / Année**. La vue combinée superpose les calories moyennes par jour (barres) et la courbe de poids. On voit tout de suite si une hausse des apports précède une hausse du poids, ou si le poids reste stable malgré un déficit annoncé.
+
+## Ce que le coach en fait
+
+- Fixer un objectif calorique sur des chiffres réels, pas théoriques.
+- Repérer une saisie incomplète avant de conclure à un métabolisme « lent ».
+- Expliquer à l’athlète, graphique à l’appui, pourquoi le plan change.
+
+## Questions fréquentes
+
+### Comment calculer son maintien calorique réel ?
+
+Maintien ≈ apport moyen − (variation de poids par jour × 7 700 kcal/kg). Si vous perdez du poids, votre maintien est au-dessus de vos apports.
+
+### Combien de données faut-il ?
+
+Au minimum 14 jours de repas saisis, 4 pesées et 14 jours d’écart entre la première et la dernière pesée.
+
+### Pourquoi ignorer les jours à 0 kcal ?
+
+Ce sont presque toujours des oublis de saisie, qui feraient baisser la moyenne à tort.
+
+### Pourquoi ne pas se contenter d’une formule ?
+
+Les formules donnent un point de départ ; les données réelles corrigent un écart qui peut atteindre plusieurs centaines de calories.
+
+## Pour aller plus loin
+
+- [Objectif poids : une méthode progressive](/blog/objectif-poids-methode-progressive).
+- [Comment suivre ses macros](/blog/comment-suivre-ses-macros).
+- [Journal alimentaire sportif](/blog/journal-alimentaire-sportif).

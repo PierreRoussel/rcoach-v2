@@ -1,4 +1,4 @@
-import { Dumbbell, Plus } from 'lucide-react'
+import { Dumbbell, Pencil, Plus } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
 
 import { ExerciseBodyMap } from '@/components/workout/ExerciseBodyMap'
@@ -21,6 +21,8 @@ import {
   resolveExerciseCoaching,
   type ExerciseContentStatus,
 } from '@/lib/workout/exercise-coaching'
+import { useAuth } from '@/lib/nhost/AuthProvider'
+import { getExerciseDemoFileUrl } from '@/lib/storage/exercise-demo'
 import { formatEquipmentLabel } from '@/lib/workout/exercise-labels'
 
 export type ExerciseDetailDrawerTarget = Pick<
@@ -35,6 +37,8 @@ type ExerciseDetailDrawerProps = {
   headerAction?: ReactNode
   onAdd?: () => void
   addLabel?: string
+  /** Ouvre l'édition de l'exercice (copie perso si exercice du catalogue). */
+  onEdit?: () => void
 }
 
 function DetailRow({
@@ -61,6 +65,7 @@ export function ExerciseDetailDrawer({
   headerAction,
   onAdd,
   addLabel = "Ajouter l'exercice",
+  onEdit,
 }: ExerciseDetailDrawerProps) {
   const displayExerciseName = useExerciseDisplayName(
     exercise?.exerciseName,
@@ -69,6 +74,11 @@ export function ExerciseDetailDrawer({
   )
   const { data: content, isLoading } = useExerciseContent(exercise?.exerciseId, open)
   const muscleGroup = content?.muscle_group ?? exercise?.muscleGroup
+  const { nhost } = useAuth()
+  const illustrationUrl = useMemo(
+    () => getExerciseDemoFileUrl(nhost, content?.demo_poster_file_id),
+    [content?.demo_poster_file_id, nhost],
+  )
 
   const muscleLabel = useMemo(() => {
     if (!muscleGroup) {
@@ -109,6 +119,18 @@ export function ExerciseDetailDrawer({
             <DrawerTitle className="min-w-0 flex-1 font-display font-black">
               {displayExerciseName || "Détails de l'exercice"}
             </DrawerTitle>
+            {onEdit ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="shrink-0 rounded-full"
+                onClick={onEdit}
+              >
+                <Pencil className="size-4" aria-hidden />
+                Modifier
+              </Button>
+            ) : null}
             {headerAction ??
               (onAdd ? (
                 <Button
@@ -135,6 +157,12 @@ export function ExerciseDetailDrawer({
                 muscleGroup={muscleGroup}
                 contentStatus={contentStatus}
                 exerciseName={displayExerciseName || exercise.exerciseName}
+              />
+            ) : illustrationUrl ? (
+              <img
+                src={illustrationUrl}
+                alt={`Illustration ${displayExerciseName || exercise.exerciseName}`}
+                className="aspect-[4/3] w-full rounded-2xl bg-muted object-cover ring-1 ring-black/8"
               />
             ) : null}
 

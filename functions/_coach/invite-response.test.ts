@@ -33,6 +33,39 @@ describe('invitationMatchesUser', () => {
   })
 })
 
+describe('parseInviteAction — sharing', () => {
+  it("n'accepte que des booléens connus, avec une relation", () => {
+    expect(parseInviteAction({ action: 'sharing', clientId: 'x', sharing: { bodyMetrics: true } })).toEqual({
+      action: 'sharing',
+      clientId: 'x',
+      sharing: { share_body_metrics: true },
+    })
+    expect(
+      parseInviteAction({ action: 'sharing', clientId: 'x', sharing: { bodyMetrics: false, nutrition: true } }),
+    ).toEqual({
+      action: 'sharing',
+      clientId: 'x',
+      sharing: { share_body_metrics: false, share_nutrition: true },
+    })
+    expect(parseInviteAction({ action: 'sharing', clientId: 'x', sharing: { nutrition: 'yes' } })).toBeNull()
+    expect(parseInviteAction({ action: 'sharing', clientId: 'x', sharing: { status: 'active' } })).toBeNull()
+    expect(parseInviteAction({ action: 'sharing', sharing: { nutrition: true } })).toBeNull()
+  })
+})
+
+describe('mapMyCoachRow — partage', () => {
+  it('expose les choix de partage, désactivés par défaut', () => {
+    expect(mapMyCoachRow({ id: 'l', created_at: 'd', coach: null }).sharing).toEqual({
+      bodyMetrics: false,
+      nutrition: false,
+    })
+    expect(
+      mapMyCoachRow({ id: 'l', created_at: 'd', coach: null, share_body_metrics: true, share_nutrition: false })
+        .sharing,
+    ).toEqual({ bodyMetrics: true, nutrition: false })
+  })
+})
+
 describe('mapMyCoachRow', () => {
   it("expose à l'athlète l'identité que son coach détient (accès RGPD), sans métadonnées d'invitation", () => {
     const mapped = mapMyCoachRow({
@@ -60,6 +93,7 @@ describe('mapMyCoachRow', () => {
         phone: '0600000000',
         contactEmail: 'ana@example.test',
       },
+      sharing: { bodyMetrics: false, nutrition: false },
     })
     expect(JSON.stringify(mapped)).not.toContain('invite')
   })

@@ -59,6 +59,10 @@ export type Exercise = {
   demo_poster_file_id?: string | null
   content_status?: string | null
   content_source?: string | null
+  created_by?: string | null
+  /** Copie locale : exercice public d'origine. */
+  forked_from_id?: string | null
+  fork_status?: 'pending' | 'approved' | 'rejected' | null
 }
 
 export type WorkoutSummary = {
@@ -788,7 +792,11 @@ export const LIST_ALL_EXERCISES = `
       equipment_options
       is_public
       tracking_mode
+      description_fr
+      demo_poster_file_id
       created_by
+      forked_from_id
+      fork_status
     }
   }
 `
@@ -827,6 +835,8 @@ export const INSERT_EXERCISE = `
       equipment_options
       is_public
       tracking_mode
+      description_fr
+      demo_poster_file_id
       content_status
     }
   }
@@ -1010,6 +1020,10 @@ export type CoachClient = {
   /** P2-02 : adresse du compte qui a saisi le code, à confirmer par le coach. */
   claimed_email?: string | null
   claimed_at?: string | null
+  /** Opt-in athlète (lecture seule côté coach) : poids, tour de taille, mensurations. */
+  share_body_metrics?: boolean
+  /** Opt-in athlète (lecture seule côté coach) : journal alimentaire, objectifs. */
+  share_nutrition?: boolean
   athlete: { id: string; display_name: string } | null
 }
 
@@ -1101,6 +1115,8 @@ export const LIST_MY_COACH_CLIENTS = `
       invite_code
       claimed_email
       claimed_at
+      share_body_metrics
+      share_nutrition
       athlete {
         id
         display_name
@@ -4624,6 +4640,8 @@ export type CatalogSessionTemplateV2Fields = {
   cover_file_id: string | null
   is_featured: boolean
   published_at: string | null
+  /** Séance réservée aux abonnés Premium (contenu masqué côté Hasura sinon). */
+  is_premium: boolean
 }
 
 export type CatalogSessionTemplateV2 = Omit<CatalogSessionTemplate, 'source_workout_template'> &
@@ -4703,6 +4721,7 @@ export const LIST_CATALOG_BROWSE = `
       cover_file_id
       is_featured
       published_at
+      is_premium
       source_workout_template {
         workout_template_exercises(order_by: { sort_order: asc }) {
           exercise {
@@ -4767,6 +4786,7 @@ export const LIST_ADMIN_CATALOG_TEMPLATE_PRESENTATION = `
       cover_file_id
       is_featured
       published_at
+      is_premium
     }
   }
 `
@@ -4845,6 +4865,101 @@ export const ADMIN_UPDATE_CATALOG_TEMPLATE_PRESENTATION = `
   ) {
     update_catalog_session_templates(where: { slug: { _eq: $slug } }, _set: $set) {
       affected_rows
+    }
+  }
+`
+
+const EXERCISE_FORK_FIELDS_FRAGMENT = `
+      id
+      name
+      name_fr
+      muscle_group
+      secondary_muscle_groups
+      equipment
+      equipment_options
+      is_public
+      tracking_mode
+      description_fr
+      demo_poster_file_id
+      created_by
+      forked_from_id
+      fork_status
+`
+
+export const UPDATE_EXERCISE = `
+  mutation UpdateExercise($id: uuid!, $set: exercises_set_input!) {
+    update_exercises_by_pk(pk_columns: { id: $id }, _set: $set) {
+${EXERCISE_FORK_FIELDS_FRAGMENT}
+    }
+  }
+`
+
+export const INSERT_EXERCISE_FORK = `
+  mutation InsertExerciseFork($object: exercises_insert_input!) {
+    insert_exercises_one(object: $object) {
+${EXERCISE_FORK_FIELDS_FRAGMENT}
+    }
+  }
+`
+
+export const LIST_PENDING_EXERCISE_FORKS = `
+  query ListPendingExerciseForks {
+    exercises(
+      where: { fork_status: { _eq: "pending" } }
+      order_by: { created_at: desc }
+    ) {
+${EXERCISE_FORK_FIELDS_FRAGMENT}
+      created_at
+      creator {
+        id
+        display_name
+      }
+      forked_from {
+        id
+        name
+        name_fr
+        muscle_group
+        secondary_muscle_groups
+        equipment
+        tracking_mode
+        description_fr
+        demo_poster_file_id
+      }
+    }
+  }
+`
+
+export const ADMIN_APPROVE_EXERCISE_FORK = `
+  mutation AdminApproveExerciseFork($forkId: uuid!) {
+    admin_approve_exercise_fork(args: { p_fork_id: $forkId }) {
+      id
+      name
+      name_fr
+    }
+  }
+`
+
+export const ADMIN_REJECT_EXERCISE_FORK = `
+  mutation AdminRejectExerciseFork($forkId: uuid!) {
+    admin_reject_exercise_fork(args: { p_fork_id: $forkId }) {
+      id
+      fork_status
+    }
+  }
+`
+
+export const LIST_EXERCISE_CATALOG_CHANGES = `
+  query ListExerciseCatalogChanges($limit: Int!) {
+    exercise_catalog_changes(order_by: { created_at: desc }, limit: $limit) {
+      id
+      exercise_id
+      before
+      after
+      created_at
+      proposer {
+        id
+        display_name
+      }
     }
   }
 `

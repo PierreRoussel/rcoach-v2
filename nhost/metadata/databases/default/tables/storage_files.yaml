@@ -59,6 +59,9 @@ insert_permissions:
         _or:
           - bucket_id:
               _eq: avatars
+          # Illustrations d'exercices créés / modifiés par un coach ou un athlète.
+          - bucket_id:
+              _eq: exercise-illustrations
           # Visuels du catalogue : réservé aux admins.
           - _and:
               - bucket_id:
@@ -101,6 +104,7 @@ select_permissions:
           _in:
             - avatars
             - catalog-media
+            - exercise-illustrations
   - role: public
     permission:
       columns:
@@ -120,6 +124,7 @@ select_permissions:
           _in:
             - avatars
             - catalog-media
+            - exercise-illustrations
 update_permissions:
   - role: user
     permission:
@@ -153,5 +158,6 @@ delete_permissions:
               _in:
                 - avatars
                 - catalog-media
+                - exercise-illustrations
           - uploaded_by_user_id:
               _eq: X-Hasura-User-Id

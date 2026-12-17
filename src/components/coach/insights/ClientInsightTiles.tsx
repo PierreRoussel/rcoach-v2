@@ -25,6 +25,7 @@ import {
   workoutAverageRpe,
   workoutVolume,
 } from '@/lib/coach/client-insights'
+import { NOT_SHARED_HINT } from '@/lib/coach/data-sharing'
 import { WEEKDAY_LABELS } from '@/lib/coach/program-builder'
 import { MUSCLE_GROUP_LABELS, normalizeMuscleGroup } from '@/lib/stats/muscle-groups'
 
@@ -455,6 +456,19 @@ export function DietTile({ diet, onOpen }: { diet: DietSummary; onOpen?: () => v
           <Legend color={RC.blue} label={`Lipides ${diet.macros.fat} %`} />
         </span>
       ) : null}
+    </InsightTile>
+  )
+}
+
+/** Tuile remplaçante quand l'athlète n'a pas activé le partage (opt-in RGPD). */
+export function NotSharedTile({ title, testId }: { title: string; testId: string }) {
+  return (
+    <InsightTile testId={testId}>
+      <Eyebrow>{title}</Eyebrow>
+      <div className="rcp-tv" style={{ color: RC.text2 }}>—</div>
+      <span className="rcp-tl" style={{ marginTop: 'auto' }}>
+        {NOT_SHARED_HINT}
+      </span>
     </InsightTile>
   )
 }

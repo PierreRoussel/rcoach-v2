@@ -37,6 +37,7 @@ select_permissions:
         - cover_file_id
         - is_featured
         - published_at
+        - is_premium
       filter:
         is_published:
           _eq: true
@@ -61,6 +62,7 @@ select_permissions:
         - cover_file_id
         - is_featured
         - published_at
+        - is_premium
       filter:
         # Admins also see unpublished entries (dashboard admin, onglet Catalogue).
         _or:
@@ -86,6 +88,7 @@ update_permissions:
         - focus_area
         - cover_file_id
         - is_featured
+        - is_premium
       filter:
         _exists:
           _table:

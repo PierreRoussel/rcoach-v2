@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  CATALOG_PREMIUM_REQUIRED_MESSAGE,
   CATALOG_TEMPLATE_CAP_MESSAGE,
   CatalogImportError,
   toCatalogImportError,
@@ -13,6 +14,13 @@ describe('toCatalogImportError', () => {
     expect(error.capReached).toBe(true)
     expect(error.message).toBe(CATALOG_TEMPLATE_CAP_MESSAGE)
     expect(error.message).toContain('6 modèles')
+  })
+
+  it('flags premium-only templates', () => {
+    const error = toCatalogImportError(new Error('catalog_template_premium_required'))
+    expect(error.premiumRequired).toBe(true)
+    expect(error.capReached).toBe(false)
+    expect(error.message).toBe(CATALOG_PREMIUM_REQUIRED_MESSAGE)
   })
 
   it('maps unpublished templates and missing session', () => {

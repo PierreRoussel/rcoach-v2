@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   EMPTY_CATALOG_FILTERS,
   activeCatalogCollections,
+  pickCatalogStackEntries,
   buildCatalogRails,
   catalogGradient,
   collectionTemplates,
@@ -31,6 +32,7 @@ function entry(overrides: Partial<CatalogSessionTemplateView>): CatalogSessionTe
     focusArea: null,
     coverFileId: null,
     isFeatured: false,
+    isPremium: false,
     publishedAt: null,
     exerciseCount: 0,
     exerciseNames: [],
@@ -173,5 +175,19 @@ describe('muscleShares', () => {
       { label: 'legs', percent: 75 },
       { label: 'core', percent: 25 },
     ])
+  })
+})
+
+describe('pickCatalogStackEntries', () => {
+  const e = (slug: string, categorySlug: string | null, isFeatured = false) => ({ slug, categorySlug, isFeatured })
+
+  it('met la une en premier puis varie les catégories', () => {
+    const entries = [e('a', 'hiit'), e('b', 'hiit'), e('c', 'muscu'), e('d', 'pdc', true)]
+    expect(pickCatalogStackEntries(entries).map((x) => x.slug)).toEqual(['d', 'a', 'c'])
+  })
+
+  it('complète avec la même catégorie si besoin', () => {
+    const entries = [e('a', 'hiit'), e('b', 'hiit')]
+    expect(pickCatalogStackEntries(entries).map((x) => x.slug)).toEqual(['a', 'b'])
   })
 })

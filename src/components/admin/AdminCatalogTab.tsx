@@ -5,6 +5,7 @@ import { useState, type Dispatch, type SetStateAction } from 'react'
 import { AdminDataTable, type AdminTableColumn } from '@/components/admin/AdminDataTable'
 import { AdminCatalogCategoriesPanel } from '@/components/admin/catalog/AdminCatalogCategoriesPanel'
 import { AdminCatalogCollectionsPanel } from '@/components/admin/catalog/AdminCatalogCollectionsPanel'
+import { AdminExerciseForksPanel } from '@/components/admin/catalog/AdminExerciseForksPanel'
 import { CatalogImageField } from '@/components/admin/catalog/CatalogImageField'
 import { CatalogCover } from '@/components/catalog/CatalogCover'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -68,7 +69,7 @@ import type { AdminCatalogSessionTemplate } from '@/lib/graphql/operations'
 
 const KEEP_CONTENT = '__keep__'
 
-/** Onglet admin « Catalogue » : séances, catégories, collections (bannières). */
+/** Onglet admin « Catalogue » : séances, catégories, collections (bannières), exercices modifiés. */
 export function AdminCatalogTab() {
   return (
     <Tabs defaultValue="sessions">
@@ -82,6 +83,9 @@ export function AdminCatalogTab() {
         <TabsTrigger value="collections" className="rounded-lg">
           Collections & bannières
         </TabsTrigger>
+        <TabsTrigger value="exercises" className="rounded-lg">
+          Exercices modifiés
+        </TabsTrigger>
       </TabsList>
       <TabsContent value="sessions">
         <AdminCatalogTemplatesPanel />
@@ -91,6 +95,9 @@ export function AdminCatalogTab() {
       </TabsContent>
       <TabsContent value="collections">
         <AdminCatalogCollectionsPanel />
+      </TabsContent>
+      <TabsContent value="exercises">
+        <AdminExerciseForksPanel />
       </TabsContent>
     </Tabs>
   )
@@ -257,6 +264,7 @@ function AdminCatalogTemplatesPanel() {
               <Pill tone="default">Brouillon</Pill>
             )}
             {presentationBySlug?.get(row.slug)?.is_featured ? <Pill tone="primary">À la une</Pill> : null}
+            {presentationBySlug?.get(row.slug)?.is_premium ? <Pill tone="secondary">Premium</Pill> : null}
             {row.goal_tags.length > 0 ? (
               <Pill tone="secondary">{formatCatalogGoalTags(row.goal_tags)}</Pill>
             ) : null}
@@ -713,6 +721,21 @@ function CatalogPresentationFields({
           id="catalog-featured"
           checked={presentation.isFeatured}
           onCheckedChange={(isFeatured) => setPresentation((current) => ({ ...current, isFeatured }))}
+        />
+      </div>
+      <div className="flex items-center justify-between">
+        <div>
+          <Label htmlFor="catalog-premium" className="text-sm font-medium">
+            Réservée Premium
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            Visible par tous dans le catalogue, mais seuls les abonnés Premium peuvent la lancer ou l’ajouter.
+          </p>
+        </div>
+        <Switch
+          id="catalog-premium"
+          checked={presentation.isPremium}
+          onCheckedChange={(isPremium) => setPresentation((current) => ({ ...current, isPremium }))}
         />
       </div>
     </div>

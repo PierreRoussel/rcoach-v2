@@ -5,7 +5,17 @@ object_relationships:
   - name: creator
     using:
       foreign_key_constraint_on: created_by
+  - name: forked_from
+    using:
+      foreign_key_constraint_on: forked_from_id
 array_relationships:
+  - name: forks
+    using:
+      foreign_key_constraint_on:
+        column: forked_from_id
+        table:
+          name: exercises
+          schema: public
   - name: workout_exercises
     using:
       foreign_key_constraint_on:
@@ -42,6 +52,9 @@ select_permissions:
         - content_status
         - content_source
         - equipment_options
+        - forked_from_id
+        - fork_status
+        - fork_reviewed_at
       filter:
         _or:
           - is_public:
@@ -59,6 +72,16 @@ select_permissions:
               workout:
                 user_id:
                   _eq: X-Hasura-User-Id
+          # Admin : revue des copies modifiées (dashboard admin > catalogue).
+          - _exists:
+              _table:
+                name: profiles
+                schema: public
+              _where:
+                id:
+                  _eq: X-Hasura-User-Id
+                role:
+                  _eq: admin
   - role: public
     permission:
       columns:
@@ -101,6 +124,10 @@ insert_permissions:
         - is_public
         - tracking_mode
         - content_status
+        - forked_from_id
+        - equipment_options
+        - description_fr
+        - demo_poster_file_id
 update_permissions:
   - role: user
     permission:
@@ -112,6 +139,8 @@ update_permissions:
         - equipment
         - is_public
         - tracking_mode
+        - description_fr
+        - demo_poster_file_id
       filter:
         created_by:
           _eq: X-Hasura-User-Id

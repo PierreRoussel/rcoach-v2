@@ -33,6 +33,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { PageHeader, Pill } from '@/design-system'
+import { coachDataSharingLabel } from '@/lib/coach/data-sharing'
 import {
   useCoachClients,
   useDeleteCoachClient,
@@ -350,6 +351,11 @@ export function CoachClientsPage() {
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                  {coachDataSharingLabel(client) ? (
+                    <span data-testid="coach-client-sharing">
+                      <Pill tone="default">{coachDataSharingLabel(client)}</Pill>
+                    </span>
+                  ) : null}
                   {eventLabel ? (
                     <Pill tone="solid-accent" data-testid="coach-client-event-badge">
                       {eventLabel}

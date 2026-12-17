@@ -31,6 +31,9 @@ function fixture(): FixtureDb {
     workout_heart_rate: [{ id: 'hr1', workout_id: 'w1' }],
     meal_log_entries: [{ id: 'm1', user_id: ATHLETE }],
     weight_entries: [{ id: 'we-1', user_id: ATHLETE }],
+    waist_entries: [{ id: 'wa-1', user_id: ATHLETE }],
+    user_measurements: [{ id: 'um-1', user_id: ATHLETE }],
+    nutrition_settings: [{ id: 'ns-1', user_id: ATHLETE }],
     programs: [
       { id: 'p-active', coach_id: COACH, athlete_id: ATHLETE, status: 'active' },
       { id: 'p-old', coach_id: OLD_COACH, athlete_id: ATHLETE, status: 'active' },
@@ -64,9 +67,16 @@ const ATHLETE_DATA: Array<[string, string]> = [
   ['workouts', 'w1'],
   ['workout_exercises', 'we1'],
   ['sets', 's1'],
-  ['meal_log_entries', 'm1'],
-  ['weight_entries', 'we-1'],
   ['workout_heart_rate', 'hr1'],
+]
+
+/** Données de santé : opt-in athlète par relation (adr-coach-data-sharing-opt-in). */
+const HEALTH_DATA: Array<[string, string, 'share_body_metrics' | 'share_nutrition']> = [
+  ['weight_entries', 'we-1', 'share_body_metrics'],
+  ['waist_entries', 'wa-1', 'share_body_metrics'],
+  ['user_measurements', 'um-1', 'share_body_metrics'],
+  ['meal_log_entries', 'm1', 'share_nutrition'],
+  ['nutrition_settings', 'ns-1', 'share_nutrition'],
 ]
 
 describe('athlete data visibility', () => {
@@ -77,6 +87,28 @@ describe('athlete data visibility', () => {
     expect(canSelect(db, table, target, COACH)).toBe(true)
     expect(canSelect(db, table, target, OLD_COACH)).toBe(false)
     expect(canSelect(db, table, target, STRANGER)).toBe(false)
+  })
+})
+
+describe('health data visibility (opt-in)', () => {
+  it.each(HEALTH_DATA)('%s: hidden from the active coach until %s', (table, id, flag) => {
+    const db = fixture()
+    const target = row(db, table, id)
+    expect(canSelect(db, table, target, ATHLETE)).toBe(true)
+    expect(canSelect(db, table, target, COACH)).toBe(false)
+
+    db.coach_clients = db.coach_clients!.map((link) => ({ ...link, [flag]: true }))
+    expect(canSelect(db, table, target, COACH)).toBe(true)
+    // Même partagées, les données ne sortent jamais d'une relation archivée.
+    expect(canSelect(db, table, target, OLD_COACH)).toBe(false)
+    expect(canSelect(db, table, target, STRANGER)).toBe(false)
+  })
+
+  it("le coach ne peut pas s'accorder le partage", () => {
+    const db = fixture()
+    const link = row(db, 'coach_clients', 'cc-active')
+    expect(canUpdate(db, 'coach_clients', link, { share_body_metrics: true }, COACH)).toBe(false)
+    expect(canUpdate(db, 'coach_clients', link, { share_nutrition: true }, COACH)).toBe(false)
   })
 })
 

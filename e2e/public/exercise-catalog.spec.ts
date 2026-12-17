@@ -69,4 +69,18 @@ test.describe('exercise catalog SEO', () => {
       /exercices\/pectoraux\/developpe-couche\/?$/,
     )
   })
+
+  test('old english-name URL still resolves, canonical points to the french slug', async ({
+    page,
+  }) => {
+    await page.goto('/exercices/pectoraux/bench-press')
+    await prepareStablePage(page)
+
+    await expect(page.getByRole('heading', { level: 1, name: /Développé couché/i })).toBeVisible()
+    const canonical = page.locator('link[rel="canonical"][href*="exercices"]')
+    await expect(canonical).toHaveAttribute(
+      'href',
+      /exercices\/pectoraux\/developpe-couche\/?$/,
+    )
+  })
 })
