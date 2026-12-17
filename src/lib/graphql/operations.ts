@@ -1744,6 +1744,16 @@ ${GET_WORKOUT_BY_ID_FIELDS}
   }
 `
 
+/** Séance partagée lue par son jeton uniquement (fonction SQL, audit sécurité H2). */
+export const GET_SHARED_WORKOUT = `
+  query GetSharedWorkout($token: uuid!) {
+    get_shared_workout(args: { p_token: $token }) {
+      value
+    }
+  }
+`
+
+/** Ancienne lecture directe (repli tant que `get_shared_workout` n'est pas déployée). */
 export const GET_SHARED_WORKOUT_BY_TOKEN = `
   query GetSharedWorkoutByToken($token: uuid!) {
     workouts(where: { share_token: { _eq: $token } }, limit: 1) {

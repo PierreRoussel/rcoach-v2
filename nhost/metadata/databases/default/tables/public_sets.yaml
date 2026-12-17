@@ -49,24 +49,6 @@ select_permissions:
                       _eq: X-Hasura-User-Id
                     status:
                       _eq: accepted
-  - role: public
-    permission:
-      columns:
-        - id
-        - workout_exercise_id
-        - set_index
-        - set_type
-        - weight_kg
-        - reps
-        - distance_km
-        - duration_seconds
-        - rpe
-        - completed_at
-      filter:
-        workout_exercise:
-          workout:
-            share_token:
-              _is_null: false
 insert_permissions:
   - role: user
     permission:

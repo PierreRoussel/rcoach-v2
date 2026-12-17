@@ -13,14 +13,11 @@
 const CRAWLER_PATTERN =
   /bot|crawler|spider|facebookexternalhit|facebot|twitterbot|linkedinbot|whatsapp|telegram|slack|discord/i
 
+// Lecture par jeton uniquement (fonction SQL get_shared_workout, audit sécurité H2).
 const GET_SHARED_WORKOUT = `
   query GetSharedWorkoutOg($token: uuid!) {
-    workouts(where: { share_token: { _eq: $token } }, limit: 1) {
-      title
-      started_at
-      user {
-        display_name
-      }
+    get_shared_workout(args: { p_token: $token }) {
+      value
     }
   }
 `
@@ -63,10 +60,11 @@ async function fetchSharedWorkout(
   })
 
   const payload = (await response.json()) as {
-    data?: { workouts: SharedWorkoutOg[] }
+    data?: { get_shared_workout: { value: SharedWorkoutOg | null } | null }
   }
 
-  return payload.data?.workouts[0] ?? null
+  const workout = payload.data?.get_shared_workout?.value
+  return workout && typeof workout.title === 'string' ? workout : null
 }
 
 function escapeHtml(value: string) {

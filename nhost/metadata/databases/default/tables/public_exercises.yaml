@@ -97,16 +97,13 @@ select_permissions:
         - demo_file_id
         - demo_poster_file_id
         - content_status
+      # Exercices des modèles partagés. Les séances partagées passent par la fonction
+      # get_shared_workout (audit sécurité H2).
       filter:
-        _or:
-          - workout_exercises:
-              workout:
-                share_token:
-                  _is_null: false
-          - workout_template_exercises:
-              template:
-                share_token:
-                  _is_null: false
+        workout_template_exercises:
+          template:
+            share_token:
+              _is_null: false
 insert_permissions:
   - role: user
     permission:

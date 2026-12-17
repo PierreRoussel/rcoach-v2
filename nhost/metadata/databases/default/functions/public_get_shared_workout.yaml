@@ -1,0 +1,9 @@
+function:
+  name: get_shared_workout
+  schema: public
+configuration:
+  exposed_as: query
+# Lecture d'une séance partagée par son jeton uniquement (audit sécurité H2).
+permissions:
+  - role: public
+  - role: user

@@ -8,7 +8,6 @@ import { useMaxHeartRate } from '@/hooks/useHeartRateSettings'
 import { useCurrentWeightKg } from '@/hooks/useWeightGoal'
 import {
   GET_RECENT_WORKOUT_HEART_RATES,
-  GET_SHARED_WORKOUT_STORY_EXTRAS,
   GET_WORKOUT_RECAP_EXTRAS,
   type RecentWorkoutHeartRateRow,
   UPSERT_WORKOUT_HEART_RATE,
@@ -16,7 +15,7 @@ import {
   type WorkoutRecapExtras,
   type WorkoutSummary,
 } from '@/lib/graphql/operations'
-import { publicGraphqlRequest } from '@/lib/graphql/public-request'
+import { fetchSharedWorkoutExtrasRow } from '@/lib/workout/shared-workout-request'
 import { graphqlRequest } from '@/lib/graphql/request'
 import { computeWorkoutBodyIntensities } from '@/lib/stats/exercise-body-intensities'
 import {
@@ -42,7 +41,6 @@ import { resolveStoredRecapStatus } from '@/lib/workout/recap-history'
 import {
   sharedExtrasToRecapExtras,
   toPublicRecapModel,
-  type SharedWorkoutStoryExtrasRow,
 } from '@/lib/workout/shared-recap'
 
 const FOUR_WEEKS_MS = 28 * 86_400_000
@@ -237,11 +235,7 @@ export async function fetchSharedWorkoutStoryExtras(
   shareToken: string,
 ): Promise<WorkoutRecapExtras | null> {
   try {
-    const data = await publicGraphqlRequest<{ workouts: SharedWorkoutStoryExtrasRow[] }>(
-      GET_SHARED_WORKOUT_STORY_EXTRAS,
-      { token: shareToken },
-    )
-    return sharedExtrasToRecapExtras(data.workouts[0])
+    return sharedExtrasToRecapExtras(await fetchSharedWorkoutExtrasRow(shareToken))
   } catch {
     return null
   }
