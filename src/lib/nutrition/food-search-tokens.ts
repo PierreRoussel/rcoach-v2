@@ -22,8 +22,23 @@ export const FOOD_SEARCH_MAX_TOKENS = 6
 const ACCENT_FROM = 'àâäáãåçèéêëíìîïñòóôöõùúûüýÿÀÂÄÁÃÅÇÈÉÊËÍÌÎÏÑÒÓÔÖÕÙÚÛÜÝ'
 const ACCENT_TO = 'aaaaaaceeeeiiiinooooouuuuyyAAAAAACEEEEIIIINOOOOOUUUUY'
 
+/** Ligatures et ponctuation typographique (claviers mobiles) → forme ASCII. */
+const FOOD_SEARCH_LIGATURES: Array<[RegExp, string]> = [
+  [/œ/g, 'oe'],
+  [/Œ/g, 'OE'],
+  [/æ/g, 'ae'],
+  [/Æ/g, 'AE'],
+  [/[\u2018\u2019\u201B\u02BC\u00B4`]/g, "'"],
+  [/[\u2010\u2011\u2012\u2013\u2014]/g, '-'],
+]
+
 export function foldFoodSearchText(value: string) {
-  return value
+  let unified = value
+  for (const [pattern, replacement] of FOOD_SEARCH_LIGATURES) {
+    unified = unified.replace(pattern, replacement)
+  }
+
+  return unified
     .split('')
     .map((char) => {
       const index = ACCENT_FROM.indexOf(char)
@@ -36,6 +51,24 @@ export function normalizeFoodSearchQuery(query: string) {
   return foldFoodSearchText(query.trim().toLowerCase()).replace(/\s+/g, ' ')
 }
 
+/** Espaces, apostrophes (« d'avoine ») et tirets séparent les mots. */
+const FOOD_SEARCH_TOKEN_SEPARATOR = /[\s'-]+/
+
+export const FOOD_SEARCH_SINGULAR_MIN_LENGTH = 4
+
+/**
+ * Racine singulier pour les motifs SQL : retire le « s » / « x » final des mots
+ * d'au moins 4 lettres (« flocons » → « flocon », « oeufs » → « oeuf »).
+ * La racine reste un préfixe de la forme plurielle : le motif ne fait qu'élargir.
+ */
+export function singularizeFoodSearchWord(word: string) {
+  if (word.length < FOOD_SEARCH_SINGULAR_MIN_LENGTH || /ss$/.test(word)) {
+    return word
+  }
+
+  return /[sx]$/.test(word) ? word.slice(0, -1) : word
+}
+
 export function extractFoodSearchTokens(query: string) {
   const normalized = normalizeFoodSearchQuery(query)
   if (!normalized) {
@@ -43,7 +76,7 @@ export function extractFoodSearchTokens(query: string) {
   }
 
   const tokens = normalized
-    .split(' ')
+    .split(FOOD_SEARCH_TOKEN_SEPARATOR)
     .map((token) => token.trim())
     .filter(
       (token) =>
@@ -132,6 +165,7 @@ const COOKED_STAPLE_TOKENS = new Set([
 ])
 
 const CIQUAL_SHORT_NAME_BONUS_MAX = 24
+const CIQUAL_QUALIFIER_PENALTY_MAX = 10
 
 export function scoreCiqualFoodMatch(name: string, query: string, tokens: string[]) {
   const haystack = buildFoodSearchHaystack(name)
@@ -163,6 +197,8 @@ export function scoreCiqualFoodMatch(name: string, query: string, tokens: string
   // Nom court = aliment de base (« Riz blanc ») plutôt qu'un plat composé.
   const head = nameLower.split(',')[0]!.trim()
   score += Math.max(0, CIQUAL_SHORT_NAME_BONUS_MAX - head.length)
+  // Départage : « Oeuf, cru » avant « Oeuf, blanc (blanc d'oeuf), cru ».
+  score -= Math.min(CIQUAL_QUALIFIER_PENALTY_MAX, (nameLower.length - head.length) / 6)
 
   if (/\b(sauce|préemball|appertis|purée|concentré|jus de)\b/i.test(name)) {
     score -= 20

@@ -14,6 +14,8 @@ import {
   matchesAllFoodSearchTokens,
   normalizeFoodSearchQuery,
   scoreCiqualFoodMatch,
+  scoreFoodSearchMatch,
+  singularizeFoodSearchWord,
   sortFoodSearchByRelevance,
   sortFoodSearchResultsGrouped,
 } from '@/lib/nutrition/food-search-tokens'
@@ -27,6 +29,9 @@ export const OFF_CATALOG_FALLBACK_MIN_RESULTS = 12
 export const CIQUAL_SEARCH_LIMIT = 8
 export const COMMUNITY_SEARCH_LIMIT = 8
 export const OFF_CATALOG_SEARCH_LIMIT = 10
+/** Candidats récupérés par motif (préfixe + contient) avant classement client. */
+export const CIQUAL_CANDIDATE_LIMIT = 40
+export const OFF_CATALOG_CANDIDATE_LIMIT = 20
 
 type FoodSearchScope = 'user' | 'ciqual' | 'community' | 'off'
 
@@ -37,27 +42,51 @@ export type FoodSearchPattern = {
 
 export { normalizeFoodSearchQuery }
 
+/**
+ * Texte de recherche pour les motifs ILIKE : replié (accents, œ), mots ≥ 4 lettres au
+ * singulier, apostrophes / tirets en `_` (joker 1 caractère : « d'avoine » = « d’avoine »).
+ */
+export function buildFoodSearchDbText(query: string) {
+  return normalizeFoodSearchQuery(query)
+    .replace(/[^\s'-]+/g, (word) => singularizeFoodSearchWord(word))
+    .replace(/['-]/g, '_')
+}
+
 export function buildFoodSearchPattern(query: string): FoodSearchPattern {
   const normalized = normalizeFoodSearchQuery(query)
   if (!normalized) {
     return { pattern: '%', mode: 'contains' }
   }
 
+  const dbText = buildFoodSearchDbText(query)
+
   if (normalized.includes(' ') || normalized.length >= OFF_CATALOG_CONTAINS_MIN_LENGTH) {
-    return { pattern: `%${normalized}%`, mode: 'contains' }
+    return { pattern: `%${dbText}%`, mode: 'contains' }
   }
 
-  return { pattern: `${normalized}%`, mode: 'prefix' }
+  return { pattern: `${dbText}%`, mode: 'prefix' }
 }
 
 export function buildFoodSearchContainsPattern(query: string) {
-  const normalized = normalizeFoodSearchQuery(query)
-  return normalized ? `%${normalized}%` : '%'
+  const dbText = buildFoodSearchDbText(query)
+  return dbText ? `%${dbText}%` : '%'
 }
 
 export function buildCiqualNamePrefixPattern(query: string) {
-  const normalized = normalizeFoodSearchQuery(query)
-  return normalized ? `${normalized}%` : '%'
+  const dbText = buildFoodSearchDbText(query)
+  return dbText ? `${dbText}%` : '%'
+}
+
+/**
+ * Variante « œ » d'un motif : `search_text` (SQL) garde les ligatures telles quelles,
+ * « oeuf » doit aussi trouver « Pâtes aux œufs ». Identique au motif sans « oe ».
+ */
+export function buildFoodSearchAltPattern(pattern: string) {
+  return pattern.replace(/oe/g, 'œ')
+}
+
+function patternVariables(pattern: string) {
+  return { pattern, patternAlt: buildFoodSearchAltPattern(pattern) }
 }
 
 function catalogFoodKey(food: Food) {
@@ -90,7 +119,7 @@ function mergeFoodSearchLayers(layers: Food[][], limit: number) {
 }
 
 function buildTokenMatchCondition(variable: string) {
-  return `{ search_text: { _ilike: ${variable} } }`
+  return `{ _or: [{ search_text: { _ilike: ${variable} } }, { search_text: { _ilike: ${variable}Alt } }] }`
 }
 
 function scopeNeedsUserId(scope: FoodSearchScope) {
@@ -114,7 +143,7 @@ export function buildTokenAndSearchQuery(tokens: string[], scope: FoodSearchScop
   const scopeVariable = scopeNeedsUserId(scope) ? '$userId: uuid!, ' : ''
   const variableDefinitions = [
     scopeVariable,
-    ...tokens.map((_, index) => `$token${index}: String!`),
+    ...tokens.flatMap((_, index) => [`$token${index}: String!`, `$token${index}Alt: String!`]),
     '$limit: Int!',
   ].join(', ')
   const tokenConditions = tokens
@@ -158,10 +187,14 @@ async function searchFoodsByTokens(
   const variables = {
     ...(scopeNeedsUserId(scope) ? { userId } : {}),
     ...Object.fromEntries(
-      tokens.map((token, index) => [
-        `token${index}`,
-        scope === 'ciqual' && index === 0 ? `${token}%` : `%${token}%`,
-      ]),
+      tokens.flatMap((token, index) => {
+        const dbToken = buildFoodSearchDbText(token)
+        const pattern = scope === 'ciqual' && index === 0 ? `${dbToken}%` : `%${dbToken}%`
+        return [
+          [`token${index}`, pattern],
+          [`token${index}Alt`, buildFoodSearchAltPattern(pattern)],
+        ]
+      }),
     ),
     limit,
   }
@@ -245,11 +278,53 @@ async function searchCommunityFoods(
 
   const response = await graphqlRequest<{ foods: Food[] }>(nhost, SEARCH_COMMUNITY_FOODS, {
     userId,
-    pattern,
+    ...patternVariables(pattern),
     limit,
   })
 
   return response.foods
+}
+
+type CatalogCandidatesResponse = {
+  prefixMatches: Food[]
+  containsMatches: Food[]
+}
+
+async function fetchCatalogCandidates(
+  nhost: NhostClient,
+  document: string,
+  query: string,
+  containsPattern: string,
+  candidateLimit: number,
+) {
+  const prefix = buildCiqualNamePrefixPattern(query)
+  const response = await graphqlRequest<CatalogCandidatesResponse>(nhost, document, {
+    prefix,
+    prefixAlt: buildFoodSearchAltPattern(prefix),
+    ...patternVariables(containsPattern),
+    limit: candidateLimit,
+  })
+
+  return mergeFoodSearchLayers(
+    [response.prefixMatches ?? [], response.containsMatches ?? []],
+    candidateLimit * 2,
+  )
+}
+
+/** OFF base : nom qui commence par la recherche devant, puis pertinence des tokens. */
+function rankOffCatalogFoods(foods: Food[], query: string, tokens: string[]) {
+  const normalizedQuery = normalizeFoodSearchQuery(query)
+  return sortFoodSearchByRelevance(
+    foods,
+    query,
+    tokens,
+    (food) => buildFoodSearchHaystack(food.name, food.brand, food.barcode),
+    (food, haystack) =>
+      scoreFoodSearchMatch(haystack, query, tokens) +
+      (normalizedQuery && buildFoodSearchHaystack(food.name).startsWith(normalizedQuery)
+        ? 20
+        : 0),
+  )
 }
 
 async function searchCiqualFoods(
@@ -258,14 +333,34 @@ async function searchCiqualFoods(
   containsPattern: string,
   limit: number,
 ) {
-  const response = await graphqlRequest<{ foods: Food[] }>(nhost, SEARCH_CIQUAL_FOODS, {
-    namePrefix: buildCiqualNamePrefixPattern(query),
+  const candidates = await fetchCatalogCandidates(
+    nhost,
+    SEARCH_CIQUAL_FOODS,
+    query,
     containsPattern,
-    limit,
-  })
+    Math.max(limit, CIQUAL_CANDIDATE_LIMIT),
+  )
 
   const tokens = extractFoodSearchTokens(query)
-  return rankCiqualFoodSearchResults(response.foods, query, tokens).slice(0, limit)
+  return rankCiqualFoodSearchResults(candidates, query, tokens).slice(0, limit)
+}
+
+async function searchOffCatalogFoods(
+  nhost: NhostClient,
+  query: string,
+  containsPattern: string,
+  limit: number,
+) {
+  const candidates = await fetchCatalogCandidates(
+    nhost,
+    SEARCH_OFF_CATALOG_FOODS,
+    query,
+    containsPattern,
+    Math.max(limit, OFF_CATALOG_CANDIDATE_LIMIT),
+  )
+
+  const tokens = extractFoodSearchTokens(query)
+  return rankOffCatalogFoods(candidates, query, tokens).slice(0, limit)
 }
 
 async function searchCatalogFoods(
@@ -275,18 +370,12 @@ async function searchCatalogFoods(
   ciqualLimit: number,
   offLimit: number,
 ) {
-  const [ciqualFoods, offResponse] = await Promise.all([
+  const [ciqualFoods, offFoods] = await Promise.all([
     searchCiqualFoods(nhost, query, containsPattern, ciqualLimit),
-    graphqlRequest<{ foods: Food[] }>(nhost, SEARCH_OFF_CATALOG_FOODS, {
-      pattern: containsPattern,
-      limit: offLimit,
-    }),
+    searchOffCatalogFoods(nhost, query, containsPattern, offLimit),
   ])
 
-  return {
-    ciqualFoods,
-    offFoods: offResponse.foods,
-  }
+  return { ciqualFoods, offFoods }
 }
 
 export async function searchFoodsInDatabase(
@@ -322,7 +411,7 @@ export async function searchFoodsInDatabase(
     userId
       ? graphqlRequest<{ foods: Food[] }>(nhost, SEARCH_USER_FOODS, {
           userId,
-          pattern,
+          ...patternVariables(pattern),
           limit: userLimit,
         }).then((response) => response.foods)
       : Promise.resolve([]),

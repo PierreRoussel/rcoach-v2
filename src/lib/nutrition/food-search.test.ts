@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import {
   buildCiqualNamePrefixPattern,
+  buildFoodSearchAltPattern,
+  buildFoodSearchDbText,
   buildFoodSearchContainsPattern,
   buildFoodSearchPattern,
 } from '@/lib/nutrition/food-search'
@@ -52,5 +54,34 @@ describe('buildFoodSearchContainsPattern', () => {
 describe('buildCiqualNamePrefixPattern', () => {
   it('builds a case-normalized name prefix', () => {
     expect(buildCiqualNamePrefixPattern('  Tomate ')).toBe('tomate%')
+  })
+})
+
+describe('buildFoodSearchDbText — œ, apostrophes, pluriels', () => {
+  it.each([
+    ['œuf', 'oeuf'],
+    ['Œufs', 'oeuf'],
+    ['bœuf haché', 'boeuf hache'],
+    ['flocons d\'avoine', 'flocon d_avoine'],
+    ['flocons d’avoine', 'flocon d_avoine'],
+    ['pain-de-mie', 'pain_de_mie'],
+    ['poulet', 'poulet'],
+    ['riz', 'riz'],
+    ['jus', 'jus'],
+    ['noix', 'noi'],
+  ])('%s → %s', (query, expected) => {
+    expect(buildFoodSearchDbText(query)).toBe(expected)
+  })
+
+  it('builds the same contains pattern for both apostrophes', () => {
+    expect(buildFoodSearchPattern('flocons d’avoine').pattern).toBe('%flocon d_avoine%')
+    expect(buildFoodSearchPattern("flocons d'avoine").pattern).toBe('%flocon d_avoine%')
+  })
+
+  it('keeps « œuf » in prefix mode with a ligature variant', () => {
+    const { pattern, mode } = buildFoodSearchPattern('œuf')
+    expect({ pattern, mode }).toEqual({ pattern: 'oeuf%', mode: 'prefix' })
+    expect(buildFoodSearchAltPattern(pattern)).toBe('œuf%')
+    expect(buildFoodSearchAltPattern('%poulet%')).toBe('%poulet%')
   })
 })
