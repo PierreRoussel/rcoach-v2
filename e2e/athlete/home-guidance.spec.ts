@@ -53,7 +53,9 @@ test.describe('accueil : guidage diète', () => {
         return { shown, real, r }
       }, reduced)
 
-    // Animation : la valeur affichée finit par rejoindre la valeur annoncée.
+    // Animation (la config e2e est en reduced-motion par défaut) : la valeur affichée
+    // finit par rejoindre la valeur annoncée.
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.goto('/app')
     const bar = page.getByRole('progressbar', { name: 'Calories consommées' })
     const configured = await bar
