@@ -68,7 +68,7 @@ test.describe('dashboard coach : « Pour bien démarrer »', () => {
     await expect(steps.nth(2)).toContainText('Personnaliser votre profil pro')
     await expect(steps.nth(2)).toHaveAttribute('data-done', 'true')
     await expect(steps.nth(2)).toContainText('(fait)')
-    await expect(card).toContainText('1 sur 3 faites')
+    await expect(card).toContainText('Plus que 2 étapes sur 3.')
 
     // Aucune étape ne renvoie vers le dashboard lui-même.
     await expect(card.locator('a[href="/coach"]')).toHaveCount(0)

@@ -18,6 +18,7 @@ import {
   nextStepsFor,
   parseDraft,
   previousStep,
+  remainingStepsLabel,
   primaryLabel,
   progressFilled,
   resumeStep,
@@ -203,6 +204,11 @@ describe('prochaines étapes', () => {
     expect(hasAssignedClientProgram([{ is_template: false, athlete_id: null, coach_id: coach }], coach)).toBe(false)
     expect(hasAssignedClientProgram([{ is_template: false, athlete_id: 'a', coach_id: coach }], coach)).toBe(true)
     expect(hasAssignedClientProgram([{ is_template: false, athlete_id: 'a', coach_id: coach }], null)).toBe(false)
+  })
+
+  it('étapes restantes au singulier et au pluriel', () => {
+    expect(remainingStepsLabel(2, 3)).toBe('Plus que 2 étapes sur 3.')
+    expect(remainingStepsLabel(1, 3)).toBe('Plus que 1 étape sur 3.')
   })
 
   it('carte « Pour bien démarrer » jusqu’au premier programme assigné', () => {

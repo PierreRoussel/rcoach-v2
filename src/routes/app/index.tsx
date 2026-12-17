@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import { HomePageHeader } from '@/components/app/HomePageHeader'
 import { CoachInvitationsBanner } from '@/components/app/CoachInvitationsBanner'
 import { CoachSharingRequestBanner } from '@/components/app/CoachSharingRequestBanner'
+import { HomeFirstStepsCard } from '@/components/app/HomeFirstStepsCard'
 import { HomeSessionHero } from '@/components/app/HomeSessionHero'
 import { PremiumHomeWelcomeAnimation } from '@/components/subscription/PremiumHomeWelcomeAnimation'
 import { Button } from '@/components/ui/button'
@@ -42,7 +43,7 @@ function AppHomePage() {
   const displayName = resolveDisplayName(profile?.display_name, user ?? null) || null
 
   const { data: sessionsResult } = useScheduledSessions()
-  const { data: lastWorkout } = useMyLastCompletedWorkout()
+  const { data: lastWorkout, isLoading: lastWorkoutLoading } = useMyLastCompletedWorkout()
   const sessions = sessionsResult?.sessions ?? []
 
   // P1-04 : les séances du plan coach rejoignent l'accueil.
@@ -98,6 +99,15 @@ function AppHomePage() {
       <CoachSharingRequestBanner />
 
       <HomeSessionHero todaySession={todaySession} nextSession={nextSession} />
+
+      <HomeFirstStepsCard
+        onboarded={isOnboarded}
+        todayCalories={consumed}
+        hasWorkout={Boolean(lastWorkout)}
+        loading={settingsLoading || lastWorkoutLoading}
+        today={today}
+        mealType={mealType}
+      />
 
       <div className="flex gap-3">
         <Button variant="tonal" className="min-h-12 flex-1" asChild>

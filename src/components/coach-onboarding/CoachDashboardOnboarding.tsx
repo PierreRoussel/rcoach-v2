@@ -15,6 +15,7 @@ import {
   bannerDismissKey,
   dashboardNextSteps,
   hasAssignedClientProgram,
+  remainingStepsLabel,
   shouldShowCoachNextSteps,
   shouldShowCompletionBanner,
 } from '@/lib/coach/coach-onboarding'
@@ -108,7 +109,7 @@ export function CoachNextStepsCard({
           <p className="text-sm text-text2">
             {doneCount === 0
               ? 'Trois étapes pour lancer votre espace coach.'
-              : `${doneCount} sur ${steps.length} faites : on continue ?`}
+              : remainingStepsLabel(steps.length - doneCount, steps.length)}
           </p>
         </div>
         <CoachHelpLink slug="demarrer" label="démarrer avec l’espace coach" />

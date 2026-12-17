@@ -2750,6 +2750,15 @@ export const LIST_MEAL_LOG_ENTRIES_FOR_HINTS = `
   }
 `
 
+/** « Premiers pas » : au moins un aliment journalisé, tous jours confondus (1 id, rien d'autre). */
+export const HAS_ANY_MEAL_LOG_ENTRY = `
+  query HasAnyMealLogEntry($userId: uuid!) {
+    meal_log_entries(where: { user_id: { _eq: $userId } }, limit: 1) {
+      id
+    }
+  }
+`
+
 export const LIST_MEAL_LOG_ENTRIES_FOR_DATE = `
   query ListMealLogEntriesForDate($date: date!, $userId: uuid!) {
     meal_log_entries(

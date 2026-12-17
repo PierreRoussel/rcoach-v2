@@ -518,6 +518,11 @@ export function shouldShowCompletionBanner({
   return !row?.onboarding_completed_at
 }
 
+/** « Plus que 2 étapes sur 3. » (sous-titre des listes « Premiers pas »). */
+export function remainingStepsLabel(remaining: number, total: number): string {
+  return `Plus que ${remaining} étape${remaining > 1 ? 's' : ''} sur ${total}.`
+}
+
 /** Avancement réel du coach, dérivé des données déjà chargées par le dashboard. */
 export type CoachStartProgress = {
   /** Au moins un client actif ou une invitation envoyée. */
