@@ -98,14 +98,16 @@ async function main() {
 
   console.log(`OK: ${expectedRoutes.length} routes registered in TanStack Router.`)
 
-  const preview = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', '4173'], {
+  // Port configurable : plusieurs worktrees peuvent tourner en parallèle.
+  const port = process.env.VERIFY_ROUTES_PORT ?? '4173'
+  const preview = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', port, '--strictPort'], {
     cwd: root,
     stdio: 'ignore',
     shell: true,
   })
 
   try {
-    const baseUrl = 'http://127.0.0.1:4173'
+    const baseUrl = `http://127.0.0.1:${port}`
     await waitForServer(baseUrl)
     const failures = await checkRoutes(baseUrl, expectedRoutes)
 
