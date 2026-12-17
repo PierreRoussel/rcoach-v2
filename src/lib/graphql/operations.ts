@@ -3255,6 +3255,15 @@ export const SEARCH_PROFILE_BY_FRIEND_CODE = `
   }
 `
 
+/** Recherche d'un ami par code ami ou email exact (fonction SQL limitée, audit H1). */
+export const FIND_FRIEND_PROFILE = `
+  mutation FindFriendProfile($code: String, $email: String) {
+    find_friend_profile(args: { p_code: $code, p_email: $email }) {
+      value
+    }
+  }
+`
+
 export const SEARCH_PROFILE_BY_EMAIL = `
   query SearchProfileByEmail($email: String!) {
     profiles(where: { email: { _eq: $email } }, limit: 1) {
