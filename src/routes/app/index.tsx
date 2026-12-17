@@ -6,10 +6,12 @@ import { useMemo } from 'react'
 import { HomePageHeader } from '@/components/app/HomePageHeader'
 import { CoachInvitationsBanner } from '@/components/app/CoachInvitationsBanner'
 import { CoachSharingRequestBanner } from '@/components/app/CoachSharingRequestBanner'
+import { HomeFirstStepsCard } from '@/components/app/HomeFirstStepsCard'
 import { HomeSessionHero } from '@/components/app/HomeSessionHero'
 import { PremiumHomeWelcomeAnimation } from '@/components/subscription/PremiumHomeWelcomeAnimation'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useCountUp } from '@/hooks/useCountUp'
 import { useMyProfile } from '@/hooks/useProfile'
 import { useNutritionDay } from '@/hooks/useNutritionDay'
 import { useNutritionSettings } from '@/hooks/useNutritionSettings'
@@ -42,7 +44,7 @@ function AppHomePage() {
   const displayName = resolveDisplayName(profile?.display_name, user ?? null) || null
 
   const { data: sessionsResult } = useScheduledSessions()
-  const { data: lastWorkout } = useMyLastCompletedWorkout()
+  const { data: lastWorkout, isLoading: lastWorkoutLoading } = useMyLastCompletedWorkout()
   const sessions = sessionsResult?.sessions ?? []
 
   // P1-04 : les séances du plan coach rejoignent l'accueil.
@@ -84,6 +86,9 @@ function AppHomePage() {
   const headlineCalories = overTarget ? Math.abs(remaining) : Math.max(remaining, 0)
   const progress = target > 0 ? Math.min((consumed / target) * 100, 100) : 0
   const addMealLabel = MEAL_LABELS[mealType].toLowerCase()
+  // Chiffre et jauge animés (count-up depuis 0 à l'ouverture, statiques en reduced-motion).
+  const animatedHeadline = useCountUp(isOnboarded ? headlineCalories : 0, 700)
+  const animatedProgress = useCountUp(isOnboarded ? progress : 0, 700)
 
   return (
     <div className="flex flex-col gap-4">
@@ -98,6 +103,15 @@ function AppHomePage() {
       <CoachSharingRequestBanner />
 
       <HomeSessionHero todaySession={todaySession} nextSession={nextSession} />
+
+      <HomeFirstStepsCard
+        onboarded={isOnboarded}
+        todayCalories={consumed}
+        hasWorkout={Boolean(lastWorkout)}
+        loading={settingsLoading || lastWorkoutLoading}
+        today={today}
+        mealType={mealType}
+      />
 
       <div className="flex gap-3">
         <Button variant="tonal" className="min-h-12 flex-1" asChild>
@@ -187,8 +201,9 @@ function AppHomePage() {
           ) : isOnboarded ? (
             <>
               <div className="flex items-baseline gap-2">
-                <span className="text-[28px] font-bold">
-                  {formatCalories(headlineCalories)}
+                <span className="text-[28px] font-bold tabular-nums">
+                  <span aria-hidden>{formatCalories(animatedHeadline)}</span>
+                  <span className="sr-only">{formatCalories(headlineCalories)}</span>
                 </span>
                 <span className="text-sm text-text2">
                   {overTarget ? 'kcal dépassées' : 'kcal restantes'}
@@ -207,7 +222,7 @@ function AppHomePage() {
                   {progress > 0 ? (
                     <div
                       className="h-2 rounded bg-sage"
-                      style={{ width: `${progress}%` }}
+                      style={{ width: `${animatedProgress}%` }}
                     />
                   ) : null}
                 </div>

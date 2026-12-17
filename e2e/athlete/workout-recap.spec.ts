@@ -62,6 +62,18 @@ test.describe('récap de fin de séance', () => {
     )
   })
 
+  test('record : trophée animé et annonce « Nouveau record »', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await loginWithLocalAccount(page, account!)
+    await page.goto('/app/workout/active?previewRecap=nowear')
+
+    const tile = page.getByTestId('recap-tile-record')
+    await expect(tile).toBeVisible({ timeout: 30_000 })
+    await expect(tile.getByTestId('recap-record-trophy')).toBeVisible()
+    await expect(tile.locator('.cele-pop')).toHaveCount(1)
+    await expect(tile.getByRole('status')).toHaveText(/^Nouveau record : .+ kg × \d+, .+/)
+  })
+
   test('les célébrations passent avant le récap', async ({ page }) => {
     await loginWithLocalAccount(page, account!)
     await page.goto('/app/workout/active?previewWorkoutCelebration=weekly_streak&previewWeeklyStreak=4')

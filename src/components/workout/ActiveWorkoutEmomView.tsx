@@ -284,7 +284,7 @@ export function ActiveWorkoutEmomView() {
             exerciseId: exercise.exerciseId,
             equipment: exercise.equipment ?? null,
           }))}
-          triggerLabel="Ajouter exercice"
+          triggerLabel="Ajouter un exercice"
           context="active"
           returnTo={{ to: '/app/workout/active' }}
         />

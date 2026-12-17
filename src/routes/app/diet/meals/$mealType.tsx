@@ -222,7 +222,7 @@ function MealDetailPage() {
                 <SwipeToDeleteRow
                   key={entry.id}
                   disabled={deleteEntry.isPending}
-                  onDelete={() => void handleDeleteEntry(entry)}
+                  onDelete={() => handleDeleteEntry(entry)}
                 >
                   <MealEntryRow
                     name={getMealEntryName(entry)}

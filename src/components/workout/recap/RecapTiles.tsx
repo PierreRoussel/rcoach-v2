@@ -227,11 +227,28 @@ export function RecordTile({
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Eyebrow>{record ? 'Record' : 'Meilleure série'}</Eyebrow>
         {record ? (
-          <span style={{ color: RC.gold }}>
-            <TrophyIcon />
+          // Petit « pop » du trophée + halo (classes cele-*, neutralisées en reduced-motion).
+          <span
+            className="relative inline-grid place-items-center"
+            style={{ color: RC.gold }}
+            data-testid="recap-record-trophy"
+          >
+            <span
+              className="cele-pulse pointer-events-none absolute -inset-1.5 rounded-full border-2"
+              style={{ borderColor: RC.gold, animationIterationCount: 2 }}
+              aria-hidden
+            />
+            <span className="cele-pop inline-grid" style={{ animationIterationCount: 1 }}>
+              <TrophyIcon />
+            </span>
           </span>
         ) : null}
       </div>
+      {record ? (
+        <span role="status" className="sr-only">
+          {`Nouveau record : ${formatKg(record.weightKg)} kg × ${record.reps}, ${record.name}`}
+        </span>
+      ) : null}
       {best ? (
         <>
           <div className="rcp-tv">

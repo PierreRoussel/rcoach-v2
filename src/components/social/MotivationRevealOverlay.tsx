@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Heart, X } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -46,13 +46,9 @@ export function MotivationRevealOverlay({
   const [replyMessage, setReplyMessage] = useState('')
   const [error, setError] = useState<string | null>(null)
 
-  if (!notification) {
-    return null
-  }
-
-  const { motivation, kind } = notification
-
   async function handleClose() {
+    if (!notification) return
+    const { motivation, kind } = notification
     if (kind === 'received' && !motivation.read_at) {
       await markRead.mutateAsync(motivation.id)
     }
@@ -63,6 +59,23 @@ export function MotivationRevealOverlay({
 
     onClose()
   }
+
+  // Échap ferme, comme les autres écrans de célébration.
+  useEffect(() => {
+    if (!notification) return
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') void handleClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [notification])
+
+  if (!notification) {
+    return null
+  }
+
+  const { motivation, kind } = notification
 
   async function handleReply() {
     setError(null)
@@ -91,83 +104,94 @@ export function MotivationRevealOverlay({
     const friendName = motivation.recipient?.display_name ?? 'Un ami'
 
     return (
-      <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-        <div className="relative w-full max-w-sm rounded-3xl border border-white/10 bg-card p-6 text-center shadow-2xl">
-          <button
-            type="button"
-            className="absolute right-3 top-3 rounded-full p-2 text-muted-foreground hover:bg-muted"
-            aria-label="Fermer"
-            onClick={() => void handleClose()}
-          >
-            <X className="size-4" />
-          </button>
+      <MotivationShell onClose={() => void handleClose()}>
+        <p id={TITLE_ID} className="text-sm text-text2">
+          {friendName} répond à votre emoji
+        </p>
+        <div className="my-6 text-7xl leading-none animate-motivation-pulse">❤️</div>
+        <p className="font-display text-xl font-black text-foreground">
+          {motivation.reply_message?.trim() || 'Merci pour l’encouragement !'}
+        </p>
+        <p className="mt-3 text-sm text-text2">
+          Votre emoji envoyé : {motivation.emoji}
+        </p>
 
-          <p className="text-sm text-muted-foreground">{friendName} répond à votre emoji</p>
-          <div className="my-6 text-7xl leading-none animate-motivation-pulse">❤️</div>
-          <p className="font-display text-xl font-black text-foreground">
-            {motivation.reply_message?.trim() || 'Merci pour l’encouragement !'}
-          </p>
-          <p className="mt-3 text-sm text-muted-foreground">
-            Votre emoji envoyé : {motivation.emoji}
-          </p>
-
-          <Button
-            type="button"
-            variant="pill"
-            className="mt-6 w-full"
-            onClick={() => void handleClose()}
-          >
-            Fermer
-          </Button>
-        </div>
-      </div>
+        <Button
+          type="button"
+          variant="pill"
+          className="mt-6 w-full"
+          onClick={() => void handleClose()}
+        >
+          Fermer
+        </Button>
+      </MotivationShell>
     )
   }
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-      <div className="relative w-full max-w-sm rounded-3xl border border-white/10 bg-card p-6 text-center shadow-2xl">
+    <MotivationShell onClose={() => void handleClose()}>
+      <p id={TITLE_ID} className="text-sm text-text2">
+        {motivation.sender?.display_name ?? 'Un ami'} vous envoie
+      </p>
+      <div
+        className={cn(
+          'my-6 text-7xl leading-none',
+          animationClass(motivation.preset_key, motivation.emoji),
+        )}
+      >
+        {motivation.emoji}
+      </div>
+      <p className="font-display text-xl font-black text-foreground">{motivation.message}</p>
+
+      <div className="mt-6 space-y-3">
+        <Input
+          value={replyMessage}
+          maxLength={MAX_MOTIVATION_MESSAGE_LENGTH}
+          placeholder="Répondre avec un mot (facultatif)"
+          onChange={(event) => setReplyMessage(event.target.value)}
+        />
+        <Button
+          type="button"
+          variant="pill"
+          className="w-full"
+          disabled={replyMotivation.isPending}
+          onClick={() => void handleReply()}
+        >
+          <Heart className="size-4 fill-current" aria-hidden />
+          {replyMotivation.isPending ? 'Envoi…' : 'Répondre avec un cœur'}
+        </Button>
+        {error ? (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
+      </div>
+    </MotivationShell>
+  )
+}
+
+const TITLE_ID = 'motivation-reveal-title'
+
+/** Plein écran `bg` uni + carte `surface` (règle 36 : pas de voile, d'ombre ni de contour). */
+function MotivationShell({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+  return (
+    <div
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-bg p-4 animate-in fade-in duration-200 motion-reduce:animate-none"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={TITLE_ID}
+      data-testid="motivation-reveal"
+    >
+      <div className="relative w-full max-w-sm rounded-[20px] bg-surface p-6 text-center animate-in zoom-in-95 duration-300 motion-reduce:animate-none">
         <button
           type="button"
-          className="absolute right-3 top-3 rounded-full p-2 text-muted-foreground hover:bg-muted"
+          className="absolute right-2 top-2 grid size-11 place-items-center rounded-full text-text2 hover:bg-surface2 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
           aria-label="Fermer"
-          onClick={() => void handleClose()}
+          onClick={onClose}
         >
-          <X className="size-4" />
+          <X className="size-4" aria-hidden />
         </button>
-
-        <p className="text-sm text-muted-foreground">
-          {motivation.sender?.display_name ?? 'Un ami'} vous envoie
-        </p>
-        <div
-          className={cn(
-            'my-6 text-7xl leading-none',
-            animationClass(motivation.preset_key, motivation.emoji),
-          )}
-        >
-          {motivation.emoji}
-        </div>
-        <p className="font-display text-xl font-black text-foreground">{motivation.message}</p>
-
-        <div className="mt-6 space-y-3">
-          <Input
-            value={replyMessage}
-            maxLength={MAX_MOTIVATION_MESSAGE_LENGTH}
-            placeholder="Répondre avec un mot (facultatif)"
-            onChange={(event) => setReplyMessage(event.target.value)}
-          />
-          <Button
-            type="button"
-            variant="pill"
-            className="w-full"
-            disabled={replyMotivation.isPending}
-            onClick={() => void handleReply()}
-          >
-            <Heart className="size-4 fill-current" />
-            {replyMotivation.isPending ? 'Envoi...' : 'Répondre avec un cœur'}
-          </Button>
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
-        </div>
+        {children}
       </div>
     </div>
   )

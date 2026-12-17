@@ -2,7 +2,12 @@
 
 export type TipStorage = Pick<Storage, 'getItem' | 'setItem'>
 
-export type TipId = 'meal-swipe-delete' | 'workout-reorder-set-options' | 'diet-quick-add'
+export type TipId =
+  | 'meal-swipe-delete'
+  | 'workout-reorder-set-options'
+  | 'diet-quick-add'
+  | 'coach-next-steps'
+  | 'home-first-steps'
 
 export function tipStorageKey(tipId: TipId, userId: string) {
   return `rcoach:tip:${tipId}:${userId}`

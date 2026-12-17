@@ -114,7 +114,7 @@ test.describe('séance active réelle (RS-P2-03)', () => {
     // Valider 2 séries.
     // Attendre chaque re-rendu : un 2e clic trop tôt retombe sur « Dévalider la série 1 ».
     for (let i = 1; i <= 2; i += 1) {
-      await page.getByRole('button', { name: 'Valider la série', exact: true }).first().click()
+      await page.getByRole('button', { name: /^Valider la série \d+ — / }).first().click()
       // RPE activé sur le compte : la dernière série demande un RPE avant validation.
       const rpeSheet = page.getByText('RPE de la séance')
       if (await rpeSheet.waitFor({ timeout: 2_000 }).then(() => true, () => false)) {
