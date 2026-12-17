@@ -4483,3 +4483,66 @@ export const LIST_PRESCRIBED_WORKOUT_OUTCOMES = `
     }
   }
 `
+
+/** Onboarding coach — profil pro (1–1 avec profiles). */
+const COACH_PROFILE_FIELDS = `
+  user_id
+  display_name_pro
+  business_name
+  specialties
+  specialty_other
+  coach_type
+  delivery_modes
+  monthly_clients_range
+  current_tools
+  acquisition_channel
+  acquisition_other
+  onboarding_completed_at
+  onboarding_skipped_steps
+  updated_at
+`
+
+export const GET_MY_COACH_PROFILE = `
+  query MyCoachProfile($userId: uuid!) {
+    coach_profiles_by_pk(user_id: $userId) {
+      ${COACH_PROFILE_FIELDS}
+    }
+  }
+`
+
+export const UPSERT_COACH_PROFILE = `
+  mutation UpsertCoachProfile($object: coach_profiles_insert_input!) {
+    insert_coach_profiles_one(
+      object: $object
+      on_conflict: {
+        constraint: coach_profiles_pkey
+        update_columns: [
+          display_name_pro
+          business_name
+          specialties
+          specialty_other
+          coach_type
+          delivery_modes
+          monthly_clients_range
+          current_tools
+          acquisition_channel
+          acquisition_other
+          onboarding_skipped_steps
+        ]
+      }
+    ) {
+      ${COACH_PROFILE_FIELDS}
+    }
+  }
+`
+
+export const COMPLETE_COACH_ONBOARDING = `
+  mutation CompleteCoachOnboarding($userId: uuid!, $at: timestamptz!) {
+    update_coach_profiles_by_pk(
+      pk_columns: { user_id: $userId }
+      _set: { onboarding_completed_at: $at }
+    ) {
+      ${COACH_PROFILE_FIELDS}
+    }
+  }
+`

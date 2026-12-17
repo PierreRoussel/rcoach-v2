@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -21,6 +22,7 @@ import { useMyProfile, useUpdateProfile } from '@/hooks/useProfile'
 import {
   COACH_DOWNGRADE_BLOCKED_MESSAGE,
   coachLeaveState,
+  COACH_WELCOME_PATH,
   isCoachDowngradeBlockedError,
 } from '@/lib/coach/coach-access'
 import { requestConfirm } from '@/lib/ui/confirm-store'
@@ -42,7 +44,9 @@ export function CoachRoleSection() {
 
   const activeCount = clients ? clients.filter((client) => client.status === 'active').length : null
   const state = coachLeaveState(profile?.role, isCoach ? activeCount : null)
-  if (state === 'hidden' || !profile) return null
+  if (!profile) return null
+  if (profile.role === 'athlete') return <CoachActivationCard />
+  if (state === 'hidden') return null
 
   async function leave() {
     if (!profile) return
@@ -71,10 +75,23 @@ export function CoachRoleSection() {
       <CardHeader>
         <CardTitle className="text-base">Espace coach</CardTitle>
         <CardDescription className="text-sm">
-          Notifications et retour en compte athlète seul.
+          Profil pro, notifications et retour en compte athlète seul.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
+        <Link
+          to="/app/profile/coach-pro"
+          className="flex items-center justify-between gap-3 rounded-2xl bg-surface2 px-4 py-3 text-sm font-semibold focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
+          data-testid="coach-pro-profile-link"
+        >
+          <span>
+            Profil pro
+            <span className="block text-xs font-normal text-text2">
+              Nom affiché, spécialités, activité.
+            </span>
+          </span>
+          <ChevronRight className="size-4 text-text3" aria-hidden />
+        </Link>
         <div className="flex items-center justify-between gap-3">
           <Label htmlFor="coach-email-notifications" className="text-sm">
             Email quand un client accepte ou quitte
@@ -103,6 +120,25 @@ export function CoachRoleSection() {
           Repasser en athlète seul
         </Button>
         {error ? <FeedbackMessage variant="error">{error}</FeedbackMessage> : null}
+      </CardContent>
+    </Card>
+  )
+}
+
+/** Athlète : activer l'espace coach → onboarding (rôle `both` posé à la fin). */
+function CoachActivationCard() {
+  return (
+    <Card data-testid="coach-activation-section">
+      <CardHeader>
+        <CardTitle className="text-base">Espace coach</CardTitle>
+        <CardDescription className="text-sm">
+          Suivez vos clients, leurs séances et leurs programmes depuis le web.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Button variant="soft" asChild>
+          <Link to={COACH_WELCOME_PATH}>Activer mon espace coach</Link>
+        </Button>
       </CardContent>
     </Card>
   )

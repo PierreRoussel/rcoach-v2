@@ -23,6 +23,7 @@ import { Route as LegalTermsRouteImport } from './routes/legal/terms'
 import { Route as LegalPrivacyRouteImport } from './routes/legal/privacy'
 import { Route as LegalMentionsLegalesRouteImport } from './routes/legal/mentions-legales'
 import { Route as LegalCgvRouteImport } from './routes/legal/cgv'
+import { Route as CoachBienvenueRouteImport } from './routes/coach_.bienvenue'
 import { Route as AuthVerifyRouteImport } from './routes/auth/verify'
 import { Route as AuthResetPasswordRouteImport } from './routes/auth/reset-password'
 import { Route as AuthRegisterRouteImport } from './routes/auth/register'
@@ -72,6 +73,7 @@ import { Route as AppSessionsImportRouteImport } from './routes/app/sessions/imp
 import { Route as AppSessionsTemplateIdRouteImport } from './routes/app/sessions/$templateId'
 import { Route as AppProfileSubscriptionRouteImport } from './routes/app/profile/subscription'
 import { Route as AppProfileSettingsRouteImport } from './routes/app/profile/settings'
+import { Route as AppProfileCoachProRouteImport } from './routes/app/profile/coach-pro'
 import { Route as AppProfileAgentsRouteImport } from './routes/app/profile/agents'
 import { Route as AppFriendsFriendIdRouteImport } from './routes/app/friends/$friendId'
 import { Route as AppDietSettingsRouteImport } from './routes/app/diet/settings'
@@ -157,6 +159,11 @@ const LegalMentionsLegalesRoute = LegalMentionsLegalesRouteImport.update({
 const LegalCgvRoute = LegalCgvRouteImport.update({
   id: '/legal/cgv',
   path: '/legal/cgv',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CoachBienvenueRoute = CoachBienvenueRouteImport.update({
+  id: '/coach_/bienvenue',
+  path: '/coach/bienvenue',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthVerifyRoute = AuthVerifyRouteImport.update({
@@ -411,6 +418,11 @@ const AppProfileSettingsRoute = AppProfileSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppProfileRouteRoute,
 } as any)
+const AppProfileCoachProRoute = AppProfileCoachProRouteImport.update({
+  id: '/coach-pro',
+  path: '/coach-pro',
+  getParentRoute: () => AppProfileRouteRoute,
+} as any)
 const AppProfileAgentsRoute = AppProfileAgentsRouteImport.update({
   id: '/agents',
   path: '/agents',
@@ -528,6 +540,7 @@ export interface FileRoutesByFullPath {
   '/auth/register': typeof AuthRegisterRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/verify': typeof AuthVerifyRoute
+  '/coach/bienvenue': typeof CoachBienvenueRoute
   '/legal/cgv': typeof LegalCgvRoute
   '/legal/mentions-legales': typeof LegalMentionsLegalesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
@@ -543,6 +556,7 @@ export interface FileRoutesByFullPath {
   '/app/diet/settings': typeof AppDietSettingsRoute
   '/app/friends/$friendId': typeof AppFriendsFriendIdRoute
   '/app/profile/agents': typeof AppProfileAgentsRoute
+  '/app/profile/coach-pro': typeof AppProfileCoachProRoute
   '/app/profile/settings': typeof AppProfileSettingsRoute
   '/app/profile/subscription': typeof AppProfileSubscriptionRoute
   '/app/sessions/$templateId': typeof AppSessionsTemplateIdRoute
@@ -604,6 +618,7 @@ export interface FileRoutesByTo {
   '/auth/register': typeof AuthRegisterRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/verify': typeof AuthVerifyRoute
+  '/coach/bienvenue': typeof CoachBienvenueRoute
   '/legal/cgv': typeof LegalCgvRoute
   '/legal/mentions-legales': typeof LegalMentionsLegalesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
@@ -620,6 +635,7 @@ export interface FileRoutesByTo {
   '/app/diet/settings': typeof AppDietSettingsRoute
   '/app/friends/$friendId': typeof AppFriendsFriendIdRoute
   '/app/profile/agents': typeof AppProfileAgentsRoute
+  '/app/profile/coach-pro': typeof AppProfileCoachProRoute
   '/app/profile/settings': typeof AppProfileSettingsRoute
   '/app/profile/subscription': typeof AppProfileSubscriptionRoute
   '/app/sessions/$templateId': typeof AppSessionsTemplateIdRoute
@@ -687,6 +703,7 @@ export interface FileRoutesById {
   '/auth/register': typeof AuthRegisterRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/verify': typeof AuthVerifyRoute
+  '/coach_/bienvenue': typeof CoachBienvenueRoute
   '/legal/cgv': typeof LegalCgvRoute
   '/legal/mentions-legales': typeof LegalMentionsLegalesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
@@ -703,6 +720,7 @@ export interface FileRoutesById {
   '/app/diet/settings': typeof AppDietSettingsRoute
   '/app/friends/$friendId': typeof AppFriendsFriendIdRoute
   '/app/profile/agents': typeof AppProfileAgentsRoute
+  '/app/profile/coach-pro': typeof AppProfileCoachProRoute
   '/app/profile/settings': typeof AppProfileSettingsRoute
   '/app/profile/subscription': typeof AppProfileSubscriptionRoute
   '/app/sessions/$templateId': typeof AppSessionsTemplateIdRoute
@@ -771,6 +789,7 @@ export interface FileRouteTypes {
     | '/auth/register'
     | '/auth/reset-password'
     | '/auth/verify'
+    | '/coach/bienvenue'
     | '/legal/cgv'
     | '/legal/mentions-legales'
     | '/legal/privacy'
@@ -786,6 +805,7 @@ export interface FileRouteTypes {
     | '/app/diet/settings'
     | '/app/friends/$friendId'
     | '/app/profile/agents'
+    | '/app/profile/coach-pro'
     | '/app/profile/settings'
     | '/app/profile/subscription'
     | '/app/sessions/$templateId'
@@ -847,6 +867,7 @@ export interface FileRouteTypes {
     | '/auth/register'
     | '/auth/reset-password'
     | '/auth/verify'
+    | '/coach/bienvenue'
     | '/legal/cgv'
     | '/legal/mentions-legales'
     | '/legal/privacy'
@@ -863,6 +884,7 @@ export interface FileRouteTypes {
     | '/app/diet/settings'
     | '/app/friends/$friendId'
     | '/app/profile/agents'
+    | '/app/profile/coach-pro'
     | '/app/profile/settings'
     | '/app/profile/subscription'
     | '/app/sessions/$templateId'
@@ -929,6 +951,7 @@ export interface FileRouteTypes {
     | '/auth/register'
     | '/auth/reset-password'
     | '/auth/verify'
+    | '/coach_/bienvenue'
     | '/legal/cgv'
     | '/legal/mentions-legales'
     | '/legal/privacy'
@@ -945,6 +968,7 @@ export interface FileRouteTypes {
     | '/app/diet/settings'
     | '/app/friends/$friendId'
     | '/app/profile/agents'
+    | '/app/profile/coach-pro'
     | '/app/profile/settings'
     | '/app/profile/subscription'
     | '/app/sessions/$templateId'
@@ -1001,6 +1025,7 @@ export interface RootRouteChildren {
   AuthRegisterRoute: typeof AuthRegisterRoute
   AuthResetPasswordRoute: typeof AuthResetPasswordRoute
   AuthVerifyRoute: typeof AuthVerifyRoute
+  CoachBienvenueRoute: typeof CoachBienvenueRoute
   LegalCgvRoute: typeof LegalCgvRoute
   LegalMentionsLegalesRoute: typeof LegalMentionsLegalesRoute
   LegalPrivacyRoute: typeof LegalPrivacyRoute
@@ -1108,6 +1133,13 @@ declare module '@tanstack/react-router' {
       path: '/legal/cgv'
       fullPath: '/legal/cgv'
       preLoaderRoute: typeof LegalCgvRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/coach_/bienvenue': {
+      id: '/coach_/bienvenue'
+      path: '/coach/bienvenue'
+      fullPath: '/coach/bienvenue'
+      preLoaderRoute: typeof CoachBienvenueRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth/verify': {
@@ -1453,6 +1485,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProfileSettingsRouteImport
       parentRoute: typeof AppProfileRouteRoute
     }
+    '/app/profile/coach-pro': {
+      id: '/app/profile/coach-pro'
+      path: '/coach-pro'
+      fullPath: '/app/profile/coach-pro'
+      preLoaderRoute: typeof AppProfileCoachProRouteImport
+      parentRoute: typeof AppProfileRouteRoute
+    }
     '/app/profile/agents': {
       id: '/app/profile/agents'
       path: '/agents'
@@ -1643,6 +1682,7 @@ const AppDietRouteRouteWithChildren = AppDietRouteRoute._addFileChildren(
 
 interface AppProfileRouteRouteChildren {
   AppProfileAgentsRoute: typeof AppProfileAgentsRoute
+  AppProfileCoachProRoute: typeof AppProfileCoachProRoute
   AppProfileSettingsRoute: typeof AppProfileSettingsRoute
   AppProfileSubscriptionRoute: typeof AppProfileSubscriptionRoute
   AppProfileIndexRoute: typeof AppProfileIndexRoute
@@ -1650,6 +1690,7 @@ interface AppProfileRouteRouteChildren {
 
 const AppProfileRouteRouteChildren: AppProfileRouteRouteChildren = {
   AppProfileAgentsRoute: AppProfileAgentsRoute,
+  AppProfileCoachProRoute: AppProfileCoachProRoute,
   AppProfileSettingsRoute: AppProfileSettingsRoute,
   AppProfileSubscriptionRoute: AppProfileSubscriptionRoute,
   AppProfileIndexRoute: AppProfileIndexRoute,
@@ -1771,6 +1812,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRegisterRoute: AuthRegisterRoute,
   AuthResetPasswordRoute: AuthResetPasswordRoute,
   AuthVerifyRoute: AuthVerifyRoute,
+  CoachBienvenueRoute: CoachBienvenueRoute,
   LegalCgvRoute: LegalCgvRoute,
   LegalMentionsLegalesRoute: LegalMentionsLegalesRoute,
   LegalPrivacyRoute: LegalPrivacyRoute,

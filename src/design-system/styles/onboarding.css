@@ -1,0 +1,68 @@
+/* Onboarding coach — transitions d'étape, aperçu, coche dessinée.
+   easing spec : cubic-bezier(0.22, 1, 0.36, 1) ; reduced-motion = fondus seulement. */
+
+.ob-step {
+  animation: ob-step-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ob-step[data-dir='back'] {
+  animation-name: ob-step-in-back;
+}
+.ob-pv-in {
+  animation: ob-pv-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ob-pop {
+  animation: ob-pop 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ob-draw-circle {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 120;
+  animation: ob-draw 600ms cubic-bezier(0.22, 1, 0.36, 1) 80ms forwards;
+}
+.ob-draw-path {
+  stroke-dasharray: 30;
+  stroke-dashoffset: 30;
+  animation: ob-draw 380ms cubic-bezier(0.22, 1, 0.36, 1) 480ms forwards;
+}
+.ob-seg > i {
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: left;
+}
+
+@keyframes ob-step-in {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ob-step-in-back {
+  from { opacity: 0; transform: translateX(-14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ob-pv-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ob-pop {
+  from { transform: scale(0.98); }
+  to { transform: scale(1); }
+}
+@keyframes ob-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ob-step,
+  .ob-step[data-dir='back'],
+  .ob-pv-in {
+    animation-name: ob-fade-in;
+  }
+  .ob-pop { animation: none; }
+  .ob-draw-circle,
+  .ob-draw-path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .ob-seg > i { transition: none; }
+}
+@keyframes ob-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

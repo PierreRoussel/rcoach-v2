@@ -11,12 +11,43 @@ export const COACH_LANDING_PATH = '/pour-les-coachs'
 export function coachSectionRedirect({
   hasSession,
   profile,
+  activate = false,
 }: {
   hasSession: boolean
   profile: Pick<Profile, 'role'> | null | undefined
-}): typeof COACH_LANDING_PATH | null {
+  /** Intention d'activation (`?activate=1`) : landing CTA, Réglages « Activer ». */
+  activate?: boolean
+}): typeof COACH_LANDING_PATH | typeof COACH_WELCOME_PATH | null {
   if (hasSession && isCoachProfile(profile)) return null
+  if (hasSession && activate && profile) return COACH_WELCOME_PATH
   return COACH_LANDING_PATH
+}
+
+/** Onboarding coach plein écran (hors layout ERP). */
+export const COACH_WELCOME_PATH = '/coach/bienvenue'
+/** Lien d'activation : `/coach` redirige un non-coach connecté vers l'onboarding. */
+export const COACH_ACTIVATION_PATH = '/coach?activate=1'
+
+export function hasActivationIntent(search: unknown): boolean {
+  if (!search || typeof search !== 'object') return false
+  const value = (search as Record<string, unknown>).activate
+  return value === 1 || value === '1' || value === true || value === 'true'
+}
+
+/**
+ * Garde de `/coach/bienvenue` (session déjà vérifiée) :
+ * coach dont l'onboarding est terminé → ERP ; sinon onboarding (athlète qui active,
+ * ou coach existant qui complète son profil depuis le bandeau).
+ */
+export function coachWelcomeRedirect({
+  profile,
+  onboardingCompletedAt,
+}: {
+  profile: Pick<Profile, 'role'> | null | undefined
+  onboardingCompletedAt: string | null | undefined
+}): '/coach' | null {
+  if (isCoachProfile(profile) && onboardingCompletedAt) return '/coach'
+  return null
 }
 
 /**

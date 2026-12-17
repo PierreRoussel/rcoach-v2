@@ -15,8 +15,15 @@ import {
 } from '@/lib/auth/post-auth-redirect'
 import { isAuthSessionFailure } from '@/lib/auth/session-failure'
 import { ensureUserProfile } from '@/lib/onboarding/ensure-user-profile'
-import { COACH_LANDING_PATH, coachSectionRedirect } from '@/lib/coach/coach-access'
-import { isAdminProfile } from '@/lib/profile/roles'
+import {
+  COACH_LANDING_PATH,
+  COACH_WELCOME_PATH,
+  coachSectionRedirect,
+  coachWelcomeRedirect,
+  hasActivationIntent,
+} from '@/lib/coach/coach-access'
+import { fetchMyCoachProfile } from '@/lib/coach/coach-profile-request'
+import { isAdminProfile, isCoachProfile } from '@/lib/profile/roles'
 import { nhost } from '@/lib/nhost/AuthProvider'
 
 /** Contexte `beforeLoad` minimal : l'URL demandée sert d'intention de retour. */
@@ -72,7 +79,7 @@ export async function requireAuthenticatedUser(ctx?: GuardContext) {
  * ERP `/coach` : réservé aux coachs. Visiteurs et athlètes sont renvoyés vers la landing
  * de conversion du site (`COACH_LANDING_PATH`), jamais vers le login.
  */
-export async function requireCoachProfile() {
+export async function requireCoachProfile(ctx?: { search?: unknown }) {
   await waitForAuthBoot()
   const userId = nhost.getUserSession()?.user?.id
   if (!userId) {
@@ -91,10 +98,38 @@ export async function requireCoachProfile() {
     // Fail closed : sans profil lisible, pas d'ERP.
   }
 
-  const target = coachSectionRedirect({ hasSession: true, profile })
+  const activate = hasActivationIntent(ctx?.search)
+  const target = coachSectionRedirect({ hasSession: true, profile, activate })
   if (target) {
     throw redirect({ to: target })
   }
+  if (activate) {
+    // Déjà coach : l'intention d'activation est sans objet, URL nettoyée.
+    throw redirect({ to: '/coach', search: {} })
+  }
+}
+
+/**
+ * `/coach/bienvenue` : session requise (sinon login avec retour ici). Un coach dont
+ * l'onboarding est terminé repart sur l'ERP ; tout autre compte connecté reste.
+ */
+export async function requireCoachWelcome() {
+  await requireAuthenticatedUser({ location: { href: COACH_WELCOME_PATH } })
+  const userId = nhost.getUserSession()?.user?.id
+  if (!userId) return
+  let profile: Awaited<ReturnType<typeof loadMyProfileCached>> = null
+  let completedAt: string | null = null
+  try {
+    profile = await loadMyProfileCached(nhost, userId)
+    if (isCoachProfile(profile)) {
+      completedAt = (await fetchMyCoachProfile(nhost, userId))?.onboarding_completed_at ?? null
+    }
+  } catch (error) {
+    if (isRouterRedirect(error)) throw error
+    // Fail open : l'onboarding reste accessible (aucune donnée sensible).
+  }
+  const target = coachWelcomeRedirect({ profile, onboardingCompletedAt: completedAt })
+  if (target) throw redirect({ to: target })
 }
 
 export async function redirectIfAuthenticated() {

@@ -82,6 +82,9 @@ export function MyCoachCard() {
                 )}
                 <div>
                   <p className="font-semibold">{coach.coachName}</p>
+                  {coach.businessName ? (
+                    <p className="text-xs text-text2">{coach.businessName}</p>
+                  ) : null}
                   <p className="text-xs text-muted-foreground">
                     Depuis le {formatSince(coach.since)}
                   </p>

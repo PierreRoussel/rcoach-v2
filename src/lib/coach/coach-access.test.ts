@@ -115,3 +115,30 @@ describe('coachLeaveState (P2-05, UI paramètres)', () => {
     expect(coachLeaveState('both', 0)).toBe('allowed')
   })
 })
+
+describe('activation coach — intention et garde bienvenue', () => {
+  it('lit ?activate=1 sous ses formes sérialisées', async () => {
+    const { hasActivationIntent } = await import('@/lib/coach/coach-access')
+    expect(hasActivationIntent({ activate: 1 })).toBe(true)
+    expect(hasActivationIntent({ activate: '1' })).toBe(true)
+    expect(hasActivationIntent({ activate: '0' })).toBe(false)
+    expect(hasActivationIntent(undefined)).toBe(false)
+  })
+
+  it('coachSectionRedirect : athlète + intention → onboarding', async () => {
+    const { coachSectionRedirect } = await import('@/lib/coach/coach-access')
+    expect(coachSectionRedirect({ hasSession: true, profile: { role: 'athlete' }, activate: true })).toBe(
+      '/coach/bienvenue',
+    )
+    expect(coachSectionRedirect({ hasSession: true, profile: { role: 'athlete' } })).toBe('/pour-les-coachs')
+    expect(coachSectionRedirect({ hasSession: false, profile: null, activate: true })).toBe('/pour-les-coachs')
+    expect(coachSectionRedirect({ hasSession: true, profile: { role: 'both' }, activate: true })).toBeNull()
+  })
+
+  it('coachWelcomeRedirect : seul un coach ayant terminé repart sur /coach', async () => {
+    const { coachWelcomeRedirect } = await import('@/lib/coach/coach-access')
+    expect(coachWelcomeRedirect({ profile: { role: 'both' }, onboardingCompletedAt: '2026-01-01' })).toBe('/coach')
+    expect(coachWelcomeRedirect({ profile: { role: 'coach' }, onboardingCompletedAt: null })).toBeNull()
+    expect(coachWelcomeRedirect({ profile: { role: 'athlete' }, onboardingCompletedAt: '2026-01-01' })).toBeNull()
+  })
+})

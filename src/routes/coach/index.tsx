@@ -4,6 +4,10 @@ import { Activity, AlertTriangle, Eye, LayoutDashboard, Users } from 'lucide-rea
 
 import { CoachClientPortfolio } from '@/components/coach/insights/CoachClientPortfolio'
 import { CoachRecentSessions } from '@/components/coach/CoachRecentSessions'
+import {
+  CoachNextStepsCard,
+  CoachProfileBanner,
+} from '@/components/coach-onboarding/CoachDashboardOnboarding'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { PageHeader, StatCard } from '@/design-system'
@@ -53,6 +57,10 @@ function CoachHomePage() {
           </Button>
         </div>
       </div>
+
+      <CoachProfileBanner />
+
+      {!isLoading && !error && summary.total === 0 && pendingCount === 0 ? <CoachNextStepsCard /> : null}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard icon={<Users className="size-4" />} label="Clients actifs" value={String(summary.total)} tone="primary" onClick={() => setFilter(null)} active={filter === null} />

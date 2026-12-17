@@ -1,4 +1,4 @@
-import { COACH_LANDING_PATH } from '@/lib/coach/coach-access'
+import { COACH_ACTIVATION_PATH, COACH_LANDING_PATH } from '@/lib/coach/coach-access'
 
 /** Safe in-app destinations after login / register (relative path + optional query). */
 const ALLOWED_RETURN_TO_PREFIXES = ['/app', '/coach', '/oauth/agent'] as const
@@ -10,7 +10,8 @@ export const COACH_COCKPIT_RETURN_TO = '/coach'
  * Une page absente de la table = destination par défaut (rôle / onboarding).
  */
 const MARKETING_RETURN_TO: ReadonlyArray<{ path: string; returnTo: string }> = [
-  { path: COACH_LANDING_PATH, returnTo: COACH_COCKPIT_RETURN_TO },
+  // Intention d'activation : un athlète passe par l'onboarding coach, un coach va à l'ERP.
+  { path: COACH_LANDING_PATH, returnTo: COACH_ACTIVATION_PATH },
   { path: '/modeles-seance', returnTo: '/app/sessions' },
   { path: '/application-nutrition', returnTo: '/app/diet' },
   { path: '/application-musculation', returnTo: '/app/workouts' },

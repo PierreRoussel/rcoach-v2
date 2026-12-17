@@ -106,13 +106,14 @@ test.describe('coach access — non-coach landing', () => {
     await page.evaluate(() => window.scrollTo(0, 0))
     await prepareStablePage(page)
 
+    // Activation → onboarding coach ; le rôle `both` n'est posé qu'à la fin
+    // (parcours complet : e2e/coach/coach-onboarding.spec.ts).
     await page.getByTestId('coach-plan-starter').getByRole('button').click()
-    await page.waitForURL(/\/coach$/, { timeout: 30_000 })
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible({
+    await page.waitForURL(/\/coach\/bienvenue$/, { timeout: 30_000 })
+    await expect(page.getByTestId('coach-onboarding-step-bienvenue')).toBeVisible({
       timeout: 30_000,
     })
-    await expect(landing).toHaveCount(0)
-    expect(state.updates).toBe(1)
-    expect(state.role).toBe('both')
+    expect(state.updates).toBe(0)
+    expect(state.role).toBe('athlete')
   })
 })

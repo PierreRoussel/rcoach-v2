@@ -88,7 +88,13 @@ export type MyCoachRow = {
   birth_date?: string | null
   phone?: string | null
   contact_email?: string | null
-  coach: { id: string; display_name: string | null; avatar_url: string | null } | null
+  coach: {
+    id: string
+    display_name: string | null
+    avatar_url: string | null
+    /** Profil pro (onboarding coach) : seuls ces deux champs sortent vers l'athlète. */
+    coach_profile?: { display_name_pro: string | null; business_name: string | null } | null
+  } | null
 }
 
 /**
@@ -107,7 +113,9 @@ export function mapMyCoachRow(row: MyCoachRow) {
   }
   return {
     id: row.id,
-    coachName: row.coach?.display_name ?? 'Coach',
+    coachName:
+      row.coach?.coach_profile?.display_name_pro?.trim() || row.coach?.display_name || 'Coach',
+    businessName: row.coach?.coach_profile?.business_name?.trim() || null,
     avatarUrl: row.coach?.avatar_url ?? null,
     since: row.created_at,
     identity,
