@@ -44,6 +44,10 @@ export function listBlogPosts() {
       description: String(meta.description),
       publishedAt: String(meta.publishedAt),
       updatedAt: meta.updatedAt ? String(meta.updatedAt) : undefined,
+      faq: Array.isArray(meta.faq)
+        ? meta.faq.map((item) => ({ question: String(item.question), answer: String(item.answer) }))
+        : undefined,
+      source,
     }
   })
 }

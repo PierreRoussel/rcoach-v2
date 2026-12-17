@@ -10,6 +10,7 @@ import {
   CLOUDFLARE_ROUTES_MAX_RULES,
   PRERENDER_DIR_WILDCARDS,
   buildCloudflareRoutesJson,
+  buildLlmsFullTxt,
   buildLlmsTxt,
   buildSitemapXml,
   checkPrerenderedHtml,
@@ -18,6 +19,7 @@ import {
   removeSitemapPaths,
   isCoveredByPrerenderWildcard,
   isPrerenderWildcardHub,
+  mdxBodyToMarkdown,
 } from '../../../scripts/lib/seo-deploy.mjs'
 
 describe('buildCloudflareRoutesJson', () => {
@@ -233,5 +235,69 @@ describe('removeSitemapPaths', () => {
     expect(out).toContain('<loc>https://rcoach.fr/exercices/dos/b</loc>')
     expect(out).toContain('<loc>https://rcoach.fr</loc>')
     expect(out.match(/<url>/g)).toHaveLength(2)
+  })
+})
+
+describe('llms-full.txt', () => {
+  it('turns an MDX article into plain Markdown without meta nor JSX', () => {
+    const source = `export const meta = {
+  title: 'T',
+}
+
+**En bref :** texte.
+
+<AppScreenshot shot={3} alt="x" />
+
+## Section
+`
+    expect(mdxBodyToMarkdown(source)).toBe('**En bref :** texte.\n\n## Section')
+  })
+
+  it('appends every article with its URL, FAQ and nested headings', () => {
+    const out = buildLlmsFullTxt('# RCoach\n', 'https://rcoach.fr/', [
+      {
+        slug: 'a',
+        title: 'Article A',
+        description: 'Desc.',
+        publishedAt: '2026-01-01',
+        body: '## Partie\n\nTexte.',
+        faq: [{ question: 'Q ?', answer: 'R.' }],
+      },
+    ])
+    expect(out).toContain('## Article A\n\nURL: https://rcoach.fr/blog/a')
+    expect(out).toContain('### Partie')
+    expect(out).toContain('### FAQ\n\n**Q ?**\nR.')
+  })
+
+  it('covers the whole MDX corpus', () => {
+    const posts = listBlogPosts()
+    const out = buildLlmsFullTxt(
+      '# RCoach\n',
+      'https://rcoach.fr',
+      posts.map((post) => ({ ...post, body: mdxBodyToMarkdown(post.source) })),
+    )
+    for (const post of posts) {
+      expect(out).toContain(`URL: https://rcoach.fr/blog/${post.slug}`)
+    }
+    expect(out).not.toMatch(/<AppScreenshot|export const meta/)
+  })
+})
+
+describe('public/llms.txt', () => {
+  it('states the current prices (billing constants)', async () => {
+    const fs = await import('node:fs')
+    const path = await import('node:path')
+    const { PREMIUM_ANNUAL_PRICE_CENTS, PREMIUM_MONTHLY_PRICE_CENTS } = await import(
+      '@/lib/admin/subscription-mrr-cents'
+    )
+    const { COACH_PLANS } = await import('@/content/marketing/coach-landing')
+    const llms = fs.readFileSync(path.resolve(__dirname, '../../../public/llms.txt'), 'utf8')
+    const euros = (cents: number) =>
+      Number.isInteger(cents / 100) ? `${cents / 100} €` : `${(cents / 100).toFixed(2).replace('.', ',')} €`
+    const pro = COACH_PLANS.find((plan) => plan.id === 'pro')!
+
+    expect(llms).toContain(`Premium: ${euros(PREMIUM_MONTHLY_PRICE_CENTS)} per month or ${euros(PREMIUM_ANNUAL_PRICE_CENTS)} per year`)
+    expect(llms).toContain(`Pro: ${euros(pro.monthlyPriceCents)} per month or ${euros(pro.annualPriceCents)} per year`)
+    expect(llms).toContain('https://rcoach.fr/llms-full.txt')
   })
 })

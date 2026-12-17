@@ -5,6 +5,9 @@ export type BlogPostSummary = {
   description: string
   publishedAt: string
   updatedAt?: string
+  faq?: Array<{ question: string; answer: string }>
+  /** Source MDX complète (meta + corps). */
+  source: string
 }
 export function listBlogPosts(): BlogPostSummary[]
 export function listSitemapLastmodByPath(posts?: readonly BlogPostSummary[]): Record<string, string>

@@ -10,6 +10,7 @@ const STATIC_ASSET_EXCLUDES = [
   '/sitemap.xml',
   '/robots.txt',
   '/llms.txt',
+  '/llms-full.txt',
   '/favicon-16x16.png',
   '/favicon-32x32.png',
   '/apple-touch-icon.png',
@@ -196,6 +197,50 @@ export function buildLlmsTxt(baseText, siteUrl, posts) {
   const nextHeading = normalized.indexOf('\n## ', start + LLMS_BLOG_HEADING.length)
   const tail = nextHeading === -1 ? '' : `\n${normalized.slice(nextHeading + 1)}`
   return `${normalized.slice(0, start)}${section}${tail}`
+}
+
+/**
+ * Corps d'un MDX en Markdown lisible hors du site : sans le bloc `meta`, sans
+ * imports/exports ni composants JSX (captures d'écran).
+ */
+export function mdxBodyToMarkdown(mdxSource) {
+  const withoutMeta = mdxSource
+    .replace(/\r\n/g, '\n')
+    .replace(/^export const meta = \{[\s\S]*?\n\}\s*/m, '')
+  return withoutMeta
+    .split('\n')
+    .filter((line) => !/^\s*(import|export)\s/.test(line) && !/^\s*<[A-Za-z/][^>]*>\s*$/.test(line))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
+/**
+ * `llms-full.txt` : le résumé `llms.txt` suivi du texte intégral des articles
+ * (Markdown) et de leurs FAQ, pour les moteurs génératifs qui le lisent.
+ */
+export function buildLlmsFullTxt(llmsText, siteUrl, posts) {
+  const baseUrl = siteUrl.replace(/\/$/, '')
+  const articles = [...posts]
+    .sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)) || a.slug.localeCompare(b.slug))
+    .map((post) => {
+      const header = [
+        `## ${post.title}`,
+        '',
+        `URL: ${baseUrl}/blog/${post.slug}`,
+        `Published: ${post.publishedAt}${post.updatedAt ? ` · Updated: ${post.updatedAt}` : ''}`,
+        '',
+        `> ${post.description}`,
+      ].join('\n')
+      const faq = (post.faq ?? []).length
+        ? `\n\n### FAQ\n\n${post.faq.map((item) => `**${item.question}**\n${item.answer}`).join('\n\n')}`
+        : ''
+      // Titres du corps décalés d'un niveau : chaque article reste une section `##`.
+      const body = post.body.trim().replace(/^(#{1,5})\s/gm, '#$1 ')
+      return `${header}\n\n${body}${faq}`
+    })
+
+  return `${llmsText.trimEnd()}\n\n# Full text of blog articles (French)\n\n${articles.join('\n\n---\n\n')}\n`
 }
 
 export function isCoveredByPrerenderWildcard(routePath) {

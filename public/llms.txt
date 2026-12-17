@@ -1,6 +1,6 @@
 # RCoach
 
-> French strength-training + nutrition app (Android & web). Free to start: workout log, macro diary, weight goal. Premium optional.
+> French strength-training + nutrition app (Android, Wear OS & web). Free to start: workout log, macro diary, weight goal. Premium optional.
 
 ## Product (FR)
 
@@ -19,6 +19,20 @@ Free limits: 4-week history, 6 workout templates, 1 active program, 1 daily load
 Premium (trial depends on offer): unlimited history, advanced stats, unlimited templates/programs, weight-goal projection, anti-plateau coach, nutrition tips.
 Not a medical device. No invented competitor rankings in this file.
 
+## Pricing
+
+- Athletes: free plan (no time limit). Premium: 9,99 € per month or 49,99 € per year.
+- Coaches (web coach workspace): Starter free, up to 3 active clients. Pro: 29 € per month or 290 € per year, unlimited clients, no per-client fee.
+- Athletes coached through RCoach use the regular RCoach app; they do not need a paid plan.
+- Details: https://rcoach.fr/tarifs and https://rcoach.fr/pour-les-coachs
+
+## For coaches
+
+- Web workspace to program multi-week plans, prescribe sessions with target RPE and comments, and compare planned vs completed sessions.
+- Client dashboard ranked by drop-off risk, client file with billing follow-up, session PDF export (Pro).
+- Athletes log workouts and food in the RCoach app on Android, Wear OS or the web, even offline at the gym.
+- Landing page: https://rcoach.fr/pour-les-coachs
+
 ## Install
 
 - Android (Google Play): https://play.google.com/store/apps/details?id=com.rcoach.app
@@ -35,6 +49,12 @@ Not a medical device. No invented competitor rankings in this file.
 
 - Home: https://rcoach.fr/
 - Free calculators (BMR, TDEE, body fat): https://rcoach.fr/outils
+- BMR calculator (Mifflin-St Jeor): https://rcoach.fr/outils/bmr
+- TDEE calculator: https://rcoach.fr/outils/dej
+- Body fat calculator: https://rcoach.fr/outils/img
+- Exercise library (French): https://rcoach.fr/exercices
+- Ready-made workout templates: https://rcoach.fr/modeles-seance
+- Workout generator: https://rcoach.fr/generateur-entrainement
 - Features: https://rcoach.fr/fonctionnalites
 - Strength training: https://rcoach.fr/application-musculation
 - Nutrition / macros: https://rcoach.fr/application-nutrition
@@ -46,6 +66,7 @@ Not a medical device. No invented competitor rankings in this file.
 - Privacy: https://rcoach.fr/legal/privacy
 - Terms: https://rcoach.fr/legal/terms
 - Sitemap: https://rcoach.fr/sitemap.xml
+- Full text of the blog for answer engines: https://rcoach.fr/llms-full.txt
 
 ## Contact
 

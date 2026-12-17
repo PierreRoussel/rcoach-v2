@@ -21,3 +21,17 @@ export function buildCloudflareRoutesJson(paths?: readonly string[]): {
   exclude: string[]
 }
 export function removeSitemapPaths(sitemapXml: string, siteUrl: string, paths: readonly string[]): string
+export function mdxBodyToMarkdown(mdxSource: string): string
+export function buildLlmsFullTxt(
+  llmsText: string,
+  siteUrl: string,
+  posts: ReadonlyArray<{
+    slug: string
+    title: string
+    description: string
+    publishedAt: string
+    updatedAt?: string
+    body: string
+    faq?: ReadonlyArray<{ question: string; answer: string }>
+  }>,
+): string
