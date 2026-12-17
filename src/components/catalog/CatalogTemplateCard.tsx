@@ -27,7 +27,7 @@ export function CatalogPremiumBadge({ className }: { className?: string }) {
   return (
     <span
       data-testid="catalog-premium-badge"
-      className={cn('inline-flex items-center gap-1 rounded-[8px] bg-text px-2 py-1 text-[11px] font-bold text-bg', className)}
+      className={cn('inline-flex items-center gap-1 rounded-[8px] bg-foreground px-2 py-1 text-[11px] font-bold text-background', className)}
     >
       <Lock className="size-3" aria-hidden />
       Premium

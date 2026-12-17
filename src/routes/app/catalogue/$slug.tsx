@@ -112,7 +112,7 @@ function CatalogTemplatePage() {
         {error ? <p className="text-sm text-destructive">{error instanceof Error ? error.message : 'Erreur'}</p> : null}
         {premiumLocked ? (
           <section data-testid="catalog-premium-lock" className="flex items-start gap-3 rounded-[14px] bg-surface p-3.5">
-            <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-text text-bg">
+            <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-foreground text-background">
               <Lock className="size-5" aria-hidden />
             </span>
             <div>
