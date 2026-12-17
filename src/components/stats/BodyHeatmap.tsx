@@ -1,13 +1,33 @@
-import { useCallback, useLayoutEffect, useRef } from 'react'
+import { lazy, Suspense, useLayoutEffect, useState } from 'react'
 
-import { HumanBodySvg } from '@/components/stats/human-body/HumanBodySvg'
 import {
   applyHumanBodyIntensities,
   bindHumanBodyRegionClick,
   regionFill,
 } from '@/components/stats/human-body/muscle-region-map'
 import '@/components/stats/human-body/human-body.css'
+import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+
+/**
+ * La silhouette (≈ 290 kB de JSX) est chargée à la demande pour rester hors du
+ * chunk critique. Les intensités sont appliquées dès que le nœud SVG est monté.
+ */
+const HumanBodySvg = lazy(() =>
+  import('@/components/stats/human-body/HumanBodySvg').then((module) => ({
+    default: module.HumanBodySvg,
+  })),
+)
+
+function HumanBodySvgPlaceholder({ className }: { className?: string }) {
+  return (
+    <Skeleton
+      aria-hidden
+      data-testid="human-body-svg-placeholder"
+      className={cn('aspect-[5/6] w-full rounded-[16px]', className)}
+    />
+  )
+}
 
 type HumanBodyHeatmapProps = {
   intensities: Record<string, number>
@@ -30,33 +50,23 @@ export function HumanBodyHeatmap({
   selectedIntensityKey = null,
   onIntensityKeyClick,
 }: HumanBodyHeatmapProps) {
-  const fullSvgRef = useRef<SVGSVGElement>(null)
-
-  const handleSvgRef = useCallback(
-    (node: SVGSVGElement | null) => {
-      fullSvgRef.current = node
-      if (node) {
-        applyHumanBodyIntensities(node, intensities, { selectedIntensityKey })
-      }
-    },
-    [intensities, selectedIntensityKey],
-  )
+  // State (et non ref) : le SVG arrive de façon asynchrone, les effets doivent
+  // se relancer quand il est monté ou remplacé (bascule face/dos ↔ simple).
+  const [svgNode, setSvgNode] = useState<SVGSVGElement | null>(null)
 
   useLayoutEffect(() => {
-    if (fullSvgRef.current) {
-      applyHumanBodyIntensities(fullSvgRef.current, intensities, {
-        selectedIntensityKey,
-      })
+    if (svgNode) {
+      applyHumanBodyIntensities(svgNode, intensities, { selectedIntensityKey })
     }
-  }, [intensities, selectedIntensityKey, showSideLabels])
+  }, [svgNode, intensities, selectedIntensityKey])
 
   useLayoutEffect(() => {
-    if (!fullSvgRef.current || !onIntensityKeyClick) {
+    if (!svgNode || !onIntensityKeyClick) {
       return undefined
     }
 
-    return bindHumanBodyRegionClick(fullSvgRef.current, onIntensityKeyClick)
-  }, [onIntensityKeyClick, intensities, selectedIntensityKey])
+    return bindHumanBodyRegionClick(svgNode, onIntensityKeyClick)
+  }, [svgNode, onIntensityKeyClick, intensities, selectedIntensityKey])
 
   const panelClassName = cn(
     'rounded-[20px] bg-surface2',
@@ -88,18 +98,22 @@ export function HumanBodyHeatmap({
                 <span className={sideLabelClassName}>Dos</span>
               </div>
               <div className="human-body-labeled-frame__figure">
-                <HumanBodySvg
-                  svgRef={handleSvgRef}
-                  side="both"
-                  className="human-body-svg--labeled"
-                />
+                <Suspense fallback={<HumanBodySvgPlaceholder className="h-full" />}>
+                  <HumanBodySvg
+                    svgRef={setSvgNode}
+                    side="both"
+                    className="human-body-svg--labeled"
+                  />
+                </Suspense>
               </div>
             </div>
           </div>
         </div>
       ) : (
         <div className={panelClassName}>
-          <HumanBodySvg svgRef={handleSvgRef} />
+          <Suspense fallback={<HumanBodySvgPlaceholder />}>
+            <HumanBodySvg svgRef={setSvgNode} />
+          </Suspense>
         </div>
       )}
 

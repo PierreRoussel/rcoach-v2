@@ -11,7 +11,7 @@ import type { BlogPost } from '@/lib/seo/blog'
 import {
   formatBlogDate,
   formatBlogReadingTime,
-  getAllBlogPosts,
+  getBlogPostSummaries,
   getBlogCategoryLabel,
 } from '@/lib/seo/blog'
 import { pickRelatedPosts } from '@/lib/seo/blog-related'
@@ -24,7 +24,7 @@ type BlogArticleLayoutProps = {
 
 export function BlogArticleLayout({ post, Content }: BlogArticleLayoutProps) {
   const { slug, coverImage, headings, readingMinutes, tags } = post
-  const relatedPosts = pickRelatedPosts(post, getAllBlogPosts())
+  const relatedPosts = pickRelatedPosts(post, getBlogPostSummaries())
 
   return (
     <article className="mx-auto max-w-3xl px-4 py-10">
