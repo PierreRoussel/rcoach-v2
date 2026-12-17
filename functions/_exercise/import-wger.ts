@@ -207,8 +207,8 @@ export async function importWgerExercises(
     }
   }
 
-  let catalog = await listExerciseCatalog()
-  let indexes = buildCatalogIndexes(catalog)
+  const catalog = await listExerciseCatalog()
+  const indexes = buildCatalogIndexes(catalog)
   const pendingNames = new Set<string>()
 
   const categoryId =

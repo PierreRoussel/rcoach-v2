@@ -47,7 +47,6 @@ export function useWearWorkoutSync(enabled = true) {
 
     let cancelled = false
     let unsubscribeCommands: (() => void) | undefined
-    let pollTimer: ReturnType<typeof setInterval> | undefined
 
     async function ensureWatchSync() {
       const status = await getWearWatchStatus()
@@ -73,7 +72,7 @@ export function useWearWorkoutSync(enabled = true) {
     }
 
     void ensureWatchSync()
-    pollTimer = setInterval(() => {
+    const pollTimer = setInterval(() => {
       void ensureWatchSync()
     }, WATCH_POLL_INTERVAL_MS)
 

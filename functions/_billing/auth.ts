@@ -192,7 +192,7 @@ export async function readUserIdFromAccessToken(accessToken: string): Promise<st
   }
 
   const alg = typeof header.alg === 'string' ? header.alg : null
-  let signatureOk = false
+  let signatureOk: boolean
 
   if (alg === 'RS256') {
     const keys = await fetchJwksKeys()

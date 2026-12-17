@@ -97,7 +97,7 @@ export function useFoodMutations() {
         return data.insert_foods_one
       } catch (error) {
         if (!user?.id) {
-          throw new Error('Utilisateur non connecté.')
+          throw new Error('Utilisateur non connecté.', { cause: error })
         }
 
         if (!shouldQueueNutritionMutation(error)) {
@@ -131,7 +131,7 @@ export function useFoodMutations() {
       return data.insert_foods_one
     } catch (error) {
       if (!user?.id) {
-        throw new Error('Utilisateur non connecté.')
+        throw new Error('Utilisateur non connecté.', { cause: error })
       }
 
       if (!shouldQueueNutritionMutation(error)) {

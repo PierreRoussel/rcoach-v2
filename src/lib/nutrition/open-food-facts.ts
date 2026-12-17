@@ -340,7 +340,7 @@ export async function searchOffProducts(query: string, pageSize = 20): Promise<O
   }
 
   const tokens = extractFoodSearchTokens(trimmed)
-  let results = await searchOffProductsPrimary(trimmed, pageSize)
+  const results = await searchOffProductsPrimary(trimmed, pageSize)
 
   if (tokens.length >= 2) {
     const matching = results.filter((draft) =>

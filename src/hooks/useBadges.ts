@@ -108,7 +108,7 @@ export function useSyncMyBadges() {
         return { keys: [], definitions: [] }
       }
 
-      let existingBadges: UserBadge[] = []
+      let existingBadges: UserBadge[]
       try {
         const data = await graphqlRequest<{ user_badges: UserBadge[] }>(
           nhost,

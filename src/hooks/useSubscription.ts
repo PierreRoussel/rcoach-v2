@@ -174,7 +174,9 @@ export function useStartPremiumTrial() {
         return await startMyPremiumTrial(nhost, input.billingPeriod)
       } catch (error) {
         if (isTrialAlreadyConsumedError(error)) {
-          throw new Error('Vous avez déjà utilisé votre essai gratuit.')
+          throw new Error('Vous avez déjà utilisé votre essai gratuit.', {
+            cause: error,
+          })
         }
         throw error
       }

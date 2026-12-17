@@ -98,7 +98,7 @@ export async function startMyPremiumTrial(
     )
   } catch (error) {
     if (isGraphqlStartTrialMissingError(error)) {
-      throw new Error(START_TRIAL_NOT_DEPLOYED_MESSAGE)
+      throw new Error(START_TRIAL_NOT_DEPLOYED_MESSAGE, { cause: error })
     }
 
     throw toSubscriptionDeployError(error)

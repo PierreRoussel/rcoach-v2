@@ -85,6 +85,7 @@ export async function redirectToGoogleSignIn(nhost: NhostClient) {
         detail.includes('not implemented')
           ? 'Plugin navigateur indisponible. Réinstallez l’app depuis le Play Store (version 2+).'
           : `Impossible d’ouvrir le navigateur OAuth (${detail}).`,
+        { cause: error },
       )
     }
     return

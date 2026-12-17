@@ -42,7 +42,9 @@ export async function graphqlRequest<T>(
   } catch (error) {
     if (error instanceof FetchError) {
       const body = error.body as GraphQLResponse<unknown>
-      throw new Error(formatGraphqlErrors(body.errors) ?? error.message)
+      throw new Error(formatGraphqlErrors(body.errors) ?? error.message, {
+        cause: error,
+      })
     }
 
     throw error
