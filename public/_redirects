@@ -1,0 +1,9 @@
+# Cloudflare Pages — redirections serveur (traitées avant le repli SPA).
+# Anciennes URL légales : 301 côté serveur au lieu d'une redirection JavaScript
+# servie avec un statut 200 (les routes cgu.tsx / confidentialite.tsx restent
+# pour la navigation interne de l'app).
+# Pas de 404.html : il couperait le repli SPA des routes /app, /coach, /auth, /share.
+/cgu /legal/terms 301
+/cgu/ /legal/terms 301
+/confidentialite /legal/privacy 301
+/confidentialite/ /legal/privacy 301
