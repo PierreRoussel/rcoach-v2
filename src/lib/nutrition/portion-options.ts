@@ -207,3 +207,33 @@ export function portionToStoredFields(
 
   return { quantity_g: null, servings: portion.servings }
 }
+
+export type QuickAddPortion = {
+  portion: PortionInput
+  /** Nom de la portion usuelle utilisée (« œuf moyen »), sinon null. */
+  standardLabel: string | null
+}
+
+/**
+ * Ajout rapide (bouton + de la liste) : portion fréquente de l'utilisateur si connue,
+ * sinon 1 portion usuelle (« 1 œuf moyen » = 50 g) pour un aliment générique,
+ * sinon 1 × la portion par défaut. Même résultat que le choix par défaut du sélecteur.
+ */
+export function resolveQuickAddPortion(
+  food: PortionFood | null | undefined,
+  quickAddPortion?: PortionInput,
+): QuickAddPortion {
+  if (quickAddPortion) {
+    return { portion: quickAddPortion, standardLabel: null }
+  }
+
+  const [standard] = food ? findStandardPortions(food) : []
+  if (standard) {
+    return {
+      portion: { mode: 'servings', servings: 1, servingSizeG: standard.sizeG },
+      standardLabel: standard.label,
+    }
+  }
+
+  return { portion: { mode: 'servings', servings: 1 }, standardLabel: null }
+}

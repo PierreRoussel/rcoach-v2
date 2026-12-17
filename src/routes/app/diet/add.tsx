@@ -37,6 +37,7 @@ import {
   mergePersonalFoodsIntoSearchResults,
 } from '@/lib/nutrition/personal-food-search'
 import { formatFrenchDateLabel, toDateKey } from '@/lib/nutrition/dates'
+import { resolveQuickAddPortion } from '@/lib/nutrition/portion-options'
 import {
   pushFoodSearchHistory,
   readFoodSearchHistory,
@@ -331,7 +332,7 @@ function AddFoodPage() {
         loggedDate: date,
         mealType,
         food,
-        portion: result.quickAddPortion ?? { mode: 'servings', servings: 1 },
+        portion: resolveQuickAddPortion(food, result.quickAddPortion).portion,
       })
 
       if (addResult.offline) {

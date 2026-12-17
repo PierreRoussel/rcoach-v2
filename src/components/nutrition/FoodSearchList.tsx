@@ -10,6 +10,7 @@ import {
   formatFoodDisplayName,
 } from '@/lib/nutrition/food-search-result'
 import { formatFoodPortionPreview } from '@/lib/nutrition/frequent-portion'
+import { resolveQuickAddPortion } from '@/lib/nutrition/portion-options'
 import type { MealType } from '@/lib/nutrition/types'
 import { cn } from '@/lib/utils'
 
@@ -34,14 +35,16 @@ type FoodSearchListProps = {
 }
 
 function formatPortionLine(result: FoodSearchResult) {
-  const portion = result.quickAddPortion ?? { mode: 'servings' as const, servings: 1 }
   const food = result.food
 
   if (!food) {
     return `${Math.round(result.calories)} kcal`
   }
 
-  return formatFoodPortionPreview(food, portion)
+  // Même portion que le bouton + (portion fréquente, sinon usuelle « 1 œuf moyen »).
+  const { portion, standardLabel } = resolveQuickAddPortion(food, result.quickAddPortion)
+  const preview = formatFoodPortionPreview(food, portion)
+  return standardLabel ? `1 ${standardLabel} · ${preview}` : preview
 }
 
 function QuickAddButton({
