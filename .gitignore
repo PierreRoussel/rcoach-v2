@@ -51,3 +51,7 @@ assets/play-store/_raw-light/
 # Exports de séances personnels (audit P2-14)
 /workouts*.csv
 e2e/.auth/
+
+# Artefacts Gradle des plugins Capacitor locaux
+packages/*/android/build/
+packages/*/android/.gradle/

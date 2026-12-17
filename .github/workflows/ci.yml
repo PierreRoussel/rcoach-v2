@@ -17,4 +17,6 @@ jobs:
       - run: npm ci
       # Bloquant : toute erreur TypeScript fait échouer la CI (audit P0-01).
       - run: npm run typecheck
+      # Bloquant : le lint est à zéro erreur (warnings = dette suivie).
+      - run: npm run lint
       - run: npm test
