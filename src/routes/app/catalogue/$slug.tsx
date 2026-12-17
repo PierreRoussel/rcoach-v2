@@ -111,13 +111,13 @@ function CatalogTemplatePage() {
         {isLoading ? <p className="text-sm text-text2">Chargement…</p> : null}
         {error ? <p className="text-sm text-destructive">{error instanceof Error ? error.message : 'Erreur'}</p> : null}
         {premiumLocked ? (
-          <section data-testid="catalog-premium-lock" className="flex items-start gap-3 rounded-[14px] bg-surface p-3.5">
+          <section data-testid="catalog-premium-lock" className="!mt-6 flex items-start gap-4 rounded-[16px] bg-surface p-5">
             <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-foreground text-background">
               <Lock className="size-5" aria-hidden />
             </span>
             <div>
-              <h2 className="m-0 text-[15px] font-bold">Séance réservée aux membres Premium</h2>
-              <p className="m-0 mt-1 text-sm text-text2">
+              <h2 className="m-0 text-base leading-snug font-bold">Séance réservée aux membres Premium</h2>
+              <p className="m-0 mt-2 text-sm leading-relaxed text-text2">
                 Passez Premium pour découvrir le déroulé, lancer cette séance et l’ajouter à vos modèles.
               </p>
             </div>
