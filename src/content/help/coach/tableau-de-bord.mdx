@@ -1,7 +1,7 @@
 export const meta = {
   title: 'Lire le tableau de bord coach et le score de décrochage',
   description: 'Comprendre les cartes du tableau de bord coach, le score de décrochage sur 14 jours, ses niveaux et les colonnes de la liste de vos clients.',
-  updatedAt: '2026-12-17',
+  updatedAt: '2026-12-18',
   section: 'demarrer',
   order: 4,
   screens: [
@@ -10,6 +10,7 @@ export const meta = {
   faq: [
     { question: 'Comment est calculé le score de décrochage ?', answer: 'C’est un score de 0 à 100 qui additionne des signaux observés surtout sur les 14 derniers jours : inactivité, fréquence en baisse, séances prévues manquées, effort ressenti en baisse et repas plus saisis. À partir de 25, le client est À surveiller ; à partir de 50, il Décroche.' },
     { question: 'Un nouveau client apparaît-il tout de suite comme Décroche ?', answer: 'Non. Un client qui n’a encore enregistré aucune séance n’est pas signalé pendant ses 14 premiers jours de suivi. Passé ce délai, l’absence de séance compte dans son score.' },
+    { question: 'Pourquoi un client apparaît-il dans Qui a besoin de vous ?', answer: 'Parce qu’au moins un signal simple le concerne : aucune séance depuis 7 jours, séance prévue cette semaine non faite, fréquence divisée par deux par rapport aux 4 semaines précédentes, ou programme terminé sans suivant. Les invitations sans réponse depuis plus de 5 jours y figurent aussi. La raison est écrite en clair sur la ligne.' },
     { question: 'Pourquoi la ligne Moi-même apparaît-elle dans ma liste ?', answer: 'Elle correspond à votre propre profil sportif, si vous vous entraînez aussi avec RCoach. Elle n’a pas de score et n’est pas comptée dans les cartes Clients actifs, Décrochent ou À surveiller.' },
   ],
   relatedSlugs: ['fiche-client', 'statistiques', 'inviter-clients'],
@@ -27,6 +28,20 @@ Le **Tableau de bord** classe vos clients par risque de décrochage : ceux qui o
 Cliquez à nouveau sur une carte de filtre, ou sur **Voir tous les clients**, pour revenir à la liste complète.
 
 Juste en dessous, une carte rappelle vos invitations en attente, avec le bouton **Voir les invitations**. Voir [Inviter et gérer vos clients](/help/coach/inviter-clients).
+
+## Qui a besoin de vous
+
+Sous les cartes, le bloc **Qui a besoin de vous** liste les clients qui demandent une action de votre part, du plus urgent au moins urgent. Chaque ligne donne la raison en clair :
+
+- **Aucune séance depuis 7 jours** ou plus. Au-delà de 14 jours, la ligne passe en **Prioritaire**.
+- **Séances prévues non faites cette semaine** : les séances de vos programmes prévues depuis lundi, jusqu’à la veille. Une séance faite la veille ou le lendemain compte comme faite.
+- **Fréquence en baisse** : sur les 7 derniers jours, le client s’est entraîné deux fois moins qu’en moyenne sur les 4 semaines précédentes (pour un client qui faisait au moins 2 séances par semaine).
+- **Programme terminé, aucun suivant** : son dernier programme est fini et aucun autre n’est en cours ou prévu.
+- **Invitation sans réponse** depuis plus de 5 jours.
+
+Chaque ligne propose une action directe : **Fiche** ouvre la fiche du client, **Écrire** prépare un email de relance que vous pouvez modifier avant l’envoi, **Assigner un programme** ouvre le constructeur de programme pour ce client, **Relancer l’invitation** ouvre la liste de vos clients.
+
+Un client suivi depuis moins de 7 jours n’y figure pas encore. Le bloc ne s’appuie que sur les séances et les programmes : il n’utilise ni le poids ni la nutrition, que le client vous partage ou non. Quand personne n’a besoin de vous, le bloc affiche **Tout le monde est sur les rails**.
 
 ## Le score de décrochage
 
