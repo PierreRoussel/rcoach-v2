@@ -3,6 +3,10 @@ import { useEffect, useRef, type RefObject } from 'react'
 
 import { shouldFocusMainAfterNavigation } from '@/lib/ui/route-focus'
 
+const RETRY_MS = 120
+/** ≈ 1,4 s : le temps qu'une page chargée à la demande affiche son h1. */
+const MAX_ATTEMPTS = 12
+
 /**
  * Après un changement de page (pathname), place le focus sur le titre `h1` de la page,
  * à défaut sur `<main>`, sans défiler : le lecteur d'écran annonce la nouvelle page et
@@ -19,8 +23,13 @@ export function useFocusMainOnNavigation(mainRef: RefObject<HTMLElement | null>)
     }
     previousPathname.current = pathname
 
-    // Laisse la page (lazy, autoFocus, PageMeta) se monter avant de décider.
-    const timer = window.setTimeout(() => {
+    // Laisse la page (lazy, autoFocus, PageMeta) se monter avant de décider ; une page
+    // chargée à la demande peut afficher son h1 plus tard : on réessaie un court moment.
+    let attempts = 0
+    let timer = 0
+
+    const tryFocus = () => {
+      attempts += 1
       const main = mainRef.current
       if (!main) {
         return
@@ -39,13 +48,18 @@ export function useFocusMainOnNavigation(mainRef: RefObject<HTMLElement | null>)
         return
       }
       const heading = main.querySelector<HTMLElement>('h1')
+      if (!heading && attempts < MAX_ATTEMPTS) {
+        timer = window.setTimeout(tryFocus, RETRY_MS)
+        return
+      }
       const target = heading ?? main
       if (!target.hasAttribute('tabindex')) {
         target.setAttribute('tabindex', '-1')
       }
       target.focus({ preventScroll: true })
-    }, 120)
+    }
 
+    timer = window.setTimeout(tryFocus, RETRY_MS)
     return () => window.clearTimeout(timer)
   }, [mainRef, pathname])
 }
