@@ -25,6 +25,7 @@ import { ClientPrescriptionsCard } from '@/components/coach/ClientPrescriptionsC
 import { CoachClientActions } from '@/components/coach/CoachClientActions'
 import { CoachDeadEnd } from '@/components/coach/CoachDeadEnd'
 import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
+import { CoachPageSkeleton } from '@/components/coach/CoachPageSkeleton'
 import { BodyMetricsDialog, MaintenanceTile, type BodyView } from '@/components/coach/insights/BodyMetricsDialog'
 import { PrescriptionOutcomesTile } from '@/components/coach/insights/PrescriptionOutcomesTile'
 import { ClientBillingTile } from '@/components/coach/client-record/ClientBillingTile'
@@ -169,7 +170,7 @@ function CoachClientDetailPage() {
         ) : null}
       </div>
 
-      {isLoading ? <p className="text-sm text-text2">Chargement de la fiche…</p> : null}
+      {isLoading ? <CoachPageSkeleton variant="record" /> : null}
       {error ? (
         <p className="text-sm text-destructive">
           {error instanceof Error ? error.message : 'Erreur de chargement'}

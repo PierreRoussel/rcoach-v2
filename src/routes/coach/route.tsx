@@ -10,6 +10,7 @@ import { LogOut } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { CoachAccountMenu } from '@/components/coach/CoachAccountMenu'
+import { CoachPageSkeleton } from '@/components/coach/CoachPageSkeleton'
 import { BrandLogo, COACH_NAV_ICONS, CoachBottomNav, ThemeToggle } from '@/design-system'
 import { requireCoachProfile } from '@/lib/auth/guards'
 import { useAuth } from '@/lib/nhost/AuthProvider'
@@ -56,7 +57,17 @@ function CoachLayout() {
   const sidebarItems = showAdminNav ? [...COACH_NAV_ITEMS, ...COACH_ADMIN_NAV_ITEMS] : COACH_NAV_ITEMS
 
   if (access === 'loading') {
-    return <div className="min-h-svh bg-background" aria-busy="true" />
+    // Coque du layout pendant le chargement du profil (plutôt qu'un écran vide).
+    return (
+      <div className="min-h-svh bg-background md:grid md:grid-cols-[260px_1fr]" aria-busy="true">
+        <aside className="hidden border-r border-sidebar-border bg-sidebar p-5 md:block">
+          <BrandLogo />
+        </aside>
+        <main className="p-4 md:p-8">
+          <CoachPageSkeleton variant="dashboard" />
+        </main>
+      </div>
+    )
   }
   if (access === 'landing') {
     return <Navigate to={COACH_LANDING_PATH} replace />

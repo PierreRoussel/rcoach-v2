@@ -4,6 +4,7 @@ import { Activity, AlertTriangle, Eye, LayoutDashboard, Users } from 'lucide-rea
 
 import { CoachClientPortfolio } from '@/components/coach/insights/CoachClientPortfolio'
 import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
+import { CoachPageSkeleton } from '@/components/coach/CoachPageSkeleton'
 import { CoachPostComposer } from '@/components/coach/CoachPostComposer'
 import { CoachRecentSessions } from '@/components/coach/CoachRecentSessions'
 import { CoachSharingNoticeBanner } from '@/components/coach/CoachSharingNoticeBanner'
@@ -67,7 +68,9 @@ function CoachHomePage() {
 
       {!isLoading && !error && summary.total === 0 && pendingCount === 0 ? <CoachNextStepsCard /> : null}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {isLoading ? <CoachPageSkeleton variant="dashboard" /> : null}
+
+      <div className={isLoading ? 'hidden' : 'grid gap-3 sm:grid-cols-2 xl:grid-cols-4'}>
         <StatCard icon={<Users className="size-4" />} label="Clients actifs" value={String(summary.total)} tone="primary" onClick={() => setFilter(null)} active={filter === null} />
         <StatCard
           icon={<AlertTriangle className="size-4" />}
@@ -103,7 +106,7 @@ function CoachHomePage() {
         </Card>
       ) : null}
 
-      <section className="rcp rcp-coach" aria-labelledby="portfolio-title">
+      <section className="rcp rcp-coach" aria-labelledby="portfolio-title" hidden={isLoading}>
         <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3">
           <h2 id="portfolio-title" className="text-base font-bold">
             {filter ? `Clients : ${RISK_LABELS[filter].toLowerCase()}` : 'Mes clients'}
@@ -115,7 +118,6 @@ function CoachHomePage() {
           ) : null}
           <span className="rcp-tl">Score de décrochage sur 14 jours · ouvrez une ligne pour voir la fiche</span>
         </div>
-        {isLoading ? <p className="rcp-tl pb-2">Chargement…</p> : null}
         {error ? (
           <p className="pb-2 text-sm text-destructive">
             {error instanceof Error ? error.message : 'Erreur de chargement'}

@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 
 import { CoachDeadEnd } from '@/components/coach/CoachDeadEnd'
 import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
+import { CoachPageSkeleton } from '@/components/coach/CoachPageSkeleton'
 import { ProgramEditor } from '@/components/coach/ProgramEditor'
 import { Button } from '@/components/ui/button'
 import { useProgram } from '@/hooks/useCoach'
@@ -60,7 +61,7 @@ function ProgramDetailPage() {
   const [saveError, setSaveError] = useState<string | null>(null)
 
   if (isLoading) {
-    return <p className="text-sm text-muted-foreground">Chargement…</p>
+    return <CoachPageSkeleton variant="editor" />
   }
 
   if (error || !program) {

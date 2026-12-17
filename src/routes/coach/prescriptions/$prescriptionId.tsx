@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react'
 
 import { CoachDeadEnd } from '@/components/coach/CoachDeadEnd'
 import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
+import { CoachPageSkeleton } from '@/components/coach/CoachPageSkeleton'
 import { CoachPrescriptionEditor } from '@/components/coach/CoachPrescriptionEditor'
 import { CoachSessionExportPanel } from '@/components/coach/CoachSessionExportPanel'
 import { Button } from '@/components/ui/button'
@@ -18,7 +19,7 @@ function CoachPrescriptionDetailPage() {
   const { data: prescription, isLoading, error } = useCoachPrescription(prescriptionId)
 
   if (isLoading) {
-    return <p className="text-sm text-muted-foreground">Chargement…</p>
+    return <CoachPageSkeleton variant="editor" />
   }
 
   if (error || !prescription) {
