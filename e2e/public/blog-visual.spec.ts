@@ -51,5 +51,15 @@ test.describe('blog SEO visuel', () => {
     expect(blogPosting?.url).toMatch(/\/blog\/volume-entrainement-musculation$/)
     expect(blogPosting?.image?.some((url) => url.endsWith('.png'))).toBe(true)
   })
-})
 
+  test('article : bloc « À lire aussi » vers d’autres articles', async ({ page }) => {
+    await page.goto('/blog/volume-entrainement-musculation')
+    await prepareStablePage(page)
+
+    const related = page.getByTestId('blog-related')
+    await expect(related.getByRole('heading', { name: 'À lire aussi' })).toBeVisible()
+    const links = related.locator('h3 a')
+    await expect(links).toHaveCount(3)
+    await expect(links.first()).not.toHaveAttribute('href', '/blog/volume-entrainement-musculation')
+  })
+})

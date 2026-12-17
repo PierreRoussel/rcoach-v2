@@ -1,13 +1,20 @@
 import { Link } from '@tanstack/react-router'
 import type { ComponentType } from 'react'
 
+import { BlogCard } from '@/components/marketing/BlogCard'
 import { BlogTableOfContents } from '@/components/marketing/BlogTableOfContents'
 import { JsonLdScript } from '@/components/marketing/JsonLdScript'
 import { MarketingCta } from '@/components/marketing/MarketingCta'
 import { Pill } from '@/design-system'
 import { PageMeta } from '@/lib/seo/PageMeta'
 import type { BlogPost } from '@/lib/seo/blog'
-import { formatBlogDate, formatBlogReadingTime, getBlogCategoryLabel } from '@/lib/seo/blog'
+import {
+  formatBlogDate,
+  formatBlogReadingTime,
+  getAllBlogPosts,
+  getBlogCategoryLabel,
+} from '@/lib/seo/blog'
+import { pickRelatedPosts } from '@/lib/seo/blog-related'
 import { blogPostingJsonLd, breadcrumbJsonLd, faqPageJsonLd } from '@/lib/seo/json-ld'
 
 type BlogArticleLayoutProps = {
@@ -17,6 +24,7 @@ type BlogArticleLayoutProps = {
 
 export function BlogArticleLayout({ post, Content }: BlogArticleLayoutProps) {
   const { slug, coverImage, headings, readingMinutes, tags } = post
+  const relatedPosts = pickRelatedPosts(post, getAllBlogPosts())
 
   return (
     <article className="mx-auto max-w-3xl px-4 py-10">
@@ -90,6 +98,19 @@ export function BlogArticleLayout({ post, Content }: BlogArticleLayoutProps) {
             </Pill>
           ))}
         </div>
+      ) : null}
+
+      {relatedPosts.length > 0 ? (
+        <section aria-labelledby="blog-related-title" className="mt-12" data-testid="blog-related">
+          <h2 id="blog-related-title" className="font-display text-2xl font-black">
+            À lire aussi
+          </h2>
+          <div className="mt-4 grid gap-4 md:grid-cols-3">
+            {relatedPosts.map((related) => (
+              <BlogCard key={related.slug} post={related} />
+            ))}
+          </div>
+        </section>
       ) : null}
 
       <MarketingCta
