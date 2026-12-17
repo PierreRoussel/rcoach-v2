@@ -153,9 +153,9 @@ test.describe('catalogue modèles de séance', () => {
     await expect(page.getByRole('link', { name: /utiliser dans l'app/i })).toBeVisible()
   })
 
-  test('app sessions : tuile Catalogue entre Mes modèles et Planning, ouvre la modale plein écran', async ({
+  test('app sessions : tuile Catalogue entre Mes modèles et Planning, ouvre la page catalogue', async ({
     page,
-  }, testInfo) => {
+  }) => {
     test.skip(!account, 'Pas de .local/test-account.md')
 
     await loginWithLocalAccount(page, account!)
@@ -174,63 +174,31 @@ test.describe('catalogue modèles de séance', () => {
     expect(await top(catalog)).toBeLessThan(await top(planning))
 
     const tile = page.locator('[data-slot="card"]').filter({ has: catalog })
-    await tile.getByRole('button', { name: 'Ouvrir' }).click()
-
-    const dialog = page.getByRole('dialog', { name: 'Catalogue' })
-    await expect(dialog).toBeVisible()
-    await expect(dialog.getByRole('button', { name: /ajouter/i }).first()).toBeVisible()
-    const box = await dialog.boundingBox()
-    expect(box!.height).toBeGreaterThanOrEqual(page.viewportSize()!.height - 1)
-    await page.screenshot({ path: testInfo.outputPath('catalog-dialog.png') })
-
-    await dialog.getByRole('button', { name: 'Fermer' }).click()
-    await expect(dialog).toBeHidden()
-    await expect(tile).toHaveScreenshot('sessions-catalog-tile.png', { mask: [tile.locator('p')] })
+    await tile.getByRole('link', { name: 'Ouvrir' }).click()
+    await expect(page).toHaveURL(/\/app\/catalogue/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Catalogue' })).toBeVisible()
   })
 
-  test('app sessions : détail plein écran d\'un modèle, retour à la liste, plafond gratuit à l\'ajout', async ({
-    page,
-  }, testInfo) => {
+  test('app catalogue : fiche d\'un modèle, plafond gratuit à l\'ajout', async ({ page }, testInfo) => {
     test.skip(!account, 'Pas de .local/test-account.md')
 
     await mockCatalogGraphql(page)
     await loginWithLocalAccount(page, account!)
-    await page.goto('/app/sessions')
+    await page.goto(`/app/catalogue/${FIXTURE_SLUG}`)
     await dismissAccountDialogs(page)
     await prepareStablePage(page)
 
-    const tile = page
-      .locator('[data-slot="card"]')
-      .filter({ has: page.getByRole('heading', { level: 2, name: /^Catalogue$/ }) })
-    await tile.getByRole('button', { name: 'Ouvrir' }).click()
-
-    const catalog = page.getByRole('dialog', { name: 'Catalogue' })
-    await expect(catalog).toBeVisible()
-    await catalog.getByRole('button', { name: `Voir le détail : ${FIXTURE_TITLE}` }).click()
-
-    const detail = page.getByRole('dialog', { name: FIXTURE_TITLE })
-    await expect(detail).toBeVisible()
-    const box = await detail.boundingBox()
-    expect(box!.height).toBeGreaterThanOrEqual(page.viewportSize()!.height - 1)
-    await expect(detail.getByText('Circuit', { exact: true })).toBeVisible()
-    await expect(detail.getByText('Repos 1 min 30')).toBeVisible()
-    await expect(detail.getByRole('heading', { level: 2, name: 'Exercices (2)' })).toBeVisible()
-    const lines = detail.getByRole('listitem')
+    const detail = page.getByTestId('catalog-template-page')
+    await expect(detail.getByRole('heading', { level: 1, name: FIXTURE_TITLE })).toBeVisible()
+    await expect(detail.getByRole('heading', { level: 2, name: 'Déroulé (2)' })).toBeVisible()
+    const lines = detail.getByRole('listitem').filter({ hasText: 'séries' })
     await expect(lines).toHaveCount(2)
     await expect(lines.nth(0)).toContainText('Développé militaire')
     await expect(lines.nth(0)).toContainText('3 séries · 10x20kg')
-    await expect(lines.nth(1)).toContainText('2 séries · 30s, 40s')
-    await expect(lines.nth(1)).toContainText('Repos 45 s')
     await page.screenshot({ path: testInfo.outputPath('catalog-detail.png') })
 
-    await detail.getByRole('button', { name: 'Retour au catalogue' }).click()
-    await expect(detail).toBeHidden()
-    await expect(catalog).toBeVisible()
-
     // Le serveur refuse l'ajout (trigger free cap) : la modale Premium s'ouvre.
-    // Si le compte de test est déjà au plafond, elle s'ouvre avant même l'appel.
-    await catalog.getByRole('button', { name: `Voir le détail : ${FIXTURE_TITLE}` }).click()
-    await detail.getByRole('button', { name: 'Ajouter à mes modèles' }).click()
+    await detail.getByRole('button', { name: 'Ajouter', exact: true }).click()
     await expect(page.getByRole('dialog', { name: 'Limite de modèles atteinte' })).toBeVisible()
   })
 })

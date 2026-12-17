@@ -1,0 +1,195 @@
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { ArrowLeft, BookmarkPlus, Play } from 'lucide-react'
+import { useMemo, useState } from 'react'
+
+import { CatalogCover } from '@/components/catalog/CatalogCover'
+import { CatalogFavoriteButton } from '@/components/catalog/CatalogFavoriteButton'
+import { useCatalogTemplateActions } from '@/components/catalog/useCatalogTemplateActions'
+import { TemplateLimitDialog } from '@/components/subscription/TemplateLimitDialog'
+import { Button } from '@/components/ui/button'
+import { DisplayExerciseName } from '@/components/workout/DisplayExerciseName'
+import { WorkoutSessionConflictDialog } from '@/components/workout/WorkoutSessionConflictDialog'
+import { useCatalogBrowse } from '@/hooks/useCatalogBrowse'
+import { useCatalogSessionTemplateDetail } from '@/hooks/useCatalogSessionTemplates'
+import { CATALOG_EQUIPMENT_LABELS, muscleShares } from '@/lib/catalog/catalog-browse'
+import { buildCatalogTemplateDetailModel } from '@/lib/catalog/catalog-template-detail'
+import { CATALOG_LEVEL_LABELS } from '@/lib/catalog/session-template-labels'
+import type { CatalogSessionLevel } from '@/lib/catalog/session-template-types'
+import { MUSCLE_GROUP_LABELS, normalizeMuscleGroup } from '@/lib/stats/muscle-groups'
+
+export const Route = createFileRoute('/app/catalogue/$slug')({
+  component: CatalogTemplatePage,
+})
+
+function CatalogTemplatePage() {
+  const { slug } = Route.useParams()
+  const { data: browse } = useCatalogBrowse()
+  const { data: detail, isLoading, error } = useCatalogSessionTemplateDetail(slug)
+  const actions = useCatalogTemplateActions()
+  const [conflictOpen, setConflictOpen] = useState(false)
+
+  const entry = browse?.templates.find((item) => item.slug === slug)
+  const category = browse?.categories.find((item) => item.slug === entry?.categorySlug)
+  const model = useMemo(() => (detail?.source_workout_template ? buildCatalogTemplateDetailModel(detail) : null), [detail])
+  const shares = useMemo(
+    () =>
+      muscleShares(
+        (detail?.source_workout_template?.workout_template_exercises ?? []).map((line) => line.exercise?.muscle_group),
+        (group) => MUSCLE_GROUP_LABELS[normalizeMuscleGroup(group)],
+      ),
+    [detail],
+  )
+
+  const title = model?.title ?? entry?.title ?? 'Séance'
+  const source = detail?.source_workout_template
+  const level = entry ? (CATALOG_LEVEL_LABELS[entry.level as CatalogSessionLevel] ?? entry.level) : null
+  const pills = [category?.title_fr, ...(entry?.equipment ?? []).map((v) => CATALOG_EQUIPMENT_LABELS[v] ?? v)].filter(Boolean)
+
+  function start() {
+    if (!source) return
+    if (actions.hasActiveWorkout) {
+      setConflictOpen(true)
+      return
+    }
+    void actions.startNow(title, source)
+  }
+
+  return (
+    <div className="-mx-4 -mt-4 pb-28 md:mx-0 md:mt-0" data-testid="catalog-template-page">
+      <CatalogCover fileId={entry?.coverFileId} color={category?.color} width={1600} scrim className="h-[330px] md:rounded-[20px]">
+        <div className="flex h-full flex-col justify-between p-4 pb-12 text-white md:p-6 md:pb-12">
+          <div className="flex justify-between">
+            <Link
+              to="/app/catalogue"
+              search={{}}
+              aria-label="Retour au catalogue"
+              className="grid size-10 place-items-center rounded-[12px] bg-black/35 backdrop-blur-sm"
+            >
+              <ArrowLeft className="size-5" />
+            </Link>
+            {entry ? <CatalogFavoriteButton slug={entry.slug} title={title} /> : null}
+          </div>
+          <div>
+            {pills.length > 0 ? (
+              <span className="inline-block rounded-[8px] bg-white/20 px-2 py-1 text-xs font-bold">{pills.join(' · ')}</span>
+            ) : null}
+            <h1 className="m-0 mt-2 text-[30px] leading-[1.05] font-extrabold md:text-4xl">{title}</h1>
+            {entry?.tagline || model?.description ? (
+              <p className="m-0 mt-1.5 line-clamp-3 text-sm opacity-90">{entry?.tagline || model?.description}</p>
+            ) : null}
+          </div>
+        </div>
+      </CatalogCover>
+
+      <div className="relative -mt-7 space-y-4 px-4 md:px-0">
+        <dl className="m-0 grid grid-cols-3 gap-2">
+          {[
+            { label: 'Durée', value: entry?.durationMinutes ? `${entry.durationMinutes} min` : '—' },
+            { label: 'Niveau', value: level ?? '—' },
+            { label: 'Exercices', value: String(model?.exercises.length ?? entry?.exerciseCount ?? '—') },
+          ].map((stat) => (
+            <div key={stat.label} className="rounded-[14px] bg-surface p-2.5 text-center shadow-[0_4px_14px_rgb(0_0_0/0.08)]">
+              <dd className="m-0 text-[17px] font-bold">{stat.value}</dd>
+              <dt className="text-[11px] text-text2">{stat.label}</dt>
+            </div>
+          ))}
+        </dl>
+
+        {entry?.tagline && model?.description ? <p className="m-0 text-sm text-text2">{model.description}</p> : null}
+        {actions.error ? (
+          <p role="alert" className="text-sm text-destructive">
+            {actions.error}
+          </p>
+        ) : null}
+        {isLoading ? <p className="text-sm text-text2">Chargement…</p> : null}
+        {error ? <p className="text-sm text-destructive">{error instanceof Error ? error.message : 'Erreur'}</p> : null}
+        {!isLoading && !detail ? <p className="text-sm text-text2">Cette séance n’est plus disponible.</p> : null}
+
+        {shares.length > 0 ? (
+          <section aria-labelledby="catalog-muscles" className="rounded-[14px] bg-surface p-3.5">
+            <h2 id="catalog-muscles" className="m-0 text-[13px] font-bold">
+              Muscles sollicités
+            </h2>
+            <ul className="m-0 mt-2 list-none space-y-2 p-0">
+              {shares.map((share) => (
+                <li key={share.label}>
+                  <div className="flex justify-between text-xs">
+                    <span>{share.label}</span>
+                    <span className="text-text3 tabular-nums">{share.percent} %</span>
+                  </div>
+                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-surface2">
+                    <div className="h-full rounded-full bg-sage" style={{ width: `${share.percent}%` }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {model ? (
+          <section aria-labelledby="catalog-steps">
+            <div className="mb-2 flex items-baseline justify-between">
+              <h2 id="catalog-steps" className="m-0 text-lg font-extrabold">
+                Déroulé ({model.exercises.length})
+              </h2>
+              <span className="text-xs font-semibold text-brand-accent">
+                {[model.sessionModeLabel, model.defaultRestLabel ? `Repos ${model.defaultRestLabel}` : null]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+            </div>
+            <ol className="m-0 flex list-none flex-col gap-2 p-0">
+              {model.exercises.map((exercise, index) => (
+                <li key={exercise.key} className="flex items-center gap-3 rounded-[14px] bg-surface p-2.5">
+                  <CatalogCover fileId={null} color={category?.color} className="grid size-11 shrink-0 place-items-center rounded-[10px]">
+                    <span className="grid size-11 place-items-center font-extrabold text-white">{index + 1}</span>
+                  </CatalogCover>
+                  <div className="min-w-0">
+                    <p className="m-0 text-sm leading-tight font-bold">
+                      {exercise.groupLabel ? <span className="text-brand-accent">{exercise.groupLabel} · </span> : null}
+                      <DisplayExerciseName name={exercise.name} nameFr={exercise.nameFr} exerciseId={exercise.exerciseId} />
+                    </p>
+                    <p className="m-0 mt-0.5 text-xs text-text2 tabular-nums">
+                      {[exercise.setsSummary, exercise.restLabel ? `repos ${exercise.restLabel}` : null].filter(Boolean).join(' · ')}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ) : null}
+      </div>
+
+      <div className="fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-20 flex gap-2.5 px-4 md:static md:mt-6 md:px-0">
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-14 rounded-[14px] bg-surface px-4 font-bold"
+          disabled={!detail || actions.isAdding}
+          onClick={() => void actions.addToMyTemplates({ slug, source: entry?.source ?? 'remote' })}
+        >
+          <BookmarkPlus className="size-5" />
+          {actions.isAdding ? 'Ajout…' : 'Ajouter'}
+        </Button>
+        <Button type="button" variant="pill" className="flex-1 rounded-[14px]" disabled={!source} onClick={start}>
+          <Play className="size-5" />
+          Lancer la séance
+        </Button>
+      </div>
+
+      <TemplateLimitDialog open={actions.limitDialogOpen} onOpenChange={actions.setLimitDialogOpen} />
+      <WorkoutSessionConflictDialog
+        open={conflictOpen}
+        onOpenChange={setConflictOpen}
+        currentSessionTitle={actions.currentSessionTitle}
+        nextSessionLabel={title}
+        onResume={() => setConflictOpen(false)}
+        onAbandonAndStart={() => {
+          setConflictOpen(false)
+          if (source) void actions.startNow(title, source, { abandonCurrent: true })
+        }}
+        isPending={false}
+      />
+    </div>
+  )
+}

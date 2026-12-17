@@ -239,3 +239,21 @@ function shade(hex: string, amount: number): string {
   })
   return `#${channels.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`
 }
+
+/** Part de chaque groupe musculaire (en % des exercices), du plus sollicité au moins sollicité. */
+export function muscleShares(
+  groups: Array<string | null | undefined>,
+  labelOf: (group: string | null | undefined) => string,
+  limit = 4,
+): Array<{ label: string; percent: number }> {
+  const counts = new Map<string, number>()
+  for (const group of groups) {
+    const label = labelOf(group)
+    counts.set(label, (counts.get(label) ?? 0) + 1)
+  }
+  const total = groups.length || 1
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'fr'))
+    .slice(0, limit)
+    .map(([label, count]) => ({ label, percent: Math.round((count / total) * 100) }))
+}

@@ -41,12 +41,14 @@ import { Route as AppGoalsIndexRouteImport } from './routes/app/goals/index'
 import { Route as AppFriendsIndexRouteImport } from './routes/app/friends/index'
 import { Route as AppExercisesIndexRouteImport } from './routes/app/exercises/index'
 import { Route as AppDietIndexRouteImport } from './routes/app/diet/index'
+import { Route as AppCatalogueIndexRouteImport } from './routes/app/catalogue/index'
 import { Route as ShareWorkoutShareTokenRouteImport } from './routes/share/workout/$shareToken'
 import { Route as ShareTemplateShareTokenRouteImport } from './routes/share/template/$shareToken'
 import { Route as OauthAgentAuthorizeRouteImport } from './routes/oauth/agent/authorize'
 import { Route as CoachProgramsNewRouteImport } from './routes/coach/programs/new'
 import { Route as CoachProgramsProgramIdRouteImport } from './routes/coach/programs/$programId'
 import { Route as CoachPrescriptionsPrescriptionIdRouteImport } from './routes/coach/prescriptions/$prescriptionId'
+import { Route as CoachClientsAthleteIdRouteImport } from './routes/coach/clients/$athleteId'
 import { Route as AppWorkoutsWorkoutIdRouteImport } from './routes/app/workouts/$workoutId'
 import { Route as AppWorkoutAddExerciseRouteImport } from './routes/app/workout/add-exercise'
 import { Route as AppWorkoutActiveRouteImport } from './routes/app/workout/active'
@@ -59,6 +61,7 @@ import { Route as AppProfileAgentsRouteImport } from './routes/app/profile/agent
 import { Route as AppFriendsFriendIdRouteImport } from './routes/app/friends/$friendId'
 import { Route as AppDietSettingsRouteImport } from './routes/app/diet/settings'
 import { Route as AppDietAddRouteImport } from './routes/app/diet/add'
+import { Route as AppCatalogueSlugRouteImport } from './routes/app/catalogue/$slug'
 import { Route as CoachProgramsProgramIdImportRouteImport } from './routes/coach/programs/$programId_.import'
 import { Route as CoachProgramsProgramIdAnalyticsRouteImport } from './routes/coach/programs/$programId_.analytics'
 import { Route as AppStatsExercisesExerciseIdRouteImport } from './routes/app/stats/exercises/$exerciseId'
@@ -226,6 +229,11 @@ const AppDietIndexRoute = AppDietIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppDietRouteRoute,
 } as any)
+const AppCatalogueIndexRoute = AppCatalogueIndexRouteImport.update({
+  id: '/catalogue/',
+  path: '/catalogue/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const ShareWorkoutShareTokenRoute = ShareWorkoutShareTokenRouteImport.update({
   id: '/share/workout/$shareToken',
   path: '/share/workout/$shareToken',
@@ -257,6 +265,11 @@ const CoachPrescriptionsPrescriptionIdRoute =
     path: '/prescriptions/$prescriptionId',
     getParentRoute: () => CoachRouteRoute,
   } as any)
+const CoachClientsAthleteIdRoute = CoachClientsAthleteIdRouteImport.update({
+  id: '/clients/$athleteId',
+  path: '/clients/$athleteId',
+  getParentRoute: () => CoachRouteRoute,
+} as any)
 const AppWorkoutsWorkoutIdRoute = AppWorkoutsWorkoutIdRouteImport.update({
   id: '/workouts/$workoutId',
   path: '/workouts/$workoutId',
@@ -317,6 +330,11 @@ const AppDietAddRoute = AppDietAddRouteImport.update({
   path: '/add',
   getParentRoute: () => AppDietRouteRoute,
 } as any)
+const AppCatalogueSlugRoute = AppCatalogueSlugRouteImport.update({
+  id: '/catalogue/$slug',
+  path: '/catalogue/$slug',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const CoachProgramsProgramIdImportRoute =
   CoachProgramsProgramIdImportRouteImport.update({
     id: '/programs/$programId_/import',
@@ -365,6 +383,7 @@ export interface FileRoutesByFullPath {
   '/legal/terms': typeof LegalTermsRoute
   '/app/': typeof AppIndexRoute
   '/coach/': typeof CoachIndexRoute
+  '/app/catalogue/$slug': typeof AppCatalogueSlugRoute
   '/app/diet/add': typeof AppDietAddRoute
   '/app/diet/settings': typeof AppDietSettingsRoute
   '/app/friends/$friendId': typeof AppFriendsFriendIdRoute
@@ -377,12 +396,14 @@ export interface FileRoutesByFullPath {
   '/app/workout/active': typeof AppWorkoutActiveRoute
   '/app/workout/add-exercise': typeof AppWorkoutAddExerciseRoute
   '/app/workouts/$workoutId': typeof AppWorkoutsWorkoutIdRoute
+  '/coach/clients/$athleteId': typeof CoachClientsAthleteIdRoute
   '/coach/prescriptions/$prescriptionId': typeof CoachPrescriptionsPrescriptionIdRoute
   '/coach/programs/$programId': typeof CoachProgramsProgramIdRoute
   '/coach/programs/new': typeof CoachProgramsNewRoute
   '/oauth/agent/authorize': typeof OauthAgentAuthorizeRoute
   '/share/template/$shareToken': typeof ShareTemplateShareTokenRoute
   '/share/workout/$shareToken': typeof ShareWorkoutShareTokenRoute
+  '/app/catalogue/': typeof AppCatalogueIndexRoute
   '/app/diet/': typeof AppDietIndexRoute
   '/app/exercises/': typeof AppExercisesIndexRoute
   '/app/friends/': typeof AppFriendsIndexRoute
@@ -418,6 +439,7 @@ export interface FileRoutesByTo {
   '/legal/terms': typeof LegalTermsRoute
   '/app': typeof AppIndexRoute
   '/coach': typeof CoachIndexRoute
+  '/app/catalogue/$slug': typeof AppCatalogueSlugRoute
   '/app/diet/add': typeof AppDietAddRoute
   '/app/diet/settings': typeof AppDietSettingsRoute
   '/app/friends/$friendId': typeof AppFriendsFriendIdRoute
@@ -430,12 +452,14 @@ export interface FileRoutesByTo {
   '/app/workout/active': typeof AppWorkoutActiveRoute
   '/app/workout/add-exercise': typeof AppWorkoutAddExerciseRoute
   '/app/workouts/$workoutId': typeof AppWorkoutsWorkoutIdRoute
+  '/coach/clients/$athleteId': typeof CoachClientsAthleteIdRoute
   '/coach/prescriptions/$prescriptionId': typeof CoachPrescriptionsPrescriptionIdRoute
   '/coach/programs/$programId': typeof CoachProgramsProgramIdRoute
   '/coach/programs/new': typeof CoachProgramsNewRoute
   '/oauth/agent/authorize': typeof OauthAgentAuthorizeRoute
   '/share/template/$shareToken': typeof ShareTemplateShareTokenRoute
   '/share/workout/$shareToken': typeof ShareWorkoutShareTokenRoute
+  '/app/catalogue': typeof AppCatalogueIndexRoute
   '/app/diet': typeof AppDietIndexRoute
   '/app/exercises': typeof AppExercisesIndexRoute
   '/app/friends': typeof AppFriendsIndexRoute
@@ -476,6 +500,7 @@ export interface FileRoutesById {
   '/legal/terms': typeof LegalTermsRoute
   '/app/': typeof AppIndexRoute
   '/coach/': typeof CoachIndexRoute
+  '/app/catalogue/$slug': typeof AppCatalogueSlugRoute
   '/app/diet/add': typeof AppDietAddRoute
   '/app/diet/settings': typeof AppDietSettingsRoute
   '/app/friends/$friendId': typeof AppFriendsFriendIdRoute
@@ -488,12 +513,14 @@ export interface FileRoutesById {
   '/app/workout/active': typeof AppWorkoutActiveRoute
   '/app/workout/add-exercise': typeof AppWorkoutAddExerciseRoute
   '/app/workouts/$workoutId': typeof AppWorkoutsWorkoutIdRoute
+  '/coach/clients/$athleteId': typeof CoachClientsAthleteIdRoute
   '/coach/prescriptions/$prescriptionId': typeof CoachPrescriptionsPrescriptionIdRoute
   '/coach/programs/$programId': typeof CoachProgramsProgramIdRoute
   '/coach/programs/new': typeof CoachProgramsNewRoute
   '/oauth/agent/authorize': typeof OauthAgentAuthorizeRoute
   '/share/template/$shareToken': typeof ShareTemplateShareTokenRoute
   '/share/workout/$shareToken': typeof ShareWorkoutShareTokenRoute
+  '/app/catalogue/': typeof AppCatalogueIndexRoute
   '/app/diet/': typeof AppDietIndexRoute
   '/app/exercises/': typeof AppExercisesIndexRoute
   '/app/friends/': typeof AppFriendsIndexRoute
@@ -535,6 +562,7 @@ export interface FileRouteTypes {
     | '/legal/terms'
     | '/app/'
     | '/coach/'
+    | '/app/catalogue/$slug'
     | '/app/diet/add'
     | '/app/diet/settings'
     | '/app/friends/$friendId'
@@ -547,12 +575,14 @@ export interface FileRouteTypes {
     | '/app/workout/active'
     | '/app/workout/add-exercise'
     | '/app/workouts/$workoutId'
+    | '/coach/clients/$athleteId'
     | '/coach/prescriptions/$prescriptionId'
     | '/coach/programs/$programId'
     | '/coach/programs/new'
     | '/oauth/agent/authorize'
     | '/share/template/$shareToken'
     | '/share/workout/$shareToken'
+    | '/app/catalogue/'
     | '/app/diet/'
     | '/app/exercises/'
     | '/app/friends/'
@@ -588,6 +618,7 @@ export interface FileRouteTypes {
     | '/legal/terms'
     | '/app'
     | '/coach'
+    | '/app/catalogue/$slug'
     | '/app/diet/add'
     | '/app/diet/settings'
     | '/app/friends/$friendId'
@@ -600,12 +631,14 @@ export interface FileRouteTypes {
     | '/app/workout/active'
     | '/app/workout/add-exercise'
     | '/app/workouts/$workoutId'
+    | '/coach/clients/$athleteId'
     | '/coach/prescriptions/$prescriptionId'
     | '/coach/programs/$programId'
     | '/coach/programs/new'
     | '/oauth/agent/authorize'
     | '/share/template/$shareToken'
     | '/share/workout/$shareToken'
+    | '/app/catalogue'
     | '/app/diet'
     | '/app/exercises'
     | '/app/friends'
@@ -645,6 +678,7 @@ export interface FileRouteTypes {
     | '/legal/terms'
     | '/app/'
     | '/coach/'
+    | '/app/catalogue/$slug'
     | '/app/diet/add'
     | '/app/diet/settings'
     | '/app/friends/$friendId'
@@ -657,12 +691,14 @@ export interface FileRouteTypes {
     | '/app/workout/active'
     | '/app/workout/add-exercise'
     | '/app/workouts/$workoutId'
+    | '/coach/clients/$athleteId'
     | '/coach/prescriptions/$prescriptionId'
     | '/coach/programs/$programId'
     | '/coach/programs/new'
     | '/oauth/agent/authorize'
     | '/share/template/$shareToken'
     | '/share/workout/$shareToken'
+    | '/app/catalogue/'
     | '/app/diet/'
     | '/app/exercises/'
     | '/app/friends/'
@@ -927,6 +963,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDietIndexRouteImport
       parentRoute: typeof AppDietRouteRoute
     }
+    '/app/catalogue/': {
+      id: '/app/catalogue/'
+      path: '/catalogue'
+      fullPath: '/app/catalogue/'
+      preLoaderRoute: typeof AppCatalogueIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/share/workout/$shareToken': {
       id: '/share/workout/$shareToken'
       path: '/share/workout/$shareToken'
@@ -967,6 +1010,13 @@ declare module '@tanstack/react-router' {
       path: '/prescriptions/$prescriptionId'
       fullPath: '/coach/prescriptions/$prescriptionId'
       preLoaderRoute: typeof CoachPrescriptionsPrescriptionIdRouteImport
+      parentRoute: typeof CoachRouteRoute
+    }
+    '/coach/clients/$athleteId': {
+      id: '/coach/clients/$athleteId'
+      path: '/clients/$athleteId'
+      fullPath: '/coach/clients/$athleteId'
+      preLoaderRoute: typeof CoachClientsAthleteIdRouteImport
       parentRoute: typeof CoachRouteRoute
     }
     '/app/workouts/$workoutId': {
@@ -1052,6 +1102,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/diet/add'
       preLoaderRoute: typeof AppDietAddRouteImport
       parentRoute: typeof AppDietRouteRoute
+    }
+    '/app/catalogue/$slug': {
+      id: '/app/catalogue/$slug'
+      path: '/catalogue/$slug'
+      fullPath: '/app/catalogue/$slug'
+      preLoaderRoute: typeof AppCatalogueSlugRouteImport
+      parentRoute: typeof AppRouteRoute
     }
     '/coach/programs/$programId_/import': {
       id: '/coach/programs/$programId_/import'
@@ -1148,6 +1205,7 @@ interface AppRouteRouteChildren {
   AppOnboardingRoute: typeof AppOnboardingRoute
   AppStatsRoute: typeof AppStatsRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
+  AppCatalogueSlugRoute: typeof AppCatalogueSlugRoute
   AppFriendsFriendIdRoute: typeof AppFriendsFriendIdRoute
   AppSessionsTemplateIdRoute: typeof AppSessionsTemplateIdRoute
   AppSessionsImportRoute: typeof AppSessionsImportRoute
@@ -1155,6 +1213,7 @@ interface AppRouteRouteChildren {
   AppWorkoutActiveRoute: typeof AppWorkoutActiveRoute
   AppWorkoutAddExerciseRoute: typeof AppWorkoutAddExerciseRoute
   AppWorkoutsWorkoutIdRoute: typeof AppWorkoutsWorkoutIdRoute
+  AppCatalogueIndexRoute: typeof AppCatalogueIndexRoute
   AppExercisesIndexRoute: typeof AppExercisesIndexRoute
   AppFriendsIndexRoute: typeof AppFriendsIndexRoute
   AppGoalsIndexRoute: typeof AppGoalsIndexRoute
@@ -1171,6 +1230,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppOnboardingRoute: AppOnboardingRoute,
   AppStatsRoute: AppStatsRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
+  AppCatalogueSlugRoute: AppCatalogueSlugRoute,
   AppFriendsFriendIdRoute: AppFriendsFriendIdRoute,
   AppSessionsTemplateIdRoute: AppSessionsTemplateIdRoute,
   AppSessionsImportRoute: AppSessionsImportRoute,
@@ -1178,6 +1238,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppWorkoutActiveRoute: AppWorkoutActiveRoute,
   AppWorkoutAddExerciseRoute: AppWorkoutAddExerciseRoute,
   AppWorkoutsWorkoutIdRoute: AppWorkoutsWorkoutIdRoute,
+  AppCatalogueIndexRoute: AppCatalogueIndexRoute,
   AppExercisesIndexRoute: AppExercisesIndexRoute,
   AppFriendsIndexRoute: AppFriendsIndexRoute,
   AppGoalsIndexRoute: AppGoalsIndexRoute,
@@ -1193,6 +1254,7 @@ const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(
 
 interface CoachRouteRouteChildren {
   CoachIndexRoute: typeof CoachIndexRoute
+  CoachClientsAthleteIdRoute: typeof CoachClientsAthleteIdRoute
   CoachPrescriptionsPrescriptionIdRoute: typeof CoachPrescriptionsPrescriptionIdRoute
   CoachProgramsProgramIdRoute: typeof CoachProgramsProgramIdRoute
   CoachProgramsNewRoute: typeof CoachProgramsNewRoute
@@ -1207,6 +1269,7 @@ interface CoachRouteRouteChildren {
 
 const CoachRouteRouteChildren: CoachRouteRouteChildren = {
   CoachIndexRoute: CoachIndexRoute,
+  CoachClientsAthleteIdRoute: CoachClientsAthleteIdRoute,
   CoachPrescriptionsPrescriptionIdRoute: CoachPrescriptionsPrescriptionIdRoute,
   CoachProgramsProgramIdRoute: CoachProgramsProgramIdRoute,
   CoachProgramsNewRoute: CoachProgramsNewRoute,

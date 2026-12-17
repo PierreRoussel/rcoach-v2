@@ -57,11 +57,12 @@ function CatalogPage() {
     : undefined
   const category = filters.category ? categoryBySlug.get(filters.category) : undefined
 
-  const results = useMemo(() => {
-    const base = collection ? collectionTemplates(collection, templates) : templates
-    return filterCatalogTemplates(base, filters, categories)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [collection, templates, categories, JSON.stringify(filters)])
+  // Quelques dizaines de séances : filtrage direct, sans mémo.
+  const results = filterCatalogTemplates(
+    collection ? collectionTemplates(collection, templates) : templates,
+    filters,
+    categories,
+  )
 
   const browsing = !collection && !hasActiveCatalogFilters(filters)
   const setCategory = (slug: string | null) => {

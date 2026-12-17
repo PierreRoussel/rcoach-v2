@@ -44,7 +44,7 @@ export function useCatalogTemplateActions() {
     return countActiveTemplates(templates, frozen) >= FREE_WORKOUT_TEMPLATES
   }, [hasUnlimitedTemplates, isPremium, templates, workouts])
 
-  async function addToMyTemplates(entry: CatalogSessionTemplateView) {
+  async function addToMyTemplates(entry: Pick<CatalogSessionTemplateView, 'slug' | 'source'>) {
     if (atTemplateLimit) {
       setLimitDialogOpen(true)
       return

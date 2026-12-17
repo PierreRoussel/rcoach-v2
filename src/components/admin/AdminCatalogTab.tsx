@@ -3,6 +3,11 @@ import { Eye, EyeOff, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState, type Dispatch, type SetStateAction } from 'react'
 
 import { AdminDataTable, type AdminTableColumn } from '@/components/admin/AdminDataTable'
+import { AdminCatalogCategoriesPanel } from '@/components/admin/catalog/AdminCatalogCategoriesPanel'
+import { AdminCatalogCollectionsPanel } from '@/components/admin/catalog/AdminCatalogCollectionsPanel'
+import { CatalogImageField } from '@/components/admin/catalog/CatalogImageField'
+import { CatalogCover } from '@/components/catalog/CatalogCover'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -31,7 +36,20 @@ import {
   useDeleteCatalogTemplate,
   useSaveCatalogTemplate,
 } from '@/hooks/useAdminCatalogTemplates'
+import {
+  useAdminCatalogPresentation,
+  useAdminCatalogTaxonomy,
+  useSaveCatalogTemplatePresentation,
+} from '@/hooks/useAdminCatalogTaxonomy'
 import { useWorkoutTemplates } from '@/hooks/useWorkoutTemplates'
+import {
+  emptyPresentationForm,
+  presentationFormFromRow,
+  validatePresentationForm,
+  type PresentationFormState,
+} from '@/lib/catalog/admin-catalog-taxonomy-form'
+import { CATALOG_EQUIPMENT_LABELS, CATALOG_FOCUS_LABELS, toggleValue } from '@/lib/catalog/catalog-browse'
+import type { CatalogCategoryRow } from '@/lib/graphql/operations'
 import {
   CATALOG_GOAL_OPTIONS,
   CATALOG_LEVEL_OPTIONS,
@@ -50,9 +68,43 @@ import type { AdminCatalogSessionTemplate } from '@/lib/graphql/operations'
 
 const KEEP_CONTENT = '__keep__'
 
-/** Onglet admin : modèles officiels du catalogue (copiés depuis vos modèles, visibles par tous). */
+/** Onglet admin « Catalogue » : séances, catégories, collections (bannières). */
 export function AdminCatalogTab() {
+  return (
+    <Tabs defaultValue="sessions">
+      <TabsList className="mb-4 rounded-xl">
+        <TabsTrigger value="sessions" className="rounded-lg">
+          Séances
+        </TabsTrigger>
+        <TabsTrigger value="categories" className="rounded-lg">
+          Catégories
+        </TabsTrigger>
+        <TabsTrigger value="collections" className="rounded-lg">
+          Collections & bannières
+        </TabsTrigger>
+      </TabsList>
+      <TabsContent value="sessions">
+        <AdminCatalogTemplatesPanel />
+      </TabsContent>
+      <TabsContent value="categories">
+        <AdminCatalogCategoriesPanel />
+      </TabsContent>
+      <TabsContent value="collections">
+        <AdminCatalogCollectionsPanel />
+      </TabsContent>
+    </Tabs>
+  )
+}
+
+/** Modèles officiels du catalogue (copiés depuis vos modèles, visibles par tous). */
+function AdminCatalogTemplatesPanel() {
   const { data: entries = [], isLoading, error } = useAdminCatalogTemplates()
+  const { data: presentationBySlug } = useAdminCatalogPresentation()
+  const { data: taxonomy } = useAdminCatalogTaxonomy()
+  const categories = taxonomy?.categories ?? []
+  const categoryBySlug = new Map(categories.map((row) => [row.slug, row]))
+  const savePresentation = useSaveCatalogTemplatePresentation()
+  const [presentation, setPresentation] = useState<PresentationFormState>(emptyPresentationForm)
   const saveEntry = useSaveCatalogTemplate()
   const deleteEntry = useDeleteCatalogTemplate()
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -62,12 +114,14 @@ export function AdminCatalogTab() {
 
   function openCreateDialog() {
     setForm(emptyAdminCatalogForm(nextCatalogSortOrder(entries)))
+    setPresentation(emptyPresentationForm())
     setActionError(null)
     setDialogOpen(true)
   }
 
   function openEditDialog(entry: AdminCatalogSessionTemplate) {
     setForm(adminCatalogFormFromEntry(entry))
+    setPresentation(presentationFormFromRow(presentationBySlug?.get(entry.slug)))
     setActionError(null)
     setDialogOpen(true)
   }
@@ -82,10 +136,19 @@ export function AdminCatalogTab() {
       setActionError(result.error)
       return
     }
+    const presentationResult = validatePresentationForm(presentation)
+    if (!presentationResult.ok) {
+      setActionError(presentationResult.error)
+      return
+    }
 
     setActionError(null)
     try {
       const saved = await saveEntry.mutateAsync(result.variables)
+      // Migration v2 absente : la présentation n'est pas enregistrée, le reste fonctionne.
+      if (taxonomy?.deployed) {
+        await savePresentation.mutateAsync({ slug: saved.slug, set: presentationResult.value })
+      }
       setMessage(
         saved.is_published
           ? `« ${saved.title_fr} » est publié dans le catalogue.`
@@ -144,12 +207,27 @@ export function AdminCatalogTab() {
       {
         id: 'entry',
         header: 'Modèle',
-        cell: (row) => (
-          <div>
-            <p className="font-display font-bold">{row.title_fr}</p>
-            <p className="font-data text-xs text-muted-foreground">{row.slug}</p>
-          </div>
-        ),
+        cell: (row) => {
+          const meta = presentationBySlug?.get(row.slug)
+          const category = meta?.category_slug ? categoryBySlug.get(meta.category_slug) : undefined
+          return (
+            <div className="flex items-center gap-3">
+              <CatalogCover
+                fileId={meta?.cover_file_id}
+                color={category?.color}
+                width={240}
+                className="aspect-video w-20 shrink-0 rounded-lg"
+              />
+              <div>
+                <p className="font-display font-bold">{row.title_fr}</p>
+                <p className="font-data text-xs text-muted-foreground">
+                  {category ? `${category.title_fr} · ` : 'Sans catégorie · '}
+                  {row.slug}
+                </p>
+              </div>
+            </div>
+          )
+        },
       },
       {
         id: 'content',
@@ -178,6 +256,7 @@ export function AdminCatalogTab() {
             ) : (
               <Pill tone="default">Brouillon</Pill>
             )}
+            {presentationBySlug?.get(row.slug)?.is_featured ? <Pill tone="primary">À la une</Pill> : null}
             {row.goal_tags.length > 0 ? (
               <Pill tone="secondary">{formatCatalogGoalTags(row.goal_tags)}</Pill>
             ) : null}
@@ -238,7 +317,7 @@ export function AdminCatalogTab() {
               , puis publiez-la ici : une copie officielle est proposée à tous les utilisateurs.
             </CardDescription>
           </div>
-          <Button type="button" variant="pill" size="sm" onClick={openCreateDialog}>
+          <Button type="button" variant="pill" size="sm" className="w-auto shrink-0" onClick={openCreateDialog}>
             <Plus className="size-4" />
             Nouveau modèle
           </Button>
@@ -272,7 +351,11 @@ export function AdminCatalogTab() {
         form={form}
         setForm={setForm}
         actionError={actionError}
-        isPending={saveEntry.isPending}
+        isPending={saveEntry.isPending || savePresentation.isPending}
+        presentation={presentation}
+        setPresentation={setPresentation}
+        categories={categories}
+        presentationEnabled={taxonomy?.deployed === true}
         onSubmit={() => void handleSubmit()}
       />
     </div>
@@ -287,7 +370,15 @@ function CatalogEntryDialog({
   actionError,
   isPending,
   onSubmit,
+  presentation,
+  setPresentation,
+  categories,
+  presentationEnabled,
 }: {
+  presentation: PresentationFormState
+  setPresentation: Dispatch<SetStateAction<PresentationFormState>>
+  categories: CatalogCategoryRow[]
+  presentationEnabled: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
   form: AdminCatalogFormState
@@ -455,6 +546,14 @@ function CatalogEntryDialog({
             </div>
           </fieldset>
 
+          {presentationEnabled ? (
+            <CatalogPresentationFields
+              presentation={presentation}
+              setPresentation={setPresentation}
+              categories={categories}
+            />
+          ) : null}
+
           <div className="space-y-2">
             <Label htmlFor="catalog-sort">Ordre d&apos;affichage</Label>
             <Input
@@ -500,5 +599,122 @@ function CatalogEntryDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+function CatalogPresentationFields({
+  presentation,
+  setPresentation,
+  categories,
+}: {
+  presentation: PresentationFormState
+  setPresentation: Dispatch<SetStateAction<PresentationFormState>>
+  categories: CatalogCategoryRow[]
+}) {
+  const category = categories.find((row) => row.slug === presentation.categorySlug)
+  const NONE = '__none__'
+
+  return (
+    <div className="space-y-4 rounded-xl border border-border p-3">
+      <p className="text-sm font-bold">Présentation dans le catalogue</p>
+      <div className="space-y-2">
+        <Label htmlFor="catalog-category">Catégorie</Label>
+        <Select
+          value={presentation.categorySlug ?? NONE}
+          onValueChange={(value) =>
+            setPresentation((current) => ({ ...current, categorySlug: value === NONE ? null : value }))
+          }
+        >
+          <SelectTrigger id="catalog-category">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={NONE}>Sans catégorie</SelectItem>
+            {categories.map((row) => (
+              <SelectItem key={row.slug} value={row.slug}>
+                {row.emoji ? `${row.emoji} ` : ''}
+                {row.title_fr}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="catalog-tagline">Accroche (carte et fiche, 80 caractères)</Label>
+        <Input
+          id="catalog-tagline"
+          value={presentation.tagline}
+          maxLength={80}
+          placeholder="8 rounds de 20 s / 10 s, idéal pour finir la semaine"
+          onChange={(event) => {
+            const tagline = event.target.value
+            setPresentation((current) => ({ ...current, tagline }))
+          }}
+        />
+      </div>
+      <CatalogImageField
+        label="Image de couverture"
+        hint="Format 16:9, sans texte incrusté. Sans image, le dégradé de la catégorie est utilisé."
+        kind="cover"
+        fileId={presentation.coverFileId}
+        color={category?.color}
+        onChange={(coverFileId) => setPresentation((current) => ({ ...current, coverFileId }))}
+      />
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">Matériel</legend>
+        <div className="flex flex-wrap gap-2">
+          {Object.entries(CATALOG_EQUIPMENT_LABELS).map(([value, label]) => {
+            const selected = presentation.equipment.includes(value)
+            return (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={selected}
+                className="rounded-full"
+                onClick={() =>
+                  setPresentation((current) => ({ ...current, equipment: toggleValue(current.equipment, value) }))
+                }
+              >
+                <Pill tone={selected ? 'solid-primary' : 'default'}>{label}</Pill>
+              </button>
+            )
+          })}
+        </div>
+      </fieldset>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">Zone ciblée</legend>
+        <div className="flex flex-wrap gap-2">
+          {Object.entries(CATALOG_FOCUS_LABELS).map(([value, label]) => {
+            const selected = presentation.focusArea === value
+            return (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={selected}
+                className="rounded-full"
+                onClick={() =>
+                  setPresentation((current) => ({ ...current, focusArea: selected ? null : value }))
+                }
+              >
+                <Pill tone={selected ? 'solid-primary' : 'default'}>{label}</Pill>
+              </button>
+            )
+          })}
+        </div>
+      </fieldset>
+      <div className="flex items-center justify-between">
+        <div>
+          <Label htmlFor="catalog-featured" className="text-sm font-medium">
+            À la une
+          </Label>
+          <p className="text-xs text-muted-foreground">Affichée dans le rail « À la une » de l’accueil.</p>
+        </div>
+        <Switch
+          id="catalog-featured"
+          checked={presentation.isFeatured}
+          onCheckedChange={(isFeatured) => setPresentation((current) => ({ ...current, isFeatured }))}
+        />
+      </div>
+    </div>
   )
 }

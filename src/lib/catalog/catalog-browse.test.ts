@@ -165,3 +165,13 @@ describe('divers', () => {
     expect(catalogGradient('nope')).toContain('#397059')
   })
 })
+
+describe('muscleShares', () => {
+  it('trie par sollicitation', async () => {
+    const { muscleShares } = await import('@/lib/catalog/catalog-browse')
+    expect(muscleShares(['legs', 'legs', 'core', 'legs'], (g) => g ?? '?')).toEqual([
+      { label: 'legs', percent: 75 },
+      { label: 'core', percent: 25 },
+    ])
+  })
+})
