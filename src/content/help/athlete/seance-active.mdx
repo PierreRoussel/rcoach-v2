@@ -1,0 +1,94 @@
+export const meta = {
+  title: 'Réaliser une séance : séries, repos, disques et échauffement',
+  description: 'Démarrer une séance RCoach, valider ses séries, gérer le minuteur de repos, les supersets, le calculateur de disques et l’échauffement automatique.',
+  updatedAt: '2026-12-18',
+  section: 'entrainement',
+  order: 4,
+  screens: [
+    { label: 'Séances', path: '/app/sessions' },
+    { label: 'Séance en cours', path: '/app/workout/active' },
+  ],
+  howTo: {
+    name: 'Réaliser une séance de musculation avec RCoach',
+    steps: [
+      { name: 'Démarrer la séance', text: 'Depuis l’accueil, touchez Démarrer la séance (séance du jour) ou Démarrer une séance libre ; depuis l’onglet Séances, touchez Démarrer sur un de vos modèles.' },
+      { name: 'Saisir charge et répétitions', text: 'Pour chaque série, renseignez les kilos et les répétitions. La colonne Préc. rappelle votre dernière performance.' },
+      { name: 'Valider la série', text: 'Touchez le rond de validation au bout de la ligne : la série passe en vert et le minuteur de repos démarre.' },
+      { name: 'Terminer', text: 'Touchez Terminer la séance puis confirmez : seules les séries validées sont enregistrées et le récapitulatif s’affiche.' },
+    ],
+  },
+  faq: [
+    { question: 'Quel est le temps de repos par défaut ?', answer: '90 secondes par exercice. Modifiez-le avec le champ Repos sous le titre de l’exercice ; pendant le repos, utilisez −15 s, +15 s ou Passer.' },
+    { question: 'Comment fonctionne le calculateur de disques ?', answer: 'Touchez l’en-tête kg d’un exercice à la barre, saisissez la charge visée et choisissez une barre de 20 ou 15 kg : RCoach indique les disques à placer de chaque côté (colliers non comptés). Appliquer reporte la charge dans la série.' },
+    { question: 'Je ferme l’application en pleine séance, je perds tout ?', answer: 'Non. La séance en cours est enregistrée sur l’appareil. À la réouverture, touchez Reprendre la séance sur l’accueil ou le bouton Reprendre affiché sur les autres écrans.' },
+    { question: 'Que deviennent les séries non validées ?', answer: 'Elles ne sont pas enregistrées. La fenêtre de confirmation vous indique combien il en reste avant de terminer.' },
+  ],
+  relatedSlugs: ['historique-records', 'montre-health-connect', 'social-partage'],
+}
+
+L’écran de séance est conçu pour être utilisé entre deux séries, téléphone en main : une ligne par série, un geste pour la valider, et le repos qui démarre tout seul.
+
+## Démarrer une séance
+
+Plusieurs points d’entrée mènent au même écran :
+
+- sur l’accueil, **Démarrer la séance** lance la séance prévue aujourd’hui (par exemple envoyée par votre coach) ; **Rattraper la séance** relance une séance manquée ;
+- sans séance prévue, **Démarrer une séance libre** ouvre une séance vide et **Choisir un modèle** mène à vos modèles ;
+- dans l’onglet **Séances**, chaque modèle de **Mes modèles** a son bouton **Démarrer**.
+
+Le bouton **Démarrer une séance** de l’onglet **Séances** permet aussi de choisir le **Type de séance** : **Circuit** (classique) ou **EMOM** (un exercice à démarrer chaque minute, avec durée totale et intervalle).
+
+> **Bon à savoir** : une seule séance peut être en cours. Si vous en démarrez une autre, RCoach vous demande de choisir entre **Abandonner et démarrer** et **Garder ma séance**.
+
+## Valider ses séries
+
+1. Pour chaque série, saisissez la charge (**kg**) et les répétitions (**reps**). La colonne **Préc.** rappelle votre performance précédente.
+2. Touchez le rond au bout de la ligne pour valider la série. Touchez à nouveau la coche verte pour la dévalider.
+3. Ajoutez une ligne avec **+ Série** ou une série d’échauffement avec **+ Échauffement**.
+
+Touchez le numéro d’une série pour la réordonner, la marquer en échauffement (lettre **É**) ou la supprimer. Si l’option **Suivi du RPE** est activée dans votre profil, une colonne **RPE** permet de noter l’effort perçu de 1 à 10.
+
+Validez les séries dans l’ordre qui vous convient : la carte **Circuit** rappelle que vous n’êtes pas obligé de finir un exercice avant de passer au suivant.
+
+## Organiser les exercices
+
+- **Ajouter un exercice** ouvre le catalogue (recherche par nom, muscle ou équipement, filtres par muscle) ; **Créer un exercice** si le vôtre manque.
+- Faites glisser la poignée d’un exercice pour changer l’ordre.
+- Le menu d’un exercice propose **Remplacer**, **Détails de l’exercice**, **Statistiques**, **Configurer le superset** et **Supprimer l’exercice**.
+
+Pour un superset, choisissez **Configurer le superset**, cochez le ou les exercices à enchaîner puis touchez **Appliquer** : les séries alternent automatiquement d’un exercice à l’autre.
+
+## Le minuteur de repos
+
+Le repos démarre dès qu’une série est validée. Le bandeau du bas affiche le temps restant et la prochaine série (**Ensuite**).
+
+- **−15 s** et **+15 s** ajustent le repos en cours ;
+- **Passer** l’arrête immédiatement ;
+- le champ **Repos** sous le titre de l’exercice change la durée pour cet exercice (90 s par défaut).
+
+## Le calculateur de disques
+
+Pour les exercices à la barre (barre olympique, barre EZ, trap bar, Smith machine), l’en-tête **kg** porte une icône de calculatrice.
+
+1. Touchez-le pour ouvrir le **Calculateur de disques**.
+2. Saisissez la charge visée et choisissez la **Barre** : 20 kg ou 15 kg.
+3. Lisez les disques à charger **Par côté** (de 25 kg à 1,25 kg). Les colliers ne sont pas comptés.
+4. Touchez **Appliquer** pour reporter la charge dans la série.
+
+Le calculateur affiche aussi votre **1RM estimé** (formule d’Epley).
+
+## L’échauffement automatique
+
+Sur un exercice éligible, avant toute série de travail validée, le bouton **Générer l’échauffement** ajoute trois séries : 40 % × 5, 60 % × 3 et 80 % × 1 de la charge de votre première série de travail, arrondies au disque près. Les paliers sous 20 kg sont ignorés.
+
+Indiquez d’abord une charge sur la première série de travail, sinon RCoach vous le rappelle.
+
+## Terminer la séance
+
+1. Touchez **Terminer la séance** (ou le bouton qui apparaît quand **Toutes les séries sont validées**).
+2. Confirmez avec **Terminer**. Les séries non validées ne sont pas enregistrées.
+3. Si vous avez modifié les exercices d’un modèle, choisissez **Conserver le modèle** ou **Mettre à jour le modèle**.
+
+Le récapitulatif présente tonnage, records, muscles travaillés et progression. Vous pouvez ensuite [partager votre séance](/help/athlete/social-partage) ou [consulter vos records](/help/athlete/historique-records).
+
+Pour quitter sans enregistrer, ouvrez le menu **Plus d’options** puis **Abandonner la séance**.

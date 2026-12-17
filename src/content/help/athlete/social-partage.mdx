@@ -1,0 +1,60 @@
+export const meta = {
+  title: 'Partager ses séances et s’entraîner entre amis',
+  description: 'Ajouter des amis par email ou code ami, publier une séance dans le fil, partager une image sur les réseaux sociaux et encourager ses amis sur RCoach.',
+  updatedAt: '2026-12-18',
+  section: 'communaute',
+  order: 6,
+  screens: [
+    { label: 'Social', path: '/app/friends' },
+    { label: 'Mon cercle', path: '/app/friends?tab=cercle' },
+  ],
+  howTo: {
+    name: 'Ajouter un ami sur RCoach',
+    steps: [
+      { name: 'Ouvrir Mon cercle', text: 'Touchez l’onglet Social puis Mon cercle.' },
+      { name: 'Choisir Email ou Code', text: 'Dans Ajouter un ami, saisissez l’email de votre ami ou son code ami au format RCOACH-XXXXXX.' },
+      { name: 'Envoyer l’invitation', text: 'Touchez Envoyer l’invitation. La demande doit être acceptée des deux côtés.' },
+    ],
+  },
+  faq: [
+    { question: 'Qui voit mes séances ?', answer: 'Vos amis acceptés voient vos séances et ce que vous publiez dans le fil. Si vous retirez un ami, vous ne voyez plus ses séances et il ne voit plus les vôtres.' },
+    { question: 'Où trouver mon code ami ?', answer: 'Dans Social, onglet Mon cercle, carte Mon code ami. Les boutons Copier et Partager permettent de l’envoyer.' },
+    { question: 'Partager une image publie-t-il quelque chose dans le fil ?', answer: 'Non. Partager la séance crée une image à envoyer où vous voulez. Publier dans mon fil la rend visible par vos amis RCoach uniquement.' },
+  ],
+  relatedSlugs: ['coach-invitation', 'seance-active'],
+}
+
+L’onglet **Social** réunit le **Fil**, où apparaissent les séances publiées par vos amis, et **Mon cercle**, où vous gérez amis et coach.
+
+## Ajouter un ami
+
+1. Ouvrez **Social**, puis l’onglet **Mon cercle**.
+2. Dans **Ajouter un ami**, choisissez **Email** ou **Code**.
+3. Saisissez l’**Email de votre ami** ou son **Code ami**, puis touchez **Envoyer l’invitation**.
+
+Le message **Invitation envoyée.** confirme l’envoi. Tant que votre ami n’a pas accepté, l’invitation reste **En attente** ; vous pouvez l’**Annuler**. Les demandes reçues s’acceptent ou se refusent depuis la même page.
+
+Votre propre code (format RCOACH-XXXXXX) figure dans la carte **Mon code ami**, avec les boutons **Copier** et **Partager**.
+
+## Publier une séance dans le fil
+
+À la fin d’une séance, sur le récapitulatif :
+
+1. Touchez **Publier dans mon fil**.
+2. Choisissez le format **Jauges** ou **Photo**, ajoutez si vous le souhaitez **Un mot sur la séance**.
+3. Touchez **Publier**. La publication est visible par vos amis uniquement.
+
+## Partager une image de sa séance
+
+**Partager ma séance** (sur le récapitulatif) ou **Partager la séance** (depuis l’historique) crée une carte visuelle :
+
+1. Choisissez le mode **Photo** (avec **Ajouter une photo** et un **Lieu** facultatif) ou **Data** (vos chiffres).
+2. Touchez **Partager l’image** pour l’envoyer vers une autre application, **Enregistrer** pour la garder, ou **Copier le lien**.
+
+## Encourager un ami
+
+Dans **Tous mes amis**, le bouton de motivation envoie un message d’encouragement. Touchez le nom d’un ami pour voir ses séries de semaines actives, ses médailles et ses dernières séances.
+
+Pour retirer un ami, touchez l’icône de retrait puis confirmez avec **Retirer** : vous ne verrez plus ses séances et il ne verra plus les vôtres.
+
+Votre coach apparaît aussi dans **Mon cercle** : voir [Rejoindre un coach et partager ses données](/help/athlete/coach-invitation).

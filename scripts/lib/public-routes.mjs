@@ -13,7 +13,10 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const blogDir = path.resolve(__dirname, '../../src/content/blog')
-const helpCoachDir = path.resolve(__dirname, '../../src/content/help/coach')
+const helpDir = path.resolve(__dirname, '../../src/content/help')
+
+/** Centres d'aide publics (dossier `src/content/help/<audience>/`), dans l'ordre du sitemap. */
+export const HELP_AUDIENCES = ['coach', 'athlete']
 
 function listMdxSlugs(dir) {
   if (!fs.existsSync(dir)) {
@@ -65,30 +68,51 @@ export function listBlogPosts() {
   })
 }
 
-/** Pages du centre d'aide coach (`src/content/help/coach/*.mdx`), triées par `order`. */
-export function listHelpCoachArticles() {
-  return listMdxSlugs(helpCoachDir)
+/** Pages d'un centre d'aide (`src/content/help/<audience>/*.mdx`), triées par `order`. */
+export function listHelpArticles(audience) {
+  const dir = path.join(helpDir, audience)
+  return listMdxSlugs(dir)
     .map((slug) => {
-      const meta = readMdxMeta(helpCoachDir, slug, 'Help article')
+      const meta = readMdxMeta(dir, slug, 'Help article')
       return {
+        audience,
         slug,
-        path: `/help/coach/${slug}`,
+        path: `/help/${audience}/${slug}`,
         title: String(meta.title),
         description: String(meta.description),
         updatedAt: String(meta.updatedAt),
         order: Number(meta.order),
+        source: fs.readFileSync(path.join(dir, `${slug}.mdx`), 'utf8'),
       }
     })
     .sort((a, b) => a.order - b.order || a.slug.localeCompare(b.slug))
 }
 
-/** Sommaire + pages d'aide coach, pour le prérendu et le sitemap. */
-export function listHelpPaths(articles = listHelpCoachArticles()) {
-  return articles.length > 0 ? ['/help/coach', ...articles.map((article) => article.path)] : []
+/** Pages du centre d'aide coach (`src/content/help/coach/*.mdx`), triées par `order`. */
+export function listHelpCoachArticles() {
+  return listHelpArticles('coach')
+}
+
+/** Pages du centre d'aide athlète (`src/content/help/athlete/*.mdx`), triées par `order`. */
+export function listHelpAthleteArticles() {
+  return listHelpArticles('athlete')
+}
+
+/** Toutes les pages d'aide, centre par centre. */
+export function listAllHelpArticles() {
+  return HELP_AUDIENCES.flatMap((audience) => listHelpArticles(audience))
+}
+
+/** Sommaire + pages de chaque centre d'aide, pour le prérendu et le sitemap. */
+export function listHelpPaths(articles = listAllHelpArticles()) {
+  return HELP_AUDIENCES.flatMap((audience) => {
+    const pages = articles.filter((article) => article.audience === audience)
+    return pages.length > 0 ? [`/help/${audience}`, ...pages.map((article) => article.path)] : []
+  })
 }
 
 /** `lastmod` du sitemap : uniquement les dates réelles des articles. */
-export function listSitemapLastmodByPath(posts = listBlogPosts(), helpArticles = listHelpCoachArticles()) {
+export function listSitemapLastmodByPath(posts = listBlogPosts(), helpArticles = listAllHelpArticles()) {
   return Object.fromEntries([
     ...posts.map((post) => [`/blog/${post.slug}`, post.updatedAt ?? post.publishedAt]),
     ...helpArticles.map((article) => [article.path, article.updatedAt]),

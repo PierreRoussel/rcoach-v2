@@ -10,15 +10,23 @@ export type BlogPostSummary = {
   source: string
 }
 export function listBlogPosts(): BlogPostSummary[]
+export type HelpAudienceName = 'coach' | 'athlete'
+export const HELP_AUDIENCES: HelpAudienceName[]
 export type HelpArticleSummary = {
+  audience: HelpAudienceName
   slug: string
   path: string
   title: string
   description: string
   updatedAt: string
   order: number
+  /** Source MDX complète (texte intégral pour llms-full.txt). */
+  source: string
 }
+export function listHelpArticles(audience: HelpAudienceName): HelpArticleSummary[]
 export function listHelpCoachArticles(): HelpArticleSummary[]
+export function listHelpAthleteArticles(): HelpArticleSummary[]
+export function listAllHelpArticles(): HelpArticleSummary[]
 export function listHelpPaths(articles?: readonly HelpArticleSummary[]): string[]
 export function listSitemapLastmodByPath(
   posts?: readonly BlogPostSummary[],

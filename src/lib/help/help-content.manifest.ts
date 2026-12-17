@@ -8,6 +8,244 @@ export type HelpContentManifestEntry = {
 }
 
 export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
+  "athlete/ajouter-un-aliment": {
+    "readingMinutes": 5,
+    "headings": [
+      {
+        "id": "rechercher-un-aliment",
+        "title": "Rechercher un aliment"
+      },
+      {
+        "id": "retrouver-vos-aliments-habituels",
+        "title": "Retrouver vos aliments habituels"
+      },
+      {
+        "id": "scanner-un-code-barres",
+        "title": "Scanner un code-barres"
+      },
+      {
+        "id": "choisir-la-quantite",
+        "title": "Choisir la quantité"
+      },
+      {
+        "id": "creer-un-aliment",
+        "title": "Créer un aliment"
+      },
+      {
+        "id": "decrire-son-repas-en-une-phrase",
+        "title": "Décrire son repas en une phrase"
+      }
+    ]
+  },
+  "athlete/coach-invitation": {
+    "readingMinutes": 3,
+    "headings": [
+      {
+        "id": "accepter-une-invitation-recue-par-email",
+        "title": "Accepter une invitation reçue par email"
+      },
+      {
+        "id": "rejoindre-un-coach-avec-un-code",
+        "title": "Rejoindre un coach avec un code"
+      },
+      {
+        "id": "choisir-les-donnees-de-sante-partagees",
+        "title": "Choisir les données de santé partagées"
+      },
+      {
+        "id": "quitter-le-suivi-d-un-coach",
+        "title": "Quitter le suivi d’un coach"
+      }
+    ]
+  },
+  "athlete/compte-donnees": {
+    "readingMinutes": 3,
+    "headings": [
+      {
+        "id": "gerer-son-abonnement-premium",
+        "title": "Gérer son abonnement Premium"
+      },
+      {
+        "id": "demander-une-copie-de-ses-donnees",
+        "title": "Demander une copie de ses données"
+      },
+      {
+        "id": "supprimer-son-compte",
+        "title": "Supprimer son compte"
+      }
+    ]
+  },
+  "athlete/demarrer": {
+    "readingMinutes": 4,
+    "headings": [
+      {
+        "id": "la-premiere-ouverture",
+        "title": "La première ouverture"
+      },
+      {
+        "id": "se-reperer-dans-l-application",
+        "title": "Se repérer dans l’application"
+      },
+      {
+        "id": "configurer-calories-et-macros",
+        "title": "Configurer calories et macros"
+      },
+      {
+        "id": "definir-un-objectif-de-poids",
+        "title": "Définir un objectif de poids"
+      },
+      {
+        "id": "la-carte-premiers-pas",
+        "title": "La carte Premiers pas"
+      }
+    ]
+  },
+  "athlete/historique-records": {
+    "readingMinutes": 3,
+    "headings": [
+      {
+        "id": "retrouver-une-seance-passee",
+        "title": "Retrouver une séance passée"
+      },
+      {
+        "id": "les-records-personnels",
+        "title": "Les records personnels"
+      },
+      {
+        "id": "les-statistiques-generales",
+        "title": "Les statistiques générales"
+      },
+      {
+        "id": "la-progression-par-exercice",
+        "title": "La progression par exercice"
+      }
+    ]
+  },
+  "athlete/hors-ligne-synchronisation": {
+    "readingMinutes": 3,
+    "headings": [
+      {
+        "id": "pendant-une-seance",
+        "title": "Pendant une séance"
+      },
+      {
+        "id": "dans-le-journal-alimentaire",
+        "title": "Dans le journal alimentaire"
+      },
+      {
+        "id": "ce-qui-demande-une-connexion",
+        "title": "Ce qui demande une connexion"
+      },
+      {
+        "id": "quand-l-envoi-d-une-seance-echoue",
+        "title": "Quand l’envoi d’une séance échoue"
+      }
+    ]
+  },
+  "athlete/journal-alimentaire": {
+    "readingMinutes": 3,
+    "headings": [
+      {
+        "id": "lire-sa-journee",
+        "title": "Lire sa journée"
+      },
+      {
+        "id": "changer-de-jour",
+        "title": "Changer de jour"
+      },
+      {
+        "id": "ajouter-un-aliment-a-un-repas",
+        "title": "Ajouter un aliment à un repas"
+      },
+      {
+        "id": "ouvrir-le-detail-d-un-repas",
+        "title": "Ouvrir le détail d’un repas"
+      },
+      {
+        "id": "supprimer-un-aliment-d-un-geste",
+        "title": "Supprimer un aliment d’un geste"
+      },
+      {
+        "id": "modifier-ses-objectifs-nutritionnels",
+        "title": "Modifier ses objectifs nutritionnels"
+      }
+    ]
+  },
+  "athlete/montre-health-connect": {
+    "readingMinutes": 3,
+    "headings": [
+      {
+        "id": "installer-rcoach-sur-la-montre",
+        "title": "Installer RCoach sur la montre"
+      },
+      {
+        "id": "s-entrainer-avec-la-montre",
+        "title": "S’entraîner avec la montre"
+      },
+      {
+        "id": "connecter-health-connect",
+        "title": "Connecter Health Connect"
+      },
+      {
+        "id": "votre-consentement-aux-donnees-de-sante",
+        "title": "Votre consentement aux données de santé"
+      }
+    ]
+  },
+  "athlete/seance-active": {
+    "readingMinutes": 5,
+    "headings": [
+      {
+        "id": "demarrer-une-seance",
+        "title": "Démarrer une séance"
+      },
+      {
+        "id": "valider-ses-series",
+        "title": "Valider ses séries"
+      },
+      {
+        "id": "organiser-les-exercices",
+        "title": "Organiser les exercices"
+      },
+      {
+        "id": "le-minuteur-de-repos",
+        "title": "Le minuteur de repos"
+      },
+      {
+        "id": "le-calculateur-de-disques",
+        "title": "Le calculateur de disques"
+      },
+      {
+        "id": "l-echauffement-automatique",
+        "title": "L’échauffement automatique"
+      },
+      {
+        "id": "terminer-la-seance",
+        "title": "Terminer la séance"
+      }
+    ]
+  },
+  "athlete/social-partage": {
+    "readingMinutes": 3,
+    "headings": [
+      {
+        "id": "ajouter-un-ami",
+        "title": "Ajouter un ami"
+      },
+      {
+        "id": "publier-une-seance-dans-le-fil",
+        "title": "Publier une séance dans le fil"
+      },
+      {
+        "id": "partager-une-image-de-sa-seance",
+        "title": "Partager une image de sa séance"
+      },
+      {
+        "id": "encourager-un-ami",
+        "title": "Encourager un ami"
+      }
+    ]
+  },
   "coach/demarrer": {
     "readingMinutes": 5,
     "headings": [

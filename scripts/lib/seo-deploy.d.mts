@@ -16,6 +16,19 @@ export function appendLlmsHelpSection(
   text: string,
   siteUrl: string,
   articles: ReadonlyArray<{ path: string; title: string; description: string }>,
+  audience?: 'coach' | 'athlete',
+): string
+export const LLMS_HELP_SECTIONS: Record<'coach' | 'athlete', { heading: string; intro: string }>
+export function appendLlmsFullHelpText(
+  llmsFullText: string,
+  siteUrl: string,
+  articles: ReadonlyArray<{
+    path: string
+    title: string
+    description: string
+    updatedAt: string
+    source: string
+  }>,
 ): string
 export function checkPrerenderedHtml(routePath: string, html: string): string[]
 export function isCoveredByPrerenderWildcard(routePath: string): boolean

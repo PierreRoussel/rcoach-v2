@@ -1,0 +1,57 @@
+export const meta = {
+  title: 'Utiliser RCoach hors ligne et synchroniser',
+  description: 'Ce qui fonctionne sans réseau dans RCoach : séance en cours, journal alimentaire, aliments déjà consultés, et comment la synchronisation reprend au retour.',
+  updatedAt: '2026-12-18',
+  section: 'appareils',
+  order: 9,
+  screens: [
+    { label: 'Diète', path: '/app/diet' },
+    { label: 'Accueil', path: '/app' },
+  ],
+  faq: [
+    { question: 'Ma séance est-elle perdue si je n’ai pas de réseau à la salle ?', answer: 'Non. La séance en cours est enregistrée sur l’appareil. À la fin, elle est mise en attente et envoyée automatiquement au retour du réseau.' },
+    { question: 'Puis-je rechercher un aliment hors ligne ?', answer: 'Oui, parmi les aliments déjà consultés sur cet appareil. La recherche Open Food Facts en direct et l’analyse Décrire mon repas demandent une connexion.' },
+    { question: 'Que se passe-t-il si je me déconnecte avec des modifications en attente ?', answer: 'Les modifications nutrition pas encore envoyées sont effacées de l’appareil à la déconnexion. Attendez que le bandeau de synchronisation disparaisse avant de vous déconnecter.' },
+  ],
+  relatedSlugs: ['seance-active', 'journal-alimentaire'],
+}
+
+Une salle en sous-sol, un train, un réseau capricieux : RCoach continue de fonctionner. Vos séances et vos repas sont gardés sur l’appareil et envoyés dès que la connexion revient.
+
+## Pendant une séance
+
+La séance en cours est enregistrée sur l’appareil au fil de vos saisies. Vous pouvez valider vos séries, gérer le repos et terminer la séance sans réseau.
+
+1. À la fin, le récapitulatif indique **Hors ligne : votre séance est enregistrée sur l’appareil et sera envoyée au retour du réseau.**
+2. Un bandeau rappelle le nombre de séances **en attente d’envoi**.
+3. Au retour du réseau, l’envoi est automatique et le bandeau disparaît.
+
+Si l’application est fermée en pleine séance, touchez **Reprendre la séance** sur l’accueil à la réouverture.
+
+## Dans le journal alimentaire
+
+Sur l’onglet **Diète**, le bandeau **Mode hors ligne** indique que vos modifications seront synchronisées à la reconnexion.
+
+- Ajouter, modifier ou supprimer un aliment fonctionne : le message **Enregistré localement. Synchronisation à la reconnexion.** le confirme.
+- Les journées déjà ouvertes sur l’appareil restent consultables.
+- La recherche porte sur les aliments déjà consultés ; leur code-barres est aussi reconnu.
+
+Une fois en ligne, le bandeau indique le nombre de **modifications en attente de synchronisation** ; le bouton **Réessayer** relance l’envoi.
+
+## Ce qui demande une connexion
+
+- la recherche Open Food Facts en direct et les aliments jamais consultés sur l’appareil ;
+- l’analyse **Décrire mon repas** ;
+- le fil **Social**, les invitations et les échanges avec votre coach.
+
+## Quand l’envoi d’une séance échoue
+
+Après plusieurs tentatives, le bandeau affiche le titre de la séance qui **n’a pas pu être envoyée**, avec trois choix :
+
+- **Réessayer** relance l’envoi ;
+- **Exporter** télécharge la séance dans un fichier, pour la garder ou la transmettre au support ;
+- **Supprimer** l’efface définitivement de l’appareil, après confirmation.
+
+> **Bon à savoir** : ne vous déconnectez pas tant qu’une synchronisation est en attente. Les modifications nutrition non envoyées sont effacées de l’appareil à la déconnexion.
+
+Voir aussi [Réaliser une séance](/help/athlete/seance-active) et [Tenir son journal alimentaire](/help/athlete/journal-alimentaire).

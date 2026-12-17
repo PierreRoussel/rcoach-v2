@@ -1,0 +1,67 @@
+export const meta = {
+  title: 'Historique, records personnels et statistiques',
+  description: 'Retrouver ses séances passées, comprendre les records volume et 1RM estimé, et suivre sa progression par exercice dans les statistiques RCoach.',
+  updatedAt: '2026-12-18',
+  section: 'entrainement',
+  order: 5,
+  screens: [
+    { label: 'Historique', path: '/app/sessions?tab=history' },
+    { label: 'Statistiques', path: '/app/sessions?tab=stats' },
+  ],
+  howTo: {
+    name: 'Suivre sa progression sur un exercice',
+    steps: [
+      { name: 'Ouvrir les statistiques', text: 'Dans l’onglet Séances, touchez Stats.' },
+      { name: 'Choisir la période', text: 'Sélectionnez 3 mois, 6 mois ou Toujours.' },
+      { name: 'Ouvrir un exercice', text: 'Touchez un exercice pour voir sa meilleure charge, son 1RM estimé et la courbe de progression.' },
+    ],
+  },
+  faq: [
+    { question: 'Comment RCoach calcule-t-il le 1RM estimé ?', answer: 'Avec la formule d’Epley : charge × (1 + répétitions ÷ 30), à partir de vos séries de travail. Les séries d’échauffement ne comptent pas.' },
+    { question: 'Pourquoi je ne vois que mes dernières semaines ?', answer: 'Sans abonnement Premium, l’historique affiche les quatre dernières semaines. Premium débloque l’historique illimité et les statistiques avancées.' },
+    { question: 'Comment refaire une séance passée ?', answer: 'Ouvrez-la depuis l’historique, puis dans le menu des actions touchez Enregistrer comme modèle : elle apparaîtra dans Mes modèles, prête à démarrer.' },
+  ],
+  relatedSlugs: ['seance-active', 'social-partage'],
+}
+
+Chaque séance terminée rejoint votre historique. RCoach y détecte vos records et construit vos statistiques, exercice par exercice.
+
+## Retrouver une séance passée
+
+1. Ouvrez l’onglet **Séances**, puis **Historique**.
+2. Touchez une séance pour afficher son détail : exercices, séries, charges.
+3. Le menu des actions propose **Voir le récap**, **Partager la séance**, **Consulter le modèle**, **Enregistrer comme modèle** et **Supprimer la séance**.
+
+> **Bon à savoir** : sans abonnement Premium, l’historique couvre les quatre dernières semaines. Vos séances plus anciennes restent enregistrées et réapparaissent avec Premium.
+
+## Les records personnels
+
+RCoach suit deux records par exercice, calculés sur vos séries de travail :
+
+- **Record volume** : la meilleure série en charge × répétitions ;
+- **Record 1RM** : le meilleur 1RM estimé (charge maximale théorique sur une répétition).
+
+Un nouveau record est mis en avant dans le récapitulatif de fin de séance.
+
+## Les statistiques générales
+
+L’onglet **Stats** de **Séances** présente, sur **3 mois**, **6 mois** ou **Toujours** :
+
+- le nombre de **Séances** et le **Volume** (kg × répétitions) ;
+- les **Zones actives**, un **Calendrier** de vos séances et le **Volume hebdomadaire** ;
+- une **Carte musculaire** et l’exercice phare par zone.
+
+Ces statistiques avancées font partie de l’abonnement Premium.
+
+## La progression par exercice
+
+Touchez un exercice dans les statistiques (ou **Statistiques** dans le menu d’un exercice pendant une séance) :
+
+- **Meilleure charge** et **Meilleures reps** sur la période choisie ;
+- **Performance actuelle**, avec votre 1RM estimé ;
+- la courbe **Progression** du 1RM estimé séance après séance ;
+- vos **Séances récentes** sur cet exercice.
+
+Si vous faites un exercice avec plusieurs équipements (barre, haltères…), des pastilles permettent de les comparer séparément.
+
+Pour progresser, l’essentiel est de noter chaque série pendant la [séance active](/help/athlete/seance-active).
