@@ -7,7 +7,20 @@ export type BlogPostSummary = {
   updatedAt?: string
 }
 export function listBlogPosts(): BlogPostSummary[]
-export function listSitemapLastmodByPath(posts?: readonly BlogPostSummary[]): Record<string, string>
+export type HelpArticleSummary = {
+  slug: string
+  path: string
+  title: string
+  description: string
+  updatedAt: string
+  order: number
+}
+export function listHelpCoachArticles(): HelpArticleSummary[]
+export function listHelpPaths(articles?: readonly HelpArticleSummary[]): string[]
+export function listSitemapLastmodByPath(
+  posts?: readonly BlogPostSummary[],
+  helpArticles?: readonly HelpArticleSummary[],
+): Record<string, string>
 export const MARKETING_STATIC_PATHS: string[]
 export function listExerciseCatalogStaticPaths(): string[]
 export function listPublicPrerenderPaths(catalogSessionPaths?: readonly string[]): string[]

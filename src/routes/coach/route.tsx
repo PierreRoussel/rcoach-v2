@@ -13,6 +13,10 @@ import { isAdminProfile } from '@/lib/profile/roles'
 import { useMyProfile } from '@/hooks/useProfile'
 import { PageMeta } from '@/lib/seo/PageMeta'
 import { createSectionNotFoundRedirect } from '@/lib/router/section-not-found-redirect'
+import { CircleHelp } from 'lucide-react'
+import { CoachHelpLink } from '@/components/help/CoachHelpLink'
+import { StandaloneDocumentLink } from '@/components/legal/StandaloneDocumentLink'
+import { COACH_HELP_PATH } from '@/lib/help/help-meta'
 
 export const Route = createFileRoute('/coach')({
   beforeLoad: ({ search }) => requireCoachProfile({ search }),
@@ -124,6 +128,14 @@ function CoachLayout() {
               Renommages produit
             </Link>
           ) : null}
+          <StandaloneDocumentLink
+            path={COACH_HELP_PATH}
+            className="flex items-center gap-2 rounded-xl px-3 py-2 text-sidebar-foreground hover:bg-sidebar-accent"
+            data-testid="coach-sidebar-help"
+          >
+            <CircleHelp className="size-4" aria-hidden />
+            Aide
+          </StandaloneDocumentLink>
         </nav>
         <div className="mt-8 space-y-2">
           <Button variant="soft" size="sm" className="w-full rounded-full" asChild>
@@ -140,6 +152,7 @@ function CoachLayout() {
           <BrandLogo compact />
           <div className="flex items-center gap-1">
             <ThemeToggle />
+            <CoachHelpLink label="centre d’aide coach" />
             <Button variant="soft" size="sm" asChild>
               <Link to="/app">App</Link>
             </Button>

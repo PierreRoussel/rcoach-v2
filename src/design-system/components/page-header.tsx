@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { cn } from '@/lib/utils'
 
 type PageHeaderProps = {
@@ -5,6 +7,8 @@ type PageHeaderProps = {
   title: string
   description?: string
   className?: string
+  /** Élément compact aligné à droite du titre (ex. lien d'aide « ? »). */
+  titleAction?: ReactNode
 }
 
 export function PageHeader({
@@ -12,6 +16,7 @@ export function PageHeader({
   title,
   description,
   className,
+  titleAction,
 }: PageHeaderProps) {
   return (
     <div className={cn('space-y-1', className)}>
@@ -20,9 +25,18 @@ export function PageHeader({
           {eyebrow}
         </p>
       ) : null}
-      <h1 className="text-[28px] leading-[1.15] font-bold tracking-[-0.01em] text-foreground">
-        {title}
-      </h1>
+      {titleAction ? (
+        <div className="flex items-center gap-2">
+          <h1 className="text-[28px] leading-[1.15] font-bold tracking-[-0.01em] text-foreground">
+            {title}
+          </h1>
+          {titleAction}
+        </div>
+      ) : (
+        <h1 className="text-[28px] leading-[1.15] font-bold tracking-[-0.01em] text-foreground">
+          {title}
+        </h1>
+      )}
       {description ? (
         <p className="text-sm leading-relaxed text-text2">
           {description}

@@ -1,0 +1,76 @@
+export const meta = {
+  title: 'Données de santé : ce que vos clients partagent sur RCoach',
+  description: 'Ce que le coach voit toujours, ce que l’athlète choisit de partager (poids, mensurations, nutrition) et comment demander ce partage depuis la fiche client.',
+  updatedAt: '2026-12-17',
+  section: 'clients',
+  order: 3,
+  screens: [
+    { label: 'Tableau de bord coach', path: '/coach' },
+    { label: 'Clients', path: '/coach/clients' },
+    { label: 'Social › Mon cercle (athlète)', path: '/app/friends?tab=cercle' },
+  ],
+  howTo: {
+    name: 'Demander à un client de partager ses données de santé',
+    steps: [
+      { name: 'Ouvrir la fiche du client', text: 'Depuis Clients ou le tableau de bord, ouvrez la fiche d’un client actif.' },
+      { name: 'Envoyer la demande', text: 'Dans l’encart Non partagé par l’athlète, cliquez sur Demander le partage. L’athlète est prévenu dans l’app, et par email quand c’est possible.' },
+      { name: 'Laisser l’athlète choisir', text: 'L’athlète active, catégorie par catégorie, ce qu’il vous partage dans sa carte Mon coach. Les tuiles concernées de la fiche se remplissent dès qu’il a accepté.' },
+    ],
+  },
+  faq: [
+    { question: 'Puis-je voir le poids de mon client sans son accord ?', answer: 'Non. Poids, mensurations et nutrition sont des données de santé : elles ne vous sont visibles que si l’athlète active lui-même le partage pour vous. Sans cela, les tuiles correspondantes affichent Non partagé par l’athlète.' },
+    { question: 'Combien de fois puis-je demander le partage ?', answer: 'Une demande par client tous les 7 jours au plus. Après un envoi, le bouton affiche Demande envoyée et la fiche indique la date à partir de laquelle vous pourrez relancer.' },
+    { question: 'Mon client peut-il retirer son partage ?', answer: 'Oui, à tout moment, depuis sa carte Mon coach. Les données redeviennent masquées pour vous dès qu’il désactive l’interrupteur.' },
+  ],
+  relatedSlugs: ['inviter-clients', 'fiche-client', 'tableau-de-bord'],
+}
+
+Sur RCoach, vos clients gardent la main sur leurs données de santé. Cette page explique ce que vous voyez d’office, ce qui dépend de leur accord, et comment le leur demander sans insister.
+
+## Ce que vous voyez toujours
+
+Dès qu’un athlète accepte votre invitation, vous voyez ses **séances** : exercices, séries, charges, effort ressenti, régularité. C’est ce qui alimente le score de décrochage, l’assiduité, le volume ou le calendrier de programme sur sa fiche.
+
+Vous pouvez aussi lui envoyer des programmes et des prescriptions. Voir [Inviter et gérer vos clients](/help/coach/inviter-clients).
+
+## Ce qui demande l’accord de l’athlète
+
+Deux catégories sont désactivées par défaut et s’activent coach par coach :
+
+- **Poids et mensurations** : poids, tour de taille, taille, âge et sexe.
+- **Nutrition** : journal alimentaire et objectifs caloriques.
+
+Ce sont des données de santé. Tant que l’athlète ne les partage pas, elles ne vous sont pas transmises.
+
+## Où vous voyez l’état du partage
+
+- **Page Clients** : chaque client actif porte une étiquette, par exemple **Santé non partagée**, **Corps partagé**, **Nutrition partagée** ou **Corps + nutrition partagés**.
+- **Tableau de bord** : le bandeau **Poids, mensurations et nutrition : avec l’accord de vos athlètes** indique combien de clients actifs partagent tout. Il disparaît quand tous partagent ; la croix **Masquer** le retire sur cet appareil.
+- **Fiche client** : les tuiles **Diète** et **Poids** affichent **Non partagé par l’athlète** sans l’accord correspondant. La tuile **Maintenance** a besoin des deux catégories.
+
+> **Bon à savoir** : sans partage de la nutrition, la colonne **Diète 7 j** du tableau de bord reste vide et l’absence de saisie des repas n’entre pas dans le score de décrochage.
+
+## Demander le partage à un client
+
+1. Ouvrez la fiche d’un client actif.
+2. L’encart **Non partagé par l’athlète** liste ce qui manque (par exemple **poids, mensurations et nutrition**).
+3. Cliquez sur **Demander le partage**.
+
+Un message confirme l’envoi : **dans l’app** seulement, ou **par email et dans l’app** quand l’email a pu partir. Vous ne pouvez envoyer qu’une demande tous les 7 jours par client : le bouton passe à **Demande envoyée** et l’encart indique la date de relance possible.
+
+> **Astuce** : expliquez d’abord à votre client pourquoi ces données vous aident (ajuster les apports, suivre une prise de masse…). Une demande attendue est plus souvent acceptée.
+
+## Ce que voit votre client
+
+Sur l’accueil de son app, un bandeau lui indique que vous demandez à voir son poids, ses mensurations et sa nutrition, avec deux choix : **Choisir** ou **Pas maintenant**.
+
+Ses réglages se trouvent dans la carte **Mon coach** (onglet **Social**, puis **Mon cercle**) :
+
+- la rubrique **Données de santé partagées** propose un interrupteur par catégorie ;
+- il peut couper un partage à tout moment, et vos tuiles redeviennent masquées ;
+- la rubrique **Informations détenues par votre coach** lui montre l’identité que vous avez saisie sur sa fiche ;
+- le bouton **Quitter** met fin au suivi : vous ne voyez plus ses séances et ses données restent dans son compte.
+
+## Et votre propre profil ?
+
+La ligne **Moi-même** du tableau de bord correspond à votre propre profil sportif. Ces données sont les vôtres : tout y est visible, sans demande de partage.

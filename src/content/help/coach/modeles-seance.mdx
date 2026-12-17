@@ -1,0 +1,79 @@
+export const meta = {
+  title: 'Créer vos modèles de séance pour vos programmes coach',
+  description: 'Composer vos séances types une fois, les retrouver dans votre bibliothèque coach, les dupliquer, les modifier et les poser dans n’importe quel programme client.',
+  updatedAt: '2026-12-17',
+  section: 'programmes',
+  order: 7,
+  screens: [
+    { label: 'Modèles de séance', path: '/coach/programs?tab=modeles' },
+    { label: 'Nouveau programme', path: '/coach/programs/new' },
+  ],
+  howTo: {
+    name: 'Créer un modèle de séance dans l’espace coach RCoach',
+    steps: [
+      { name: 'Ouvrir la bibliothèque', text: 'Dans Programmes, touchez « Nouveau modèle de séance » en haut de la page.' },
+      { name: 'Nommer la séance', text: 'Saisissez un nom (Push A, Upper, Legs…), choisissez si besoin le type de séance, puis touchez « Ouvrir l’éditeur ».' },
+      { name: 'Ajouter les exercices', text: 'Touchez « Ajouter un exercice », puis réglez les séries, les répétitions et la charge de chaque exercice.' },
+      { name: 'Enregistrer', text: 'Touchez « Enregistrer » : le modèle rejoint l’onglet Modèles de séance et peut être posé dans vos programmes.' },
+    ],
+  },
+  faq: [
+    { question: 'Mes modèles coach apparaissent-ils dans mes séances perso ?', answer: 'Non. La bibliothèque coach est réservée à vos programmes. Pour réutiliser une séance perso, copiez-la avec « Copier depuis mes séances » : l’original reste dans votre app.' },
+    { question: 'Si je modifie un modèle, les programmes déjà publiés changent-ils ?', answer: 'Non. Chaque séance posée dans un programme garde sa propre copie. Vos modifications s’appliquent aux prochaines séances que vous poserez.' },
+    { question: 'Que se passe-t-il si je supprime un modèle ?', answer: 'Le modèle est définitivement supprimé, et les séances de programme qui l’utilisent sont aussi retirées. Une fenêtre de confirmation vous le rappelle avant la suppression.' },
+  ],
+  relatedSlugs: ['programmes', 'import-seance', 'prescriptions'],
+}
+
+Un modèle de séance est une séance type (Push, Pull, Full body…) que vous composez une seule fois, puis que vous posez dans les programmes de vos clients. Cette page explique comment créer, retrouver et faire évoluer votre bibliothèque.
+
+## Où se trouvent vos modèles
+
+Ouvrez **Programmes** dans la navigation coach, puis l’onglet **Modèles de séance**. Le compteur à côté de l’onglet indique le nombre de modèles.
+
+Cette **Bibliothèque de séances** est séparée de vos séances d’athlète : les modèles coach n’apparaissent pas dans vos séances perso, et inversement.
+
+Chaque carte affiche :
+
+- le nom du modèle, le nombre d’exercices et de séries (hors échauffement) ;
+- les principaux groupes musculaires travaillés ;
+- l’usage : **Dans 2 programmes**, par exemple, ou **Pas encore utilisé**.
+
+Le champ de recherche (**Nom, exercice…**) filtre par nom de modèle, nom de dossier ou nom d’exercice, sans tenir compte des accents.
+
+## Créer un modèle
+
+1. Touchez **Nouveau modèle de séance** en haut de la page **Programmes** (ou **Créer un modèle** si la bibliothèque est vide).
+2. Saisissez le **Nom** de la séance. Choisissez si besoin le **Type de séance**, **Circuit** ou **EMOM** ; pour un EMOM, indiquez la durée totale et l’intervalle.
+3. Touchez **Ouvrir l’éditeur**.
+4. Touchez **Ajouter un exercice**, puis réglez les séries, les répétitions et la charge. Vous pouvez réordonner les exercices et les regrouper en superset.
+5. Rangez le modèle dans un **Dossier** si vous le souhaitez.
+6. Touchez **Enregistrer**.
+
+Sur ordinateur, l’éditeur s’ouvre en grand : le formulaire à gauche, et à droite le schéma **Muscles sollicités**, qui se met à jour à chaque exercice ajouté (muscle principal compté double, muscle secondaire simple).
+
+> **Astuce** : vous pouvez aussi créer un modèle sans quitter un programme, avec le bouton **Créer** de la bibliothèque du constructeur. Voir [Construire et attribuer un programme](/help/coach/programmes).
+
+## Modifier, dupliquer ou supprimer
+
+Touchez **Modifier** sur une carte pour ouvrir l’éditeur **Modifier le modèle**. Vous y trouvez :
+
+- **Enregistrer** et **Annuler** ;
+- **Dupliquer**, pour partir d’une copie (variante B d’une séance, version allégée…) ;
+- le menu de l’éditeur, avec **Supprimer le modèle**.
+
+> **Bon à savoir** : les modifications s’appliquent aux prochaines séances posées ; les programmes déjà publiés gardent leur copie. Pour changer la séance d’un client en cours de programme, retirez-la du jour concerné puis reposez le modèle mis à jour.
+
+La suppression est définitive : les séances de programme qui utilisent ce modèle sont aussi retirées.
+
+## Réutiliser des séances existantes
+
+- **Depuis vos séances perso** : touchez **Copier depuis mes séances**, puis **Copier** en face de chaque séance. Vos séances perso restent dans l’app ; une copie rejoint la bibliothèque coach.
+- **Depuis le catalogue RCoach** : dans le constructeur de programme, l’onglet **Catalogue** de la bibliothèque propose des modèles officiels. Les ouvrir ou les ajouter à un jour en place une copie dans votre bibliothèque coach.
+- **Depuis un texte, un tableur ou une photo** : voir [Importer une séance existante](/help/coach/import-seance).
+
+> **Bon à savoir** : sur le plan Gratuit, le nombre de modèles est plafonné, et vos séances perso comptent avec votre bibliothèque coach. Une fois la limite atteinte, la fenêtre **Limite de modèles atteinte** s’affiche à la création.
+
+## Sur mobile
+
+L’éditeur s’ouvre dans une feuille plein écran qui monte du bas, avec **Annuler**, **Dupliquer** et **Enregistrer** en haut. Le schéma des muscles sollicités n’y est pas affiché : les groupes musculaires restent visibles sur les cartes de la bibliothèque.

@@ -41,7 +41,7 @@ export function StandaloneDocumentLink({
   }
 
   return (
-    <Link to={path} className={cn(className)} onClick={onClick}>
+    <Link to={path} className={cn(className)} onClick={onClick} {...rest}>
       {children}
     </Link>
   )

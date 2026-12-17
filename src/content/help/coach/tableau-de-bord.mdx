@@ -1,0 +1,80 @@
+export const meta = {
+  title: 'Lire le tableau de bord coach et le score de décrochage',
+  description: 'Comprendre les cartes du tableau de bord coach, le score de décrochage sur 14 jours, ses niveaux et les colonnes de la liste de vos clients.',
+  updatedAt: '2026-12-17',
+  section: 'demarrer',
+  order: 4,
+  screens: [
+    { label: 'Tableau de bord coach', path: '/coach' },
+  ],
+  faq: [
+    { question: 'Comment est calculé le score de décrochage ?', answer: 'C’est un score de 0 à 100 qui additionne des signaux observés surtout sur les 14 derniers jours : inactivité, fréquence en baisse, séances prévues manquées, effort ressenti en baisse et repas plus saisis. À partir de 25, le client est À surveiller ; à partir de 50, il Décroche.' },
+    { question: 'Un nouveau client apparaît-il tout de suite comme Décroche ?', answer: 'Non. Un client qui n’a encore enregistré aucune séance n’est pas signalé pendant ses 14 premiers jours de suivi. Passé ce délai, l’absence de séance compte dans son score.' },
+    { question: 'Pourquoi la ligne Moi-même apparaît-elle dans ma liste ?', answer: 'Elle correspond à votre propre profil sportif, si vous vous entraînez aussi avec RCoach. Elle n’a pas de score et n’est pas comptée dans les cartes Clients actifs, Décrochent ou À surveiller.' },
+  ],
+  relatedSlugs: ['fiche-client', 'statistiques', 'inviter-clients'],
+}
+
+Le tableau de bord (**Dashboard**) classe vos clients par risque de décrochage : ceux qui ont besoin de vous en premier sont en haut. Cette page explique comment le lire et comment le score est calculé.
+
+## Les quatre cartes du haut
+
+- **Clients actifs** : le nombre de clients dont la relation est active. Un clic affiche toute la liste.
+- **Décrochent** : le nombre de clients au niveau **Décroche**. Un clic filtre la liste sur eux.
+- **À surveiller** : le nombre de clients au niveau **À surveiller**. Un clic filtre la liste sur eux.
+- **Séances 7 jours** : le total des séances de vos clients sur les 7 derniers jours. Un clic fait défiler jusqu’à l’activité récente.
+
+Cliquez à nouveau sur une carte de filtre, ou sur **Voir tous les clients**, pour revenir à la liste complète.
+
+Juste en dessous, une carte rappelle vos invitations en attente, avec le bouton **Voir les invitations**. Voir [Inviter et gérer vos clients](/help/coach/inviter-clients).
+
+## Le score de décrochage
+
+Chaque client reçoit un score de 0 à 100 : plus il est élevé, plus le client décroche. Trois niveaux en découlent :
+
+- **Engagé** : moins de 25.
+- **À surveiller** : de 25 à 49.
+- **Décroche** : 50 et plus.
+
+Le score additionne les signaux suivants, plafonnés à 100 :
+
+1. **Inactif** : dernière séance il y a plus de 7 jours, et un signal plus fort au-delà de 14 jours.
+2. **Aucune séance** : aucune séance enregistrée. Un nouveau client n’est pas signalé pendant ses 14 premiers jours de suivi.
+3. **Fréquence en baisse** : sur les 14 derniers jours, le client s’entraîne nettement moins souvent que sur les 6 semaines précédentes.
+4. **Séances manquées** : une part importante des séances prévues dans vos programmes sur 14 jours n’a pas été faite. Une séance faite la veille ou le lendemain du jour prévu compte comme faite.
+5. **Effort en baisse** : l’effort ressenti moyen (RPE) a baissé d’au moins un point.
+6. **Diète non saisie** : aucun repas saisi depuis une semaine, alors que le client en saisissait avant. Ce signal suppose que le client vous partage sa nutrition.
+
+Le détail des signaux d’un client figure dans la tuile **Décrochage** de sa [fiche client](/help/coach/fiche-client).
+
+## Lire une ligne de la liste
+
+La section **Mes clients** est triée du plus urgent au moins urgent. Chaque ligne affiche :
+
+- **Client** : le nom, puis le signal principal (par exemple « Dernière séance il y a 9 jours ») ou, à défaut, le programme en cours ou **Sans programme assigné**.
+- **Statut** : le niveau et le score.
+- **Dernière séance** : **Aujourd’hui**, **Hier**, « Il y a 3 j »…
+- **8 semaines** : une barre par semaine, la semaine en cours étant mise en avant.
+- **Assiduité** : la part des séances prévues réalisées sur 28 jours. Un tiret s’affiche si rien n’était prévu.
+- **Diète 7 j** : une case par jour où le client a saisi ses repas sur les 7 derniers jours.
+
+Cliquez sur une ligne pour ouvrir la fiche du client.
+
+> **Bon à savoir** : la colonne **Diète 7 j** et le signal **Diète non saisie** dépendent de l’accord du client. Voir [Données de santé : ce que vos clients partagent](/help/coach/partage-donnees).
+
+## La ligne Moi-même
+
+La première ligne, marquée **Moi-même**, est votre propre profil sportif (**Mon profil sportif**). Elle n’a pas de score de décrochage et n’entre dans aucun compteur.
+
+## Plus bas sur la page
+
+- **Message à vos athlètes** : publiez un message dans le fil de tous vos clients actifs. Voir [Communiquer avec vos athlètes](/help/coach/messages-athletes).
+- **Activité recente** : les dernières séances de vos clients actifs. **Voir tout** ouvre la page **Analytics**, détaillée dans [Suivre la progression](/help/coach/statistiques).
+
+Tant que vous n’avez ni client ni invitation, la carte **Pour bien démarrer** s’affiche en haut de la page avec vos premières étapes, et la liste propose le bouton **Inviter un client**.
+
+> **Astuce** : commencez votre journée par les cartes **Décrochent** puis **À surveiller**. Un message rapide à ces clients vaut souvent mieux qu’un nouveau programme.
+
+## Sur mobile
+
+Sur un écran étroit, chaque ligne de client se réduit au nom, au signal principal et au statut. Les colonnes **Dernière séance**, **8 semaines**, **Assiduité** et **Diète 7 j** sont masquées : ouvrez la fiche du client pour retrouver ces informations en détail.

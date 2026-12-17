@@ -1,0 +1,90 @@
+export const meta = {
+  title: 'Prescrire une séance : consignes, RPE cible et export PDF',
+  description: 'Créez une séance ponctuelle pour un client à partir d’un modèle, ajoutez vos consignes, une illustration et un RPE cible par série, puis exportez-la en PDF.',
+  updatedAt: '2026-12-17',
+  section: 'programmes',
+  order: 10,
+  screens: [
+    { label: 'Liste des clients', path: '/coach/clients' },
+    { label: 'Modèles de séance', path: '/coach/programs?tab=modeles' },
+  ],
+  howTo: {
+    name: 'Prescrire une séance à un client',
+    steps: [
+      { name: 'Ouvrir la fiche client', text: 'Depuis Clients ou le tableau de bord, touchez le nom du client.' },
+      { name: 'Choisir un modèle', text: 'Touchez « Nouvelle prescription » puis choisissez un modèle de votre bibliothèque coach. Il est copié pour ce client.' },
+      { name: 'Ajouter vos consignes', text: 'Pour chaque exercice, rédigez un commentaire coach et choisissez si besoin une illustration.' },
+      { name: 'Fixer les RPE cibles', text: 'Saisissez un RPE cible pour chaque série, entre 6 et 10 par pas de 0,5.' },
+      { name: 'Exporter si besoin', text: 'Touchez « Exporter PDF » pour obtenir une version imprimable de la séance.' },
+    ],
+  },
+  faq: [
+    { question: 'Quelle différence entre une prescription et un programme ?', answer: 'Un programme place des séances sur un calendrier de plusieurs semaines. Une prescription est une séance ponctuelle, préparée pour un client à partir d’un modèle, avec vos consignes exercice par exercice et un RPE cible par série.' },
+    { question: 'Modifier la prescription change-t-il mon modèle ?', answer: 'Non. Le modèle est copié au moment de la création : vos commentaires, illustrations et RPE cibles ne concernent que cette prescription.' },
+    { question: 'Où mon client trouve-t-il la séance ?', answer: 'Dans son app, onglet Séances, carte Coach. Il la lance avec le bouton « Démarrer » et retrouve vos consignes pendant la séance.' },
+  ],
+  relatedSlugs: ['modeles-seance', 'fiche-client', 'programmes'],
+}
+
+Une prescription est une séance ponctuelle que vous préparez pour un client précis : vous partez d’un modèle, puis vous ajoutez vos consignes, une illustration et un RPE cible pour chaque série. Votre client la retrouve dans son app, et vous pouvez l’exporter en PDF.
+
+## Créer une prescription
+
+Les prescriptions se créent depuis la fiche du client.
+
+1. Ouvrez **Clients**, puis touchez le nom du client.
+2. Touchez **Nouvelle prescription**.
+3. Dans la fenêtre **Nouvelle prescription pour** suivi du nom du client, choisissez un modèle de votre bibliothèque coach.
+
+Le modèle est copié, avec ses exercices, ses séries, ses charges, ses répétitions et ses temps de repos. Vous arrivez directement sur la page de la prescription.
+
+Si la fenêtre affiche **Aucun modèle coach.**, créez d’abord un modèle depuis **Programmes**. Voir [Créer vos modèles de séance](/help/coach/modeles-seance).
+
+## Ajouter vos consignes
+
+La page de la prescription présente une carte par exercice. Vos modifications sont enregistrées dès que vous quittez un champ.
+
+### Commentaire coach
+
+Le champ **Commentaire coach** accueille vos indications : technique, amplitude, tempo, points de vigilance. Il accepte jusqu’à 2 000 caractères.
+
+### Illustration
+
+Sous **Illustration**, trois choix :
+
+- **Démo catalogue** : la démonstration de l’exercice fournie par RCoach, quand elle existe.
+- **Poster catalogue** : l’image fixe de cette démonstration.
+- **Upload coach** : votre propre image, par exemple une photo de placement.
+
+La pastille **Illustration définie** confirme qu’une image est associée à l’exercice.
+
+### RPE cible par série
+
+Dans **RPE cible par série**, chaque série (S1, S2…) a son champ. Saisissez une valeur de 6 à 10, par pas de 0,5. Laissez vide pour ne pas fixer de cible ; une valeur hors de cette échelle n’est pas enregistrée.
+
+> **Astuce** : un RPE cible de 8 correspond à environ deux répétitions en réserve. C’est un repère simple à donner à un client qui débute l’autorégulation.
+
+## Ce que voit votre client
+
+Dans son app, la séance apparaît dans l’onglet **Séances**, carte **Coach**, avec la mention **Par** suivie de votre nom. Il la lance avec **Démarrer**.
+
+Pendant la séance :
+
+- les exercices accompagnés d’un commentaire ou d’une illustration portent un badge **COACH**. En le touchant, il ouvre vos consignes et l’image ;
+- le RPE cible s’affiche en filigrane dans le choix du RPE de chaque série. Votre client saisit ensuite le RPE réellement ressenti.
+
+## Exporter en PDF
+
+Le bouton **Exporter PDF**, en haut de la page de la prescription, télécharge la séance en PDF. Le document reprend le titre, la date, votre nom et celui du client, puis pour chaque exercice les séries (répétitions, charge, repos), les RPE cibles, votre commentaire et l’illustration.
+
+C’est pratique pour une séance en salle sans téléphone, ou pour l’envoyer par vos propres moyens.
+
+## Suivre ce qui a été fait
+
+Sur la fiche du client, la carte **Prescriptions** liste toutes ses prescriptions. Chacune porte la pastille **À faire** ou **Réalisée le** suivie de la date. Touchez un titre pour rouvrir la prescription.
+
+Dans **Dernières séances**, une séance issue d’une prescription porte la mention **prescription** ; touchez-la pour voir le détail de ce que votre client a réellement fait.
+
+## Sur mobile
+
+La page de la prescription s’utilise de la même façon sur téléphone : les cartes d’exercice s’empilent et le bouton **Exporter PDF** occupe toute la largeur.
