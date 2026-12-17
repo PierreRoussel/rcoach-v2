@@ -8,6 +8,39 @@ export type BlogContentManifestEntry = {
 }
 
 export const blogContentManifest: Record<string, BlogContentManifestEntry> = {
+  "catalogue-seances-musculation": {
+    "readingMinutes": 4,
+    "headings": [
+      {
+        "id": "comment-est-organise-le-catalogue",
+        "title": "Comment est organisé le catalogue"
+      },
+      {
+        "id": "filtrer-selon-votre-contexte-du-jour",
+        "title": "Filtrer selon votre contexte du jour"
+      },
+      {
+        "id": "lire-la-fiche-avant-de-se-lancer",
+        "title": "Lire la fiche avant de se lancer"
+      },
+      {
+        "id": "les-seances-premium",
+        "title": "Les séances Premium"
+      },
+      {
+        "id": "pourquoi-partir-d-un-modele-de-seance",
+        "title": "Pourquoi partir d’un modèle de séance"
+      },
+      {
+        "id": "questions-frequentes",
+        "title": "Questions fréquentes"
+      },
+      {
+        "id": "pour-aller-plus-loin",
+        "title": "Pour aller plus loin"
+      }
+    ]
+  },
   "comment-suivre-ses-macros": {
     "readingMinutes": 2,
     "headings": [
@@ -117,6 +150,35 @@ export const blogContentManifest: Record<string, BlogContentManifestEntry> = {
       }
     ]
   },
+  "maintien-calorique-estimation": {
+    "readingMinutes": 4,
+    "headings": [
+      {
+        "id": "la-methode-apports-moins-variation-de-poids",
+        "title": "La méthode : apports moins variation de poids"
+      },
+      {
+        "id": "des-donnees-honnetes-avant-tout",
+        "title": "Des données honnêtes avant tout"
+      },
+      {
+        "id": "diete-poids-sur-un-meme-graphique",
+        "title": "Diète × poids sur un même graphique"
+      },
+      {
+        "id": "ce-que-le-coach-en-fait",
+        "title": "Ce que le coach en fait"
+      },
+      {
+        "id": "questions-frequentes",
+        "title": "Questions fréquentes"
+      },
+      {
+        "id": "pour-aller-plus-loin",
+        "title": "Pour aller plus loin"
+      }
+    ]
+  },
   "objectif-poids-methode-progressive": {
     "readingMinutes": 1,
     "headings": [
@@ -194,6 +256,35 @@ export const blogContentManifest: Record<string, BlogContentManifestEntry> = {
       {
         "id": "limites-a-connaitre",
         "title": "Limites à connaître"
+      },
+      {
+        "id": "pour-aller-plus-loin",
+        "title": "Pour aller plus loin"
+      }
+    ]
+  },
+  "seances-coach-prevu-fait": {
+    "readingMinutes": 4,
+    "headings": [
+      {
+        "id": "cote-athlete-les-bonnes-seances-au-bon-moment",
+        "title": "Côté athlète : les bonnes séances au bon moment"
+      },
+      {
+        "id": "pendant-la-seance-la-cible-du-coach-sous-les-yeux",
+        "title": "Pendant la séance : la cible du coach sous les yeux"
+      },
+      {
+        "id": "cote-coach-le-prevu-fait-sans-tableur",
+        "title": "Côté coach : le « prévu / fait » sans tableur"
+      },
+      {
+        "id": "pourquoi-c-est-utile-au-coach",
+        "title": "Pourquoi c’est utile au coach"
+      },
+      {
+        "id": "questions-frequentes",
+        "title": "Questions fréquentes"
       },
       {
         "id": "pour-aller-plus-loin",

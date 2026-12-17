@@ -93,6 +93,7 @@ export function blogPostingJsonLd(input: {
   slug: string
   publishedAt: string
   coverImage?: string
+  tags?: string[]
 }) {
   return {
     '@context': 'https://schema.org',
@@ -100,6 +101,8 @@ export function blogPostingJsonLd(input: {
     headline: input.title,
     description: input.description,
     datePublished: input.publishedAt,
+    inLanguage: 'fr',
+    ...(input.tags && input.tags.length > 0 ? { keywords: input.tags.join(', ') } : {}),
     image: input.coverImage ? absoluteUrl(input.coverImage) : absoluteUrl('/og-share-default.svg'),
     author: {
       '@type': 'Organization',

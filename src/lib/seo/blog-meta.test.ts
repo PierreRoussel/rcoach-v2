@@ -23,6 +23,14 @@ describe('parseBlogPostMeta', () => {
     expect(parsed.relatedSlugs).toEqual(['autre-article'])
   })
 
+  it('accepts an optional FAQ for FAQPage JSON-LD', () => {
+    const parsed = parseBlogPostMeta(
+      { ...SAMPLE_META, faq: [{ question: 'Q ?', answer: 'R.' }] },
+      'test',
+    )
+    expect(parsed.faq).toEqual([{ question: 'Q ?', answer: 'R.' }])
+  })
+
   it('rejects invalid category', () => {
     expect(() =>
       parseBlogPostMeta({ ...SAMPLE_META, category: 'invalid' }, 'bad'),
