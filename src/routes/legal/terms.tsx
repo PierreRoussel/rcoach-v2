@@ -8,5 +8,5 @@ export const Route = createFileRoute('/legal/terms')({
 })
 
 function TermsPage() {
-  return <LegalDocumentLayout document={termsDocument} />
+  return <LegalDocumentLayout document={termsDocument} path="/legal/terms" />
 }

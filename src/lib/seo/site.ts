@@ -12,7 +12,8 @@ export const PLAY_STORE_URL = `https://play.google.com/store/apps/details?id=${A
 export const SITE_DEFAULT_DESCRIPTION =
   'App française gratuite pour noter macros, suivre le poids et logger ses séances. RCoach : musculation + nutrition sur Android et le web.'
 
-export const SITE_DEFAULT_OG_IMAGE = '/og-share-default.svg'
+/** PNG 1200×630 : les réseaux sociaux n’affichent pas les images de partage SVG. */
+export const SITE_DEFAULT_OG_IMAGE = '/og-share-default.png'
 
 /**
  * Captures produit (kit Play Store) servies depuis public/marketing.

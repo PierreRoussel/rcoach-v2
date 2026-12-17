@@ -8,5 +8,5 @@ export const Route = createFileRoute('/legal/privacy')({
 })
 
 function PrivacyPage() {
-  return <LegalDocumentLayout document={privacyPolicyDocument} />
+  return <LegalDocumentLayout document={privacyPolicyDocument} path="/legal/privacy" />
 }

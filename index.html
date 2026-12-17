@@ -43,34 +43,39 @@
     <meta name="apple-mobile-web-app-title" content="RCoach" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta
+      data-static-head
       name="description"
       content="App française gratuite pour noter macros, suivre le poids et logger ses séances. RCoach : musculation + nutrition sur Android et le web."
     />
     <meta
+      data-static-head
       name="keywords"
       content="app gratuite macros, noter calories, suivi poids, objectif perte de poids, carnet musculation, suivi séances, RCoach"
     />
-    <meta property="og:locale" content="fr_FR" />
-    <meta property="og:locale:alternate" content="en_US" />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="RCoach" />
-    <meta property="og:title" content="RCoach — App gratuite musculation, macros & poids" />
+    <meta data-static-head property="og:locale" content="fr_FR" />
+    <meta data-static-head property="og:type" content="website" />
+    <meta data-static-head property="og:site_name" content="RCoach" />
+    <meta data-static-head property="og:title" content="RCoach — App gratuite musculation, macros & poids" />
     <meta
+      data-static-head
       property="og:description"
       content="Noter macros, suivre le poids, logger les séances. Gratuit pour démarrer — Google Play et web."
     />
-    <meta property="og:url" content="https://rcoach.fr/" />
-    <meta property="og:image" content="https://rcoach.fr/og-share-default.svg" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="RCoach — App gratuite musculation, macros & poids" />
+    <meta data-static-head property="og:url" content="https://rcoach.fr/" />
+    <meta data-static-head property="og:image" content="https://rcoach.fr/og-share-default.png" />
+    <meta data-static-head name="twitter:card" content="summary_large_image" />
+    <meta data-static-head name="twitter:title" content="RCoach — App gratuite musculation, macros & poids" />
     <meta
+      data-static-head
       name="twitter:description"
       content="Noter macros, suivre le poids, logger les séances. Gratuit pour démarrer — Google Play et web."
     />
-    <meta name="twitter:image" content="https://rcoach.fr/og-share-default.svg" />
-    <title>RCoach — App gratuite musculation, macros & poids</title>
-    <link rel="canonical" href="https://rcoach.fr/" />
-    <link rel="alternate" type="text/plain" href="https://rcoach.fr/llms.txt" title="llms.txt" />
+    <meta data-static-head name="twitter:image" content="https://rcoach.fr/og-share-default.png" />
+    <!-- data-static-head : valeurs par défaut pour les robots sans JS, retirées au démarrage de l’app
+         (src/lib/seo/static-head.ts). Pas de canonical ici : il vaudrait pour toutes les routes de la SPA.
+         Le titre reste en secours pour les routes sans PageMeta : React insère le sien avant, il prime. -->
+    <title data-default-title>RCoach — App gratuite musculation, macros & poids</title>
+    <link data-static-head rel="alternate" type="text/plain" href="https://rcoach.fr/llms.txt" title="llms.txt" />
   </head>
   <body>
     <div id="root"></div>

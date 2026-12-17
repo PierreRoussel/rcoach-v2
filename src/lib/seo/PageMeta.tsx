@@ -36,7 +36,6 @@ export function PageMeta({
       <link rel="alternate" type="text/plain" href={absoluteUrl('/llms.txt')} title="llms.txt" />
       {noIndex ? <meta name="robots" content="noindex, nofollow" /> : null}
       <meta property="og:locale" content="fr_FR" />
-      <meta property="og:locale:alternate" content="en_US" />
       <meta property="og:type" content={ogType} />
       <meta property="og:site_name" content={SITE_NAME} />
       <meta property="og:title" content={fullTitle} />

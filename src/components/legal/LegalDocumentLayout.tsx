@@ -10,21 +10,28 @@ import {
   LEGAL_PATHS,
   supportMailto,
 } from '@/lib/legal/config'
+import { PageMeta } from '@/lib/seo/PageMeta'
 import { cn } from '@/lib/utils'
 
 type LegalDocumentLayoutProps = {
   document: LegalDocument
+  /** Chemin public de la page : pose titre, description et canonical. */
+  path?: string
   children?: ReactNode
   className?: string
 }
 
 export function LegalDocumentLayout({
   document,
+  path,
   children,
   className,
 }: LegalDocumentLayoutProps) {
   return (
     <div className={cn('mx-auto min-h-svh max-w-2xl bg-background px-4 py-8', className)}>
+      {path ? (
+        <PageMeta title={document.title} description={document.description} path={path} />
+      ) : null}
       <AppReturnNav className="mb-4" />
       <div className="mb-8 flex items-center justify-between gap-4">
         <BrandLogo compact />

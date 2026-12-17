@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 
 import { AppReturnNav } from '@/components/legal/AppReturnNav'
+import { JsonLdScript } from '@/components/marketing/JsonLdScript'
 import { LegalLinksRow } from '@/components/legal/LegalLinksRow'
 import { BrandLogo } from '@/design-system'
 import {
@@ -8,6 +9,8 @@ import {
   SUPPORT_EMAIL,
   supportMailto,
 } from '@/lib/legal/config'
+import { PageMeta } from '@/lib/seo/PageMeta'
+import { faqPageJsonLd } from '@/lib/seo/json-ld'
 
 export const Route = createFileRoute('/help')({
   component: HelpPage,
@@ -38,6 +41,12 @@ const faqItems = [
 function HelpPage() {
   return (
     <div className="mx-auto min-h-svh max-w-2xl bg-background px-4 py-8">
+      <PageMeta
+        title="Aide et support"
+        description="Aide RCoach : supprimer son compte, exporter ses données, gérer son abonnement Premium et contacter le support."
+        path="/help"
+      />
+      <JsonLdScript data={faqPageJsonLd([...faqItems])} />
       <AppReturnNav className="mb-4" />
       <BrandLogo compact />
       <header className="mt-8 space-y-2">

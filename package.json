@@ -16,6 +16,7 @@
     "build": "vite build && node scripts/generate-sitemap.mjs",
     "build:web": "npm run build && node scripts/prerender-public-routes.mjs",
     "build:pages": "npx playwright install chromium && npm run build:web",
+    "generate:og-image": "node scripts/generate-og-image.mjs",
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "preview": "vite preview",

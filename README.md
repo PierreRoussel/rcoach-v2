@@ -123,6 +123,18 @@ import { ThemeProvider, useTheme, PageHeader, Pill } from '@/design-system'
 - File Dexie (`src/lib/graphql/sync-queue.ts`) avec `client_id` idempotent, bannière
   « en attente d'envoi » et écran de récupération (réessayer / exporter / supprimer).
 
+## Déploiement web (SEO)
+
+Le site public doit être déployé **prérendu**, sinon chaque URL sert la coquille vide de la SPA
+(pas de H1, pas de données structurées, invisible pour les robots sans JavaScript).
+
+- Commande de build Cloudflare Pages : `npm run build:pages` (installe Chromium, build, sitemap,
+  `llms.txt`, prérendu). Variables requises au build : `VITE_NHOST_SUBDOMAIN`, `VITE_NHOST_REGION`,
+  `CODEGEN_HASURA_ADMIN_SECRET` (fiches exercices et modèles de séance).
+- Le prérendu échoue si une page publique n'a pas de H1 ou un canonical qui ne pointe pas sur elle-même.
+- Contrôle après déploiement : `curl -s https://rcoach.fr/tarifs | grep -c "<h1"` doit renvoyer 1.
+- Image de partage : `npm run generate:og-image` (`public/og-share-default.png`).
+
 ## Tests
 
 ```bash

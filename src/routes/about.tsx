@@ -8,6 +8,7 @@ import {
   LEGAL_PATHS,
   supportMailto,
 } from '@/lib/legal/config'
+import { PageMeta } from '@/lib/seo/PageMeta'
 
 export const Route = createFileRoute('/about')({
   component: AboutPage,
@@ -16,6 +17,11 @@ export const Route = createFileRoute('/about')({
 function AboutPage() {
   return (
     <div className="mx-auto min-h-svh max-w-2xl bg-background px-4 py-8">
+      <PageMeta
+        title="À propos de RCoach"
+        description="RCoach est une application française de musculation et de nutrition, disponible sur Android et sur le web."
+        path="/about"
+      />
       <BrandLogo compact />
       <header className="mt-8 space-y-2">
         <h1 className="font-display text-3xl font-black">À propos de RCoach</h1>

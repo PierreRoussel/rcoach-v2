@@ -8,5 +8,5 @@ export const Route = createFileRoute('/legal/cgv')({
 })
 
 function CgvPage() {
-  return <LegalDocumentLayout document={cgvDocument} />
+  return <LegalDocumentLayout document={cgvDocument} path="/legal/cgv" />
 }

@@ -2,8 +2,12 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { buildCloudflareRoutesJson, buildSitemapXml } from './lib/seo-deploy.mjs'
-import { listPublicSitemapPathsAsync } from './lib/public-routes.mjs'
+import { buildCloudflareRoutesJson, buildLlmsTxt, buildSitemapXml } from './lib/seo-deploy.mjs'
+import {
+  listBlogPosts,
+  listPublicSitemapPathsAsync,
+  listSitemapLastmodByPath,
+} from './lib/public-routes.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const distDir = path.resolve(__dirname, '../dist')
@@ -13,12 +17,17 @@ fs.mkdirSync(distDir, { recursive: true })
 
 const publicPaths = await listPublicSitemapPathsAsync()
 
-const sitemap = buildSitemapXml(siteUrl, publicPaths)
+const blogPosts = listBlogPosts()
+const sitemap = buildSitemapXml(siteUrl, publicPaths, listSitemapLastmodByPath(blogPosts))
 fs.writeFileSync(path.join(distDir, 'sitemap.xml'), sitemap, 'utf8')
 
 const routesJson = buildCloudflareRoutesJson(publicPaths)
 fs.writeFileSync(path.join(distDir, '_routes.json'), `${JSON.stringify(routesJson, null, 2)}\n`, 'utf8')
 
+const llmsBase = fs.readFileSync(path.resolve(__dirname, '../public/llms.txt'), 'utf8')
+fs.writeFileSync(path.join(distDir, 'llms.txt'), buildLlmsTxt(llmsBase, siteUrl, blogPosts), 'utf8')
+
 const urlCount = publicPaths.length
 console.log(`Wrote sitemap with ${urlCount} URLs to dist/sitemap.xml`)
+console.log(`Wrote llms.txt with ${blogPosts.length} blog articles`)
 console.log(`Wrote Cloudflare _routes.json with ${routesJson.exclude.length} static excludes`)

@@ -113,7 +113,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
   const spaResponse = await context.next()
   const spaHtml = await spaResponse.text()
   const requestUrl = new URL(context.request.url)
-  const imageUrl = new URL('/og-share-default.svg', requestUrl.origin).toString()
+  const imageUrl = new URL('/og-share-default.png', requestUrl.origin).toString()
 
   const workout = await fetchSharedWorkout(context.env, token)
   const author = workout?.user?.display_name

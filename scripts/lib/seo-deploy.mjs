@@ -21,7 +21,7 @@ const STATIC_ASSET_EXCLUDES = [
   '/pwa-512.png',
   '/pwa-maskable-512.png',
   '/icons.svg',
-  '/og-share-default.svg',
+  '/og-share-default.png',
   '/badges/*',
   '/onboarding/*',
   '/exercise-fallbacks/*',
@@ -51,7 +51,11 @@ function xmlEscape(value) {
     .replaceAll("'", '&apos;')
 }
 
-export function buildSitemapXml(siteUrl, paths = listPublicPrerenderPaths()) {
+/**
+ * `lastmodByPath` : date ISO (AAAA-MM-JJ) par chemin. Uniquement des dates
+ * réelles (publication / mise à jour) — pas la date du build, que Google ignore.
+ */
+export function buildSitemapXml(siteUrl, paths = listPublicPrerenderPaths(), lastmodByPath = {}) {
   const baseUrl = siteUrl.replace(/\/$/, '')
   const urls = paths.map((pathname) => {
     const loc = pathname === '/' ? baseUrl : `${baseUrl}${pathname}`
@@ -72,8 +76,11 @@ export function buildSitemapXml(siteUrl, paths = listPublicPrerenderPaths()) {
             ? '0.7'
             : '0.8'
 
+    const lastmod = lastmodByPath[pathname]
+    const lastmodLine = lastmod ? `\n    <lastmod>${xmlEscape(lastmod)}</lastmod>` : ''
+
     return `  <url>
-    <loc>${xmlEscape(loc)}</loc>
+    <loc>${xmlEscape(loc)}</loc>${lastmodLine}
     <changefreq>${changefreq}</changefreq>
     <priority>${priority}</priority>
   </url>`
@@ -84,6 +91,77 @@ export function buildSitemapXml(siteUrl, paths = listPublicPrerenderPaths()) {
 ${urls.join('\n')}
 </urlset>
 `
+}
+
+/**
+ * Garde-fou du prérendu : une page publique sans H1, ou dont le canonical ne
+ * pointe pas sur elle-même, est invisible ou dédupliquée par les moteurs.
+ * Retourne la liste des problèmes (vide = OK).
+ */
+export function checkPrerenderedHtml(routePath, html) {
+  const problems = []
+  const canonicals = [...html.matchAll(/<link\b[^>]*\brel="canonical"[^>]*>/g)].map(
+    (match) => /\bhref="([^"]*)"/.exec(match[0])?.[1] ?? '',
+  )
+
+  if (canonicals.length !== 1) {
+    problems.push(`expected exactly 1 canonical, found ${canonicals.length}`)
+  } else {
+    let pathname = ''
+    try {
+      pathname = new URL(canonicals[0]).pathname
+    } catch {
+      pathname = canonicals[0]
+    }
+    const normalize = (value) => (value.length > 1 ? value.replace(/\/$/, '') : value)
+    if (normalize(pathname) !== normalize(routePath)) {
+      problems.push(`canonical points to "${canonicals[0]}"`)
+    }
+  }
+
+  if (!/<h1[\s>]/.test(html)) {
+    problems.push('no <h1>')
+  }
+
+  const descriptions = html.match(/<meta\b[^>]*\bname="description"[^>]*>/g) ?? []
+  if (descriptions.length !== 1) {
+    problems.push(`expected exactly 1 meta description, found ${descriptions.length}`)
+  }
+
+  return problems
+}
+
+/** Retire du sitemap les URL qui n’ont pas pu être prérendues (page absente côté app). */
+export function removeSitemapPaths(sitemapXml, siteUrl, paths) {
+  const baseUrl = siteUrl.replace(/\/$/, '')
+  const locs = new Set(paths.map((pathname) => xmlEscape(`${baseUrl}${pathname}`)))
+  return sitemapXml.replace(/  <url>\n    <loc>([^<]*)<\/loc>[\s\S]*?<\/url>\n/g, (block, loc) =>
+    locs.has(loc) ? '' : block,
+  )
+}
+
+const LLMS_BLOG_HEADING = '## Blog articles'
+
+/**
+ * Régénère la section « Blog articles » de llms.txt depuis les MDX, pour qu’elle
+ * ne dérive plus du sitemap. Le reste du fichier (public/llms.txt) est conservé.
+ */
+export function buildLlmsTxt(baseText, siteUrl, posts) {
+  const baseUrl = siteUrl.replace(/\/$/, '')
+  const lines = [...posts]
+    .sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)) || a.slug.localeCompare(b.slug))
+    .map((post) => `- ${post.title}: ${baseUrl}/blog/${post.slug} — ${post.description}`)
+  const section = `${LLMS_BLOG_HEADING}\n\n${lines.join('\n')}\n`
+
+  const normalized = baseText.replace(/\r\n/g, '\n')
+  const start = normalized.indexOf(LLMS_BLOG_HEADING)
+  if (start === -1) {
+    return `${normalized.trimEnd()}\n\n${section}`
+  }
+
+  const nextHeading = normalized.indexOf('\n## ', start + LLMS_BLOG_HEADING.length)
+  const tail = nextHeading === -1 ? '' : `\n${normalized.slice(nextHeading + 1)}`
+  return `${normalized.slice(0, start)}${section}${tail}`
 }
 
 export function isCoveredByPrerenderWildcard(routePath) {

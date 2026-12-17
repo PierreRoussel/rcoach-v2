@@ -9,11 +9,14 @@ import {
   ANDROID_PACKAGE_ID,
   PLAY_STORE_URL,
   SITE_DEFAULT_DESCRIPTION,
+  SITE_DEFAULT_OG_IMAGE,
   MARKETING_PHONE_SHOTS,
   SITE_NAME,
   absoluteUrl,
   marketingPhoneShotSrc,
 } from './site'
+import { PREMIUM_PLAN } from '@/lib/subscription/plans'
+
 import { howToJsonLd, softwareApplicationJsonLd } from './json-ld'
 
 describe('seo site constants', () => {
@@ -45,9 +48,30 @@ describe('softwareApplicationJsonLd', () => {
     expect(json.downloadUrl).toBe(PLAY_STORE_URL)
     expect(json.operatingSystem).toMatch(/Android/)
     expect(json.name).toBe(SITE_NAME)
-    expect(json.offers.price).toBe('0')
+    expect(json.offers[0].price).toBe('0')
     expect(json.featureList.length).toBeGreaterThan(3)
     expect(json.sameAs).toContain(PLAY_STORE_URL)
+  })
+})
+
+describe('softwareApplicationJsonLd offers', () => {
+  it('publishes the Premium prices shown on the pricing page', () => {
+    const [, monthly, annual] = softwareApplicationJsonLd().offers
+    expect(monthly).toMatchObject({
+      price: (PREMIUM_PLAN.monthlyPriceCents / 100).toFixed(2),
+      priceCurrency: 'EUR',
+    })
+    expect(annual).toMatchObject({
+      price: (PREMIUM_PLAN.annualPriceCents / 100).toFixed(2),
+      priceCurrency: 'EUR',
+    })
+  })
+})
+
+describe('share image', () => {
+  it('uses a raster default image (social networks do not render SVG)', () => {
+    expect(SITE_DEFAULT_OG_IMAGE).toMatch(/\.png$/)
+    expect(existsSync(path.join(process.cwd(), 'public', SITE_DEFAULT_OG_IMAGE))).toBe(true)
   })
 })
 

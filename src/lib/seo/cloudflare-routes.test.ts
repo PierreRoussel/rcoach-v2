@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'vitest'
 
-import { listPublicPrerenderPaths } from '../../../scripts/lib/public-routes.mjs'
+import {
+  listBlogPosts,
+  listBlogSlugs,
+  listPublicPrerenderPaths,
+  listSitemapLastmodByPath,
+} from '../../../scripts/lib/public-routes.mjs'
 import {
   CLOUDFLARE_ROUTES_MAX_RULES,
   PRERENDER_DIR_WILDCARDS,
   buildCloudflareRoutesJson,
+  buildLlmsTxt,
+  buildSitemapXml,
+  checkPrerenderedHtml,
+  removeSitemapPaths,
   isCoveredByPrerenderWildcard,
   isPrerenderWildcardHub,
 } from '../../../scripts/lib/seo-deploy.mjs'
@@ -70,5 +79,97 @@ describe('isPrerenderWildcardHub', () => {
     expect(isPrerenderWildcardHub('/blog')).toBe(true)
     expect(isPrerenderWildcardHub('/blog/')).toBe(true)
     expect(isPrerenderWildcardHub('/tarifs')).toBe(false)
+  })
+})
+
+describe('buildSitemapXml', () => {
+  it('adds lastmod only for paths with a real date', () => {
+    const xml = buildSitemapXml('https://rcoach.fr/', ['/', '/blog/foo'], {
+      '/blog/foo': '2026-07-01',
+    })
+
+    expect(xml).toContain('<loc>https://rcoach.fr/blog/foo</loc>\n    <lastmod>2026-07-01</lastmod>')
+    expect(xml.match(/<lastmod>/g)).toHaveLength(1)
+    expect(xml).toContain('<loc>https://rcoach.fr</loc>\n    <changefreq>')
+  })
+
+  it('dates every blog article from its MDX meta', () => {
+    const lastmod = listSitemapLastmodByPath()
+    const slugs = listBlogSlugs()
+
+    expect(slugs.length).toBeGreaterThan(0)
+    for (const slug of slugs) {
+      expect(lastmod[`/blog/${slug}`], slug).toMatch(/^\d{4}-\d{2}-\d{2}/)
+    }
+  })
+})
+
+describe('buildLlmsTxt', () => {
+  const posts = [
+    { slug: 'ancien', title: 'Ancien', description: 'Vieux.', publishedAt: '2026-01-01' },
+    { slug: 'recent', title: 'Récent', description: 'Neuf.', publishedAt: '2026-09-01' },
+  ]
+
+  it('replaces the blog section and keeps the rest of the file', () => {
+    const base = '# RCoach\n\n## Contact\n\n- Support\n\n## Blog articles\n\n- Périmé: https://rcoach.fr/blog/perime — x\n'
+    const out = buildLlmsTxt(base, 'https://rcoach.fr/', posts)
+
+    expect(out).toContain('## Contact\n\n- Support\n')
+    expect(out).not.toContain('Périmé')
+    expect(out.indexOf('/blog/recent')).toBeLessThan(out.indexOf('/blog/ancien'))
+    expect(out).toContain('- Récent: https://rcoach.fr/blog/recent — Neuf.')
+  })
+
+  it('keeps sections that follow the blog list and appends when the heading is missing', () => {
+    const withTail = buildLlmsTxt('## Blog articles\n\n- x\n\n## Fin\n\nok\n', 'https://rcoach.fr', posts)
+    expect(withTail).toMatch(/\/blog\/ancien — Vieux\.\n\n## Fin\n\nok\n$/)
+
+    const appended = buildLlmsTxt('# RCoach\n', 'https://rcoach.fr', posts)
+    expect(appended).toMatch(/^# RCoach\n\n## Blog articles\n/)
+  })
+
+  it('lists every MDX article of the repo', () => {
+    const out = buildLlmsTxt('# RCoach\n', 'https://rcoach.fr', listBlogPosts())
+    for (const slug of listBlogSlugs()) {
+      expect(out).toContain(`https://rcoach.fr/blog/${slug} — `)
+    }
+  })
+})
+
+describe('checkPrerenderedHtml', () => {
+  const page = (head: string, body = '<h1>Titre</h1>') =>
+    `<html><head>${head}</head><body>${body}</body></html>`
+  const description = '<meta name="description" content="x">'
+
+  it('accepts a page whose canonical points to itself', () => {
+    const html = page(`${description}<link rel="canonical" href="https://rcoach.fr/tarifs">`)
+    expect(checkPrerenderedHtml('/tarifs', html)).toEqual([])
+    expect(
+      checkPrerenderedHtml('/', page(`${description}<link rel="canonical" href="https://rcoach.fr/">`)),
+    ).toEqual([])
+  })
+
+  it('flags a canonical to another page, duplicates and a missing h1', () => {
+    const home = '<link rel="canonical" href="https://rcoach.fr/">'
+    expect(checkPrerenderedHtml('/tarifs', page(`${description}${home}`))[0]).toMatch(/canonical points to/)
+    expect(
+      checkPrerenderedHtml('/', page(`${description}${description}${home}${home}`, '<p>vide</p>')),
+    ).toEqual([
+      'expected exactly 1 canonical, found 2',
+      'no <h1>',
+      'expected exactly 1 meta description, found 2',
+    ])
+  })
+})
+
+describe('removeSitemapPaths', () => {
+  it('drops only the URLs that could not be prerendered', () => {
+    const xml = buildSitemapXml('https://rcoach.fr', ['/', '/exercices/dos/a', '/exercices/dos/b'])
+    const out = removeSitemapPaths(xml, 'https://rcoach.fr/', ['/exercices/dos/a'])
+
+    expect(out).not.toContain('/exercices/dos/a<')
+    expect(out).toContain('<loc>https://rcoach.fr/exercices/dos/b</loc>')
+    expect(out).toContain('<loc>https://rcoach.fr</loc>')
+    expect(out.match(/<url>/g)).toHaveLength(2)
   })
 })

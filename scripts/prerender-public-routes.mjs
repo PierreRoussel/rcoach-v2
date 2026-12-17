@@ -7,6 +7,28 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 
 import { listPublicPrerenderPathsAsync } from './lib/public-routes.mjs'
+import { checkPrerenderedHtml, removeSitemapPaths } from './lib/seo-deploy.mjs'
+
+// Miroir de src/lib/seo/static-head.ts (script Node sans alias TS).
+const STATIC_HEAD_ATTRIBUTE = 'data-static-head'
+const PAGE_META_HEAD_SELECTOR = [
+  'title:not([data-default-title])',
+  'meta[name="description"]',
+  'meta[name="keywords"]',
+  'meta[name="robots"]',
+  'meta[name^="twitter:"]',
+  'meta[property^="og:"]',
+  'link[rel="canonical"]',
+  'link[rel="alternate"][type="text/plain"]',
+].join(', ')
+
+/**
+ * Pages issues du catalogue Hasura : si l’app ne les résout pas (slug divergent,
+ * contenu dépublié) elle redirige ; on les saute au lieu de figer une copie d’une autre page.
+ */
+function isCatalogDetailPath(routePath) {
+  return /^\/exercices\/[^/]+\/[^/]+$/.test(routePath) || /^\/modeles-seance\/[^/]+$/.test(routePath)
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const distDir = path.resolve(__dirname, '../dist')
@@ -90,13 +112,36 @@ async function prerenderRoute(browser, routePath) {
     { timeout: 30_000 },
   )
 
+  const landedPath = new URL(page.url()).pathname.replace(/(.)\/$/, '$1')
+  if (landedPath !== routePath && isCatalogDetailPath(routePath)) {
+    await page.close()
+    console.warn(`Skipped ${routePath}: the app redirected to ${landedPath}`)
+    return false
+  }
+
+  // Les balises de PageMeta figées ici doivent céder la place à celles que React
+  // reposera au chargement : même marqueur que les défauts de index.html.
+  await page.evaluate(
+    ({ selector, attribute }) => {
+      for (const element of document.head.querySelectorAll(selector)) {
+        element.setAttribute(attribute, '')
+      }
+    },
+    { selector: PAGE_META_HEAD_SELECTOR, attribute: STATIC_HEAD_ATTRIBUTE },
+  )
+
   const html = await page.content()
+  const problems = checkPrerenderedHtml(routePath, html)
+  if (problems.length > 0) {
+    throw new Error(`Prerender check failed for ${routePath}: ${problems.join('; ')}`)
+  }
   const outputFile = routeToOutputFile(routePath)
   fs.mkdirSync(path.dirname(outputFile), { recursive: true })
   fs.writeFileSync(outputFile, html, 'utf8')
   await page.close()
 
   console.log(`Prerendered ${routePath} -> ${path.relative(distDir, outputFile)}`)
+  return true
 }
 
 async function main() {
@@ -107,6 +152,7 @@ async function main() {
   const routes = await listPublicPrerenderPathsAsync()
   let preview = null
   let startedPreview = false
+  const skipped = []
 
   try {
     await waitForServer(`${previewOrigin}/`)
@@ -117,17 +163,33 @@ async function main() {
   }
 
   try {
-    const browser = await chromium.launch({ headless: true })
+    const browser = await chromium.launch({
+      headless: true,
+      // Builds CI / Cloudflare Pages tournent en root : le bac à sable Chromium y est indisponible.
+      args: process.env.CI || process.env.CF_PAGES ? ['--no-sandbox'] : [],
+    })
 
     try {
       for (const routePath of routes) {
-        await prerenderRoute(browser, routePath)
+        if (!(await prerenderRoute(browser, routePath))) {
+          skipped.push(routePath)
+        }
       }
     } finally {
       await browser.close()
     }
 
-    console.log(`Prerendered ${routes.length} public routes.`)
+    if (skipped.length > 0) {
+      const sitemapFile = path.join(distDir, 'sitemap.xml')
+      if (fs.existsSync(sitemapFile)) {
+        const siteUrl = process.env.VITE_LEGAL_BASE_URL ?? 'https://rcoach.fr'
+        const sitemap = fs.readFileSync(sitemapFile, 'utf8')
+        fs.writeFileSync(sitemapFile, removeSitemapPaths(sitemap, siteUrl, skipped), 'utf8')
+      }
+      console.warn(`Skipped ${skipped.length} catalog pages the app does not resolve (removed from sitemap).`)
+    }
+
+    console.log(`Prerendered ${routes.length - skipped.length} public routes.`)
   } finally {
     if (startedPreview && preview) {
       stopPreview(preview)

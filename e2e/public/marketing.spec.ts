@@ -34,6 +34,25 @@ test.describe('marketing landing', () => {
     })
   })
 
+  for (const route of ['/', '/tarifs', '/help', '/legal/privacy']) {
+    test(`seo head is unique and self-canonical on ${route}`, async ({ page }) => {
+      await page.goto(route)
+      await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+
+      const canonical = page.locator('head link[rel="canonical"]')
+      await expect(canonical).toHaveCount(1)
+      const href = await canonical.getAttribute('href')
+      expect(new URL(href ?? '').pathname).toBe(route)
+
+      await expect(page.locator('head meta[name="description"]')).toHaveCount(1)
+      await expect(page.locator('head meta[property="og:image"]')).toHaveAttribute(
+        'content',
+        /\.(png|webp|jpe?g)$/,
+      )
+      await expect(page.locator('head meta[property="og:locale:alternate"]')).toHaveCount(0)
+    })
+  }
+
   test('serves llms.txt for answer engines', async ({ request }) => {
     const response = await request.get('/llms.txt')
     expect(response.ok()).toBeTruthy()

@@ -8,5 +8,5 @@ export const Route = createFileRoute('/legal/mentions-legales')({
 })
 
 function MentionsLegalesPage() {
-  return <LegalDocumentLayout document={legalNoticeDocument} />
+  return <LegalDocumentLayout document={legalNoticeDocument} path="/legal/mentions-legales" />
 }

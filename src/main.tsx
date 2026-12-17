@@ -18,8 +18,13 @@ const routeTree = (
 
 import './index.css'
 import { installSchemaFallbackReprobe } from '@/lib/graphql/schema-fallback-reprobe'
+import { removeStaticHeadDefaults } from '@/lib/seo/static-head'
 
 installSchemaFallbackReprobe()
+// Avant le premier rendu : les balises SEO statiques (index.html ou page prérendue servie
+// en repli SPA) ne doivent pas doubler celles de PageMeta — ni attribuer le canonical de
+// l’accueil à une autre route.
+removeStaticHeadDefaults(document.head)
 
 const isAndroidShell = import.meta.env.VITE_BUILD_TARGET === 'android'
 

@@ -1,5 +1,9 @@
 import type { AeoHowTo } from '@/content/marketing/aeo'
 import {
+  PREMIUM_ANNUAL_PRICE_CENTS,
+  PREMIUM_MONTHLY_PRICE_CENTS,
+} from '@/lib/admin/subscription-mrr-cents'
+import {
   PLAY_STORE_URL,
   SITE_DEFAULT_DESCRIPTION,
   SITE_NAME,
@@ -17,6 +21,24 @@ const SOFTWARE_FEATURE_LIST = [
   'Application Android et web en français',
 ]
 
+/** Prix Premium : même source que la page Tarifs (`subscription-mrr-cents`). */
+function premiumOffer(name: string, priceCents: number, billingDuration: 'P1M' | 'P1Y') {
+  const price = (priceCents / 100).toFixed(2)
+  return {
+    '@type': 'Offer',
+    name,
+    price,
+    priceCurrency: 'EUR',
+    category: 'subscription',
+    priceSpecification: {
+      '@type': 'UnitPriceSpecification',
+      price,
+      priceCurrency: 'EUR',
+      billingDuration,
+    },
+  }
+}
+
 export function softwareApplicationJsonLd() {
   return {
     '@context': 'https://schema.org',
@@ -33,13 +55,18 @@ export function softwareApplicationJsonLd() {
     image: absoluteUrl('/logo.png'),
     description: SITE_DEFAULT_DESCRIPTION,
     featureList: SOFTWARE_FEATURE_LIST,
-    offers: {
-      '@type': 'Offer',
-      price: '0',
-      priceCurrency: 'EUR',
-      description:
-        'Gratuit pour démarrer (séances, macros, objectif poids). Premium optionnel.',
-    },
+    offers: [
+      {
+        '@type': 'Offer',
+        name: 'Gratuit',
+        price: '0',
+        priceCurrency: 'EUR',
+        description:
+          'Gratuit pour démarrer (séances, macros, objectif poids). Premium optionnel.',
+      },
+      premiumOffer('Premium mensuel', PREMIUM_MONTHLY_PRICE_CENTS, 'P1M'),
+      premiumOffer('Premium annuel', PREMIUM_ANNUAL_PRICE_CENTS, 'P1Y'),
+    ],
     sameAs: [PLAY_STORE_URL],
   }
 }
@@ -206,7 +233,7 @@ export function catalogExercisePlanJsonLd(input: {
       exerciseType: 'StrengthTraining',
     })),
     provider: {
-      '@type': 'SportsActivityLocation',
+      '@type': 'Organization',
       name: SITE_NAME,
       url: SITE_URL,
     },
