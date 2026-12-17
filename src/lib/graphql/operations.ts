@@ -95,7 +95,10 @@ export type WorkoutHeaderSummary = Pick<
   'id' | 'title' | 'started_at' | 'ended_at' | 'workout_template_id'
 >
 
-export type CalendarWorkoutSummary = WorkoutHeaderSummary
+export type CalendarWorkoutSummary = WorkoutHeaderSummary & {
+  /** Séance coach réalisée (lien vers program_sessions). */
+  program_session_id?: string | null
+}
 
 export type WorkoutTemplateSet = {
   set_index: number
@@ -468,6 +471,7 @@ export const LIST_MY_WORKOUTS_IN_RANGE = `
       started_at
       ended_at
       workout_template_id
+      program_session_id
     }
   }
 `
