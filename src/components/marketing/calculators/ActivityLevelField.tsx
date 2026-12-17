@@ -1,3 +1,4 @@
+import { FieldError } from '@/components/ui/field-error'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -12,6 +13,7 @@ import {
   ACTIVITY_LEVELS,
 } from '@/lib/marketing/calculators'
 import type { ActivityLevel } from '@/lib/nutrition/types'
+import { fieldErrorProps } from '@/lib/ui/field-error'
 
 type ActivityLevelFieldProps = {
   value: ActivityLevel
@@ -25,7 +27,7 @@ export function ActivityLevelField({ value, onChange, error, id = 'calc-activity
     <div className="space-y-2">
       <Label htmlFor={id}>Niveau d’activité</Label>
       <Select value={value} onValueChange={(next) => onChange(next as ActivityLevel)}>
-        <SelectTrigger id={id} className="h-[52px] w-full">
+        <SelectTrigger id={id} className="h-[52px] w-full" {...fieldErrorProps(id, error)}>
           <SelectValue placeholder="Choisir" />
         </SelectTrigger>
         <SelectContent>
@@ -37,7 +39,7 @@ export function ActivityLevelField({ value, onChange, error, id = 'calc-activity
         </SelectContent>
       </Select>
       <p className="text-xs text-text3">{ACTIVITY_LEVEL_DESCRIPTIONS_FR[value]}</p>
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      <FieldError fieldId={id}>{error}</FieldError>
     </div>
   )
 }

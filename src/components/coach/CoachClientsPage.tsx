@@ -34,7 +34,7 @@ import { FeedbackMessage } from '@/components/ui/feedback-message'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { PageHeader, Pill } from '@/design-system'
+import { ListSkeleton, PageHeader, Pill, QueryErrorState } from '@/design-system'
 import { coachDataSharingLabel } from '@/lib/coach/data-sharing'
 import {
   useCoachClients,
@@ -103,7 +103,7 @@ function formatDate(value: string | null | undefined): string | null {
 
 /** Page « Clients » de l'espace coach (P2-12 : sortie du fichier de route). */
 export function CoachClientsPage() {
-  const { data: clients, isLoading, error } = useCoachClients()
+  const { data: clients, isLoading, error, refetch } = useCoachClients()
   const { byAthlete: coachEvents } = useCoachEvents()
   const inviteClient = useInviteCoachClient()
   const resendInvite = useResendCoachInvite()
@@ -390,12 +390,15 @@ export function CoachClientsPage() {
             </FeedbackMessage>
           ) : null}
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Chargement…</p>
+            <ListSkeleton rows={3} variant="rows" label="Chargement des clients" />
           ) : null}
           {error ? (
-            <p className="text-sm text-destructive">
-              {error instanceof Error ? error.message : 'Impossible de charger vos clients.'}
-            </p>
+            <QueryErrorState
+              error={error}
+              onRetry={() => void refetch()}
+              fallbackMessage="Impossible de charger vos clients."
+              className="bg-surface2"
+            />
           ) : null}
           {!isLoading && !error && clientQuery.trim() && archiveFiltered.length > 0 && visibleClients.length === 0 ? (
             <p className="text-sm text-text2">
@@ -417,9 +420,7 @@ export function CoachClientsPage() {
               <div
                 key={client.id}
                 data-testid="coach-client-row"
-                className={`flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface2 p-3 ${
-                  client.status === 'archived' ? 'opacity-60' : ''
-                }`}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface2 p-3"
               >
                 <div className="space-y-1">
                   {client.status === 'active' && client.athlete_id ? (
@@ -435,7 +436,7 @@ export function CoachClientsPage() {
                     <p className="font-display font-bold">{clientLabel(client)}</p>
                   )}
                   <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <Mail className="size-3" />
+                    <Mail className="size-3" aria-hidden />
                     {client.invited_email ?? '—'}
                     {client.status === 'pending' && invitedOn
                       ? ` · email envoyé le ${invitedOn}`

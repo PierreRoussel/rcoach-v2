@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 
 import { RestTimerBar } from '@/components/workout/RestTimerBar'
 import { useExerciseLocale } from '@/hooks/useExerciseLocale'
+import { useTimerAnnouncement } from '@/hooks/useTimerAnnouncement'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 import {
   buildCircuitSteps,
@@ -29,17 +30,29 @@ export function ActiveWorkoutRestTimerOverlay() {
     )
   }, [exercises, exerciseLocale, lastCompletedStep])
 
-  if (!isResting) {
-    return null
-  }
+  const announcement = useTimerAnnouncement({
+    kind: 'rest',
+    active: isResting,
+    secondsLeft: restSecondsLeft,
+    targetSeconds: restTargetSeconds,
+    nextStepLabel,
+  })
 
   return (
-    <RestTimerBar
-      restSecondsLeft={restSecondsLeft}
-      restTargetSeconds={restTargetSeconds}
-      nextStepLabel={nextStepLabel}
-      onAdjust={adjustRest}
-      onSkip={skipRest}
-    />
+    <>
+      {/* Région toujours montée : annonce les paliers puis la fin du repos. */}
+      <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {announcement}
+      </span>
+      {isResting ? (
+        <RestTimerBar
+          restSecondsLeft={restSecondsLeft}
+          restTargetSeconds={restTargetSeconds}
+          nextStepLabel={nextStepLabel}
+          onAdjust={adjustRest}
+          onSkip={skipRest}
+        />
+      ) : null}
+    </>
   )
 }

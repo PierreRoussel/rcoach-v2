@@ -12,12 +12,10 @@ export function LastSetPerformanceHint({
   if (!summary) {
     return (
       <span
-        className={cn(
-          'block truncate text-center text-[10px] leading-tight text-muted-foreground/60',
-          className,
-        )}
+        className={cn('block truncate text-center text-xs leading-tight text-text3', className)}
       >
-        —
+        <span aria-hidden>—</span>
+        <span className="sr-only">Pas de performance précédente</span>
       </span>
     )
   }
@@ -25,7 +23,7 @@ export function LastSetPerformanceHint({
   return (
     <span
       className={cn(
-        'block truncate text-center text-[10px] font-data leading-tight text-muted-foreground',
+        'block truncate text-center text-xs font-data leading-tight text-text2',
         className,
       )}
       title={summary}

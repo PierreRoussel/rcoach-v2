@@ -7,11 +7,12 @@ import {
   useRouterState,
 } from '@tanstack/react-router'
 import { CircleHelp, LogOut } from 'lucide-react'
+import { useRef } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { CoachAccountMenu } from '@/components/coach/CoachAccountMenu'
 import { CoachPageSkeleton } from '@/components/coach/CoachPageSkeleton'
-import { BrandLogo, COACH_NAV_ICONS, CoachBottomNav, ThemeToggle } from '@/design-system'
+import { BrandLogo, COACH_NAV_ICONS, CoachBottomNav, SkipLink, ThemeToggle } from '@/design-system'
 import { requireCoachProfile } from '@/lib/auth/guards'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { signOutAndClearLocalData } from '@/lib/auth/sign-out'
@@ -27,6 +28,7 @@ import {
 import { cn } from '@/lib/utils'
 import { isAdminProfile } from '@/lib/profile/roles'
 import { useMyProfile } from '@/hooks/useProfile'
+import { useFocusMainOnNavigation } from '@/hooks/useFocusMainOnNavigation'
 import { PageMeta } from '@/lib/seo/PageMeta'
 import { createSectionNotFoundRedirect } from '@/lib/router/section-not-found-redirect'
 import { CoachHelpLink } from '@/components/help/CoachHelpLink'
@@ -39,11 +41,15 @@ export const Route = createFileRoute('/coach')({
   notFoundComponent: createSectionNotFoundRedirect('/coach'),
 })
 
+const COACH_MAIN_ID = 'coach-main'
+
 function CoachLayout() {
   const { nhost, isAuthenticated, isLoading: authLoading } = useAuth()
   const navigate = useNavigate()
   const { data: profile, isLoading: profileLoading } = useMyProfile()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
+  const mainRef = useRef<HTMLElement>(null)
+  useFocusMainOnNavigation(mainRef)
 
   async function handleSignOut() {
     if (!(await confirmSignOutWithActiveWorkout())) return
@@ -78,6 +84,7 @@ function CoachLayout() {
 
   return (
     <div className="min-h-svh bg-background md:grid md:grid-cols-[260px_1fr]">
+      <SkipLink targetId={COACH_MAIN_ID} />
       <PageMeta
         title="Espace coach"
         description="Espace privé Coach ERP RCoach."
@@ -149,7 +156,12 @@ function CoachLayout() {
           </div>
         </header>
 
-        <main className="flex-1 p-4 pb-24 md:p-8 md:pb-8">
+        <main
+          ref={mainRef}
+          id={COACH_MAIN_ID}
+          tabIndex={-1}
+          className="flex-1 p-4 pb-24 md:p-8 md:pb-8"
+        >
           <Outlet />
           <GlobalConfirmDialog />
         </main>

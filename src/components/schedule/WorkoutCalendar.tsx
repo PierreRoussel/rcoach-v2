@@ -3,6 +3,7 @@ import { fr } from 'date-fns/locale'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { useHorizontalSwipe } from '@/hooks/useHorizontalSwipe'
 
 import {
@@ -33,26 +34,6 @@ function getMonthEnterClass(
   return transition === 'forward'
     ? 'animate-in fade-in slide-in-from-right-8 duration-300 fill-mode-both'
     : 'animate-in fade-in slide-in-from-left-8 duration-300 fill-mode-both'
-}
-
-function usePrefersReducedMotion() {
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() => {
-    if (typeof window === 'undefined') {
-      return false
-    }
-
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  })
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const onChange = () => setPrefersReducedMotion(mediaQuery.matches)
-
-    mediaQuery.addEventListener('change', onChange)
-    return () => mediaQuery.removeEventListener('change', onChange)
-  }, [])
-
-  return prefersReducedMotion
 }
 
 const navButtonClass =

@@ -1,8 +1,8 @@
-import { useEffect } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Crown, TrendingUp } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { useOverlayFocus } from '@/hooks/useOverlayFocus'
 import { Pill } from '@/design-system'
 import { cn } from '@/lib/utils'
 
@@ -12,20 +12,7 @@ type OverloadTeaserOverlayProps = {
 }
 
 export function OverloadTeaserOverlay({ open, onClose }: OverloadTeaserOverlayProps) {
-  useEffect(() => {
-    if (!open) {
-      return
-    }
-
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        onClose()
-      }
-    }
-
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [open, onClose])
+  const overlayRef = useOverlayFocus<HTMLDivElement>(open, { onEscape: onClose })
 
   if (!open) {
     return null
@@ -36,6 +23,8 @@ export function OverloadTeaserOverlay({ open, onClose }: OverloadTeaserOverlayPr
       className={cn(
         'fixed inset-0 z-[70] flex items-center justify-center bg-bg px-6',
       )}
+      ref={overlayRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-labelledby="overload-teaser-title"

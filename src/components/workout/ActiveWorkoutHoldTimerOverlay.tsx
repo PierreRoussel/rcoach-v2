@@ -1,5 +1,6 @@
 import { HoldTimerBar } from '@/components/workout/HoldTimerBar'
 import { useExerciseDisplayName } from '@/hooks/useExerciseDisplayName'
+import { useTimerAnnouncement } from '@/hooks/useTimerAnnouncement'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 
 export function ActiveWorkoutHoldTimerOverlay() {
@@ -21,16 +22,27 @@ export function ActiveWorkoutHoldTimerOverlay() {
     ? `${holdDisplayName} — série ${(holdingStep?.setIndex ?? 0) + 1}`
     : null
 
-  if (!isHolding) {
-    return null
-  }
+  const announcement = useTimerAnnouncement({
+    kind: 'hold',
+    active: isHolding,
+    secondsLeft: holdSecondsLeft,
+    targetSeconds: holdTargetSeconds,
+  })
 
   return (
-    <HoldTimerBar
-      holdSecondsLeft={holdSecondsLeft}
-      holdTargetSeconds={holdTargetSeconds}
-      exerciseLabel={holdExerciseLabel}
-      onStop={() => void stopHold()}
-    />
+    <>
+      {/* Région toujours montée : annonce les paliers puis la fin du maintien. */}
+      <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {announcement}
+      </span>
+      {isHolding ? (
+        <HoldTimerBar
+          holdSecondsLeft={holdSecondsLeft}
+          holdTargetSeconds={holdTargetSeconds}
+          exerciseLabel={holdExerciseLabel}
+          onStop={() => void stopHold()}
+        />
+      ) : null}
+    </>
   )
 }

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
+
 const DEFAULT_MS_PER_WORD = 42
 
 function splitWords(text: string) {
@@ -13,12 +15,9 @@ function splitWords(text: string) {
 export function useTypewriterWords(text: string, msPerWord = DEFAULT_MS_PER_WORD) {
   const [visibleCount, setVisibleCount] = useState(0)
   const words = splitWords(text)
+  const prefersReducedMotion = usePrefersReducedMotion()
 
   useEffect(() => {
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
     if (prefersReducedMotion) {
       setVisibleCount(words.length)
       return
@@ -55,7 +54,7 @@ export function useTypewriterWords(text: string, msPerWord = DEFAULT_MS_PER_WORD
     return () => {
       window.cancelAnimationFrame(frameId)
     }
-  }, [msPerWord, text, words.length])
+  }, [msPerWord, prefersReducedMotion, text, words.length])
 
   const visibleText = words.slice(0, visibleCount).join(' ')
   const isComplete = visibleCount >= words.length

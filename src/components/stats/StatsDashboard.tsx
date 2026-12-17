@@ -23,11 +23,13 @@ import { useDetailedStats } from '@/hooks/useDetailedStats'
 import { useEntitlement } from '@/hooks/useSubscription'
 import { useExerciseCatalogStats } from '@/hooks/useExerciseCatalogStats'
 import { useStatsWorkouts } from '@/hooks/useStatsWorkouts'
+import { ChartFigure } from '@/design-system'
 import type { StatsWorkoutPeriod } from '@/lib/stats/stats-workout-period'
 import {
   consumeStatsScrollToFeatured,
   scrollElementIntoViewWhenReady,
 } from '@/lib/stats/scroll-to-featured'
+import { summarizeTrend } from '@/lib/ui/chart-summary'
 import { cn } from '@/lib/utils'
 import { useTabPanelActive } from '@/components/sessions/SwipeableTabPanels'
 
@@ -155,27 +157,33 @@ export function StatsDashboard({ className }: StatsDashboardProps) {
             </CardHeader>
             <CardContent>
               {weeklyStats.length > 0 ? (
-                <div className="h-64 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={weeklyStats}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
-                      <XAxis
-                        dataKey="week"
-                        tick={{ fontSize: 11, fill: 'var(--text2)' }}
-                      />
-                      <YAxis tick={{ fontSize: 11, fill: 'var(--text2)' }} />
-                      <Tooltip
-                        contentStyle={{
-                          background: 'var(--surface2)',
-                          border: '1px solid var(--line-strong)',
-                          borderRadius: 12,
-                          fontSize: 12,
-                        }}
-                      />
-                      <Bar dataKey="volume" fill="var(--chart-1)" radius={[8, 8, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
+                <ChartFigure summary={summarizeTrend({
+                    title: 'Volume hebdomadaire',
+                    unit: 'kg',
+                    points: weeklyStats.map((row) => ({ label: row.week, value: row.volume })),
+                  })}>
+                  <div className="h-64 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={weeklyStats}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
+                        <XAxis
+                          dataKey="week"
+                          tick={{ fontSize: 11, fill: 'var(--text2)' }}
+                        />
+                        <YAxis tick={{ fontSize: 11, fill: 'var(--text2)' }} />
+                        <Tooltip
+                          contentStyle={{
+                            background: 'var(--surface2)',
+                            border: '1px solid var(--line-strong)',
+                            borderRadius: 12,
+                            fontSize: 12,
+                          }}
+                        />
+                        <Bar dataKey="volume" fill="var(--chart-1)" radius={[8, 8, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </ChartFigure>
               ) : (
                 <div className="space-y-4" data-testid="stats-empty">
                   <p className="text-sm text-muted-foreground">

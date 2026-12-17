@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 
 import { InsightTile } from '@/components/coach/insights/ClientInsightTiles'
 import { Button } from '@/components/ui/button'
+import { FeedbackMessage } from '@/components/ui/feedback-message'
 import {
   Dialog,
   DialogContent,
@@ -315,7 +316,7 @@ function AddChargeDialog({
             <input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} />
             {kind === 'subscription' ? 'Premier mois déjà payé' : 'Déjà payé'}
           </label>
-          {error ? <p className="text-xs text-destructive sm:col-span-2">{error}</p> : null}
+          <FeedbackMessage className="text-xs sm:col-span-2">{error}</FeedbackMessage>
         </form>
         <DialogFooter>
           <Button variant="tonal" type="button" onClick={() => onOpenChange(false)}>

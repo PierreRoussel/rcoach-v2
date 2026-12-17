@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { FieldError } from '@/components/ui/field-error'
 import { Label } from '@/components/ui/label'
 import { useUpdateCoachClientIdentity } from '@/hooks/useCoachClientRecord'
 import {
@@ -26,6 +27,7 @@ import {
   type ClientIdentityForm,
 } from '@/lib/coach/client-identity'
 import type { CoachClient } from '@/lib/graphql/operations'
+import { fieldErrorProps } from '@/lib/ui/field-error'
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -144,10 +146,12 @@ function IdentityDialog({
                 autoComplete={f.autoComplete}
                 value={form[f.key]}
                 max={f.type === 'date' ? new Date().toISOString().slice(0, 10) : undefined}
-                aria-invalid={Boolean(errors[f.key])}
+                {...fieldErrorProps(`identity-${f.key}`, errors[f.key])}
                 onChange={(e) => setForm((prev) => ({ ...prev, [f.key]: e.target.value }))}
               />
-              {errors[f.key] ? <p className="text-xs text-destructive">{errors[f.key]}</p> : null}
+              <FieldError fieldId={`identity-${f.key}`} className="text-xs">
+                {errors[f.key]}
+              </FieldError>
             </div>
           ))}
         </form>

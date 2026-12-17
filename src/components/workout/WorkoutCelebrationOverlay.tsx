@@ -1,8 +1,8 @@
-import { useEffect } from 'react'
 import { Check, Sparkles } from 'lucide-react'
 
 import { WorkoutStreakIcon } from '@/components/schedule/WorkoutStreakIcon'
 import { Button } from '@/components/ui/button'
+import { useOverlayFocus } from '@/hooks/useOverlayFocus'
 import type { WorkoutCelebrationKind } from '@/lib/workout/workout-celebration'
 
 type WorkoutCelebrationOverlayProps = {
@@ -45,20 +45,7 @@ export function WorkoutCelebrationOverlay({
   const copy = COPY[variant]
   const isPlanned = variant === 'planned'
 
-  useEffect(() => {
-    if (!open) {
-      return
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        onClose()
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [open, onClose])
+  const overlayRef = useOverlayFocus<HTMLDivElement>(open, { onEscape: onClose })
 
   if (!open) {
     return null
@@ -67,6 +54,8 @@ export function WorkoutCelebrationOverlay({
   return (
     <div
       className="fixed inset-0 z-[70] bg-bg text-foreground animate-workout-celebration-enter"
+      ref={overlayRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-labelledby="workout-celebration-title"

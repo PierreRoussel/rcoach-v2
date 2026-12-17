@@ -1,6 +1,7 @@
 import useEmblaCarousel from 'embla-carousel-react'
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
 
@@ -47,21 +48,6 @@ type SwipeableTabPanelsProps<T extends string> = {
   onChange: (value: T) => void
   tabs: SwipeableTabDefinition<T>[]
   className?: string
-}
-
-function usePrefersReducedMotion() {
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const update = () => setPrefersReducedMotion(mediaQuery.matches)
-
-    update()
-    mediaQuery.addEventListener('change', update)
-    return () => mediaQuery.removeEventListener('change', update)
-  }, [])
-
-  return prefersReducedMotion
 }
 
 export function SwipeableTabPanels<T extends string>({

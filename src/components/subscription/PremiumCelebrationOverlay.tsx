@@ -19,6 +19,7 @@ import {
   OverloadAdviceMockup,
 } from '@/components/subscription/PremiumFeatureMockups'
 import { Button } from '@/components/ui/button'
+import { useOverlayFocus } from '@/hooks/useOverlayFocus'
 import {
   Carousel,
   CarouselContent,
@@ -196,20 +197,10 @@ export function PremiumCelebrationOverlay({
     }
   }, [api])
 
-  useEffect(() => {
-    if (!open) {
-      return
-    }
-
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && selectedIndex === STEP_COUNT - 1) {
-        finishAndGoHome()
-      }
-    }
-
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [finishAndGoHome, open, selectedIndex])
+  // Échap ne ferme qu'à la dernière étape du carrousel.
+  const overlayRef = useOverlayFocus<HTMLDivElement>(open, {
+    onEscape: selectedIndex === STEP_COUNT - 1 ? finishAndGoHome : undefined,
+  })
 
   if (!open) {
     return null
@@ -224,6 +215,8 @@ export function PremiumCelebrationOverlay({
         'fixed inset-0 z-[70] flex flex-col bg-bg',
         'animate-workout-celebration-enter',
       )}
+      ref={overlayRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label="Bienvenue en Premium"

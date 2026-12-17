@@ -22,6 +22,7 @@ import {
   YAxis,
 } from 'recharts'
 
+import { ChartFigure } from '@/design-system'
 import type { WeightEntry } from '@/lib/graphql/operations'
 import {
   formatWeightKg,
@@ -31,7 +32,7 @@ import {
   type WeightGoal,
   type WeightGoalProjection,
 } from '@/lib/goals/weight-goal'
-import { cn } from '@/lib/utils'
+import { summarizeTrend } from '@/lib/ui/chart-summary'
 
 type WeightProgressChartProps = {
   entries: WeightEntry[]
@@ -340,103 +341,114 @@ export function WeightProgressChart({
   }
 
   return (
-    <div className={cn('flex w-full', className)}>
-      <WeightYAxis domain={yDomain} />
+    <ChartFigure
+      className={className}
+      summary={summarizeTrend({
+        title: 'Poids par semaine',
+        unit: 'kg',
+        points: chartData.flatMap((row) =>
+          row.actual != null ? [{ label: row.weekLabel, value: row.actual }] : [],
+        ),
+      })}
+    >
+      <div className="flex w-full">
+        <WeightYAxis domain={yDomain} />
 
-      <div
-        ref={viewportRef}
-        className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain touch-pan-x [-ms-overflow-style:none] [scrollbar-width:thin]"
-      >
-        <div style={{ width: plotWidth, height: CHART_HEIGHT }}>
-          <ComposedChart
-            width={plotWidth}
-            height={CHART_HEIGHT}
-            data={chartData}
-            margin={CHART_MARGIN}
-          >
-            <CartesianGrid
-              strokeDasharray="3 3"
-              stroke="var(--line)"
-              vertical
-            />
-            <XAxis
-              dataKey="weekKey"
-              interval={0}
-              tickLine={false}
-              axisLine={{ stroke: 'var(--line)' }}
-              tick={(props) => (
-                <MonthTick
-                  x={Number(props.x)}
-                  y={Number(props.y)}
-                  payload={props.payload as { value?: string } | undefined}
-                  chartData={chartData}
+        <div
+          ref={viewportRef}
+          className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain touch-pan-x [-ms-overflow-style:none] [scrollbar-width:thin]"
+        >
+          <div style={{ width: plotWidth, height: CHART_HEIGHT }}>
+            <ComposedChart
+              width={plotWidth}
+              height={CHART_HEIGHT}
+              data={chartData}
+              margin={CHART_MARGIN}
+            >
+              <CartesianGrid
+                strokeDasharray="3 3"
+                stroke="var(--line)"
+                vertical
+              />
+              <XAxis
+                dataKey="weekKey"
+                interval={0}
+                tickLine={false}
+                axisLine={{ stroke: 'var(--line)' }}
+                tick={(props) => (
+                  <MonthTick
+                    x={Number(props.x)}
+                    y={Number(props.y)}
+                    payload={props.payload as { value?: string } | undefined}
+                    chartData={chartData}
+                  />
+                )}
+                height={36}
+              />
+              <YAxis domain={yDomain} hide width={0} />
+              <Tooltip
+                labelFormatter={(_, payload) => {
+                  const row = payload?.[0]?.payload as WeeklyChartRow | undefined
+                  return row?.weekLabel ?? ''
+                }}
+                contentStyle={{
+                  background: 'var(--surface2)',
+                  border: '1px solid var(--line-strong)',
+                  borderRadius: 12,
+                  fontSize: 12,
+                }}
+                formatter={(value, name) => {
+                  if (value == null) {
+                    return ['—', '']
+                  }
+                  return [
+                    `${formatWeightKg(Number(value))}${name === 'actual' ? ' (moy.)' : ''}`,
+                    name === 'projected' ? 'Projection' : 'Poids',
+                  ]
+                }}
+              />
+              <ReferenceLine
+                y={goal.target_weight_kg}
+                stroke="var(--chart-2)"
+                strokeDasharray="6 4"
+                strokeWidth={2}
+                ifOverflow="extendDomain"
+                label={{
+                  value: `Objectif ${formatWeightKg(goal.target_weight_kg)}`,
+                  position: 'insideTopRight',
+                  fill: 'var(--chart-2)',
+                  fontSize: 11,
+                  fontWeight: 600,
+                }}
+              />
+              {hasProjection ? (
+                <Line
+                  type="linear"
+                  dataKey="projected"
+                  stroke="var(--chart-2)"
+                  strokeWidth={2}
+                  strokeDasharray="6 4"
+                  dot={{ r: 3, fill: 'var(--chart-2)' }}
+                  activeDot={{ r: 5 }}
+                  connectNulls
+                  isAnimationActive={false}
                 />
-              )}
-              height={36}
-            />
-            <YAxis domain={yDomain} hide width={0} />
-            <Tooltip
-              labelFormatter={(_, payload) => {
-                const row = payload?.[0]?.payload as WeeklyChartRow | undefined
-                return row?.weekLabel ?? ''
-              }}
-              contentStyle={{
-                background: 'var(--surface2)',
-                border: '1px solid var(--line-strong)',
-                borderRadius: 12,
-                fontSize: 12,
-              }}
-              formatter={(value, name) => {
-                if (value == null) {
-                  return ['—', '']
-                }
-                return [
-                  `${formatWeightKg(Number(value))}${name === 'actual' ? ' (moy.)' : ''}`,
-                  name === 'projected' ? 'Projection' : 'Poids',
-                ]
-              }}
-            />
-            <ReferenceLine
-              y={goal.target_weight_kg}
-              stroke="var(--chart-2)"
-              strokeDasharray="6 4"
-              strokeWidth={2}
-              ifOverflow="extendDomain"
-              label={{
-                value: `Objectif ${formatWeightKg(goal.target_weight_kg)}`,
-                position: 'insideTopRight',
-                fill: 'var(--chart-2)',
-                fontSize: 11,
-                fontWeight: 600,
-              }}
-            />
-            {hasProjection ? (
+              ) : null}
               <Line
                 type="linear"
-                dataKey="projected"
-                stroke="var(--chart-2)"
-                strokeWidth={2}
-                strokeDasharray="6 4"
-                dot={{ r: 3, fill: 'var(--chart-2)' }}
-                activeDot={{ r: 5 }}
-                connectNulls
+                dataKey="actual"
+                stroke="var(--chart-1)"
+                strokeWidth={2.5}
+                dot={{ r: 4, fill: 'var(--chart-1)' }}
+                activeDot={{ r: 6 }}
+                connectNulls={false}
                 isAnimationActive={false}
               />
-            ) : null}
-            <Line
-              type="linear"
-              dataKey="actual"
-              stroke="var(--chart-1)"
-              strokeWidth={2.5}
-              dot={{ r: 4, fill: 'var(--chart-1)' }}
-              activeDot={{ r: 6 }}
-              connectNulls={false}
-              isAnimationActive={false}
-            />
-          </ComposedChart>
+            </ComposedChart>
+          </div>
         </div>
       </div>
-    </div>
+    </ChartFigure>
   )
 }
 

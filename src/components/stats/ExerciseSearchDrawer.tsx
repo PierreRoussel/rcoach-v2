@@ -183,7 +183,7 @@ export function ExerciseSearchDrawer({
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       {row.currentPerformance ? (
-                        <span className="max-w-[7rem] truncate font-data text-[10px] text-muted-foreground">
+                        <span className="max-w-[7rem] truncate font-data text-xs text-muted-foreground">
                           {row.currentPerformance}
                         </span>
                       ) : null}

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { useOverlayFocus } from '@/hooks/useOverlayFocus'
 import {
   Carousel,
   CarouselContent,
@@ -55,20 +56,10 @@ export function FullscreenCarouselOverlay({
     }
   }, [api, open])
 
-  useEffect(() => {
-    if (!open || !onDismissLastStep) {
-      return
-    }
-
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && isLastStep) {
-        onDismissLastStep?.()
-      }
-    }
-
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [isLastStep, onDismissLastStep, open])
+  // Échap ne ferme qu'à la dernière étape du carrousel.
+  const overlayRef = useOverlayFocus<HTMLDivElement>(open, {
+    onEscape: isLastStep ? onDismissLastStep : undefined,
+  })
 
   if (!open) {
     return null
@@ -81,6 +72,8 @@ export function FullscreenCarouselOverlay({
         backgroundClassName,
         'animate-workout-celebration-enter',
       )}
+      ref={overlayRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={ariaLabel}
