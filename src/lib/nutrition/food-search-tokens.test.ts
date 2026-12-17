@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   extractFoodSearchTokens,
   buildFoodSearchHaystack,
+  detectFoodCookingState,
   foodSearchTokenMatches,
   matchesAllFoodSearchTokens,
   scoreCiqualFoodMatch,
@@ -172,5 +173,28 @@ describe('ligatures, apostrophes et pluriels', () => {
         scoreCiqualFoodMatch(right, 'œuf', tokens) - scoreCiqualFoodMatch(left, 'œuf', tokens),
     )
     expect(ranked[0]).toBe('Oeuf, cru')
+  })
+})
+
+describe('état de cuisson tapé dans la requête', () => {
+  it('detects raw / cooked words', () => {
+    expect(detectFoodCookingState('Poulet, filet, cuit')).toBe('cuit')
+    expect(detectFoodCookingState('Tomate, crue')).toBe('cru')
+    expect(detectFoodCookingState('Boeuf, grillé')).toBe('cuit')
+    expect(detectFoodCookingState('Pâtes de blé dur')).toBeNull()
+  })
+
+  it('« riz cru » remonte le riz cru malgré la préférence cuite par défaut', () => {
+    const tokens = extractFoodSearchTokens('riz cru')
+    const raw = scoreCiqualFoodMatch('Riz blanc, cru', 'riz cru', tokens)
+    const cooked = scoreCiqualFoodMatch('Riz blanc, cuit, non salé', 'riz cru', tokens)
+    expect(raw).toBeGreaterThan(cooked)
+  })
+
+  it('« tomate cuite » remonte la tomate cuite malgré la préférence crue', () => {
+    const tokens = extractFoodSearchTokens('tomate cuite')
+    const raw = scoreCiqualFoodMatch('Tomate, crue', 'tomate cuite', tokens)
+    const cooked = scoreCiqualFoodMatch('Tomate, cuite', 'tomate cuite', tokens)
+    expect(cooked).toBeGreaterThan(raw)
   })
 })

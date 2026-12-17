@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  formatFoodDisplayName,
   mapFoodToSearchResult,
   normalizeFoodNutrients,
   resolveFoodSearchSource,
@@ -89,5 +90,46 @@ describe('resolveFoodSearchSource', () => {
     }
     const result = mapFoodToSearchResult(communityFood, undefined, me)
     expect(result.source).toBe('community')
+  })
+})
+
+describe('formatFoodDisplayName', () => {
+  it.each([
+    [
+      'Pâtes alimentaires, cuites, sans sel ajouté',
+      { title: 'Pâtes alimentaires', qualifiers: null, cookingState: 'cuit' },
+    ],
+    [
+      'Poulet, filet, sans peau, cuit',
+      { title: 'Poulet, filet', qualifiers: 'sans peau', cookingState: 'cuit' },
+    ],
+    ['Oeuf, cru', { title: 'Oeuf', qualifiers: null, cookingState: 'cru' }],
+    [
+      "Oeuf, blanc (blanc d'oeuf, cru), cru",
+      { title: 'Oeuf', qualifiers: "blanc (blanc d'oeuf, cru)", cookingState: 'cru' },
+    ],
+    [
+      'Riz blanc, cuit, non salé',
+      { title: 'Riz blanc', qualifiers: 'non salé', cookingState: 'cuit' },
+    ],
+    [
+      'Sauce tomate aux oignons, préemballée',
+      { title: 'Sauce tomate aux oignons', qualifiers: null, cookingState: null },
+    ],
+    [
+      'Boeuf, steak haché 15% MG, grillé',
+      { title: 'Boeuf', qualifiers: 'steak haché 15% MG, grillé', cookingState: 'cuit' },
+    ],
+  ])('%s', (name, expected) => {
+    expect(formatFoodDisplayName(name, 'ciqual')).toEqual({ ...expected, fullName: name })
+  })
+
+  it('keeps non-CIQUAL names untouched', () => {
+    expect(formatFoodDisplayName('Skyr nature, Siggi’s', 'open_food_facts')).toEqual({
+      title: 'Skyr nature, Siggi’s',
+      qualifiers: null,
+      cookingState: null,
+      fullName: 'Skyr nature, Siggi’s',
+    })
   })
 })

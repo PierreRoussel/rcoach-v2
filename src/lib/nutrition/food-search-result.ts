@@ -1,3 +1,8 @@
+import {
+  buildFoodSearchHaystack,
+  detectFoodCookingState,
+  type FoodCookingState,
+} from '@/lib/nutrition/food-search-tokens'
 import type { OffFoodDraft } from '@/lib/nutrition/open-food-facts'
 import type { PortionInput } from '@/lib/nutrition/nutrient-math'
 import type { Food } from '@/lib/nutrition/types'
@@ -84,4 +89,95 @@ export function mapFoodToSearchResult(
     food: normalized,
     quickAddPortion,
   }
+}
+
+export type FoodDisplayName = {
+  /** Titre court (« Poulet, filet »). */
+  title: string
+  /** Précisions affichées sous le titre, ou null. */
+  qualifiers: string | null
+  /** Puce « Cru » / « Cuit » (CIQUAL uniquement). */
+  cookingState: FoodCookingState | null
+  /** Nom complet, pour `title` / lecteurs d'écran. */
+  fullName: string
+}
+
+const DISPLAY_SECOND_SEGMENT_MAX_LENGTH = 14
+
+/** Mentions sans valeur pour choisir (masquées, le nom complet reste accessible). */
+const NOISE_SEGMENT_PATTERN =
+  /^(sans sel ajoute|aliment moyen|preemballee?s?|prepare a l'avance|standard)$/
+
+/** Segment qui ne dit que l'état de cuisson : déjà porté par la puce. */
+const COOKING_ONLY_SEGMENT_PATTERN = /^(crue?s?|cuite?s?)$/
+
+/** Découpe sur les virgules hors parenthèses : « Oeuf, blanc (blanc d'oeuf, cru), cru ». */
+function splitTopLevelSegments(name: string) {
+  const segments: string[] = []
+  let depth = 0
+  let current = ''
+
+  for (const char of name) {
+    if (char === '(') depth += 1
+    if (char === ')') depth = Math.max(0, depth - 1)
+    if (char === ',' && depth === 0) {
+      segments.push(current.trim())
+      current = ''
+      continue
+    }
+    current += char
+  }
+
+  segments.push(current.trim())
+  return segments.filter(Boolean)
+}
+
+/**
+ * Noms CIQUAL longs (« Pâtes alimentaires, cuites, sans sel ajouté ») : titre court,
+ * précisions en dessous et puce cru/cuit toujours visible. Autres sources : nom tel quel.
+ */
+export function formatFoodDisplayName(
+  name: string,
+  source: FoodSearchResultSource | string,
+): FoodDisplayName {
+  const fullName = name.trim()
+
+  if (source !== 'ciqual') {
+    return { title: fullName, qualifiers: null, cookingState: null, fullName }
+  }
+
+  const segments = splitTopLevelSegments(fullName)
+  const cookingState = detectFoodCookingState(fullName)
+  const kept = segments.filter((segment, index) => {
+    if (index === 0) return true
+    const folded = buildFoodSearchHaystack(segment)
+    return !NOISE_SEGMENT_PATTERN.test(folded) && !COOKING_ONLY_SEGMENT_PATTERN.test(folded)
+  })
+
+  const titleSegments = [kept[0] ?? fullName]
+  // « Poulet, filet » : 2ᵉ segment d'origine, court, qui précise la pièce (pas « sans … »).
+  const second = kept[1]
+  if (
+    second &&
+    second === segments[1] &&
+    second.length <= DISPLAY_SECOND_SEGMENT_MAX_LENGTH &&
+    !second.includes('(') &&
+    !/^(sans|non|avec|a|au|aux)\b/i.test(buildFoodSearchHaystack(second))
+  ) {
+    titleSegments.push(second)
+  }
+
+  const rest = kept.slice(titleSegments.length)
+
+  return {
+    title: titleSegments.join(', '),
+    qualifiers: rest.length > 0 ? rest.join(', ') : null,
+    cookingState,
+    fullName,
+  }
+}
+
+export const FOOD_COOKING_STATE_LABEL: Record<FoodCookingState, string> = {
+  cru: 'Cru',
+  cuit: 'Cuit',
 }

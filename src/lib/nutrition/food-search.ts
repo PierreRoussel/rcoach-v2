@@ -11,6 +11,7 @@ import { graphqlRequest } from '@/lib/graphql/request'
 import {
   buildFoodSearchHaystack,
   extractFoodSearchTokens,
+  isFoodCookingStateWord,
   matchesAllFoodSearchTokens,
   normalizeFoodSearchQuery,
   scoreCiqualFoodMatch,
@@ -47,13 +48,23 @@ export { normalizeFoodSearchQuery }
  * singulier, apostrophes / tirets en `_` (joker 1 caractère : « d'avoine » = « d’avoine »).
  */
 export function buildFoodSearchDbText(query: string) {
-  return normalizeFoodSearchQuery(query)
+  return stripFoodCookingStateWords(normalizeFoodSearchQuery(query))
     .replace(/[^\s'-]+/g, (word) => singularizeFoodSearchWord(word))
     .replace(/['-]/g, '_')
 }
 
+/**
+ * « riz cuit » → « riz » : CIQUAL écrit « Riz blanc, cuit », le motif `%riz cuit%` ne
+ * trouverait rien. L'état tapé reste pris en compte par le classement.
+ */
+function stripFoodCookingStateWords(normalized: string) {
+  const words = normalized.split(' ')
+  const kept = words.filter((word) => !isFoodCookingStateWord(word))
+  return kept.length > 0 && kept.length < words.length ? kept.join(' ') : normalized
+}
+
 export function buildFoodSearchPattern(query: string): FoodSearchPattern {
-  const normalized = normalizeFoodSearchQuery(query)
+  const normalized = stripFoodCookingStateWords(normalizeFoodSearchQuery(query))
   if (!normalized) {
     return { pattern: '%', mode: 'contains' }
   }

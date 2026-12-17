@@ -1,10 +1,14 @@
 import { Link } from '@tanstack/react-router'
 import { Barcode, Clock, History, Leaf, Plus, Sparkles, Star, Utensils } from 'lucide-react'
 
+import { FoodCookingStatePill } from '@/components/nutrition/FoodCookingStatePill'
 import { Button } from '@/components/ui/button'
 import { QuickAddIconButton } from '@/components/ui/quick-add-icon-button'
 import type { FoodSearchResult } from '@/hooks/useFoodSearch'
-import { COMMUNITY_FOOD_LABEL } from '@/lib/nutrition/food-search-result'
+import {
+  COMMUNITY_FOOD_LABEL,
+  formatFoodDisplayName,
+} from '@/lib/nutrition/food-search-result'
 import { formatFoodPortionPreview } from '@/lib/nutrition/frequent-portion'
 import type { MealType } from '@/lib/nutrition/types'
 import { cn } from '@/lib/utils'
@@ -92,6 +96,7 @@ export function FoodSearchList({
       {results.map((result) => {
         const favoriteId = result.food?.id ?? null
         const isFavorite = favoriteId ? favoriteFoodIds?.has(favoriteId) : false
+        const displayName = formatFoodDisplayName(result.name, result.source)
 
         return (
           <div key={result.id} className="flex items-center gap-3 py-3">
@@ -99,9 +104,18 @@ export function FoodSearchList({
               type="button"
               className="min-w-0 flex-1 text-left"
               onClick={() => onSelect(result)}
+              title={displayName.fullName}
             >
               <div className="flex min-w-0 items-center gap-1.5 font-semibold text-foreground">
-                <span className="truncate">{result.name}</span>
+                <span className="truncate">
+                  {displayName.title}
+                  {displayName.title !== displayName.fullName ? (
+                    <span className="sr-only"> — {displayName.fullName}</span>
+                  ) : null}
+                </span>
+                {displayName.cookingState ? (
+                  <FoodCookingStatePill state={displayName.cookingState} />
+                ) : null}
                 {result.usageBadge === 'recent' ? (
                   <Clock
                     className="size-3.5 shrink-0 text-primary"
@@ -121,6 +135,15 @@ export function FoodSearchList({
                   />
                 ) : null}
               </div>
+              {displayName.qualifiers ? (
+                <div
+                  className="line-clamp-1 text-xs text-text2"
+                  aria-hidden
+                  data-testid="food-search-qualifiers"
+                >
+                  {displayName.qualifiers}
+                </div>
+              ) : null}
               <div className="text-xs text-muted-foreground">
                 {[result.brand, formatPortionLine(result)].filter(Boolean).join(' · ')}
               </div>

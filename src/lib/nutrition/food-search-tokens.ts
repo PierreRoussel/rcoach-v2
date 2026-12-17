@@ -164,6 +164,32 @@ const COOKED_STAPLE_TOKENS = new Set([
   'ble',
 ])
 
+export type FoodCookingState = 'cru' | 'cuit'
+
+const RAW_STATE_PATTERN = /\bcrue?s?\b/
+const COOKED_STATE_PATTERN =
+  /\b(cuite?s?|grillee?s?|rotie?s?|bouillie?s?|poelee?s?|braisee?s?|frite?s?|vapeur)\b/
+
+/** État de cuisson lu dans un texte replié (nom CIQUAL ou requête). */
+export function detectFoodCookingState(text: string): FoodCookingState | null {
+  const folded = buildFoodSearchHaystack(text)
+  if (RAW_STATE_PATTERN.test(folded)) {
+    return 'cru'
+  }
+  if (COOKED_STATE_PATTERN.test(folded)) {
+    return 'cuit'
+  }
+  return null
+}
+
+/** Mots de cuisson tapés dans la requête : servent au classement, pas au motif SQL. */
+export function isFoodCookingStateWord(word: string) {
+  const folded = buildFoodSearchHaystack(word)
+  return RAW_STATE_PATTERN.test(folded) || COOKED_STATE_PATTERN.test(folded)
+}
+
+const CIQUAL_REQUESTED_STATE_BONUS = 40
+
 const CIQUAL_SHORT_NAME_BONUS_MAX = 24
 const CIQUAL_QUALIFIER_PENALTY_MAX = 10
 
@@ -186,12 +212,23 @@ export function scoreCiqualFoodMatch(name: string, query: string, tokens: string
     score += 25
   }
 
-  const prefersCooked = tokens.length > 0 && COOKED_STAPLE_TOKENS.has(tokens[0]!)
   const isCooked = /\bcuite?s?\b/.test(nameLower)
   const isRaw = /\bcrue?s?\b/.test(nameLower)
+  const requestedState = detectFoodCookingState(normalizedQuery)
 
-  if (prefersCooked ? isCooked : isRaw) {
-    score += 15
+  if (requestedState) {
+    // « riz cru », « poulet cuit » : l'état tapé l'emporte sur la préférence par défaut.
+    const nameState = detectFoodCookingState(nameLower)
+    if (nameState === requestedState) {
+      score += CIQUAL_REQUESTED_STATE_BONUS
+    } else if (nameState) {
+      score -= CIQUAL_REQUESTED_STATE_BONUS
+    }
+  } else {
+    const prefersCooked = tokens.length > 0 && COOKED_STAPLE_TOKENS.has(tokens[0]!)
+    if (prefersCooked ? isCooked : isRaw) {
+      score += 15
+    }
   }
 
   // Nom court = aliment de base (« Riz blanc ») plutôt qu'un plat composé.

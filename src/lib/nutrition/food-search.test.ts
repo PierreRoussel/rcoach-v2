@@ -85,3 +85,14 @@ describe('buildFoodSearchDbText — œ, apostrophes, pluriels', () => {
     expect(buildFoodSearchAltPattern('%poulet%')).toBe('%poulet%')
   })
 })
+
+describe('buildFoodSearchPattern — mots de cuisson', () => {
+  it('retire « cuit » / « cru » du motif SQL (CIQUAL : « Riz blanc, cuit »)', () => {
+    expect(buildFoodSearchPattern('riz cuit')).toEqual({ pattern: 'riz%', mode: 'prefix' })
+    expect(buildFoodSearchPattern('poulet cru').pattern).toBe('%poulet%')
+  })
+
+  it('garde la requête si elle ne contient que le mot de cuisson', () => {
+    expect(buildFoodSearchPattern('frites').pattern).toBe('%frite%')
+  })
+})
