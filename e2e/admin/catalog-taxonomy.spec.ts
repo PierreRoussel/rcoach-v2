@@ -10,7 +10,7 @@ test.describe('admin catalogue : catégories et collections', () => {
 
   test('crée une catégorie et refuse une collection publiée vide', async ({ page }) => {
     let savedCategory: unknown = null
-    await page.route('**/v1/graphql', async (route) => {
+    await page.route(/\/v1(\/graphql)?$/, async (route) => {
       const body = route.request().postData() ?? ''
       if (body.includes('GetMyProfile')) {
         const response = await route.fetch()

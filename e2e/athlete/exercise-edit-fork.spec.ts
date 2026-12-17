@@ -25,7 +25,7 @@ test.describe('catalogue exercices : modifier un exercice public', () => {
 
   test('crée une copie perso liée à l’original', async ({ page }) => {
     let insertedFork: Record<string, unknown> | null = null
-    await page.route('**/v1/graphql', async (route) => {
+    await page.route(/\/v1(\/graphql)?$/, async (route) => {
       const body = route.request().postData() ?? ''
       if (body.includes('ListAllExercises')) {
         await route.fulfill({ json: { data: { exercises: [publicExercise] } } })

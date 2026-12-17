@@ -36,7 +36,7 @@ test.describe('admin catalogue : exercices modifiés', () => {
 
   test('affiche le diff et valide la copie pour tous', async ({ page }) => {
     let approvedForkId: string | null = null
-    await page.route('**/v1/graphql', async (route) => {
+    await page.route(/\/v1(\/graphql)?$/, async (route) => {
       const body = route.request().postData() ?? ''
       if (body.includes('GetMyProfile')) {
         const response = await route.fetch()

@@ -56,7 +56,7 @@ const collections = [
 ]
 
 async function mockCatalog(page: Page) {
-  await page.route('**/v1/graphql', async (route) => {
+  await page.route(/\/v1(\/graphql)?$/, async (route) => {
     const body = route.request().postData() ?? ''
     if (body.includes('ListCatalogBrowse')) {
       await route.fulfill({
