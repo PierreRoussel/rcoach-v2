@@ -29,7 +29,7 @@ import {
 } from '@/hooks/useSubscription'
 import { isBillingAvailable } from '@/lib/billing/billing-channel'
 import { subscriptionDisplayStatus } from '@/lib/subscription/subscription-labels'
-import type { BillingPeriod } from '@/lib/subscription/plans'
+import { PREMIUM_PLAN, type BillingPeriod } from '@/lib/subscription/plans'
 
 const subscriptionSearchSchema = z.object({
   intent: z.enum(['upgrade']).optional(),
@@ -300,7 +300,7 @@ function SubscriptionManagementPage() {
               disabled={startTrial.isPending}
               onClick={() => void handleDevStartTrial()}
             >
-              Démarrer un essai gratuit (7 jours)
+              Démarrer un essai gratuit ({PREMIUM_PLAN.trialDays} jours)
             </Button>
             {subscription?.id ? (
               <p className="text-xs text-text2">ID abonnement : {subscription.id}</p>

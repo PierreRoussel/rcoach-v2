@@ -7,6 +7,7 @@ const STANDALONE_DOCUMENT_PATHS = new Set<string>([
   LEGAL_PATHS.terms,
   LEGAL_PATHS.cgv,
   LEGAL_PATHS.mentions,
+  LEGAL_PATHS.accountDeletion,
 ])
 
 export function normalizeDocumentPath(path: string) {

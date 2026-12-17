@@ -10,6 +10,7 @@ import { SubscriptionCompareTable } from '@/components/subscription/Subscription
 import { PRICING_PAGE } from '@/content/marketing/pages'
 import { PAGE_FEATURE_IDS, getFeaturesByIds } from '@/content/marketing/features-catalog'
 import { PageMeta } from '@/lib/seo/PageMeta'
+import { PREMIUM_PLAN } from '@/lib/subscription/plans'
 import { faqPageJsonLd, organizationJsonLd, softwareApplicationJsonLd } from '@/lib/seo/json-ld'
 
 export function PricingMarketingView() {
@@ -70,7 +71,7 @@ export function PricingMarketingView() {
 
       <MarketingCta
         title="Prêt à tester Premium ?"
-        description="Créez votre compte et découvrez l’essai selon l’offre en cours. Vous pouvez commencer gratuitement et upgrader quand vous le souhaitez."
+        description={`Créez votre compte et profitez de ${PREMIUM_PLAN.trialDays} jours d’essai Premium gratuit. Vous pouvez commencer gratuitement et passer Premium quand vous le souhaitez.`}
       />
     </>
   )

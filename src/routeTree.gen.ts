@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as SuppressionCompteRouteImport } from './routes/suppression-compte'
 import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
 import { Route as CguRouteImport } from './routes/cgu'
 import { Route as AboutRouteImport } from './routes/about'
@@ -20,6 +21,7 @@ import { Route as CoachIndexRouteImport } from './routes/coach/index'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as MarketingIndexRouteImport } from './routes/_marketing/index'
 import { Route as LegalTermsRouteImport } from './routes/legal/terms'
+import { Route as LegalSuppressionCompteRouteImport } from './routes/legal/suppression-compte'
 import { Route as LegalPrivacyRouteImport } from './routes/legal/privacy'
 import { Route as LegalMentionsLegalesRouteImport } from './routes/legal/mentions-legales'
 import { Route as LegalCgvRouteImport } from './routes/legal/cgv'
@@ -96,6 +98,11 @@ import { Route as AppDietFoodsNewRouteImport } from './routes/app/diet/foods/new
 import { Route as MarketingExercicesGroupSlugRouteImport } from './routes/_marketing/exercices/$group/$slug'
 import { Route as CoachClientsAthleteIdWorkoutsWorkoutIdRouteImport } from './routes/coach/clients/$athleteId_.workouts.$workoutId'
 
+const SuppressionCompteRoute = SuppressionCompteRouteImport.update({
+  id: '/suppression-compte',
+  path: '/suppression-compte',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ConfidentialiteRoute = ConfidentialiteRouteImport.update({
   id: '/confidentialite',
   path: '/confidentialite',
@@ -148,6 +155,11 @@ const MarketingIndexRoute = MarketingIndexRouteImport.update({
 const LegalTermsRoute = LegalTermsRouteImport.update({
   id: '/legal/terms',
   path: '/legal/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalSuppressionCompteRoute = LegalSuppressionCompteRouteImport.update({
+  id: '/legal/suppression-compte',
+  path: '/legal/suppression-compte',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LegalPrivacyRoute = LegalPrivacyRouteImport.update({
@@ -547,6 +559,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/cgu': typeof CguRoute
   '/confidentialite': typeof ConfidentialiteRoute
+  '/suppression-compte': typeof SuppressionCompteRoute
   '/app/diet': typeof AppDietRouteRouteWithChildren
   '/app/profile': typeof AppProfileRouteRouteWithChildren
   '/application-musculation': typeof MarketingApplicationMusculationRoute
@@ -567,6 +580,7 @@ export interface FileRoutesByFullPath {
   '/legal/cgv': typeof LegalCgvRoute
   '/legal/mentions-legales': typeof LegalMentionsLegalesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/suppression-compte': typeof LegalSuppressionCompteRoute
   '/legal/terms': typeof LegalTermsRoute
   '/app/': typeof AppIndexRoute
   '/coach/': typeof CoachIndexRoute
@@ -631,6 +645,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/cgu': typeof CguRoute
   '/confidentialite': typeof ConfidentialiteRoute
+  '/suppression-compte': typeof SuppressionCompteRoute
   '/application-musculation': typeof MarketingApplicationMusculationRoute
   '/application-nutrition': typeof MarketingApplicationNutritionRoute
   '/fonctionnalites': typeof MarketingFonctionnalitesRoute
@@ -649,6 +664,7 @@ export interface FileRoutesByTo {
   '/legal/cgv': typeof LegalCgvRoute
   '/legal/mentions-legales': typeof LegalMentionsLegalesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/suppression-compte': typeof LegalSuppressionCompteRoute
   '/legal/terms': typeof LegalTermsRoute
   '/': typeof MarketingIndexRoute
   '/app': typeof AppIndexRoute
@@ -718,6 +734,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/cgu': typeof CguRoute
   '/confidentialite': typeof ConfidentialiteRoute
+  '/suppression-compte': typeof SuppressionCompteRoute
   '/app/diet': typeof AppDietRouteRouteWithChildren
   '/app/profile': typeof AppProfileRouteRouteWithChildren
   '/_marketing/application-musculation': typeof MarketingApplicationMusculationRoute
@@ -738,6 +755,7 @@ export interface FileRoutesById {
   '/legal/cgv': typeof LegalCgvRoute
   '/legal/mentions-legales': typeof LegalMentionsLegalesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/suppression-compte': typeof LegalSuppressionCompteRoute
   '/legal/terms': typeof LegalTermsRoute
   '/_marketing/': typeof MarketingIndexRoute
   '/app/': typeof AppIndexRoute
@@ -808,6 +826,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/cgu'
     | '/confidentialite'
+    | '/suppression-compte'
     | '/app/diet'
     | '/app/profile'
     | '/application-musculation'
@@ -828,6 +847,7 @@ export interface FileRouteTypes {
     | '/legal/cgv'
     | '/legal/mentions-legales'
     | '/legal/privacy'
+    | '/legal/suppression-compte'
     | '/legal/terms'
     | '/app/'
     | '/coach/'
@@ -892,6 +912,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/cgu'
     | '/confidentialite'
+    | '/suppression-compte'
     | '/application-musculation'
     | '/application-nutrition'
     | '/fonctionnalites'
@@ -910,6 +931,7 @@ export interface FileRouteTypes {
     | '/legal/cgv'
     | '/legal/mentions-legales'
     | '/legal/privacy'
+    | '/legal/suppression-compte'
     | '/legal/terms'
     | '/'
     | '/app'
@@ -978,6 +1000,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/cgu'
     | '/confidentialite'
+    | '/suppression-compte'
     | '/app/diet'
     | '/app/profile'
     | '/_marketing/application-musculation'
@@ -998,6 +1021,7 @@ export interface FileRouteTypes {
     | '/legal/cgv'
     | '/legal/mentions-legales'
     | '/legal/privacy'
+    | '/legal/suppression-compte'
     | '/legal/terms'
     | '/_marketing/'
     | '/app/'
@@ -1067,6 +1091,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   CguRoute: typeof CguRoute
   ConfidentialiteRoute: typeof ConfidentialiteRoute
+  SuppressionCompteRoute: typeof SuppressionCompteRoute
   AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
   AuthLoginRoute: typeof AuthLoginRoute
   AuthRegisterRoute: typeof AuthRegisterRoute
@@ -1076,6 +1101,7 @@ export interface RootRouteChildren {
   LegalCgvRoute: typeof LegalCgvRoute
   LegalMentionsLegalesRoute: typeof LegalMentionsLegalesRoute
   LegalPrivacyRoute: typeof LegalPrivacyRoute
+  LegalSuppressionCompteRoute: typeof LegalSuppressionCompteRoute
   LegalTermsRoute: typeof LegalTermsRoute
   HelpIndexRoute: typeof HelpIndexRoute
   HelpCoachSlugRoute: typeof HelpCoachSlugRoute
@@ -1087,6 +1113,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/suppression-compte': {
+      id: '/suppression-compte'
+      path: '/suppression-compte'
+      fullPath: '/suppression-compte'
+      preLoaderRoute: typeof SuppressionCompteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/confidentialite': {
       id: '/confidentialite'
       path: '/confidentialite'
@@ -1162,6 +1195,13 @@ declare module '@tanstack/react-router' {
       path: '/legal/terms'
       fullPath: '/legal/terms'
       preLoaderRoute: typeof LegalTermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal/suppression-compte': {
+      id: '/legal/suppression-compte'
+      path: '/legal/suppression-compte'
+      fullPath: '/legal/suppression-compte'
+      preLoaderRoute: typeof LegalSuppressionCompteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/legal/privacy': {
@@ -1888,6 +1928,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   CguRoute: CguRoute,
   ConfidentialiteRoute: ConfidentialiteRoute,
+  SuppressionCompteRoute: SuppressionCompteRoute,
   AuthForgotPasswordRoute: AuthForgotPasswordRoute,
   AuthLoginRoute: AuthLoginRoute,
   AuthRegisterRoute: AuthRegisterRoute,
@@ -1897,6 +1938,7 @@ const rootRouteChildren: RootRouteChildren = {
   LegalCgvRoute: LegalCgvRoute,
   LegalMentionsLegalesRoute: LegalMentionsLegalesRoute,
   LegalPrivacyRoute: LegalPrivacyRoute,
+  LegalSuppressionCompteRoute: LegalSuppressionCompteRoute,
   LegalTermsRoute: LegalTermsRoute,
   HelpIndexRoute: HelpIndexRoute,
   HelpCoachSlugRoute: HelpCoachSlugRoute,

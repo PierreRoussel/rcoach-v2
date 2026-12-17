@@ -4,6 +4,7 @@ import { Activity, ExternalLink, Link2, Unlink } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Card,
   CardContent,
@@ -26,6 +27,13 @@ import {
   isHealthConnectSyncEnabled,
   setHealthConnectSyncEnabled,
 } from '@/lib/health/health-connect-preferences'
+import {
+  canStartHealthConnectActivation,
+  HEALTH_DATA_CONSENT_LABEL,
+  recordHealthDataConsent,
+  requiresHealthDataConsent,
+} from '@/lib/health/health-data-consent'
+import { useAuth } from '@/lib/nhost/AuthProvider'
 
 const HEALTH_CONNECT_PLAY_STORE_URL =
   'https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata'
@@ -139,6 +147,9 @@ export function HealthConnectProfileCard() {
   const [isConnecting, setIsConnecting] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [messageVariant, setMessageVariant] = useState<'success' | 'error' | 'info'>('info')
+  // Consentement art. 9 : jamais pré-coché, redemandé à chaque activation.
+  const [healthConsentChecked, setHealthConsentChecked] = useState(false)
+  const { nhost } = useAuth()
 
   function showMessage(
     text: string,
@@ -191,8 +202,25 @@ export function HealthConnectProfileCard() {
     void refreshStatus()
   }, [refreshStatus])
 
+  async function persistHealthDataConsent(granted: boolean) {
+    try {
+      await recordHealthDataConsent(nhost, granted)
+    } catch (consentError) {
+      // Copie locale conservée ; l'enregistrement serveur sera refait à la prochaine activation.
+      if (import.meta.env.DEV) {
+        console.warn('[health] record_health_data_consent failed', consentError)
+      }
+    }
+  }
+
   async function handleConnect() {
     setMessage(null)
+
+    if (!canStartHealthConnectActivation({ connectionState, consentChecked: healthConsentChecked })) {
+      showMessage('Cochez la case de consentement aux données de santé pour continuer.', 'error')
+      return
+    }
+
     setIsConnecting(true)
 
     try {
@@ -223,6 +251,8 @@ export function HealthConnectProfileCard() {
 
       setHealthConnectSyncEnabled(true)
       setSyncEnabled(true)
+      setHealthConsentChecked(false)
+      await persistHealthDataConsent(true)
       showMessage('Compte Health Connect lié avec succès.', 'success')
       await refreshStatus()
     } catch (connectError) {
@@ -241,6 +271,7 @@ export function HealthConnectProfileCard() {
     setMessage(null)
     setHealthConnectSyncEnabled(false)
     setSyncEnabled(false)
+    await persistHealthDataConsent(false)
     showMessage('Synchronisation Health Connect désactivée.', 'success')
     await refreshStatus()
   }
@@ -291,6 +322,23 @@ export function HealthConnectProfileCard() {
           — données santé traitées uniquement si vous activez la synchronisation.
         </p>
 
+        {!isLoading && requiresHealthDataConsent(connectionState) ? (
+          <div className="flex items-start gap-3 rounded-[12px] bg-surface2 px-3 py-2.5">
+            <Checkbox
+              id="healthDataConsent"
+              checked={healthConsentChecked}
+              onCheckedChange={(value) => setHealthConsentChecked(value === true)}
+              className="mt-0.5 size-5 shrink-0"
+            />
+            <Label
+              htmlFor="healthDataConsent"
+              className="text-xs font-normal leading-[1.45] text-text2"
+            >
+              {HEALTH_DATA_CONSENT_LABEL}
+            </Label>
+          </div>
+        ) : null}
+
         {message ? (
           <FeedbackMessage variant={messageVariant}>{message}</FeedbackMessage>
         ) : null}
@@ -319,7 +367,15 @@ export function HealthConnectProfileCard() {
               type="button"
               variant="soft"
               className="flex-1"
-              disabled={isLoading || isConnecting || connectionState === 'unsupported'}
+              disabled={
+                isLoading ||
+                isConnecting ||
+                connectionState === 'unsupported' ||
+                !canStartHealthConnectActivation({
+                  connectionState,
+                  consentChecked: healthConsentChecked,
+                })
+              }
               onClick={() => void handleConnect()}
             >
               <Link2 className="size-4" />

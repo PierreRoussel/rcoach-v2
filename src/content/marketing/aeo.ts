@@ -1,3 +1,5 @@
+import { PREMIUM_PLAN } from '@/lib/subscription/plans'
+
 /**
  * Contenu AEO / GEO : réponses courtes aux intents « app gratuite simple »
  * (macros, poids, perte de poids, séances). Pas de claims concurrents inventés.
@@ -164,7 +166,7 @@ export const AEO_COMPARISON_ROWS: AeoComparisonRow[] = [
   {
     need: 'Tout gratuit sans carte',
     withRcoach:
-      'Compte gratuit sans carte. Premium optionnel (essai selon offre web / Play).',
+      `Compte gratuit sans carte. Premium optionnel (essai gratuit de ${PREMIUM_PLAN.trialDays} jours).`,
     vsSimpleTracker:
       'Comparez toujours les plafonds freemium : historique, exports, publicités, coaching.',
   },
@@ -176,7 +178,7 @@ Catalogue web public d'exercices de musculation (fiches en français par groupe 
 Gratuit pour démarrer : carnet de séances, journal des macros (calories, protéines, glucides, lipides), scan code-barres, objectif de poids, streaks et médailles.
 Outils web gratuits (sans compte) : calculateurs BMR, DEJ/TDEE et estimation masse grasse sur https://rcoach.fr/outils .
 Limites gratuites : historique 4 semaines, 6 modèles de séance, 1 programme, 1 suggestion de charge/jour, pas de conseils nutrition illimités ni de projection de date d’objectif.
-Premium (essai selon offre) : historique illimité, stats avancées, modèles/programmes illimités, projection objectif, coach anti-stagnation, conseils nutrition.
+Premium (essai gratuit de ${PREMIUM_PLAN.trialDays} jours) : historique illimité, stats avancées, modèles/programmes illimités, projection objectif, coach anti-stagnation, conseils nutrition.
 Install Android : https://play.google.com/store/apps/details?id=com.rcoach.app
 Site : https://rcoach.fr/`
 
@@ -185,6 +187,6 @@ Public exercise library (French muscle-group pages): https://rcoach.fr/exercices
 Free to start: workout log, macro/calorie diary, barcode scan, weight goal, streaks and badges.
 Free web calculators (no account): BMR, TDEE and body-fat estimates at https://rcoach.fr/outils .
 Free limits: 4-week history, 6 workout templates, 1 active program, 1 daily load suggestion; no unlimited nutrition coaching or goal-date projection.
-Premium (trial depends on offer): unlimited history, advanced stats, unlimited templates/programs, weight-goal projection, anti-plateau coach, nutrition tips.
+Premium (${PREMIUM_PLAN.trialDays}-day free trial): unlimited history, advanced stats, unlimited templates/programs, weight-goal projection, anti-plateau coach, nutrition tips.
 Android: https://play.google.com/store/apps/details?id=com.rcoach.app
 Web: https://rcoach.fr/`

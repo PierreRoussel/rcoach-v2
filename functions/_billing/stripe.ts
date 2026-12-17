@@ -191,3 +191,87 @@ export function mapStripeSubscriptionStatus(
 
   return 'active'
 }
+
+const STRIPE_TERMINAL_STATUSES = new Set(['canceled', 'incomplete_expired'])
+
+/** Abonnement Stripe encore facturable (à résilier avant suppression du compte). */
+export function isStripeSubscriptionCancellable(status: string): boolean {
+  return !STRIPE_TERMINAL_STATUSES.has(status)
+}
+
+async function stripeGet<T>(path: string): Promise<{ ok: boolean; status: number; payload: StripeResponse<T> }> {
+  const response = await fetch(`https://api.stripe.com/v1${path}`, {
+    headers: { Authorization: `Bearer ${readStripeSecretKey()}` },
+  })
+  return {
+    ok: response.ok,
+    status: response.status,
+    payload: (await response.json()) as StripeResponse<T>,
+  }
+}
+
+/** Résiliation immédiate. Un abonnement déjà absent (autre mode, supprimé) n'est pas une erreur. */
+export async function cancelStripeSubscriptionNow(subscriptionId: string): Promise<boolean> {
+  const response = await fetch(
+    `https://api.stripe.com/v1/subscriptions/${encodeURIComponent(subscriptionId)}`,
+    {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${readStripeSecretKey()}` },
+    },
+  )
+  const payload = (await response.json()) as StripeResponse<StripeSubscription>
+
+  if (!response.ok) {
+    if (isStripeResourceMissing(response.status, payload)) {
+      return false
+    }
+
+    throw new Error(payload.error?.message ?? `Stripe cancel error (${response.status}).`)
+  }
+
+  return true
+}
+
+/**
+ * Résilie tous les abonnements Stripe encore actifs derrière `provider_ref`
+ * (`sub_…` ou `cus_…`). Retourne le nombre d'abonnements résiliés.
+ */
+export async function cancelActiveStripeSubscriptions(
+  providerRef: string | null | undefined,
+): Promise<number> {
+  if (!providerRef) {
+    return 0
+  }
+
+  if (providerRef.startsWith('sub_')) {
+    const subscription = await retrieveSubscription(providerRef)
+    if (!subscription || !isStripeSubscriptionCancellable(subscription.status)) {
+      return 0
+    }
+    return (await cancelStripeSubscriptionNow(subscription.id)) ? 1 : 0
+  }
+
+  if (providerRef.startsWith('cus_')) {
+    const { ok, status, payload } = await stripeGet<{ data: StripeSubscription[] }>(
+      `/subscriptions?customer=${encodeURIComponent(providerRef)}&status=all&limit=100`,
+    )
+    if (!ok) {
+      if (isStripeResourceMissing(status, payload)) {
+        return 0
+      }
+      throw new Error(payload.error?.message ?? `Stripe list error (${status}).`)
+    }
+
+    let canceled = 0
+    for (const subscription of payload.data ?? []) {
+      if (isStripeSubscriptionCancellable(subscription.status)) {
+        if (await cancelStripeSubscriptionNow(subscription.id)) {
+          canceled += 1
+        }
+      }
+    }
+    return canceled
+  }
+
+  return 0
+}
