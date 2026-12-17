@@ -34,6 +34,9 @@ const mealParamsSchema = z.object({
   mealType: z.enum(['breakfast', 'lunch', 'snack', 'dinner']),
 })
 
+/** Toaster dédié (bas d'écran, au-dessus de la barre d'actions) — le Toaster global reste en haut. */
+const MEAL_TOASTER_ID = 'meal-detail'
+
 const MEAL_TOAST_BOTTOM_OFFSET =
   'calc(84px + 5rem + 0.75rem + env(safe-area-inset-bottom))'
 
@@ -82,6 +85,7 @@ function MealDetailPage() {
       await deleteEntry.mutateAsync({ id: entry.id, loggedDate: date })
 
       toast('Aliment supprimé', {
+        toasterId: MEAL_TOASTER_ID,
         duration: 5000,
         closeButton: false,
         action: {
@@ -300,6 +304,7 @@ function MealDetailPage() {
       />
 
       <Toaster
+        id={MEAL_TOASTER_ID}
         className="meal-detail-toaster"
         position="bottom-center"
         closeButton={false}

@@ -22,7 +22,7 @@ import {
   resolveCatalogExerciseForEquipment,
 } from '@/lib/workout/exercise-instance-key'
 import { lineKeyOf } from '@/lib/workout/line-key'
-import { toast, Toaster } from 'sonner'
+import { toast } from 'sonner'
 import type { ReplaceExerciseSelection } from '@/lib/workout/replace-exercise'
 import { DeviationReasonDialog } from '@/components/workout/DeviationReasonDialog'
 import { UpdateTemplateFromWorkoutDialog } from '@/components/workout/UpdateTemplateFromWorkoutDialog'
@@ -881,7 +881,6 @@ function ActiveWorkoutPage() {
         }}
         onSkip={() => setReasonExerciseIndex(null)}
       />
-      <Toaster position="top-center" />
       {wearSyncEnabled ? (
         needsWearInstall ? (
           <Button
