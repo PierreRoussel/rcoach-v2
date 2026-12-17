@@ -145,6 +145,7 @@
 ### SPEC-COACH-011 — Alertes d'adhérence proactives
 
 - **Priorité** : P1 | **Statut** : partiel. Les listes de risque et de clients à relancer existent, mais aucune alerte n'est envoyée.
+  - Bloc « Qui a besoin de vous » du tableau de bord : `src/lib/coach/coach-watchlist.ts` (seuils `WATCHLIST_THRESHOLDS`, calcul pur testé), `CoachWatchlist`. Signaux affichés sans envoi : aucune séance depuis 7 jours, séances prévues non faites cette semaine, fréquence divisée par deux par rapport aux 4 semaines précédentes, programme terminé sans suivant, invitation sans réponse depuis plus de 5 jours. Calculé sur les requêtes existantes du tableau de bord, sans donnée soumise à l'opt-in. Reste à faire : règles configurables, `coach_event`, email récapitulatif, RPE et nutrition.
 - **Critères d'acceptation** :
   - [ ] Les règles sont configurables par le coach. Valeurs par défaut :
     - aucune séance depuis 5 jours alors qu'une séance était prescrite ;
