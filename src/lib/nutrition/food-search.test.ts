@@ -62,8 +62,8 @@ describe('buildFoodSearchDbText — œ, apostrophes, pluriels', () => {
     ['œuf', 'oeuf'],
     ['Œufs', 'oeuf'],
     ['bœuf haché', 'boeuf hache'],
-    ['flocons d\'avoine', 'flocon d_avoine'],
-    ['flocons d’avoine', 'flocon d_avoine'],
+    ['flocons d\'avoine', 'flocon d%avoine'],
+    ['flocons d’avoine', 'flocon d%avoine'],
     ['pain-de-mie', 'pain_de_mie'],
     ['poulet', 'poulet'],
     ['riz', 'riz'],
@@ -74,8 +74,8 @@ describe('buildFoodSearchDbText — œ, apostrophes, pluriels', () => {
   })
 
   it('builds the same contains pattern for both apostrophes', () => {
-    expect(buildFoodSearchPattern('flocons d’avoine').pattern).toBe('%flocon d_avoine%')
-    expect(buildFoodSearchPattern("flocons d'avoine").pattern).toBe('%flocon d_avoine%')
+    expect(buildFoodSearchPattern('flocons d’avoine').pattern).toBe('%flocon d%avoine%')
+    expect(buildFoodSearchPattern("flocons d'avoine").pattern).toBe('%flocon d%avoine%')
   })
 
   it('keeps « œuf » in prefix mode with a ligature variant', () => {

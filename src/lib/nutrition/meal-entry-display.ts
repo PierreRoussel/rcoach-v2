@@ -1,3 +1,4 @@
+import { decodeFoodNameEntities } from '@/lib/nutrition/food-search-result'
 import { mealLogEntryToPortion } from '@/lib/nutrition/frequent-portion'
 import { formatNutrient, type PortionInput } from '@/lib/nutrition/nutrient-math'
 import type { MealLogEntry } from '@/lib/nutrition/types'
@@ -11,7 +12,7 @@ export function getMealEntryName(entry: Pick<MealLogEntry, 'custom_name' | 'food
     return entry.custom_name.trim()
   }
 
-  return entry.food?.name ?? 'Aliment'
+  return entry.food?.name ? decodeFoodNameEntities(entry.food.name) : 'Aliment'
 }
 
 export function resolveMealEntryQuantityGrams(

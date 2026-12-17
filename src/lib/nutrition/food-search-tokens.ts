@@ -26,6 +26,9 @@ const ACCENT_TO = 'aaaaaaceeeeiiiinooooouuuuyyAAAAAACEEEEIIIINOOOOOUUUUY'
 
 /** Ligatures et ponctuation typographique (claviers mobiles) → forme ASCII. */
 const FOOD_SEARCH_LIGATURES: Array<[RegExp, string]> = [
+  // Entités XML brutes stockées par l'import CIQUAL (« d&apos;oie »).
+  [/&(apos|#39);/g, "'"],
+  [/&amp;/g, '&'],
   [/œ/g, 'oe'],
   [/Œ/g, 'OE'],
   [/æ/g, 'ae'],

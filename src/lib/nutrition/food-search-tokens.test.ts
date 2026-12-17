@@ -138,6 +138,7 @@ describe('ligatures, apostrophes et pluriels', () => {
   it('folds œ / æ and typographic apostrophes', () => {
     expect(buildFoodSearchHaystack('Pâtes aux Œufs frais')).toBe('pates aux oeufs frais')
     expect(buildFoodSearchHaystack('Flocons d’avoine')).toBe("flocons d'avoine")
+    expect(buildFoodSearchHaystack('Oeuf d&apos;oie')).toBe("oeuf d'oie")
   })
 
   it('splits tokens on apostrophes and drops the elided article', () => {

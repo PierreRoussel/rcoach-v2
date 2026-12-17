@@ -116,7 +116,7 @@ export function PortionPickerSheet({
     return null
   }
 
-  const { cookingState } = formatFoodDisplayName(food.name, food.source)
+  const { cookingState, fullName } = formatFoodDisplayName(food.name, food.source)
   const portion = portionInputFromOption(selectedOption, Number(quantity) || 0, food)
   const preview = scaleNutrientsPer100g(food, portion)
   const quantityLabel =
@@ -131,7 +131,7 @@ export function PortionPickerSheet({
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex items-start gap-2">
-                <DrawerTitle className="min-w-0">{food.name}</DrawerTitle>
+                <DrawerTitle className="min-w-0">{fullName}</DrawerTitle>
                 {cookingState ? (
                   <FoodCookingStatePill state={cookingState} className="mt-0.5" />
                 ) : null}

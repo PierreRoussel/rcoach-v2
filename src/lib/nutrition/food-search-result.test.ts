@@ -125,6 +125,32 @@ describe('formatFoodDisplayName', () => {
     expect(formatFoodDisplayName(name, 'ciqual')).toEqual({ ...expected, fullName: name })
   })
 
+  it('moves a trailing cooking word of a comma-less name to the pill', () => {
+    expect(formatFoodDisplayName('Oeuf cru', 'ciqual')).toMatchObject({
+      title: 'Oeuf',
+      cookingState: 'cru',
+    })
+    expect(formatFoodDisplayName('Oeuf de caille, cru', 'ciqual').title).toBe('Oeuf de caille')
+    expect(formatFoodDisplayName('Poulet, filet sans peau cru, bio', 'ciqual')).toMatchObject({
+      title: 'Poulet',
+      qualifiers: 'filet sans peau, bio',
+      cookingState: 'cru',
+    })
+  })
+
+  it('decodes raw XML entities stored by the CIQUAL import', () => {
+    expect(formatFoodDisplayName('Oeuf d&apos;oie, cru', 'ciqual')).toMatchObject({
+      title: "Oeuf d'oie",
+      fullName: "Oeuf d'oie, cru",
+    })
+    expect(
+      formatFoodDisplayName('Oeuf, blanc (blanc d&apos;oeuf), cru', 'ciqual').qualifiers,
+    ).toBe("blanc (blanc d'oeuf)")
+    expect(formatFoodDisplayName('Lait &amp; céréales', 'open_food_facts').title).toBe(
+      'Lait & céréales',
+    )
+  })
+
   it('keeps non-CIQUAL names untouched', () => {
     expect(formatFoodDisplayName('Skyr nature, Siggi’s', 'open_food_facts')).toEqual({
       title: 'Skyr nature, Siggi’s',

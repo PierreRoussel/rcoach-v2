@@ -104,6 +104,26 @@ export type FoodDisplayName = {
 
 const DISPLAY_SECOND_SEGMENT_MAX_LENGTH = 14
 
+const XML_ENTITIES: Record<string, string> = {
+  '&apos;': "'",
+  '&#39;': "'",
+  '&quot;': '"',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&amp;': '&',
+}
+
+/**
+ * L'import CIQUAL a stocké des entités XML brutes (« Oeuf d&apos;oie ») : on les décode
+ * à l'affichage, sans toucher aux données.
+ */
+export function decodeFoodNameEntities(name: string) {
+  return name.replace(/&(apos|quot|lt|gt|amp|#39);/g, (entity) => XML_ENTITIES[entity] ?? entity)
+}
+
+/** « Oeuf cru » (sans virgule) : le mot de cuisson final passe dans la puce. */
+const TRAILING_COOKING_WORD_PATTERN = /\s+(crue?s?|cuite?s?)$/i
+
 /** Mentions sans valeur pour choisir (masquées, le nom complet reste accessible). */
 const NOISE_SEGMENT_PATTERN =
   /^(sans sel ajoute|aliment moyen|preemballee?s?|prepare a l'avance|standard)$/
@@ -140,7 +160,7 @@ export function formatFoodDisplayName(
   name: string,
   source: FoodSearchResultSource | string,
 ): FoodDisplayName {
-  const fullName = name.trim()
+  const fullName = decodeFoodNameEntities(name.trim())
 
   if (source !== 'ciqual') {
     return { title: fullName, qualifiers: null, cookingState: null, fullName }
@@ -154,7 +174,10 @@ export function formatFoodDisplayName(
     return !NOISE_SEGMENT_PATTERN.test(folded) && !COOKING_ONLY_SEGMENT_PATTERN.test(folded)
   })
 
-  const titleSegments = [kept[0] ?? fullName]
+  const head = kept[0] ?? fullName
+  const titleSegments = [
+    cookingState && head.includes(' ') ? head.replace(TRAILING_COOKING_WORD_PATTERN, '') : head,
+  ]
   // « Poulet, filet » : 2ᵉ segment d'origine, court, qui précise la pièce (pas « sans … »).
   const second = kept[1]
   if (
@@ -167,7 +190,14 @@ export function formatFoodDisplayName(
     titleSegments.push(second)
   }
 
-  const rest = kept.slice(titleSegments.length)
+  // « filet sans peau cru » : le « cru » final est déjà dans la puce.
+  const rest = kept
+    .slice(titleSegments.length)
+    .map((segment) =>
+      cookingState && segment.includes(' ')
+        ? segment.replace(TRAILING_COOKING_WORD_PATTERN, '')
+        : segment,
+    )
 
   return {
     title: titleSegments.join(', '),

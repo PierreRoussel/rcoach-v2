@@ -189,6 +189,9 @@ describe('searchFoodsInDatabase — catalogue CIQUAL classé avant la coupe', ()
     expect(ciqualCall?.[2]).toMatchObject({
       prefix: 'oeuf%',
       prefixAlt: 'œuf%',
+      // Requête courte : « contient » limité aux débuts de mot.
+      pattern: '% oeuf%',
+      patternAlt: '% œuf%',
     })
     const userCall = graphqlRequest.mock.calls.find(([, query]) => query === SEARCH_USER_FOODS)
     expect(userCall?.[2]).toMatchObject({ pattern: 'oeuf%', patternAlt: 'œuf%' })

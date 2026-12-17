@@ -46,12 +46,14 @@ export { normalizeFoodSearchQuery }
 
 /**
  * Texte de recherche pour les motifs ILIKE : replié (accents, œ), mots ≥ 4 lettres au
- * singulier, apostrophes / tirets en `_` (joker 1 caractère : « d'avoine » = « d’avoine »).
+ * singulier, tirets en `_` (joker 1 caractère) et apostrophes en `%` : en base on trouve
+ * « d'avoine », « d’avoine » et même l'entité brute « d&apos;avoine » (import CIQUAL).
  */
 export function buildFoodSearchDbText(query: string) {
   return stripFoodCookingStateWords(normalizeFoodSearchQuery(query))
     .replace(/[^\s'-]+/g, (word) => singularizeFoodSearchWord(word))
-    .replace(/['-]/g, '_')
+    .replace(/-/g, '_')
+    .replace(/'/g, '%')
 }
 
 /**
@@ -450,6 +452,9 @@ export async function searchFoodsInDatabase(
 
   const searchCatalog = trimmed.length >= OFF_CATALOG_DB_MIN_LENGTH
   const containsPattern = buildFoodSearchContainsPattern(trimmed)
+  // Requête courte : début de mot seulement (« riz » → « Galette de riz », pas « Chorizo »).
+  const ciqualContainsPattern =
+    mode === 'prefix' ? `% ${buildFoodSearchDbText(trimmed)}%` : containsPattern
 
   // Une seule vague réseau : mes aliments, communauté, CIQUAL, OFF base et synonymes.
   // CIQUAL (~3 000 lignes) est toujours cherché en préfixe + contient ; OFF base (gros
@@ -465,7 +470,7 @@ export async function searchFoodsInDatabase(
         : Promise.resolve([]),
       searchCommunityFoods(nhost, userId, pattern, communityLimit),
       searchCatalog
-        ? searchCiqualFoods(nhost, trimmed, containsPattern, ciqualLimit)
+        ? searchCiqualFoods(nhost, trimmed, ciqualContainsPattern, ciqualLimit)
         : Promise.resolve([]),
       searchCatalog
         ? searchOffCatalogFoods(nhost, trimmed, pattern, offCatalogLimit)
