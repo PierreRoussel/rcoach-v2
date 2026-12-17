@@ -1,0 +1,211 @@
+# Spécifications fonctionnelles — espace coach
+
+- **Périmètre** : `/coach/**`. Pensé d'abord pour le web, et entièrement utilisable sur mobile (`.cursor/rules/31-rcoach-responsive.mdc`, `70-rcoach-coach.mdc`).
+- **Base du constat** : `a308d29`, le 17/12/2026.
+- **Conventions** : voir [README.md](README.md).
+
+**Modèle économique constaté**
+
+- Aucun abonnement coach payant n'existe dans le code. Le seul produit est Premium athlète.
+- Le coach dispose d'un **registre manuel** des sommes facturées à ses clients (`src/lib/coach/client-billing.ts`). Aucun paiement n'est encaissé par l'application.
+
+## A. Existant
+
+### SPEC-COACH-001 — Accès et onboarding coach
+
+- **Priorité** : P0 | **Statut** : existant
+  - `src/lib/coach/coach-access.ts`
+  - `src/routes/coach_.bienvenue.tsx`
+  - `src/routes/app/profile/coach-pro.tsx`
+- **Description** : seuls les profils de rôle coach (ou les deux rôles) accèdent à `/coach`. Les autres sont redirigés vers `/pour-les-coachs`. Le premier accès ouvre un parcours d'accueil, puis le coach renseigne son profil professionnel (activité, spécialités).
+- **Critères d'acceptation** :
+  - [ ] Un athlète simple qui ouvre `/coach` est redirigé (test e2e).
+  - [ ] Le parcours d'accueil n'est affiché qu'une seule fois.
+
+### SPEC-COACH-002 — Invitation et consentement de l'athlète
+
+- **Priorité** : P0 | **Statut** : existant
+  - `functions/coach-invite`, `functions/coach-invite-respond`
+  - `src/lib/coach/client-invitations.ts`
+  - Code d'invitation : `PendingInviteCodeClaim`
+- **Description** : le coach invite un athlète par email ou par code. L'athlète accepte ou refuse. Le coach peut relancer l'invitation après un délai minimal. Le partage du poids et de la nutrition se fait sur opt-in de l'athlète (`share_body_metrics`, `share_nutrition`). Le coach peut demander ce partage au plus une fois tous les 7 jours.
+- **Critères d'acceptation** :
+  - [ ] Aucune donnée de l'athlète n'est visible avant son acceptation. Couvert par la matrice de permissions `src/lib/permissions`.
+  - [ ] Quand la relation se termine, les deux opt-in sont remis à `false` par un trigger.
+
+### SPEC-COACH-003 — Portefeuille clients et tableau de bord
+
+- **Priorité** : P0 | **Statut** : existant
+  - `src/routes/coach/index.tsx`
+  - `src/components/coach/CoachClientsPage.tsx`
+  - `src/lib/coach/client-attention.ts`
+- **Description** :
+  - liste des clients avec un niveau de risque (`computeEngagementRisk`) ;
+  - séances récentes ;
+  - liste « clients à relancer » (aucune séance depuis 7 jours) ;
+  - rédacteur de posts diffusés dans le fil de tous les athlètes actifs.
+- **Critères d'acceptation** :
+  - [ ] Avec 100 clients, le tableau de bord s'affiche en moins de 2 s (voir SPEC-PERF-003).
+
+### SPEC-COACH-004 — Fiche client
+
+- **Priorité** : P0 | **Statut** : existant
+  - `src/routes/coach/clients/$athleteId.tsx`
+  - `src/components/coach/insights/ClientInsightTiles.tsx`
+  - `src/lib/coach/body-metrics.ts`
+- **Description** :
+  - adhérence (séances prévues vs réalisées) et assiduité sur 12 semaines ;
+  - calendrier du programme, grille d'habitudes, volume, RPE, répartition musculaire, FC ;
+  - poids, nutrition et TDEE adaptatif, **si l'athlète les partage** (tuile « non partagé » sinon) ;
+  - écarts entre séance réalisée et prescription ;
+  - registre de facturation et identité du client ;
+  - détail d'une séance ;
+  - export PDF d'une séance (`src/lib/coach/session-pdf.tsx`).
+- **Critères d'acceptation** :
+  - [ ] Chaque tuile soumise à un partage affiche un état explicite « non partagé » avec une action « demander le partage ». Elle n'est jamais vide.
+
+### SPEC-COACH-005 — Programmes et prescriptions
+
+- **Priorité** : P0 | **Statut** : existant
+  - Programmes : `src/routes/coach/programs/**`, `src/lib/coach/program-*.ts`
+  - Prescriptions : `src/routes/coach/prescriptions/$prescriptionId.tsx`
+- **Description** :
+  - bibliothèque de programmes et constructeur sur calendrier ;
+  - assignation à un ou plusieurs clients ;
+  - import des modèles personnels du coach ;
+  - instantanés (une modification du programme n'altère pas l'historique de l'athlète) ;
+  - statistiques par programme (volume par muscle) ;
+  - prescriptions de séance avec commentaire du coach et suivi des écarts.
+- **Critères d'acceptation** :
+  - [ ] Modifier un programme déjà assigné ne modifie pas les séances déjà réalisées. Couvert par des tests unitaires sur les instantanés.
+
+### SPEC-COACH-006 — Notifications du coach
+
+- **Priorité** : P1 | **Statut** : existant
+  - In-app : `src/lib/coach/coach-events.ts`, `useCoachEvents`
+  - Email : `functions/coach-event-notify`, `useCoachNotificationSettings`
+- **Description** : événements in-app pour l'acceptation d'une invitation, le départ d'un athlète et une séance terminée. Pour l'acceptation et le départ, un email peut aussi être envoyé (désactivable).
+- **Critères d'acceptation** :
+  - [ ] Chaque type d'email est désactivable individuellement. Aucun email n'est envoyé si le réglage est désactivé (test unitaire).
+
+### SPEC-COACH-007 — Registre de facturation manuel
+
+- **Priorité** : P2 | **Statut** : existant
+  - `src/lib/coach/client-billing.ts`
+  - `ClientBillingTile`
+  - table `coach_client_charges`
+- **Description** : le coach enregistre des sommes (abonnement, séance, pack, autre) avec un statut à payer, payé ou en retard.
+- **Critères d'acceptation** :
+  - [ ] Une échéance dépassée passe automatiquement en « en retard ». L'information est donnée aussi sous forme de texte, pas seulement par la couleur (SPEC-A11Y-002).
+
+### SPEC-COACH-008 — Administration (rôle admin)
+
+- **Priorité** : P2 | **Statut** : existant
+  - `src/routes/coach/admin/index.tsx`
+  - `functions/admin-kpi`
+  - `src/routes/coach/validate-product-renames/index.tsx`
+- **Description** : indicateurs clés, utilisateurs, abonnements, badges, catalogue, support. Modération des propositions de renommage d'aliments.
+- **Critères d'acceptation** :
+  - [ ] Un utilisateur non admin reçoit une erreur 403 de `admin-kpi` (vérification de `profiles.role = 'admin'`, test unitaire).
+
+## B. À venir (forte valeur)
+
+### SPEC-COACH-009 — Pages d'aide coach
+
+- **Priorité** : P1 | **Statut** : à faire. `src/routes/help.tsx` ne contient qu'une FAQ générale de 4 questions.
+- **Critères d'acceptation** :
+  - [ ] Une section `/help/coach` (prérendue, indexable) contient une page par fonction :
+    - inviter un athlète ;
+    - demander le partage des données ;
+    - créer, assigner et modifier un programme ;
+    - prescrire une séance et lire les écarts ;
+    - lire la fiche client (signification du risque, de l'adhérence, du TDEE) ;
+    - publier un post ;
+    - tenir le registre de facturation ;
+    - fin de relation et données.
+  - [ ] Chaque écran coach propose un lien contextuel « ? » vers la page d'aide correspondante.
+  - [ ] Chaque page d'aide a un H1, un canonical et des données structurées `FAQPage` ou `HowTo`. Le prérendu les vérifie.
+  - [ ] Test e2e : le lien d'aide de la fiche client ouvre la bonne page.
+
+### SPEC-COACH-010 — Bilan hebdomadaire automatique
+
+- **Priorité** : P1 | **Statut** : à faire
+- **Description** : chaque lundi, un bilan est préparé pour chaque client actif à partir des données déjà calculées dans `ClientInsightTiles`. Il contient :
+  - les séances réalisées par rapport aux séances prescrites ;
+  - le volume de la semaine et sa variation ;
+  - les records battus ;
+  - la tendance du poids et la moyenne calorique, si ces données sont partagées ;
+  - les réponses au check-in (SPEC-COACH-014).
+- **Critères d'acceptation** :
+  - [ ] Une vue « Bilans de la semaine » liste tous les clients, triés par priorité (risque décroissant). Pour chaque client, le coach peut écrire un commentaire.
+  - [ ] Le commentaire du coach est envoyé à l'athlète sous forme d'événement in-app, et d'email si l'athlète l'a accepté.
+  - [ ] Les calculs réutilisent `src/lib/coach/*` (aucune duplication). Ils sont couverts par des tests unitaires sur une semaine de données fixes.
+  - [ ] Génération par un cron trigger Hasura, ou à la volée à l'ouverture de la vue. Ce choix est documenté.
+
+### SPEC-COACH-011 — Alertes d'adhérence proactives
+
+- **Priorité** : P1 | **Statut** : partiel. Les listes de risque et de clients à relancer existent, mais aucune alerte n'est envoyée.
+- **Critères d'acceptation** :
+  - [ ] Les règles sont configurables par le coach. Valeurs par défaut :
+    - aucune séance depuis 5 jours alors qu'une séance était prescrite ;
+    - moins de 50 % d'adhérence sur 2 semaines ;
+    - RPE moyen supérieur à 9 sur 3 séances (risque de surmenage) ;
+    - aucune saisie alimentaire depuis 4 jours (si la nutrition est partagée).
+  - [ ] Une alerte crée un `coach_event`, et un email récapitulatif quotidien est envoyé (désactivable). Une même alerte ne se répète pas sous 7 jours.
+  - [ ] Depuis l'alerte, le coach envoie une relance prérédigée et modifiable à l'athlète en un clic.
+  - [ ] Tests unitaires sur chaque règle. Test e2e sur la configuration.
+
+### SPEC-COACH-012 — Modèles de programmes réutilisables et marketplace interne
+
+- **Priorité** : P2 | **Statut** : partiel (bibliothèque de programmes et import de modèles personnels)
+- **Critères d'acceptation** :
+  - [ ] Un programme peut être dupliqué en « modèle », avec des paramètres : nombre de semaines, jours par semaine, niveau.
+  - [ ] Une progression automatique peut être définie par semaine (+2,5 % de charge, +1 répétition, semaine de décharge toutes les N semaines). Un aperçu de la semaine N est affiché avant l'assignation.
+  - [ ] 5 modèles fournis par RCoach sont disponibles au premier accès (cohérents avec `/modeles-seance`).
+
+### SPEC-COACH-013 — Messagerie coach ↔ athlète
+
+- **Priorité** : P1 | **Statut** : partiel. Les posts sont diffusés à sens unique dans le fil (`coach_posts`). Il n'y a pas de discussion individuelle.
+- **Critères d'acceptation** :
+  - [ ] Un fil de discussion individuel par relation active, en texte seul pour la V1. Il est accessible depuis la fiche client et, côté athlète, depuis l'accueil.
+  - [ ] Badge « non lu » des deux côtés. Notification email facultative.
+  - [ ] Permissions Hasura : seuls le coach et l'athlète de la relation **active** peuvent lire ou écrire. Après la fin de la relation, lecture seule pendant 30 jours, puis l'historique est soumis aux durées de SPEC-RGPD-006.
+  - [ ] La migration est additive (nouvelle table `coach_messages`). Les tests de la matrice de permissions sont mis à jour.
+
+### SPEC-COACH-014 — Check-ins configurables
+
+- **Priorité** : P1 | **Statut** : à faire. Côté athlète : SPEC-ATH-017.
+- **Critères d'acceptation** :
+  - [ ] Le coach choisit le jour et les questions : modèle par défaut, plus jusqu'à 5 questions personnalisées (échelle, texte ou nombre).
+  - [ ] Le taux de réponse aux check-ins est visible par client et sur l'ensemble du portefeuille.
+  - [ ] Les réponses alimentent le bilan hebdomadaire (SPEC-COACH-010).
+
+### SPEC-COACH-015 — Tableau de bord de rétention
+
+- **Priorité** : P2 | **Statut** : partiel (score de risque par client uniquement)
+- **Critères d'acceptation** :
+  - [ ] Vue portefeuille qui affiche :
+    - les clients actifs par mois ;
+    - les arrivées et les départs ;
+    - la durée moyenne de la relation ;
+    - l'adhérence moyenne ;
+    - le chiffre d'affaires encaissé, d'après le registre de facturation.
+  - [ ] Cohortes par mois d'arrivée : part des clients encore actifs à 1, 3 et 6 mois.
+  - [ ] Les chiffres sont calculés par des fonctions pures testées. Il n'y a pas de requête SQL ad hoc dans les composants.
+
+### SPEC-COACH-016 — Facturation récurrente des clients
+
+- **Priorité** : P2 | **Statut** : à faire. Seul le registre manuel existe (SPEC-COACH-007).
+- **Description** : le coach encaisse ses clients via Stripe Connect (comptes Express), par abonnement mensuel ou par pack.
+- **Critères d'acceptation** :
+  - [ ] L'onboarding Stripe Connect se fait depuis le profil professionnel. RCoach n'a jamais accès aux coordonnées bancaires.
+  - [ ] Un paiement réussi crée la ligne correspondante dans `coach_client_charges` avec le statut « payé ». Un impayé passe en « en retard » et génère une alerte (SPEC-COACH-011).
+  - [ ] ⚖️ Les CGV coach précisent le rôle de RCoach (place de marché ou prestataire technique) et ses obligations (DAC7, facturation au nom du coach).
+  - [ ] Prérequis : un abonnement coach payant décidé côté produit. Cette décision n'est pas prise dans le code aujourd'hui.
+
+### SPEC-COACH-017 — Export du portefeuille et réversibilité coach
+
+- **Priorité** : P2 | **Statut** : à faire
+- **Critères d'acceptation** :
+  - [ ] Export CSV des clients (identité saisie par le coach, statut, dates), du registre de facturation et des programmes (JSON).
+  - [ ] Cet export est disponible avant la suppression du compte coach (lien avec SPEC-RGPD-010).

@@ -1,0 +1,229 @@
+# Spécifications fonctionnelles — espace athlète
+
+- **Périmètre** : `/app/**`. Mobile d'abord (PWA et Android Capacitor), avec Wear OS.
+- **Base du constat** : `a308d29`, le 17/12/2026.
+- **Conventions** : voir [README.md](README.md).
+
+La partie A récapitule l'existant de façon synthétique : une exigence par domaine, ses critères de non-régression, les fichiers clés. La partie B décrit les fonctionnalités à forte valeur à venir.
+
+## A. Existant
+
+### SPEC-ATH-001 — Inscription, connexion, onboarding
+
+- **Priorité** : P0 | **Statut** : existant
+  - `src/routes/auth/{login,register,verify,forgot-password,reset-password}.tsx`
+  - `src/routes/app/onboarding.tsx`
+  - `src/components/onboarding/`
+- **Description** : inscription par email (avec vérification) ou par Google (PKCE). Ensuite, un onboarding en slides et étapes de profil (unités, objectif, mesures). Si une invitation coach est en attente, elle est affichée.
+- **Critères d'acceptation** :
+  - [ ] Un nouvel utilisateur arrive sur `/app` en moins de 2 minutes après la vérification de l'email (e2e `e2e/`).
+  - [ ] Une invitation coach en attente est proposée pendant l'onboarding et sur l'accueil.
+
+### SPEC-ATH-002 — Séance active
+
+- **Priorité** : P0 | **Statut** : existant
+  - `src/routes/app/workout/active.tsx`
+  - `src/lib/workout/active-store.ts`
+  - `.cursor/rules/61-rcoach-workout-active.mdc`
+- **Description** : séance en direct. Elle comprend :
+  - des types de série : normale, échauffement, échec ;
+  - les modes superset, circuit et EMOM ;
+  - un minuteur de repos avec son et vibration ;
+  - un calculateur de disques et le RPE ;
+  - le rappel de la séance précédente ;
+  - des suggestions de surcharge progressive (avec un quota pour les comptes gratuits).
+  
+  Le brouillon est persisté dans Dexie et la séance se termine même hors ligne.
+- **Critères d'acceptation** :
+  - [ ] Si l'application est tuée en pleine séance, la séance reprend au même exercice et à la même série au relancement.
+  - [ ] Une séance terminée hors ligne est envoyée au retour du réseau, sans doublon (`client_id` idempotent, `src/lib/graphql/sync-queue.ts`).
+
+### SPEC-ATH-003 — Modèles de séance, historique, import
+
+- **Priorité** : P1 | **Statut** : existant
+  - Modèles : `src/routes/app/sessions/**`, avec un quota gratuit (`useFreeTemplateQuota`).
+  - Historique : `src/routes/app/workouts/**`.
+  - Import Hevy CSV : `src/lib/hevy/import.ts`.
+  - Import IA (photo, texte, tableur) : `src/routes/app/sessions/import.tsx`, `functions/session-import`. Quota : 1 import à vie en gratuit, 30 par mois en Premium.
+- **Critères d'acceptation** :
+  - [ ] Si un quota IA est dépassé, l'application affiche un message clair et ne débite rien (`reserve_session_import` est atomique).
+  - [ ] Import Hevy : les exercices qui ne correspondent à aucun exercice connu sont signalés à l'utilisateur, jamais ignorés en silence. Statut **partiel** : la correspondance se fait sur le nom exact uniquement.
+
+### SPEC-ATH-004 — Statistiques et records
+
+- **Priorité** : P1 | **Statut** : existant
+  - `src/routes/app/stats.tsx`
+  - `src/routes/app/stats/exercises/$exerciseId.tsx`
+  - `src/lib/stats/workout-metrics.ts`
+- **Description** :
+  - volume hebdomadaire et répartition musculaire ;
+  - analyse du RPE et repères de force ;
+  - détection de records, de type `volume` ou `oneRm` (e1RM, `estimateOneRepMax`) ;
+  - tiroir des records en fin de séance.
+- **Critères d'acceptation** :
+  - [ ] Un record battu est signalé dans le récapitulatif de fin de séance. Couvert par des tests unitaires sur `detectWorkoutPersonalRecords`.
+
+### SPEC-ATH-005 — Nutrition
+
+- **Priorité** : P0 | **Statut** : existant
+  - `src/routes/app/diet/**`, `src/lib/nutrition/`
+  - Open Food Facts : `functions/open-food-facts.ts`
+  - Saisie de repas par IA : `functions/analyze-meal-text`, limitée à 3 par jour
+  - Règle `.cursor/rules/60-rcoach-nutrition-offline.mdc`
+- **Description** :
+  - journal par repas ;
+  - catalogue d'aliments (aliments communautaires, favoris, récents et fréquents) ;
+  - scan de code-barres (ML Kit sur natif, scanner PWA) ;
+  - OCR d'étiquette (Tesseract) ;
+  - objectifs de macros calculés par la formule Mifflin × facteur d'activité, avec un ajustement selon l'objectif (−500, 0 ou +300 kcal) dans `src/lib/nutrition/tdee.ts` ;
+  - séries de jours consécutifs ;
+  - mode hors ligne (Dexie).
+- **Critères d'acceptation** :
+  - [ ] Un code-barres inconnu propose la création de l'aliment, pré-remplie par l'OCR (`/app/diet/foods/new`).
+  - [ ] Une saisie hors ligne est synchronisée sans perte au retour du réseau.
+
+### SPEC-ATH-006 — Poids, mesures, objectifs
+
+- **Priorité** : P1 | **Statut** : existant
+  - Mesures : `src/lib/measurements/` (poids, tour de taille, masse grasse)
+  - Objectifs : `src/routes/app/goals/index.tsx`, `src/components/goals/`
+  - Coaching d'objectif : `src/lib/goals/weight-goal.ts`
+- **Description** :
+  - assistant de création d'objectif de poids ;
+  - projection (Premium) et jalons ;
+  - jauge de dérive en phase de maintien ;
+  - coaching dynamique (Premium) : une nouvelle cible calorique est suggérée à partir de la tendance du poids, et l'utilisateur doit l'accepter.
+- **Critères d'acceptation** :
+  - [ ] Une suggestion de cible n'est jamais appliquée sans action de l'utilisateur.
+
+### SPEC-ATH-007 — Planning et programmes du coach
+
+- **Priorité** : P0 | **Statut** : existant
+  - `src/routes/app/planning/index.tsx`
+  - `src/lib/schedule/`
+  - `PrescribedCoachPrograms.tsx`, `useStartPrescribedSession`
+- **Description** : séances récurrentes, séances manquées, série de semaines consécutives. Les séances prescrites par le coach se démarrent en un tap.
+- **Critères d'acceptation** :
+  - [ ] Une séance prescrite démarrée puis terminée est rattachée à la prescription. Le coach voit alors l'écart entre le réalisé et le prescrit (`prescription-diff.ts`).
+
+### SPEC-ATH-008 — Social et partage
+
+- **Priorité** : P2 | **Statut** : existant
+  - `src/routes/app/friends/**`, `src/components/social/`
+  - Liens de partage publics : `src/routes/share/**`
+- **Description** :
+  - amis par code ;
+  - fil d'actualité alimenté par les récapitulatifs de séance ;
+  - messages de motivation entre amis ;
+  - posts du coach dans le fil ;
+  - partage public d'une séance ou d'un modèle, avec génération d'une image.
+- **Critères d'acceptation** :
+  - [ ] Un lien de partage révoqué renvoie une page « lien expiré », sans aucune donnée.
+  - [ ] Voir SPEC-RGPD-009 : la fréquence cardiaque n'apparaît sur un lien de partage que si l'utilisateur l'a choisi.
+
+### SPEC-ATH-009 — Wear OS et Health Connect
+
+- **Priorité** : P1 | **Statut** : existant
+  - Montre : `android/wear`, `packages/capacitor-wear-bridge`, `src/lib/wear/workout-sync-protocol.ts`, `docs/wear-os-testing.md`
+  - Health Connect : `packages/capacitor-health-connect` (écrit les sessions d'exercice, lit la fréquence cardiaque)
+- **Description** :
+  - la montre reflète la séance en cours sur le téléphone : séries, sélecteurs de charge, de répétitions et de RPE, repos ±15 s, FC ;
+  - les séances sont exportées vers Health Connect et la FC est importée.
+- **Critères d'acceptation** :
+  - [ ] Une série validée sur la montre apparaît sur le téléphone en moins de 2 s quand les appareils sont connectés.
+  - [ ] Si la liaison est coupée, les commandes sont rejouées dans l'ordre dès que la liaison revient.
+
+### SPEC-ATH-010 — Premium et abonnement
+
+- **Priorité** : P0 | **Statut** : existant
+  - Écrans : `src/routes/app/premium/index.tsx`, `src/routes/app/profile/subscription.tsx`
+  - Logique : `src/lib/subscription/`
+  - Facturation : `functions/_billing`
+- **Description** :
+  - abonnement mensuel ou annuel, essai de 7 jours ;
+  - paiement par Stripe sur le web et par Google Play sur Android ;
+  - rappels de fin d'essai à J-5 et J-2 (notifications locales, `src/lib/notifications/trial-reminder-scheduler.ts`).
+- **Critères d'acceptation** : voir SPEC-STORE-006 et SPEC-STORE-007.
+
+### SPEC-ATH-011 — Agents IA connectés (MCP)
+
+- **Priorité** : P2 | **Statut** : existant
+  - Écran : `src/routes/app/profile/agents.tsx`
+  - Serveur : `functions/mcp`, `functions/agent-oauth`
+  - Scopes : `src/lib/agent/scopes.ts`
+- **Description** : l'utilisateur peut connecter un assistant IA externe, par OAuth PKCE ou par jeton personnel. Les droits sont limités par scopes : lecture des séances, de la nutrition et du poids ; écriture de l'objectif calorique, des objectifs, du planning, des modèles et des exercices.
+- **Critères d'acceptation** : voir SPEC-STORE-008.
+
+## B. À venir (forte valeur)
+
+### SPEC-ATH-012 — Export de mes données
+
+- **Priorité** : P1 | **Statut** : à faire. Aujourd'hui l'export se demande par email (`src/routes/help.tsx`).
+- **Description et critères** : voir SPEC-RGPD-004.
+- **Critère d'acceptation supplémentaire** :
+  - [ ] Export CSV des séances au format compatible Hevy / Strong (date, exercice, série, charge, répétitions, RPE), pour faciliter la réversibilité.
+
+### SPEC-ATH-013 — Rappels intelligents
+
+- **Priorité** : P1 | **Statut** : partiel
+  - Seuls les rappels d'essai sont programmés.
+  - `src/lib/schedule/today-reminders.ts` ne produit que des messages in-app.
+  - Les notifications push distantes sont reportées (`src/lib/notifications/push-infra.ts`).
+- **Description** : notifications locales programmées à partir du planning et des habitudes.
+- **Critères d'acceptation** :
+  - [ ] Rappel de séance planifiée, à l'heure habituelle d'entraînement, calculée comme la médiane des 8 dernières séances sur ce créneau. Aucun rappel si la séance est déjà faite.
+  - [ ] Rappel de pesée hebdomadaire (jour configurable) et rappel de saisie des repas (à 20 h si aucun repas n'est saisi). Chaque rappel est désactivable individuellement.
+  - [ ] Au plus 1 notification par jour, toutes catégories confondues. Aucune entre 22 h et 7 h.
+  - [ ] La permission `POST_NOTIFICATIONS` est demandée au premier rappel activé, avec une explication préalable.
+  - [ ] Tests unitaires sur le calcul de l'heure. Test e2e sur l'écran de réglages.
+
+### SPEC-ATH-014 — Mode hors ligne complet
+
+- **Priorité** : P1 | **Statut** : partiel. Les files d'attente hors ligne existent pour les séances et la nutrition. Le planning, les modèles et les objectifs ne fonctionnent qu'en ligne.
+- **Critères d'acceptation** :
+  - [ ] En mode avion, un utilisateur déjà connecté peut :
+    - ouvrir l'application ;
+    - consulter les 30 derniers jours (séances, journal alimentaire, planning) ;
+    - démarrer une séance depuis un modèle ;
+    - saisir un repas à partir des favoris ou des aliments récents ;
+    - saisir son poids.
+  - [ ] Un indicateur global « hors ligne · N modifications en attente » est visible. L'écran de récupération existant permet de réessayer, d'exporter ou de supprimer.
+  - [ ] Conflits : un élément modifié sur deux appareils suit la règle « dernière écriture gagne » par champ. La règle est documentée et testée.
+  - [ ] Test e2e Playwright avec `context.setOffline(true)` sur les trois parcours.
+
+### SPEC-ATH-015 — Objectifs nutritionnels adaptatifs
+
+- **Priorité** : P1 | **Statut** : partiel. `suggestCalorieTarget` existe déjà en Premium, avec acceptation manuelle (`src/lib/goals/weight-goal.ts`). Le TDEE adaptatif existe côté coach (`src/lib/coach/body-metrics.ts`) mais n'est pas utilisé côté athlète.
+- **Description** : recalcul hebdomadaire du TDEE réel à partir des apports saisis et de la tendance du poids (moyenne mobile sur 7 jours). Une nouvelle cible est ensuite proposée.
+- **Critères d'acceptation** :
+  - [ ] Le calcul s'appuie sur la fonction utilisée côté coach (règle DRY `15-rcoach-dry.mdc`), déplacée dans `src/lib/nutrition/`.
+  - [ ] Une proposition n'est faite qu'avec au moins 10 jours de saisie alimentaire et 4 pesées sur les 14 derniers jours. Sinon, l'application explique ce qui manque.
+  - [ ] Écart entre deux cibles successives : 150 kcal au plus. Les garde-fous de SPEC-LEGAL-004 s'appliquent.
+  - [ ] Si l'athlète a un coach actif qui a fixé la cible, la proposition est envoyée au coach et non à l'athlète.
+
+### SPEC-ATH-016 — Progression et records enrichis
+
+- **Priorité** : P2 | **Statut** : partiel (records de volume et de e1RM uniquement)
+- **Critères d'acceptation** :
+  - [ ] Records par nombre de répétitions (meilleure charge à 1, 3, 5 et 10 répétitions) et record de durée ou de distance pour le cardio.
+  - [ ] Page « Mes records » avec l'historique, la date et la séance d'origine. Elle est partageable (image, réutilise `share-image.ts`).
+  - [ ] La formule du e1RM est affichée (info-bulle) et testée (Epley ou Brzycki, au choix, documenté).
+
+### SPEC-ATH-017 — Check-in hebdomadaire athlète
+
+- **Priorité** : P1 | **Statut** : à faire. C'est l'équivalent côté athlète de SPEC-COACH-014.
+- **Critères d'acceptation** :
+  - [ ] Chaque semaine, au jour choisi par le coach (ou le dimanche si l'athlète n'a pas de coach), un formulaire court est proposé :
+    - poids (pré-rempli avec la moyenne de la semaine) ;
+    - énergie, sommeil ressenti, stress et adhérence, sur une échelle de 1 à 5 ;
+    - commentaire libre ;
+    - photo facultative.
+  - [ ] Le formulaire se remplit en moins de 60 s. Il est consultable dans un historique.
+  - [ ] Les réponses ne sont partagées avec le coach que si la relation est active. Le sommeil ressenti et la photo relèvent de SPEC-RGPD-002 (consentement).
+
+### SPEC-ATH-018 — Mesures corporelles étendues
+
+- **Priorité** : P2 | **Statut** : partiel (poids et tour de taille uniquement)
+- **Critères d'acceptation** :
+  - [ ] Tour de poitrine, de hanches, de bras et de cuisse, avec un graphique par mesure. La migration est additive (nouvelle table ou colonnes nullables).
+  - [ ] Ces mesures sont soumises au même opt-in coach que les autres (`share_body_metrics`).
