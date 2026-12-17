@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
 
 import { CreateExerciseDialog } from '@/components/workout/CreateExerciseDialog'
+import { EditExerciseDialog } from '@/components/workout/EditExerciseDialog'
 import { ExerciseDetailDrawer } from '@/components/workout/ExerciseDetailDrawer'
 import {
   ExerciseSearchList,
@@ -40,6 +41,8 @@ import {
   type ExercisePickerReturnTo,
 } from '@/lib/workout/exercise-picker-session'
 import { createLineKey } from '@/lib/workout/line-key'
+import { useAuth } from '@/lib/nhost/AuthProvider'
+import { resolveUserExerciseCatalog } from '@/lib/workout/exercise-forks'
 
 const addExerciseSearchSchema = z.object({
   context: z.enum(['active', 'template', 'program', 'replace']).optional(),
@@ -70,6 +73,7 @@ function AddExercisePage() {
   )
   const [createOpen, setCreateOpen] = useState(false)
   const [detailExercise, setDetailExercise] = useState<Exercise | null>(null)
+  const [editingExercise, setEditingExercise] = useState<Exercise | null>(null)
   const [quickAddState, setQuickAddState] = useState<ExerciseQuickAddState>(null)
   const [feedback, setFeedback] = useState<{
     text: string
@@ -86,7 +90,13 @@ function AddExercisePage() {
 
   useExerciseAddBackNavigation()
 
-  const { data: allExercises = [], isLoading } = useAllExercises()
+  const { user } = useAuth()
+  const { data: rawExercises = [], isLoading } = useAllExercises()
+  // Les copies perso remplacent l'exercice du catalogue dans le sélecteur.
+  const allExercises = useMemo(
+    () => resolveUserExerciseCatalog(rawExercises, user?.id),
+    [rawExercises, user?.id],
+  )
   const { data: recentExercises = [] } = useRecentExercises(20)
 
   useEffect(() => {
@@ -508,9 +518,20 @@ function AddExercisePage() {
         }}
         exercise={detailExercise ? exerciseToDetailTarget(detailExercise) : null}
         onAdd={() => void handleDrawerAdd()}
+        onEdit={() => {
+          setEditingExercise(detailExercise)
+          setDetailExercise(null)
+        }}
         addLabel={
           session?.mode === 'replace' ? "Remplacer l'exercice" : "Ajouter l'exercice"
         }
+      />
+
+      <EditExerciseDialog
+        exercise={editingExercise}
+        onOpenChange={(open) => {
+          if (!open) setEditingExercise(null)
+        }}
       />
 
       <CreateExerciseDialog

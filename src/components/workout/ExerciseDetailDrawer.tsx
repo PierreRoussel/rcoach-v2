@@ -1,4 +1,4 @@
-import { Dumbbell, Plus } from 'lucide-react'
+import { Dumbbell, Pencil, Plus } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
 
 import { ExerciseBodyMap } from '@/components/workout/ExerciseBodyMap'
@@ -35,6 +35,8 @@ type ExerciseDetailDrawerProps = {
   headerAction?: ReactNode
   onAdd?: () => void
   addLabel?: string
+  /** Ouvre l'édition de l'exercice (copie perso si exercice du catalogue). */
+  onEdit?: () => void
 }
 
 function DetailRow({
@@ -61,6 +63,7 @@ export function ExerciseDetailDrawer({
   headerAction,
   onAdd,
   addLabel = "Ajouter l'exercice",
+  onEdit,
 }: ExerciseDetailDrawerProps) {
   const displayExerciseName = useExerciseDisplayName(
     exercise?.exerciseName,
@@ -109,6 +112,18 @@ export function ExerciseDetailDrawer({
             <DrawerTitle className="min-w-0 flex-1 font-display font-black">
               {displayExerciseName || "Détails de l'exercice"}
             </DrawerTitle>
+            {onEdit ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="shrink-0 rounded-full"
+                onClick={onEdit}
+              >
+                <Pencil className="size-4" aria-hidden />
+                Modifier
+              </Button>
+            ) : null}
             {headerAction ??
               (onAdd ? (
                 <Button
