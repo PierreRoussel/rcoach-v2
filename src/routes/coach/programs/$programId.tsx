@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { BarChart3 } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { CoachDeadEnd } from '@/components/coach/CoachDeadEnd'
 import { ProgramEditor } from '@/components/coach/ProgramEditor'
 import { Button } from '@/components/ui/button'
 import { useProgram } from '@/hooks/useCoach'
@@ -57,14 +58,14 @@ function ProgramDetailPage() {
   const [saveError, setSaveError] = useState<string | null>(null)
 
   if (isLoading) {
-    return <p className="text-sm text-muted-foreground">Chargement...</p>
+    return <p className="text-sm text-muted-foreground">Chargement…</p>
   }
 
   if (error || !program) {
     return (
-      <p className="text-sm text-destructive">
+      <CoachDeadEnd to="/coach/programs" actionLabel="Retour aux programmes" tone="error">
         {error instanceof Error ? error.message : 'Programme introuvable.'}
-      </p>
+      </CoachDeadEnd>
     )
   }
 

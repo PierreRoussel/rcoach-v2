@@ -23,6 +23,7 @@ import {
 import { resolveCoachDataAccess } from '@/lib/coach/data-sharing'
 import { ClientPrescriptionsCard } from '@/components/coach/ClientPrescriptionsCard'
 import { CoachClientActions } from '@/components/coach/CoachClientActions'
+import { CoachDeadEnd } from '@/components/coach/CoachDeadEnd'
 import { BodyMetricsDialog, MaintenanceTile, type BodyView } from '@/components/coach/insights/BodyMetricsDialog'
 import { PrescriptionOutcomesTile } from '@/components/coach/insights/PrescriptionOutcomesTile'
 import { ClientBillingTile } from '@/components/coach/client-record/ClientBillingTile'
@@ -177,7 +178,9 @@ function CoachClientDetailPage() {
       ) : null}
 
       {data && !data.profile && !isSelf ? (
-        <p className="text-sm text-text2">Ce client n&apos;est pas (ou plus) rattaché à votre compte coach.</p>
+        <CoachDeadEnd to="/coach/clients" actionLabel="Voir mes clients">
+          Ce client n&apos;est pas (ou plus) rattaché à votre compte coach.
+        </CoachDeadEnd>
       ) : null}
 
       {relation && data?.profile ? (
