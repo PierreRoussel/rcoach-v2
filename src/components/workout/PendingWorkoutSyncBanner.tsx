@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { db } from '@/lib/db/dexie'
+import { downloadBlob } from '@/lib/device/save-file'
 import { usePendingWorkoutSync } from '@/hooks/usePendingWorkoutSync'
 import { discardWorkoutSyncItem, retryFailedWorkoutSync } from '@/lib/graphql/sync-queue'
 import { useAuth } from '@/lib/nhost/AuthProvider'
@@ -40,13 +41,10 @@ export function PendingWorkoutSyncBanner() {
   async function exportItem(id: number) {
     const item = await db.syncQueue.get(id)
     if (!item) return
-    const blob = new Blob([item.payload], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `seance-${item.createdAt.slice(0, 10)}.json`
-    link.click()
-    URL.revokeObjectURL(url)
+    downloadBlob(
+      new Blob([item.payload], { type: 'application/json' }),
+      `seance-${item.createdAt.slice(0, 10)}.json`,
+    )
   }
 
   async function discard(id: number) {

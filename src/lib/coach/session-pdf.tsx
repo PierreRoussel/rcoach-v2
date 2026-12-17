@@ -9,6 +9,7 @@ import {
 } from '@react-pdf/renderer'
 
 import type { CoachPrescription } from '@/lib/coach/prescription-types'
+import { downloadBlob } from '@/lib/device/save-file'
 import {
   buildSessionPdfExerciseRows,
   buildSessionPdfHeader,
@@ -138,10 +139,5 @@ export async function downloadCoachSessionPdf(
     />,
   ).toBlob()
 
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = filename
-  anchor.click()
-  URL.revokeObjectURL(url)
+  downloadBlob(blob, filename)
 }

@@ -5,6 +5,7 @@ import {
   ACCOUNT_DELETION_EMAIL_DELAY_DAYS,
   ACCOUNT_DELETION_IN_APP_STEPS,
   accountDeletionDocument,
+  DATA_EXPORT_IN_APP_STEPS,
 } from '@/content/legal/account-deletion'
 import { privacyPolicyDocument } from '@/content/legal/privacy'
 import { LEGAL_PATHS, SUPPORT_EMAIL } from '@/lib/legal/config'
@@ -46,5 +47,15 @@ describe('page publique de suppression de compte (Google Play)', () => {
       ?.paragraphs.join('\n')
     expect(privacyRetention).toMatch(/30 jours/)
     expect(kept).toMatch(/30 jours/)
+  })
+
+  it('mentionne l’export en libre-service avant la suppression (RGPD art. 20)', () => {
+    expect(DATA_EXPORT_IN_APP_STEPS.at(-1)).toBe('Exporter mes données')
+    expect(section('dans-l-application')).toContain(DATA_EXPORT_IN_APP_STEPS.join(' → '))
+    const rights = privacyPolicyDocument.sections
+      .find((entry) => entry.id === 'droits')
+      ?.paragraphs.join('\n')
+    expect(rights).toContain(DATA_EXPORT_IN_APP_STEPS.join(' → '))
+    expect(rights).toMatch(/JSON/)
   })
 })

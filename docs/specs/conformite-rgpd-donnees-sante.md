@@ -106,7 +106,7 @@ Le registre de l'art. 30 RGPD n'existe pas dans le dépôt. Le tableau ci-dessou
 | Droit | État | Référence |
 |-------|------|-----------|
 | Information | Politique publiée sur `/legal/privacy`. Plusieurs éléments sont **incomplets** (voir RGPD-011). | `src/content/legal/privacy.ts` |
-| Accès / portabilité | **Absent** en libre-service. Demande par email au support, réponse sous 30 jours. | `src/routes/help.tsx` |
+| Accès / portabilité | **Existant** en libre-service : Profil → Compte et sécurité → Aide & légal → « Exporter mes données » (archive ZIP générée sur l'appareil). Demande par email au support pour le reste (horodatages de consentement, fichiers). | `src/components/profile/AccountDataExportSection.tsx`, `src/lib/legal/data-export/` |
 | Rectification | En libre-service pour le profil, les mesures et les séances | écrans profil, journal |
 | Effacement | **Existant** en application : `delete_my_account()` supprime `auth.users`, et ~50 FK partent en cascade. **Lacunes** : fichiers de stockage, abonnements, page web publique. | `src/components/profile/AccountLegalSupportSection.tsx`, `src/lib/legal/delete-my-account.ts`, migration `1744700000000_fix_hasura_jwt_user_id` |
 | Retrait du consentement | Absent pour la santé (aucun consentement recueilli) ; Health Connect révocable depuis Android | — |
@@ -114,16 +114,20 @@ Le registre de l'art. 30 RGPD n'existe pas dans le dépôt. Le tableau ci-dessou
 
 ### SPEC-RGPD-004 — Export des données en libre-service
 
-- **Priorité** : P1 | **Statut** : à faire
+- **Priorité** : P1 | **Statut** : existant (v1 côté client) — reste : consentements serveur, photos
 - **Description** : l'utilisateur télécharge toutes ses données dans un format structuré (art. 15 et 20).
+- **Implémentation** : `src/lib/legal/data-export/` (requêtes paginées `EXPORT_MY_*` dans `operations.ts`, assemblage JSON/CSV, ZIP `fflate` chargé à la demande), bouton `AccountDataExportSection`. Android : fichier écrit dans le cache de l'app (plugin local `RcoachCacheFile`, `CacheFilePlugin.java`) puis feuille de partage (`src/lib/device/save-file.ts`).
 - **Critères d'acceptation** :
-  - [ ] Profil → Confidentialité → « Exporter mes données » produit une archive ZIP qui contient :
-    - un JSON par domaine : profil, mesures, séances et séries, fréquence cardiaque, nutrition, objectifs, amis, posts, abonnements, consentements ;
-    - des CSV pour les séances et la nutrition.
-  - [ ] L'export est généré côté serveur (fonction Nhost authentifiée par JWT). Il ne contient que les lignes dont `user_id` est l'appelant. Test unitaire sur l'isolation entre utilisateurs.
-  - [ ] Les photos (avatar, posts) sont incluses dans l'archive ou listées avec des URL signées à durée limitée.
-  - [ ] L'export de 2 ans de données d'un utilisateur actif prend moins de 30 s. Au-delà, il est envoyé par email.
-  - [ ] Test e2e : le bouton déclenche le téléchargement et le JSON contient la dernière séance créée.
+  - [x] Profil → Compte et sécurité → Aide & légal → « Exporter mes données » produit une archive ZIP qui contient :
+    - `rcoach-donnees.json` : un JSON structuré par domaine (compte, profil, consentements, objectifs, mesures, séances et séries, fréquence cardiaque, nutrition, aliments créés, modèles, planning, amis, publications, badges, abonnements) ;
+    - des CSV : `seances-series.csv` (format Hevy), `journal-alimentaire.csv`, `poids-et-mesures.csv` (`;`, virgule décimale, BOM UTF-8), plus un `LISEZMOI.txt`.
+  - [x] Il ne contient que les lignes de l'appelant : chaque requête filtre sur `user_id = $userId` en plus des permissions Hasura (qui laissent lire les données d'athlètes ou d'amis). Test unitaire : `fetch-export-data.test.ts`.
+  - [x] Requêtes paginées (500 lignes, 50 séances ou modèles par page), progression affichée, erreur en français avec « Réessayer ». Les cellules CSV commençant par `=`, `+`, `@` sont neutralisées (injection de formule).
+  - [ ] Écart assumé : l'export est généré **côté client** (même isolation par JWT, pas de nouvelle fonction serveur). Une fonction Nhost reste à prévoir si la volumétrie dépasse ce que l'appareil peut assembler.
+  - [ ] Horodatages d'acceptation des CGU / politique / consentement santé côté serveur : colonnes `profiles.*_accepted_at` et `health_data_consent_at` non exposées au rôle `user`. Le JSON ne contient que la date du consentement santé mémorisée sur l'appareil. À faire : exposer ces colonnes en lecture (permission limitée à `id = X-Hasura-User-Id`) ou via la fonction serveur.
+  - [ ] Les photos (avatar, posts) sont incluses dans l'archive ou listées avec des URL signées à durée limitée. Aujourd'hui seuls les identifiants de fichier (`photo_file_id`) et l'URL d'avatar sont exportés.
+  - [ ] L'export de 2 ans de données d'un utilisateur actif prend moins de 30 s (non mesuré).
+  - [x] Test e2e : `e2e/athlete/account-data-export.spec.ts` (le bouton télécharge le ZIP, sections JSON et en-têtes CSV vérifiés).
 
 ### SPEC-RGPD-005 — Effacement complet
 

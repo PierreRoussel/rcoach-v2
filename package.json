@@ -110,6 +110,7 @@
     "date-fns": "^4.4.0",
     "dexie": "^4.4.4",
     "embla-carousel-react": "^8.6.0",
+    "fflate": "^0.8.4",
     "graphql": "^16.13.1",
     "html-to-image": "^1.11.13",
     "input-otp": "^1.4.2",

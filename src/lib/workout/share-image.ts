@@ -2,6 +2,8 @@ import { Capacitor } from '@capacitor/core'
 import { Share } from '@capacitor/share'
 import { toBlob } from 'html-to-image'
 
+import { downloadBlob } from '@/lib/device/save-file'
+
 /** Stories : maquette 360 × 640, export 1080 × 1920. */
 export const STORY_EXPORT_PIXEL_RATIO = 3
 
@@ -28,12 +30,7 @@ export async function exportShareCardElement(
 }
 
 export async function downloadShareImage(blob: Blob, filename = 'rcoach-seance.png') {
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = filename
-  anchor.click()
-  URL.revokeObjectURL(url)
+  downloadBlob(blob, filename)
 }
 
 export async function shareWorkoutImage(
