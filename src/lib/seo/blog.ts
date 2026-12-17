@@ -13,11 +13,6 @@ export type BlogCategory = BlogPostMetaParsed['category']
 
 export type BlogPostMeta = BlogPostMetaParsed
 
-export type BlogPostModule = {
-  default: ComponentType
-  meta: BlogPostMeta
-}
-
 export type BlogPostSummary = BlogPostMeta & {
   slug: string
   readingMinutes: number
@@ -28,8 +23,18 @@ export type BlogPost = BlogPostSummary & {
   headings: BlogHeading[]
 }
 
-const blogModules = import.meta.glob<BlogPostModule>('../../content/blog/*.mdx', {
+// Métadonnées seules en eager (listes, sitemap, balises) ; le corps MDX de chaque
+// article est un chunk chargé à la demande par le loader de la route article.
+const blogMetaModules = import.meta.glob<BlogPostMeta>('../../content/blog/*.mdx', {
   eager: true,
+  import: 'meta',
+  // Requête distincte : instance de module séparée, dont seul `meta` est conservé
+  // (le composant MDX est éliminé du chunk par le tree-shaking).
+  query: '?meta',
+})
+
+const blogContentLoaders = import.meta.glob<ComponentType>('../../content/blog/*.mdx', {
+  import: 'default',
 })
 
 function slugFromPath(path: string): string {
@@ -52,39 +57,34 @@ export function getBlogHeadingsForSlug(slug: string): BlogHeading[] {
   return manifestForSlug(slug).headings
 }
 
-export function getAllBlogPosts(): BlogPost[] {
-  return Object.entries(blogModules)
-    .map(([path, module]) => {
+function contentLoaderForSlug(slug: string) {
+  return Object.entries(blogContentLoaders).find(([path]) => slugFromPath(path) === slug)?.[1]
+}
+
+export function getBlogPostSummaries(): BlogPostSummary[] {
+  return Object.entries(blogMetaModules)
+    .map(([path, rawMeta]) => {
       const slug = slugFromPath(path)
-      const meta = parseBlogPostMeta(module.meta, slug)
-      const { headings, readingMinutes: manifestMinutes } = manifestForSlug(slug)
-      const readingMinutes = meta.readingMinutes ?? manifestMinutes
-      return {
-        slug,
-        ...meta,
-        readingMinutes,
-        headings,
-        Content: module.default,
-      }
+      const meta = parseBlogPostMeta(rawMeta, slug)
+      const readingMinutes = meta.readingMinutes ?? manifestForSlug(slug).readingMinutes
+      return { slug, ...meta, readingMinutes }
     })
     .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
 }
 
-export function getBlogPostSummaries(): BlogPostSummary[] {
-  return getAllBlogPosts().map((post) => {
-    const { Content: _content, headings: _headings, ...summary } = post
-    void _content
-    void _headings
-    return summary
-  })
-}
-
-export function getBlogPostBySlug(slug: string): BlogPost | null {
-  return getAllBlogPosts().find((post) => post.slug === slug) ?? null
+/** Article complet : métadonnées + corps MDX (chunk chargé à la demande). */
+export async function loadBlogPostBySlug(slug: string): Promise<BlogPost | null> {
+  const summary = getBlogPostSummaries().find((post) => post.slug === slug)
+  const loadContent = contentLoaderForSlug(slug)
+  if (!summary || !loadContent) {
+    return null
+  }
+  const Content = await loadContent()
+  return { ...summary, headings: manifestForSlug(slug).headings, Content }
 }
 
 export function getBlogSlugs(): string[] {
-  return getAllBlogPosts().map((post) => post.slug)
+  return getBlogPostSummaries().map((post) => post.slug)
 }
 
 export function getBlogCategoryLabel(category: BlogCategory): string {
