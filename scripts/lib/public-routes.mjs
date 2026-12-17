@@ -74,6 +74,7 @@ export const MARKETING_STATIC_PATHS = [
   '/legal/terms',
   '/legal/cgv',
   '/legal/mentions-legales',
+  '/legal/suppression-compte',
   '/modeles-seance',
 ]
 

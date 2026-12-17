@@ -3,6 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { AppReturnNav } from '@/components/legal/AppReturnNav'
 import { JsonLdScript } from '@/components/marketing/JsonLdScript'
 import { LegalLinksRow } from '@/components/legal/LegalLinksRow'
+import { ACCOUNT_DELETION_IN_APP_STEPS } from '@/content/legal/account-deletion'
 import { BrandLogo } from '@/design-system'
 import {
   LEGAL_PATHS,
@@ -20,7 +21,7 @@ const faqItems = [
   {
     question: 'Comment supprimer mon compte ?',
     answer:
-      'Connectez-vous, ouvrez Profil → Configuration du compte → Supprimer mon compte. La suppression est définitive sous 30 jours.',
+      `Ouvrez ${ACCOUNT_DELETION_IN_APP_STEPS.join(' → ')}. Sans l’application, la procédure et les données conservées sont détaillées sur la page « Supprimer son compte ».`,
   },
   {
     question: 'Comment exporter mes données ?',
@@ -77,11 +78,19 @@ function HelpPage() {
             <p className="mt-1 text-sm text-muted-foreground">{item.answer}</p>
           </div>
         ))}
+        <p className="text-sm">
+          <Link
+            to={LEGAL_PATHS.accountDeletion}
+            className="font-medium text-primary underline-offset-2 hover:underline"
+          >
+            Supprimer son compte et ses données
+          </Link>
+        </p>
       </section>
 
       <section className="mt-10">
         <h2 className="mb-3 font-display text-lg font-bold">Informations légales</h2>
-        <LegalLinksRow includeCgv className="justify-start" />
+        <LegalLinksRow includeCgv includeAccountDeletion className="justify-start" />
         <p className="mt-4 text-sm">
           <Link to={LEGAL_PATHS.about} className="text-primary underline-offset-2 hover:underline">
             À propos de RCoach

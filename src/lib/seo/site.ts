@@ -91,6 +91,7 @@ export const MARKETING_STATIC_PATHS = [
   '/legal/terms',
   '/legal/cgv',
   '/legal/mentions-legales',
+  '/legal/suppression-compte',
 ] as const
 
 export function absoluteUrl(path: string): string {

@@ -5,11 +5,17 @@ import { cn } from '@/lib/utils'
 type LegalLinksRowProps = {
   className?: string
   includeCgv?: boolean
+  /** Lien public « Suppression de compte » (exigence Google Play). */
+  includeAccountDeletion?: boolean
 }
 
 const linkClassName = 'underline-offset-2 hover:underline'
 
-export function LegalLinksRow({ className, includeCgv = false }: LegalLinksRowProps) {
+export function LegalLinksRow({
+  className,
+  includeCgv = false,
+  includeAccountDeletion = false,
+}: LegalLinksRowProps) {
   return (
     <div
       className={cn(
@@ -26,6 +32,11 @@ export function LegalLinksRow({ className, includeCgv = false }: LegalLinksRowPr
       {includeCgv ? (
         <StandaloneDocumentLink path={LEGAL_PATHS.cgv} className={linkClassName}>
           CGV
+        </StandaloneDocumentLink>
+      ) : null}
+      {includeAccountDeletion ? (
+        <StandaloneDocumentLink path={LEGAL_PATHS.accountDeletion} className={linkClassName}>
+          Suppression de compte
         </StandaloneDocumentLink>
       ) : null}
       <StandaloneDocumentLink path={LEGAL_PATHS.help} className={linkClassName}>

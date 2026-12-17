@@ -7,7 +7,7 @@ Checklist pour la soumission Google Play (`com.rcoach.app`).
 | Champ | URL |
 |-------|-----|
 | Politique de confidentialité | https://rcoach.fr/legal/privacy |
-| Suppression de compte | https://rcoach.fr/help (section FAQ + paramètres in-app) |
+| Suppression de compte | https://rcoach.fr/legal/suppression-compte (page publique prérendue ; alias `/suppression-compte`) |
 | Site développeur (optionnel) | https://rcoach.fr |
 | Email support | support@rcoach.fr |
 
@@ -17,6 +17,7 @@ Checklist pour la soumission Google Play (`com.rcoach.app`).
 - https://rcoach.fr/legal/terms
 - https://rcoach.fr/legal/cgv
 - https://rcoach.fr/legal/mentions-legales
+- https://rcoach.fr/legal/suppression-compte
 - https://rcoach.fr/help
 - https://rcoach.fr/about
 
@@ -48,7 +49,8 @@ Formulaire Play Console — fonctions IA (audit P0-06) :
 
 ## Suppression de compte
 
-- In-app : Profil → Configuration du compte → Supprimer mon compte
+- URL publique (champ Play Console) : https://rcoach.fr/legal/suppression-compte — procédure in-app, connexion web (`/auth/login?returnTo=/app/profile/settings`), demande par email au support (30 jours), données supprimées / conservées. Contenu : `src/content/legal/account-deletion.ts`.
+- In-app : Profil → Compte et sécurité → Aide & légal → Supprimer mon compte
 - RPC : `delete_my_account()` (supprime `auth.users` + cascade données)
 - Délai annoncé : 30 jours max (voir politique de confidentialité)
 

@@ -42,6 +42,7 @@ export const LEGAL_PATHS = {
   terms: '/legal/terms',
   cgv: '/legal/cgv',
   mentions: '/legal/mentions-legales',
+  accountDeletion: '/legal/suppression-compte',
   help: '/help',
   about: '/about',
 } as const

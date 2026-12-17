@@ -45,6 +45,7 @@ Not a medical device. No invented competitor rankings in this file.
 - About: https://rcoach.fr/about
 - Privacy: https://rcoach.fr/legal/privacy
 - Terms: https://rcoach.fr/legal/terms
+- Account deletion: https://rcoach.fr/legal/suppression-compte
 - Sitemap: https://rcoach.fr/sitemap.xml
 
 ## Contact
