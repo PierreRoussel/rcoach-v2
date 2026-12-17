@@ -1,0 +1,88 @@
+export const meta = {
+  title: 'Lire la fiche client : suivi, tuiles et actions rapides',
+  description: 'Retrouvez tout le suivi d’un client sur une page : identité, décrochage, assiduité, tonnage, diète, poids, séances réalisées et actions rapides.',
+  updatedAt: '2026-12-17',
+  section: 'clients',
+  order: 5,
+  screens: [
+    { label: 'Liste des clients', path: '/coach/clients' },
+    { label: 'Tableau de bord coach', path: '/coach' },
+  ],
+  howTo: {
+    name: 'Compléter l’identité d’un client sur sa fiche',
+    steps: [
+      { name: 'Ouvrir la fiche', text: 'Depuis le tableau de bord ou la page Clients, touchez le nom d’un client actif.' },
+      { name: 'Modifier l’identité', text: 'Dans la tuile Identité, touchez « Modifier » pour ouvrir le formulaire Identité du client.' },
+      { name: 'Renseigner les champs', text: 'Saisissez le prénom, le nom, la date de naissance, le téléphone et l’adresse email : tous les champs sont facultatifs.' },
+      { name: 'Enregistrer', text: 'Touchez « Enregistrer » : le message « Fiche client mise à jour » confirme la modification.' },
+    ],
+  },
+  faq: [
+    { question: 'Pourquoi certaines tuiles affichent « Non partagé par l’athlète » ?', answer: 'Le poids, les mensurations et la nutrition ne vous sont visibles que si votre client choisit de les partager. Tant qu’il ne l’a pas fait, les tuiles Diète, Poids et Maintenance restent masquées. Il peut l’activer dans Profil, puis Mon coach.' },
+    { question: 'Mon client voit-il ce que je saisis dans sa fiche ?', answer: 'Il voit l’identité que vous détenez (nom, naissance, téléphone, email de contact) dans la carte Mon coach de son app. Ces informations sont effacées si vous supprimez ce client.' },
+    { question: 'À quoi sert la date de naissance ?', answer: 'Elle donne l’âge du client, utilisé en priorité pour estimer son métabolisme de base dans la tuile de maintien calorique. Sans elle, RCoach utilise l’âge saisi par l’athlète lui-même.' },
+  ],
+  relatedSlugs: ['partage-donnees', 'facturation-client', 'tableau-de-bord'],
+}
+
+La fiche client réunit tout le suivi d’un athlète sur une seule page : son identité, ses signaux de décrochage, son assiduité, ses séances, sa diète et son programme en cours. C’est l’écran à ouvrir avant chaque échange avec lui.
+
+## Ouvrir une fiche client
+
+1. Depuis le **Dashboard**, touchez une ligne du portefeuille de clients.
+2. Ou depuis **Clients**, touchez le nom d’un client actif.
+
+En haut de la fiche, une pastille résume le niveau de risque et le score sur 100 (**Engagé**, **À surveiller** ou **Décroche**). Le bouton **Dashboard** vous ramène au tableau de bord.
+
+> **Bon à savoir** : ouvrir la fiche marque comme lues les notifications de ce client. Les badges disparaissent de la liste des clients.
+
+## Les actions rapides
+
+Sous le titre, trois boutons :
+
+- **Assigner un programme** ouvre la création de programme avec ce client déjà choisi. Voir [Construire et attribuer un programme](/help/coach/programmes).
+- **Nouvelle prescription** vous fait choisir un modèle de votre bibliothèque coach, copié puis modifiable. Voir [Prescriptions](/help/coach/prescriptions).
+- **Archiver** retire le client de votre suivi actif. Vous n’aurez plus accès à ses séances et son programme en cours sera clôturé. Vous pourrez le réinviter depuis la liste des clients.
+
+## Identité et facturation
+
+La tuile **Identité** affiche le prénom, le nom, la date de naissance (avec l’âge), le téléphone et l’email. Tant que tout n’est pas rempli, elle indique **Fiche complétée à** x/5. Le bouton **Modifier** ouvre le formulaire **Identité du client**.
+
+Ces informations ne sont visibles que de vous et de votre client. Elles sont effacées si vous supprimez ce client.
+
+À côté, la tuile **Facturation** suit ce que le client vous doit : voir [Facturation et suivi administratif d’un client](/help/coach/facturation-client).
+
+## Les tuiles de suivi
+
+- **Décrochage** : le score sur 100 et les **Signaux sur les 14 derniers jours**, chacun avec ses points. Sans alerte, la tuile affiche **Aucun signal d’alerte**.
+- **Assiduité** : la part des séances prévues réalisées sur 28 jours.
+- **Fréquence** : le nombre de séances par semaine, l’écart avec les 6 semaines précédentes et la date de la dernière séance.
+- **FC des séances** : la fréquence cardiaque moyenne et maximale des séances mesurées par une montre.
+- **Programme en cours** : un calendrier mensuel avec les séances **Faite**, **Manquée**, **Prévue** et **Séance libre**. Les flèches **Mois précédent** et **Mois suivant** changent de mois.
+- **Séances par semaine** : réalisées et prévues sur 12 semaines.
+- **Effort perçu** : la moyenne hebdomadaire du RPE sur 12 semaines.
+- **Tonnage** : la moyenne des 4 dernières semaines, en tonnes par semaine.
+- **Diète · 28 jours** : jours saisis, calories moyennes, écart à la cible et répartition protéines, glucides, lipides.
+- **Quand il s’entraîne** : les jours et créneaux préférés sur 12 semaines.
+- **Poids** : la dernière pesée et l’évolution sur 4 mois.
+- **Muscles · 28 j** : les groupes musculaires les plus travaillés.
+- **Maintien calorique estimé** : l’apport qui maintient le poids, calculé à partir des repas et des pesées, avec le métabolisme de base et des repères de perte ou de prise.
+- **Dernières séances** : les 5 dernières séances avec durée, tonnage et RPE.
+
+Les tuiles **Diète** et **Poids** s’ouvrent d’un clic sur une vue détaillée : **Diète**, **Poids** ou **Diète × poids**, par **Semaine**, **Mois** ou **Année**.
+
+> **Bon à savoir** : les tuiles Diète, Poids et Maintenance dépendent de l’accord de votre client. Voir [Données de santé : ce que vos clients partagent](/help/coach/partage-donnees).
+
+## Consulter une séance réalisée
+
+Dans **Dernières séances**, touchez le titre d’une séance pour l’ouvrir en lecture seule. La mention **programme** ou **prescription** indique qu’elle vient de votre suivi.
+
+Sous les tuiles, la carte **Prescriptions** liste les séances que vous avez prescrites, avec leur état. La tuile **Prévu / fait** compare les séances de programme réalisées à ce que vous aviez prévu.
+
+## Votre propre fiche
+
+La ligne **Moi-même** du tableau de bord ouvre **Mon profil sportif** : les mêmes tuiles pour vos propres séances, sans décrochage, identité ni facturation.
+
+## Sur mobile
+
+Les tuiles s’empilent sur une seule colonne. Faites défiler la page pour passer de l’une à l’autre ; les actions rapides restent en haut, sous le nom du client.

@@ -22,7 +22,7 @@ import {
   resolveCatalogExerciseForEquipment,
 } from '@/lib/workout/exercise-instance-key'
 import { lineKeyOf } from '@/lib/workout/line-key'
-import { toast, Toaster } from 'sonner'
+import { toast } from 'sonner'
 import type { ReplaceExerciseSelection } from '@/lib/workout/replace-exercise'
 import { DeviationReasonDialog } from '@/components/workout/DeviationReasonDialog'
 import { UpdateTemplateFromWorkoutDialog } from '@/components/workout/UpdateTemplateFromWorkoutDialog'
@@ -58,7 +58,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { FormMessage } from '@/components/ui/form'
-import { PageHeader, Pill } from '@/design-system'
+import { PageHeader, Pill, TipCard } from '@/design-system'
 import { useLastTemplateSetHistory } from '@/hooks/useLastTemplateSetHistory'
 import { useExerciseLocale } from '@/hooks/useExerciseLocale'
 import { useMaxHeartRate } from '@/hooks/useHeartRateSettings'
@@ -97,6 +97,7 @@ import { computeWorkoutBodyIntensities } from '@/lib/stats/exercise-body-intensi
 import {
   buildCircuitSteps,
   countCompletedSets,
+  countPlannedSets,
   findNextStepIndexAfter,
   getStepExerciseDisplayName,
   getValidatedExercisesForSync,
@@ -122,6 +123,9 @@ import {
 import { buildExerciseSetHistoryFromWorkouts } from '@/lib/workout/template-set-history'
 import { activeExercisesHaveCoachTargetRpe } from '@/lib/coach/prescription-overlay'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
+import { useScreenWakeLock } from '@/hooks/useScreenWakeLock'
+import { useDismissibleTip } from '@/hooks/useDismissibleTip'
+import { describeFinishConfirmation } from '@/lib/workout/finish-confirmation'
 import {
   buildWorkoutCelebrations,
   type WorkoutCelebrationItem,
@@ -317,6 +321,9 @@ function ActiveWorkoutPage() {
   const startHold = useActiveWorkoutStore((state) => state.startHold)
   const isResting = useActiveWorkoutStore((state) => state.isResting)
   const isHolding = useActiveWorkoutStore((state) => state.isHolding)
+  // Écran allumé pendant la séance (repos compris) : pas de déverrouillage entre deux séries.
+  useScreenWakeLock(Boolean(startedAt))
+  const reorderTip = useDismissibleTip('workout-reorder-set-options')
 
   const exerciseLocale = useExerciseLocale()
 
@@ -459,6 +466,10 @@ function ActiveWorkoutPage() {
 
   const steps = buildCircuitSteps(activeExercises)
   const completedCount = countCompletedSets(activeExercises)
+  const finishConfirmation = describeFinishConfirmation(
+    completedCount,
+    countPlannedSets(activeExercises),
+  )
   const currentCelebration = celebrationQueue[0] ?? null
 
   useEffect(() => {
@@ -881,7 +892,6 @@ function ActiveWorkoutPage() {
         }}
         onSkip={() => setReasonExerciseIndex(null)}
       />
-      <Toaster position="top-center" />
       {wearSyncEnabled ? (
         needsWearInstall ? (
           <Button
@@ -991,6 +1001,13 @@ function ActiveWorkoutPage() {
             />
           </button>
         </div>
+
+        {activeExercises.length > 1 && reorderTip.visible ? (
+          <TipCard onDismiss={reorderTip.dismiss} data-testid="tip-workout-reorder">
+            Astuce : faites glisser la poignée d&apos;un exercice pour changer l&apos;ordre, et
+            touchez le numéro d&apos;une série pour ses options.
+          </TipCard>
+        ) : null}
 
         {activeExercises.length === 0 ? (
           <div className="flex flex-col items-center rounded-[20px] bg-surface px-4 py-10 text-center">
@@ -1163,8 +1180,16 @@ function ActiveWorkoutPage() {
             <AlertDialogDescription>
               {isEmomSession
                 ? 'Votre séance EMOM sera enregistrée avec le temps écoulé et les minutes loguées.'
-                : `Votre séance sera enregistrée avec les séries validées (${completedCount} série${completedCount > 1 ? 's' : ''}).`}
+                : finishConfirmation.saved}
             </AlertDialogDescription>
+            {!isEmomSession && finishConfirmation.warning ? (
+              <p
+                className="text-sm font-semibold text-flame"
+                data-testid="finish-remaining-sets"
+              >
+                {finishConfirmation.warning}
+              </p>
+            ) : null}
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Continuer la séance</AlertDialogCancel>

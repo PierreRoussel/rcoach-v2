@@ -208,7 +208,8 @@ export async function restorePlayPurchases(accessToken: string): Promise<void> {
   await verification
 }
 
+export const PLAY_SUBSCRIPTIONS_URL = 'https://play.google.com/store/account/subscriptions'
+
 export function openPlaySubscriptionManagement(): void {
-  const url = 'https://play.google.com/store/account/subscriptions'
-  window.open(url, '_blank', 'noopener,noreferrer')
+  window.open(PLAY_SUBSCRIPTIONS_URL, '_blank', 'noopener,noreferrer')
 }

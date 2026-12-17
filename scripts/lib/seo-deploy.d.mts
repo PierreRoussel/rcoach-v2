@@ -12,6 +12,11 @@ export function buildLlmsTxt(
 ): string
 export function prerenderOutputRelativePath(routePath: string): string
 export function isNoIndexHtml(html: string): boolean
+export function appendLlmsHelpSection(
+  text: string,
+  siteUrl: string,
+  articles: ReadonlyArray<{ path: string; title: string; description: string }>,
+): string
 export function checkPrerenderedHtml(routePath: string, html: string): string[]
 export function isCoveredByPrerenderWildcard(routePath: string): boolean
 export function isPrerenderWildcardHub(routePath: string): boolean

@@ -30,7 +30,7 @@ import {
 import { CoachPrescriptionsPanel } from '@/components/workout/CoachPrescriptionsPanel'
 import { TemplateCatalogList } from '@/components/workout/TemplateCatalogList'
 import { WorkoutSessionConflictDialog } from '@/components/workout/WorkoutSessionConflictDialog'
-import { Pill } from '@/design-system'
+import { ListSkeleton, Pill, QueryErrorState } from '@/design-system'
 import { SessionTemplateActionsDialog } from '@/components/workout/SessionTemplateActionsDialog'
 import {
   DEFAULT_GLOBAL_REST_SECONDS,
@@ -157,7 +157,7 @@ function CatalogTab() {
   const startWorkoutFromTemplate = useActiveWorkoutStore(
     (state) => state.startWorkoutFromTemplate,
   )
-  const { data: templates, isLoading, error } = useWorkoutTemplates()
+  const { data: templates, isLoading, error, refetch: refetchTemplates } = useWorkoutTemplates()
   const { data: workouts = [] } = useMyWorkouts()
   const { entitled: hasUnlimitedTemplates, isPremium } = useEntitlement('unlimited_templates')
   const { data: scheduledResult } = useScheduledSessions()
@@ -488,15 +488,18 @@ function CatalogTab() {
         </div>
         <div>
           {isLoading ? (
-            <p className="px-5 pb-5 text-sm text-text2">Chargement...</p>
+            <ListSkeleton variant="rows" rows={3} label="Chargement des séances" className="pb-2" />
           ) : null}
           {error ? (
-            <div className="mx-5 mb-5 rounded-[12px] bg-surface2 p-4 text-sm">
-              <p className="text-destructive">
-                {error instanceof Error ? error.message : 'Erreur de chargement'}
-              </p>
+            <div className="mx-5 mb-5 space-y-2">
+              <QueryErrorState
+                error={error}
+                fallbackMessage="Impossible de charger vos séances."
+                onRetry={() => void refetchTemplates()}
+                className="bg-surface2"
+              />
               {templatesMissing ? (
-                <p className="mt-2 text-text2">
+                <p className="px-1 text-sm text-text2">
                   Backend non à jour — redéployez Nhost (migrations workout_templates)
                   puis relancez l&apos;application.
                 </p>
@@ -552,6 +555,7 @@ function HistoryTab() {
     data,
     isLoading,
     error,
+    refetch: refetchHistory,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -609,12 +613,15 @@ function HistoryTab() {
           </div>
         ) : null}
         {isLoading ? (
-          <p className="px-5 pb-5 text-sm text-text2">Chargement...</p>
+          <ListSkeleton variant="rows" rows={4} label="Chargement de l’historique" className="pb-2" />
         ) : null}
         {error ? (
-          <p className="px-5 pb-5 text-sm text-destructive">
-            {error instanceof Error ? error.message : 'Erreur de chargement'}
-          </p>
+          <QueryErrorState
+            error={error}
+            fallbackMessage="Impossible de charger l’historique."
+            onRetry={() => void refetchHistory()}
+            className="mx-5 mb-5 bg-surface2"
+          />
         ) : null}
         {!isLoading && !error && workouts.length === 0 ? (
           <div className="mx-5 mb-5 rounded-[12px] bg-surface2 p-5 text-center">

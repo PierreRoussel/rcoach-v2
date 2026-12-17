@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import { ArrowLeft } from 'lucide-react'
 
+import { ListSkeleton } from '@/design-system'
 import { TemplateEditorForm } from '@/components/workout/TemplateEditorForm'
 import type { TemplateEditorSessionConfig } from '@/components/workout/TemplateEditorForm'
 import { Button } from '@/components/ui/button'
@@ -98,7 +99,7 @@ function EditSessionTemplatePage() {
   }
 
   if (isLoading) {
-    return <p className="text-sm text-text2">Chargement...</p>
+    return <ListSkeleton rows={3} label="Chargement du modèle" />
   }
 
   if (error || !template || !initial) {

@@ -7,7 +7,7 @@ Checklist pour la soumission Google Play (`com.rcoach.app`).
 | Champ | URL |
 |-------|-----|
 | Politique de confidentialité | https://rcoach.fr/legal/privacy |
-| Suppression de compte | https://rcoach.fr/help (section FAQ + paramètres in-app) |
+| Suppression de compte | https://rcoach.fr/legal/suppression-compte (page publique prérendue ; alias `/suppression-compte`) |
 | Site développeur (optionnel) | https://rcoach.fr |
 | Email support | support@rcoach.fr |
 
@@ -17,6 +17,7 @@ Checklist pour la soumission Google Play (`com.rcoach.app`).
 - https://rcoach.fr/legal/terms
 - https://rcoach.fr/legal/cgv
 - https://rcoach.fr/legal/mentions-legales
+- https://rcoach.fr/legal/suppression-compte
 - https://rcoach.fr/help
 - https://rcoach.fr/about
 
@@ -48,7 +49,10 @@ Formulaire Play Console — fonctions IA (audit P0-06) :
 
 ## Suppression de compte
 
-- In-app : Profil → Configuration du compte → Supprimer mon compte
+- URL publique (champ Play Console) : https://rcoach.fr/legal/suppression-compte — procédure in-app, connexion web (`/auth/login?returnTo=/app/profile/settings`), demande par email au support (30 jours), données supprimées / conservées. Contenu : `src/content/legal/account-deletion.ts`.
+- In-app : Profil → Compte et sécurité → Aide & légal → Supprimer mon compte
+- Function `account-delete` (`functions/account-delete`, logique `functions/_account/`) : résilie l'abonnement Stripe actif (échec → compte non supprimé), appelle `delete_my_account()` avec le JWT de l'utilisateur, puis supprime ses fichiers des buckets `avatars` et `feed-photos`. Repli client sur la mutation seule si la function n'est pas déployée (404).
+- Google Play : impossible de résilier côté serveur ; la modale de confirmation demande de résilier dans le Play Store (lien direct) si un abonnement Play est en cours.
 - RPC : `delete_my_account()` (supprime `auth.users` + cascade données)
 - Délai annoncé : 30 jours max (voir politique de confidentialité)
 
@@ -61,6 +65,8 @@ https://rcoach.fr/legal/privacy
 ```
 
 Permissions Android déclarées : `READ_EXERCISE`, `WRITE_EXERCISE`, `READ_HEART_RATE`.
+
+Consentement explicite (RGPD art. 9) : case non pré-cochée dans Profil → Santé Connect, exigée à chaque activation ; horodatage dans `profiles.health_data_consent_at` via `record_health_data_consent(p_granted)` (migration `1766051234000_health_data_consent`), remis à NULL à la déconnexion. Les utilisateurs déjà connectés ne sont pas bloqués.
 
 ### Play Console (obligatoire pour la beta / prod)
 

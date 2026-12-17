@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { parseISO } from 'date-fns'
 import { ArrowLeft, CalendarDays, CalendarPlus } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { toast } from 'sonner'
 
 import { AthleteGreetingHeader } from '@/components/app/AthleteGreetingHeader'
 import { WorkoutCalendarPanel } from '@/components/schedule/CalendarDayDetail'
@@ -21,7 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { PageHeader } from '@/design-system'
+import { ListSkeleton, PageHeader, QueryErrorState } from '@/design-system'
 import { useMyProfile } from '@/hooks/useProfile'
 import {
   useCreateScheduledSession,
@@ -37,6 +38,7 @@ import type { ScheduledSessionRecord } from '@/lib/graphql/operations'
 import { resolveDisplayName } from '@/lib/profile/resolve-display-name'
 import type { PlanningSearchParams } from '@/lib/schedule/planning-navigation'
 import { resolveScheduleTitle } from '@/lib/schedule/resolve-schedule-title'
+import { requestConfirm } from '@/lib/ui/confirm-store'
 import { FREE_ACTIVE_PROGRAMS } from '@/lib/subscription/entitlements'
 
 export const Route = createFileRoute('/app/planning/')({
@@ -85,7 +87,12 @@ function PlanningPage() {
     ? parseISO(`${initialDateParam}T12:00:00`)
     : undefined
 
-  const { data: sessionsResult, isLoading: sessionsLoading, error: sessionsError } =
+  const {
+    data: sessionsResult,
+    isLoading: sessionsLoading,
+    error: sessionsError,
+    refetch: refetchSessions,
+  } =
     useScheduledSessions({ includeInactive: true })
   const sessions = sessionsResult?.sessions ?? []
   const scheduleMissing = sessionsResult ? !sessionsResult.deployed : false
@@ -94,6 +101,28 @@ function PlanningPage() {
   const createSession = useCreateScheduledSession()
   const updateSession = useUpdateScheduledSession()
   const deleteSession = useDeleteScheduledSession()
+
+  async function handleDeleteSession(session: ScheduledSessionRecord) {
+    const confirmed = await requestConfirm({
+      title: `Supprimer « ${session.title} » ?`,
+      description:
+        session.recurrence_type === 'once'
+          ? 'Cette séance planifiée sera retirée de votre calendrier.'
+          : 'Toutes les occurrences à venir de cette planification seront retirées de votre calendrier. Les séances déjà réalisées restent dans votre historique.',
+      confirmLabel: 'Supprimer',
+      destructive: true,
+    })
+    if (!confirmed) {
+      return
+    }
+
+    try {
+      await deleteSession.mutateAsync(session.id)
+      toast('Planification supprimée.')
+    } catch {
+      toast.error('Suppression impossible. Réessayez.')
+    }
+  }
   const { startPlannedSession, isStarting } = useStartPlannedSession()
   const { entitled: hasUnlimitedPlanning } = useEntitlement('unlimited_planning')
 
@@ -201,13 +230,15 @@ function PlanningPage() {
       ) : null}
 
       {sessionsLoading ? (
-        <p className="text-sm text-text2">Chargement du calendrier...</p>
+        <ListSkeleton rows={1} label="Chargement du calendrier" />
       ) : null}
 
       {sessionsError && !scheduleMissing ? (
-        <p className="text-sm text-destructive">
-          {sessionsError instanceof Error ? sessionsError.message : 'Erreur de chargement'}
-        </p>
+        <QueryErrorState
+          error={sessionsError}
+          fallbackMessage="Impossible de charger votre planification."
+          onRetry={() => void refetchSessions()}
+        />
       ) : null}
 
       <WorkoutCalendarPanel
@@ -344,7 +375,7 @@ function PlanningPage() {
                       changes: { is_active: active },
                     })
                   }
-                  onDelete={() => void deleteSession.mutateAsync(session.id)}
+                  onDelete={() => void handleDeleteSession(session)}
                 />
               </li>
             ))}

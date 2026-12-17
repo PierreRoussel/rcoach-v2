@@ -1,0 +1,90 @@
+export const meta = {
+  title: 'Construire et attribuer un programme à un client RCoach',
+  description: 'Créer un programme sur calendrier, y poser vos modèles de séance, répéter une séance chaque semaine, puis le publier pour un client ou le garder en brouillon.',
+  updatedAt: '2026-12-17',
+  section: 'programmes',
+  order: 8,
+  screens: [
+    { label: 'Programmes', path: '/coach/programs' },
+    { label: 'Nouveau programme', path: '/coach/programs/new' },
+  ],
+  howTo: {
+    name: 'Construire et publier un programme client dans RCoach',
+    steps: [
+      { name: 'Créer le programme', text: 'Dans Programmes, touchez « Nouveau programme » et saisissez un nom.' },
+      { name: 'Régler l’en-tête', text: 'Choisissez le client (facultatif), la durée (1 mois, 3 mois, 6 mois ou personnalisée) et la date de début.' },
+      { name: 'Poser les séances', text: 'Glissez un modèle de la bibliothèque sur un jour du calendrier, ou sélectionnez un jour puis touchez le bouton + du modèle.' },
+      { name: 'Répéter si besoin', text: 'Avant d’ajouter, choisissez Hebdo ou 2 sem. dans « Répétition à l’ajout » pour poser la séance sur toute une période.' },
+      { name: 'Publier', text: 'Touchez « Publier le programme ». Sans client, il est enregistré comme brouillon à attribuer plus tard.' },
+    ],
+  },
+  faq: [
+    { question: 'Puis-je préparer un programme sans client ?', answer: 'Oui. Laissez le champ Client vide : le programme publié arrive dans « Brouillons à attribuer ». Ouvrez-le plus tard avec « Attribuer », choisissez le client et touchez « Enregistrer ».' },
+    { question: 'Pourquoi un client est-il grisé dans la liste ?', answer: 'Seuls les clients actifs apparaissent. Un client grisé n’a pas encore de compte athlète lié : il doit d’abord accepter votre invitation.' },
+    { question: 'Modifier un modèle change-t-il le programme de mon client ?', answer: 'Non. Chaque séance posée garde sa propre copie du modèle. Pour appliquer une nouvelle version, retirez la séance du jour et reposez le modèle.' },
+  ],
+  relatedSlugs: ['modeles-seance', 'import-seance', 'statistiques'],
+}
+
+Un programme organise vos modèles de séance sur un calendrier, pour un client et sur une durée donnée. Cette page explique comment le construire, le publier et le suivre.
+
+## Le hub Programmes
+
+La page **Programmes** affiche quatre compteurs (**En cours**, **Clients suivis**, **Brouillons**, **Modèles de séance**) puis trois listes :
+
+- **Chez vos clients** : chaque carte montre le client, la semaine en cours (« Semaine 3 sur 12 ») et la progression en séances réalisées. Un programme dont la date de début n’est pas arrivée est marqué **À venir**.
+- **Brouillons à attribuer** : les programmes publiés sans client.
+- **Terminés** : repliés par défaut, à afficher avec **Afficher**.
+
+## Créer un programme
+
+1. Touchez **Nouveau programme**.
+2. Remplissez l’en-tête :
+   - **Nom** (obligatoire) ;
+   - **Client**, facultatif : seuls vos clients actifs sont proposés ;
+   - **Durée** : **1 mois**, **3 mois**, **6 mois** ou **Personnalisée** (en semaines) ;
+   - **Date de début**.
+3. Posez vos séances sur le calendrier (voir ci-dessous).
+4. Touchez **Publier le programme**.
+
+Avec un client, le programme passe **En cours** (ou **À venir**). Sans client, il devient un brouillon.
+
+> **Astuce** : depuis la fiche d’un client, le bouton **Assigner un programme** ouvre un nouveau programme avec ce client déjà choisi.
+
+## Poser les séances
+
+La colonne **Bibliothèque** liste vos modèles avec trois filtres : **Toutes**, **Programme** (les séances déjà posées dans ce programme) et **Catalogue** (les modèles officiels RCoach). **Voir les exercices** déplie le contenu d’un modèle.
+
+Pour ajouter une séance :
+
+- **glissez** le modèle sur un jour du calendrier ;
+- ou **sélectionnez un jour**, puis touchez le bouton **+** du modèle.
+
+Pour viser plusieurs jours, sélectionnez une plage : Maj+clic ou glisser sur le calendrier. Un modèle déposé dans la plage est posé sur chacun de ses jours.
+
+Le panneau **Jour sélectionné** liste les séances du jour. Pour chacune, vous pouvez :
+
+- régler l’**Heure** (sinon, la séance reste **Sans heure**) ;
+- **Répéter chaque semaine** ou **Répéter toutes les 2 sem.** ;
+- la retirer avec **Retirer la séance** ;
+- cliquer dessus pour l’adapter dans l’éditeur.
+
+Il vous manque une séance ? Le bouton **Créer** de la bibliothèque ouvre l’éditeur de modèle sans quitter le programme. Voir [Créer vos modèles de séance](/help/coach/modeles-seance).
+
+## Répéter une séance à l’ajout
+
+Avant d’ajouter, choisissez dans **Répétition à l’ajout** : **Une fois**, **Hebdo** ou **2 sem.** Avec une répétition, deux dates **Du** et **au** apparaissent : le même jour de la semaine est répété sur cette période, dans les limites du programme.
+
+## Modifier un programme publié
+
+Ouvrez un programme depuis le hub. Les séances posées ou retirées sont enregistrées aussitôt ; le bouton **Enregistrer** valide les changements de l’en-tête (nom, client, durée, date de début).
+
+- Pour un brouillon, touchez **Attribuer** dans le hub, choisissez le client, puis **Enregistrer**.
+- Le bouton **Analytics** ouvre l’analyse du programme. Voir [Suivre la progression](/help/coach/statistiques).
+- **Importer une séance**, dans le panneau du jour, ajoute une séance depuis un texte, un tableur ou une photo. Voir [Importer une séance existante](/help/coach/import-seance).
+
+> **Bon à savoir** : un ancien programme au format « jours » porte le bouton **Convertir**. Choisissez un client, une durée et une date de début puis enregistrez pour le passer au calendrier ; les jours existants ne sont pas repris.
+
+## Sur mobile
+
+Le calendrier affiche un mois à la fois. Touchez un jour, puis **Ajouter une séance** : la bibliothèque s’ouvre dans une feuille du bas et le bouton **+** pose le modèle sur le jour choisi (pas de glisser-déposer). Le bouton **Publier le programme** (ou **Enregistrer**) reste fixé au-dessus de la barre de navigation.

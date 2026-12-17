@@ -32,6 +32,14 @@ describe('public/_redirects', () => {
     })
   })
 
+  it('redirects the short account deletion URL (Google Play) with a 301', () => {
+    expect(rules.find((rule) => rule.from === '/suppression-compte')).toEqual({
+      from: '/suppression-compte',
+      to: '/legal/suppression-compte',
+      status: 301,
+    })
+  })
+
   it('never shadows the SPA fallback with a catch-all or a 404 rule', () => {
     for (const rule of rules) {
       expect(rule.from, rule.from).not.toContain('*')

@@ -693,6 +693,15 @@ export const RECORD_LEGAL_CONSENT = `
   }
 `
 
+/** Consentement explicite aux données de santé (art. 9) à l'activation de Health Connect. */
+export const RECORD_HEALTH_DATA_CONSENT = `
+  mutation RecordHealthDataConsent($granted: Boolean!) {
+    record_health_data_consent(args: { p_granted: $granted }) {
+      value
+    }
+  }
+`
+
 export const DELETE_MY_ACCOUNT = `
   mutation DeleteMyAccount {
     delete_my_account {
@@ -2868,15 +2877,20 @@ export const FOOD_SEARCH_FIELDS = `
       updated_at
 `
 
-const FOOD_TEXT_MATCH = (variable: string) => `{ search_text: { _ilike: ${variable} } }`
+/**
+ * `$pattern` et sa variante `$patternAlt` (« oe » → « œ ») : la colonne `search_text`
+ * ne replie pas les ligatures, « oeuf » et « œuf » doivent tous deux matcher.
+ */
+const FOOD_TEXT_MATCH = (variable: string, altVariable: string) =>
+  `{ _or: [{ search_text: { _ilike: ${variable} } }, { search_text: { _ilike: ${altVariable} } }] }`
 
 export const SEARCH_USER_FOODS = `
-  query SearchUserFoods($userId: uuid!, $pattern: String!, $limit: Int = 10) {
+  query SearchUserFoods($userId: uuid!, $pattern: String!, $patternAlt: String!, $limit: Int = 10) {
     foods(
       where: {
         _and: [
           { user_id: { _eq: $userId } }
-          ${FOOD_TEXT_MATCH('$pattern')}
+          ${FOOD_TEXT_MATCH('$pattern', '$patternAlt')}
         ]
       }
       order_by: [{ name: asc }]
@@ -2889,13 +2903,18 @@ ${FOOD_SEARCH_FIELDS}
 
 /** Aliments `user` créés par les autres utilisateurs (+ orphelins `user_id` NULL). */
 export const SEARCH_COMMUNITY_FOODS = `
-  query SearchCommunityFoods($userId: uuid!, $pattern: String!, $limit: Int = 10) {
+  query SearchCommunityFoods(
+    $userId: uuid!
+    $pattern: String!
+    $patternAlt: String!
+    $limit: Int = 10
+  ) {
     foods(
       where: {
         _and: [
           { source: { _eq: user } }
           { _or: [{ user_id: { _neq: $userId } }, { user_id: { _is_null: true } }] }
-          ${FOOD_TEXT_MATCH('$pattern')}
+          ${FOOD_TEXT_MATCH('$pattern', '$patternAlt')}
         ]
       }
       order_by: [{ name: asc }]
@@ -2906,19 +2925,32 @@ ${FOOD_SEARCH_FIELDS}
   }
 `
 
-export const SEARCH_CIQUAL_FOODS = `
-  query SearchCiqualFoods($namePrefix: String!, $containsPattern: String!, $limit: Int = 8) {
-    foods(
+/**
+ * Candidats catalogue en une requête : noms qui commencent par la recherche
+ * (`prefixMatches`) + noms qui la contiennent (`containsMatches`). Le tri alphabétique
+ * Hasura coupe avant le classement : on récupère large puis on classe côté client.
+ */
+function buildCatalogCandidatesQuery(operationName: string, source: string) {
+  return `
+  query ${operationName}(
+    $prefix: String!
+    $prefixAlt: String!
+    $pattern: String!
+    $patternAlt: String!
+    $limit: Int = 40
+  ) {
+    prefixMatches: foods(
       where: {
-        _and: [
-          { source: { _eq: ciqual } }
-          {
-            _or: [
-              { search_text: { _ilike: $namePrefix } }
-              { search_text: { _ilike: $containsPattern } }
-            ]
-          }
-        ]
+        _and: [{ source: { _eq: ${source} } }, ${FOOD_TEXT_MATCH('$prefix', '$prefixAlt')}]
+      }
+      order_by: [{ name: asc }]
+      limit: $limit
+    ) {
+${FOOD_SEARCH_FIELDS}
+    }
+    containsMatches: foods(
+      where: {
+        _and: [{ source: { _eq: ${source} } }, ${FOOD_TEXT_MATCH('$pattern', '$patternAlt')}]
       }
       order_by: [{ name: asc }]
       limit: $limit
@@ -2927,89 +2959,14 @@ ${FOOD_SEARCH_FIELDS}
     }
   }
 `
+}
 
-export const SEARCH_OFF_CATALOG_FOODS = `
-  query SearchOffCatalogFoods($pattern: String!, $limit: Int = 10) {
-    foods(
-      where: {
-        _and: [
-          { source: { _eq: open_food_facts } }
-          ${FOOD_TEXT_MATCH('$pattern')}
-        ]
-      }
-      order_by: [{ name: asc }]
-      limit: $limit
-    ) {
-${FOOD_SEARCH_FIELDS}
-    }
-  }
-`
+export const SEARCH_CIQUAL_FOODS = buildCatalogCandidatesQuery('SearchCiqualFoods', 'ciqual')
 
-export const SEARCH_CATALOG_FOODS = `
-  query SearchCatalogFoods($pattern: String!, $limit: Int = 20) {
-    foods(
-      where: {
-        _and: [
-          { source: { _in: [open_food_facts, ciqual] } }
-          ${FOOD_TEXT_MATCH('$pattern')}
-        ]
-      }
-      order_by: [{ source: asc }, { name: asc }]
-      limit: $limit
-    ) {
-${FOOD_SEARCH_FIELDS}
-    }
-  }
-`
-
-/** @deprecated Use SEARCH_CATALOG_FOODS */
-export const SEARCH_OFF_FOODS = SEARCH_CATALOG_FOODS
-
-/** @deprecated Use SEARCH_USER_FOODS + SEARCH_OFF_FOODS */
-export const SEARCH_MY_FOODS = `
-  query SearchMyFoods($query: String!, $limit: Int = 20) {
-    foods(
-      where: {
-        _and: [
-          {
-            _or: [
-              { user_id: { _is_null: false } }
-              { source: { _in: [open_food_facts, ciqual] } }
-            ]
-          }
-          {
-            _or: [
-              { name: { _ilike: $query } }
-              { brand: { _ilike: $query } }
-              { barcode: { _ilike: $query } }
-            ]
-          }
-        ]
-      }
-      order_by: [{ source: asc }, { name: asc }]
-      limit: $limit
-    ) {
-      id
-      user_id
-      barcode
-      name
-      brand
-      calories
-      carbs_g
-      protein_g
-      fat_g
-      salt_g
-      sugar_g
-      saturated_fat_g
-      serving_size_g
-      serving_label
-      source
-      off_product_id
-      created_at
-      updated_at
-    }
-  }
-`
+export const SEARCH_OFF_CATALOG_FOODS = buildCatalogCandidatesQuery(
+  'SearchOffCatalogFoods',
+  'open_food_facts',
+)
 
 export const INSERT_FOOD = `
   mutation InsertFood($object: foods_insert_input!) {
@@ -3061,27 +3018,16 @@ export const GET_FOOD_BY_OFF_ID = `
   }
 `
 
-export const GET_FOOD_BY_BARCODE = `
-  query GetFoodByBarcode($barcode: String!) {
-    foods(where: { barcode: { _eq: $barcode } }, limit: 1) {
-      id
-      user_id
-      barcode
-      name
-      brand
-      calories
-      carbs_g
-      protein_g
-      fat_g
-      salt_g
-      sugar_g
-      saturated_fat_g
-      serving_size_g
-      serving_label
-      source
-      off_product_id
-      created_at
-      updated_at
+/** Code-barres : toutes les variantes EAN (avec / sans 0) en une requête. */
+export const GET_FOODS_BY_BARCODE_VARIANTS = `
+  query GetFoodsByBarcodeVariants($variants: [String!]!) {
+    foods(
+      where: {
+        _or: [{ barcode: { _in: $variants } }, { off_product_id: { _in: $variants } }]
+      }
+      limit: 10
+    ) {
+${FOOD_SEARCH_FIELDS}
     }
   }
 `

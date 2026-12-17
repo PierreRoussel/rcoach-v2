@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { CalendarDays, Plus, Target } from 'lucide-react'
+import { CalendarDays, Plus, Settings2, Target } from 'lucide-react'
 import { addDays } from 'date-fns'
 import { useMemo } from 'react'
 
@@ -9,6 +9,7 @@ import { CoachSharingRequestBanner } from '@/components/app/CoachSharingRequestB
 import { HomeSessionHero } from '@/components/app/HomeSessionHero'
 import { PremiumHomeWelcomeAnimation } from '@/components/subscription/PremiumHomeWelcomeAnimation'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useMyProfile } from '@/hooks/useProfile'
 import { useNutritionDay } from '@/hooks/useNutritionDay'
 import { useNutritionSettings } from '@/hooks/useNutritionSettings'
@@ -69,10 +70,10 @@ function AppHomePage() {
     [sessions, lastWorkout, coachOccurrences],
   )
 
-  const { data: weightGoal } = useResolvedWeightGoal()
+  const { data: weightGoal, isLoading: weightGoalLoading } = useResolvedWeightGoal()
   const today = toDateKey(new Date())
   const mealType = getMealTypeForNow()
-  const { data: settings } = useNutritionSettings()
+  const { data: settings, isLoading: settingsLoading } = useNutritionSettings()
   const { data: daySummary } = useNutritionDay(today, settings)
 
   const isOnboarded = Boolean(settings?.onboarded_at)
@@ -116,17 +117,25 @@ function AppHomePage() {
       <section className="flex items-center gap-4 rounded-[20px] bg-surface px-5 py-4">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h2 className="m-0 text-base font-bold">Objectif poids</h2>
-          <p className="m-0 text-sm leading-[1.45] text-text2">
-            {weightGoal
-              ? `${weightGoal.current_weight_kg.toFixed(1).replace('.', ',')} → ${weightGoal.target_weight_kg.toFixed(1).replace('.', ',')} kg`
-              : 'Fixez un cap pour suivre votre progression.'}
-          </p>
+          {weightGoalLoading ? (
+            <Skeleton className="mt-1 h-4 w-40" data-testid="home-weight-goal-loading" />
+          ) : (
+            <p className="m-0 text-sm leading-[1.45] text-text2">
+              {weightGoal
+                ? `${weightGoal.current_weight_kg.toFixed(1).replace('.', ',')} → ${weightGoal.target_weight_kg.toFixed(1).replace('.', ',')} kg`
+                : 'Fixez un cap pour suivre votre progression.'}
+            </p>
+          )}
         </div>
-        <Button variant="define" asChild>
-          <Link to="/app/goals" search={{}}>
-            {weightGoal ? 'Voir' : 'Définir'}
-          </Link>
-        </Button>
+        {weightGoalLoading ? (
+          <Skeleton className="h-11 w-20 rounded-[22px]" />
+        ) : (
+          <Button variant="define" asChild>
+            <Link to="/app/goals" search={{}}>
+              {weightGoal ? 'Voir' : 'Définir'}
+            </Link>
+          </Button>
+        )}
       </section>
 
       <section className="relative flex flex-col gap-4 rounded-[20px] bg-surface p-5">
@@ -141,24 +150,41 @@ function AppHomePage() {
           <h2 className="pointer-events-none m-0 text-base font-bold">
             Diète aujourd&apos;hui
           </h2>
-          <Button
-            variant="define"
-            className="gap-1.5 px-3.5 text-sage"
-            asChild
-          >
-            <Link
-              to="/app/diet/add"
-              search={{ date: today, mealType }}
-              aria-label={`Ajouter au ${addMealLabel}`}
+          {settingsLoading ? null : isOnboarded ? (
+            <Button
+              variant="define"
+              className="gap-1.5 px-3.5 text-sage"
+              asChild
             >
-              <Plus className="size-4" strokeWidth={2} aria-hidden />
-              Ajouter
-            </Link>
-          </Button>
+              <Link
+                to="/app/diet/add"
+                search={{ date: today, mealType }}
+                aria-label={`Ajouter au ${addMealLabel}`}
+              >
+                <Plus className="size-4" strokeWidth={2} aria-hidden />
+                Ajouter
+              </Link>
+            </Button>
+          ) : (
+            // Non configuré : le journal ouvre l'assistant d'objectifs.
+            <Button variant="define" className="gap-1.5 px-3.5" asChild>
+              <Link to="/app/diet" search={{ date: today }} data-testid="home-diet-configure">
+                <Settings2 className="size-4" strokeWidth={2} aria-hidden />
+                Configurer
+              </Link>
+            </Button>
+          )}
         </div>
 
         <div className="pointer-events-none relative z-10 flex flex-col gap-4">
-          {isOnboarded ? (
+          {settingsLoading ? (
+            <div className="flex flex-col gap-3" aria-busy="true" data-testid="home-diet-loading">
+              <span className="sr-only">Chargement de la diète</span>
+              <Skeleton className="h-8 w-40" />
+              <Skeleton className="h-2 w-full rounded" />
+              <Skeleton className="h-3 w-full" />
+            </div>
+          ) : isOnboarded ? (
             <>
               <div className="flex items-baseline gap-2">
                 <span className="text-[28px] font-bold">
@@ -171,10 +197,11 @@ function AppHomePage() {
               <div className="flex flex-col gap-2">
                 <div
                   role="progressbar"
-                  aria-label="Progression"
+                  aria-label="Calories consommées"
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={Math.round(progress)}
+                  aria-valuetext={`${formatCalories(consumed)} sur ${formatCalories(target)} kcal`}
                   className="h-2 overflow-hidden rounded bg-surface2"
                 >
                   {progress > 0 ? (

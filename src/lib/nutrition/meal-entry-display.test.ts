@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   formatMealEntryQuantityFields,
   formatMealEntryQuantityGrams,
+  getMealEntryName,
   mealEntryToPortionInput,
   resolveMealEntryQuantityGrams,
 } from '@/lib/nutrition/meal-entry-display'
@@ -59,5 +60,15 @@ describe('mealEntryToPortionInput', () => {
       mode: 'servings',
       servings: 2,
     })
+  })
+})
+
+describe('getMealEntryName', () => {
+  it('decodes raw XML entities from the CIQUAL import', () => {
+    expect(
+      getMealEntryName({ custom_name: null, food: { name: 'Oeuf d&apos;oie, cru' } } as Parameters<
+        typeof getMealEntryName
+      >[0]),
+    ).toBe("Oeuf d'oie, cru")
   })
 })

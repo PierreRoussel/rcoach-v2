@@ -40,7 +40,7 @@ import {
 } from '@/hooks/useWorkoutTemplates'
 import { useMyProfile } from '@/hooks/useProfile'
 import { useAllExercises } from '@/hooks/useExercises'
-import { toast, Toaster } from 'sonner'
+import { toast } from 'sonner'
 
 import {
   defaultLineEquipment,
@@ -512,7 +512,6 @@ export const TemplateEditorForm = forwardRef<
 
   return (
     <div className="space-y-4">
-      <Toaster position="top-center" />
       <div
         className={
           isWide

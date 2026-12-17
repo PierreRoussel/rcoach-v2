@@ -1,0 +1,80 @@
+import { test, expect, type Page } from '@playwright/test'
+
+import { loginWithLocalAccount, readLocalTestAccount } from '../helpers/auth'
+import { dismissAccountDialogs, prepareStablePage } from '../helpers/stable'
+
+const account = readLocalTestAccount()
+
+/** Requête sans aucun aliment en base. */
+const NO_RESULT_QUERY = 'zqxwkjvbe2e'
+
+/** Pas d'appel OFF live réel : seul le catalogue RCoach (Hasura) est interrogé. */
+async function mockOffLive(page: Page) {
+  await page.route(/openfoodfacts\.org|\/api\/off/, (route) =>
+    route.fulfill({ json: { products: [], hits: [] } }),
+  )
+}
+
+test.describe('nutrition — recherche d’aliments', () => {
+  test.skip(!account, 'Pas de .local/test-account.md — skip e2e auth')
+  // Une seule connexion par projet : l'auth Nhost limite les connexions rapprochées.
+  test.describe.configure({ mode: 'serial' })
+
+  let page: Page
+
+  test.beforeAll(async ({ browser }, testInfo) => {
+    const context = await browser.newContext(testInfo.project.use)
+    page = await context.newPage()
+    await loginWithLocalAccount(page, account!)
+    await mockOffLive(page)
+  })
+
+  test.afterAll(async () => {
+    await page?.context().close()
+  })
+
+  test('« œuf » trouve les œufs CIQUAL (motif replié « oeuf »)', async () => {
+    await page.goto('/app/diet/add?mealType=breakfast')
+    await dismissAccountDialogs(page)
+
+    const ciqualResponse = page.waitForResponse(
+      (response) =>
+        /graphql/.test(response.url()) &&
+        (response.request().postData() ?? '').includes('SearchCiqualFoods'),
+    )
+    await page.locator('#food-search').fill('œuf')
+
+    const body = (await (await ciqualResponse).json()) as {
+      errors?: unknown
+      data?: { prefixMatches: { name: string }[]; containsMatches: { name: string }[] }
+    }
+    expect(body.errors).toBeUndefined()
+    const candidates = [...body.data!.prefixMatches, ...body.data!.containsMatches]
+    expect(candidates.length).toBeGreaterThan(0)
+
+    const firstResult = page.locator('button[title]').filter({ hasText: /oeuf|œuf/i }).first()
+    await expect(firstResult).toBeVisible({ timeout: 20_000 })
+    await expect(firstResult).toHaveAttribute('title', /^(oeuf|œuf)/i)
+    // Noms CIQUAL raccourcis : l'état de cuisson reste visible en puce.
+    await expect(page.getByTestId('food-cooking-state').first()).toBeVisible()
+  })
+
+  test('aucun résultat → « Créer « … » » préremplit la création', async () => {
+    await page.goto('/app/diet/add?mealType=lunch')
+    await dismissAccountDialogs(page)
+    await page.locator('#food-search').fill(NO_RESULT_QUERY)
+
+    await expect(page.getByRole('heading', { name: 'Aucun aliment trouvé' })).toBeVisible({
+      timeout: 20_000,
+    })
+    const create = page.getByTestId('food-search-create-from-query')
+    await expect(create).toHaveText(`Créer « ${NO_RESULT_QUERY[0]!.toUpperCase()}${NO_RESULT_QUERY.slice(1)} »`)
+
+    await prepareStablePage(page)
+    await expect(create.locator('xpath=../..')).toHaveScreenshot('diet-add-no-result-create.png')
+
+    await create.click()
+    await expect(page).toHaveURL(/\/app\/diet\/foods\/new\?.*name=Zqxwkjvbe2e/)
+    await expect(page.locator('#name')).toHaveValue('Zqxwkjvbe2e')
+  })
+})

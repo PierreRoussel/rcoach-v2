@@ -8,6 +8,7 @@ import {
   parseBlogPostMeta,
   type BlogPostMetaParsed,
 } from '@/lib/seo/blog-meta'
+import { mdxSlugFromPath } from '@/lib/seo/mdx-content'
 
 export type BlogCategory = BlogPostMetaParsed['category']
 
@@ -32,14 +33,6 @@ const blogModules = import.meta.glob<BlogPostModule>('../../content/blog/*.mdx',
   eager: true,
 })
 
-function slugFromPath(path: string): string {
-  const match = path.match(/\/([^/]+)\.mdx$/)
-  if (!match?.[1]) {
-    throw new Error(`Invalid blog path: ${path}`)
-  }
-  return match[1]
-}
-
 function manifestForSlug(slug: string): { readingMinutes: number; headings: BlogHeading[] } {
   const entry = blogContentManifest[slug]
   if (!entry) {
@@ -55,7 +48,7 @@ export function getBlogHeadingsForSlug(slug: string): BlogHeading[] {
 export function getAllBlogPosts(): BlogPost[] {
   return Object.entries(blogModules)
     .map(([path, module]) => {
-      const slug = slugFromPath(path)
+      const slug = mdxSlugFromPath(path)
       const meta = parseBlogPostMeta(module.meta, slug)
       const { headings, readingMinutes: manifestMinutes } = manifestForSlug(slug)
       const readingMinutes = meta.readingMinutes ?? manifestMinutes

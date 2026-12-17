@@ -1,6 +1,15 @@
-import { publisherLines } from '@/content/legal/shared'
+import {
+  buildHostLines,
+  buildPublicationDirectorLines,
+  publisherLines,
+} from '@/content/legal/shared'
 import type { LegalDocument } from '@/content/legal/types'
-import { APP_VERSION, LEGAL_PUBLISHER_NAME } from '@/lib/legal/config'
+import {
+  APP_VERSION,
+  LEGAL_HOSTS,
+  LEGAL_PUBLICATION_DIRECTOR,
+  LEGAL_PUBLISHER_NAME,
+} from '@/lib/legal/config'
 
 export const legalNoticeDocument: LegalDocument = {
   title: 'Mentions légales',
@@ -9,7 +18,12 @@ export const legalNoticeDocument: LegalDocument = {
     {
       id: 'editeur',
       title: 'Éditeur du site et de l’application',
-      paragraphs: publisherLines,
+      paragraphs: [...publisherLines, ...buildPublicationDirectorLines(LEGAL_PUBLICATION_DIRECTOR)],
+    },
+    {
+      id: 'hebergeurs',
+      title: 'Hébergeurs',
+      paragraphs: buildHostLines(LEGAL_HOSTS),
     },
     {
       id: 'application',

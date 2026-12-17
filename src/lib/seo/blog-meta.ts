@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { parseMdxMeta } from '@/lib/seo/mdx-content'
+
 export const blogCategorySchema = z.enum(['nutrition', 'musculation', 'coaching', 'general'])
 
 export const blogPostMetaSchema = z.object({
@@ -22,12 +24,7 @@ export const blogPostMetaSchema = z.object({
 export type BlogPostMetaParsed = z.infer<typeof blogPostMetaSchema>
 
 export function parseBlogPostMeta(meta: unknown, slug: string): BlogPostMetaParsed {
-  const result = blogPostMetaSchema.safeParse(meta)
-  if (!result.success) {
-    const detail = result.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ')
-    throw new Error(`Invalid blog meta for "${slug}": ${detail}`)
-  }
-  return result.data
+  return parseMdxMeta(blogPostMetaSchema, meta, `blog meta for "${slug}"`)
 }
 
 const WORDS_PER_MINUTE = 200

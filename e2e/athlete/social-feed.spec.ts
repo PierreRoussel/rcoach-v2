@@ -1,6 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { loginWithLocalAccount, readLocalTestAccount } from '../helpers/auth'
+import {
+  loginWithLocalAccount,
+  readLocalTestAccount,
+  userIdFromAuthorization,
+} from '../helpers/auth'
 import { NHOST_GRAPHQL_URL, prepareStablePage } from '../helpers/stable'
 
 const account = readLocalTestAccount()
@@ -52,15 +56,20 @@ const COACH_POST = {
   },
 }
 
-type FeedMock = { posts: unknown[]; inserts: Array<Record<string, unknown>> }
+type FeedMock = {
+  posts: unknown[]
+  inserts: Array<Record<string, unknown>>
+  deletes: string[]
+}
 
 /** Le fil est simulé : les autres requêtes GraphQL partent vers le vrai backend. */
 async function mockFeed(
   page: Page,
   posts: unknown[] = [],
   coachPosts: unknown[] = [],
+  options: { includeOwnPost?: boolean } = {},
 ): Promise<FeedMock> {
-  const state: FeedMock = { posts: [...posts], inserts: [] }
+  const state: FeedMock = { posts: [...posts], inserts: [], deletes: [] }
 
   await page.route(NHOST_GRAPHQL_URL, async (route) => {
     const body = route.request().postDataJSON() as {
@@ -85,7 +94,27 @@ async function mockFeed(
       await route.fulfill({ json: { data: { coach_posts: coachPosts } } })
       return
     }
+    if (query.includes('delete_feed_posts_by_pk')) {
+      const id = String((body?.variables as { id?: string } | undefined)?.id ?? '')
+      state.deletes.push(id)
+      state.posts = state.posts.filter((post) => (post as { id: string }).id !== id)
+      await route.fulfill({
+        json: { data: { delete_feed_posts_by_pk: { id, photo_file_id: null } } },
+      })
+      return
+    }
     if (query.includes('ListFeedPosts')) {
+      const myId = userIdFromAuthorization(route.request().headers()['authorization'])
+      if (options.includeOwnPost && myId && state.deletes.length === 0) {
+        if (!state.posts.some((post) => (post as { id: string }).id === 'own-post')) {
+          state.posts.unshift({
+            ...FRIEND_POST,
+            id: 'own-post',
+            user_id: myId,
+            author: { ...FRIEND_POST.author, id: myId, display_name: 'Moi', role: 'athlete' },
+          })
+        }
+      }
       await route.fulfill({ json: { data: { feed_posts: state.posts } } })
       return
     }
@@ -112,6 +141,49 @@ test.describe('fil Social', () => {
     await expect(page.getByTestId('feed-empty')).toHaveCount(0)
   })
 
+  test('fil en échec : message FR et « Réessayer » relance le chargement', async ({ page }) => {
+    let failing = true
+    await page.route(NHOST_GRAPHQL_URL, async (route) => {
+      const query = (route.request().postDataJSON() as { query?: string } | null)?.query ?? ''
+      if (query.includes('ListFeedPosts') || query.includes('ListCoachPosts')) {
+        if (failing) {
+          await route.fulfill({ json: { errors: [{ message: 'field "feed_posts" not found' }] } })
+          return
+        }
+        const key = query.includes('ListFeedPosts') ? 'feed_posts' : 'coach_posts'
+        await route.fulfill({ json: { data: { [key]: [] } } })
+        return
+      }
+      await route.continue()
+    })
+    await loginWithLocalAccount(page, account!)
+    await page.goto('/app/friends')
+
+    const errorState = page.getByTestId('query-error-state')
+    await expect(errorState).toContainText('Impossible de charger le fil.', { timeout: 20_000 })
+
+    failing = false
+    await errorState.getByRole('button', { name: 'Réessayer' }).click()
+    await expect(page.getByTestId('feed-empty')).toBeVisible()
+  })
+
+  test('onglets Social : navigation au clavier', async ({ page }) => {
+    await mockFeed(page)
+    await loginWithLocalAccount(page, account!)
+    await page.goto('/app/friends')
+
+    const fil = page.getByRole('tab', { name: 'Fil' })
+    await expect(fil).toHaveAttribute('aria-selected', 'true')
+    await fil.focus()
+    await page.keyboard.press('ArrowRight')
+
+    const cercle = page.getByRole('tab', { name: 'Mon cercle' })
+    await expect(cercle).toHaveAttribute('aria-selected', 'true')
+    await expect(cercle).toBeFocused()
+    await expect(page).toHaveURL(/tab=cercle/)
+    await expect(page.getByRole('tabpanel')).toHaveAttribute('id', 'social-panel-cercle')
+  })
+
   test('séance d’un ami : tuile jauges, record, badge Coach et Premium', async ({ page }) => {
     await mockFeed(page, [FRIEND_POST])
     await loginWithLocalAccount(page, account!)
@@ -129,6 +201,29 @@ test.describe('fil Social', () => {
     await expect(post).toContainText('Jambes en feu.')
     // La publication d'un ami ne se retire pas.
     await expect(post.getByRole('button', { name: 'Retirer du fil' })).toHaveCount(0)
+  })
+
+  test('retirer ma publication demande une confirmation', async ({ page }) => {
+    const feed = await mockFeed(page, [], [], { includeOwnPost: true })
+    await loginWithLocalAccount(page, account!)
+    await page.goto('/app/friends')
+
+    const post = page.getByTestId('feed-post')
+    await expect(post).toHaveCount(1)
+    await post.getByRole('button', { name: 'Retirer du fil' }).click()
+
+    // Annuler : rien n'est supprimé.
+    const dialog = page.getByTestId('global-confirm-dialog')
+    await expect(dialog).toContainText('Retirer cette séance du fil ?')
+    await dialog.getByRole('button', { name: 'Annuler' }).click()
+    await expect(dialog).toBeHidden()
+    expect(feed.deletes).toHaveLength(0)
+    await expect(post).toHaveCount(1)
+
+    // Confirmer : la publication part.
+    await post.getByRole('button', { name: 'Retirer du fil' }).click()
+    await dialog.getByRole('button', { name: 'Retirer', exact: true }).click()
+    await expect.poll(() => feed.deletes).toEqual(['own-post'])
   })
 
   test('message du coach : mêlé aux séances, le plus récent en premier', async ({ page }) => {

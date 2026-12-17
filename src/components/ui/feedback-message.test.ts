@@ -16,4 +16,29 @@ describe('FeedbackMessage', () => {
   it("ne rend rien sans contenu", () => {
     expect(renderToStaticMarkup(createElement(FeedbackMessage, null))).toBe('')
   })
+
+  it('annonce les erreurs en alert et le reste en status', () => {
+    const role = (variant: 'error' | 'success' | 'info') =>
+      renderToStaticMarkup(createElement(FeedbackMessage, { variant }, 'x'))
+    expect(role('error')).toContain('role="alert"')
+    expect(role('success')).toContain('role="status"')
+    expect(role('info')).toContain('role="status"')
+  })
+
+  it("double la couleur d'une icône décorative, masquable", () => {
+    const html = renderToStaticMarkup(createElement(FeedbackMessage, null, 'Oups'))
+    expect(html).toContain('<svg')
+    expect(html).toContain('aria-hidden="true"')
+    const bare = renderToStaticMarkup(
+      createElement(FeedbackMessage, { hideIcon: true }, 'Oups'),
+    )
+    expect(bare).not.toContain('<svg')
+  })
+
+  it('laisse surcharger le rôle', () => {
+    const html = renderToStaticMarkup(
+      createElement(FeedbackMessage, { role: 'note', variant: 'info' }, 'Note'),
+    )
+    expect(html).toContain('role="note"')
+  })
 })

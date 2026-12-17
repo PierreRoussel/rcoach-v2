@@ -9,16 +9,19 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as HelpRouteImport } from './routes/help'
+import { Route as SuppressionCompteRouteImport } from './routes/suppression-compte'
 import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
 import { Route as CguRouteImport } from './routes/cgu'
+import { Route as HelpRouteRouteImport } from './routes/help/route'
 import { Route as CoachRouteRouteImport } from './routes/coach/route'
 import { Route as AppRouteRouteImport } from './routes/app/route'
 import { Route as MarketingRouteRouteImport } from './routes/_marketing/route'
+import { Route as HelpIndexRouteImport } from './routes/help/index'
 import { Route as CoachIndexRouteImport } from './routes/coach/index'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as MarketingIndexRouteImport } from './routes/_marketing/index'
 import { Route as LegalTermsRouteImport } from './routes/legal/terms'
+import { Route as LegalSuppressionCompteRouteImport } from './routes/legal/suppression-compte'
 import { Route as LegalPrivacyRouteImport } from './routes/legal/privacy'
 import { Route as LegalMentionsLegalesRouteImport } from './routes/legal/mentions-legales'
 import { Route as LegalCgvRouteImport } from './routes/legal/cgv'
@@ -40,6 +43,7 @@ import { Route as MarketingApplicationMusculationRouteImport } from './routes/_m
 import { Route as MarketingAboutRouteImport } from './routes/_marketing/about'
 import { Route as AppProfileRouteRouteImport } from './routes/app/profile/route'
 import { Route as AppDietRouteRouteImport } from './routes/app/diet/route'
+import { Route as HelpCoachIndexRouteImport } from './routes/help/coach/index'
 import { Route as CoachValidateProductRenamesIndexRouteImport } from './routes/coach/validate-product-renames/index'
 import { Route as CoachProgramsIndexRouteImport } from './routes/coach/programs/index'
 import { Route as CoachClientsIndexRouteImport } from './routes/coach/clients/index'
@@ -62,6 +66,7 @@ import { Route as MarketingBlogIndexRouteImport } from './routes/_marketing/blog
 import { Route as ShareWorkoutShareTokenRouteImport } from './routes/share/workout/$shareToken'
 import { Route as ShareTemplateShareTokenRouteImport } from './routes/share/template/$shareToken'
 import { Route as OauthAgentAuthorizeRouteImport } from './routes/oauth/agent/authorize'
+import { Route as HelpCoachSlugRouteImport } from './routes/help/coach/$slug'
 import { Route as CoachProgramsNewRouteImport } from './routes/coach/programs/new'
 import { Route as CoachProgramsProgramIdRouteImport } from './routes/coach/programs/$programId'
 import { Route as CoachPrescriptionsPrescriptionIdRouteImport } from './routes/coach/prescriptions/$prescriptionId'
@@ -94,9 +99,9 @@ import { Route as AppDietFoodsNewRouteImport } from './routes/app/diet/foods/new
 import { Route as MarketingExercicesGroupSlugRouteImport } from './routes/_marketing/exercices/$group/$slug'
 import { Route as CoachClientsAthleteIdWorkoutsWorkoutIdRouteImport } from './routes/coach/clients/$athleteId_.workouts.$workoutId'
 
-const HelpRoute = HelpRouteImport.update({
-  id: '/help',
-  path: '/help',
+const SuppressionCompteRoute = SuppressionCompteRouteImport.update({
+  id: '/suppression-compte',
+  path: '/suppression-compte',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConfidentialiteRoute = ConfidentialiteRouteImport.update({
@@ -107,6 +112,11 @@ const ConfidentialiteRoute = ConfidentialiteRouteImport.update({
 const CguRoute = CguRouteImport.update({
   id: '/cgu',
   path: '/cgu',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HelpRouteRoute = HelpRouteRouteImport.update({
+  id: '/help',
+  path: '/help',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CoachRouteRoute = CoachRouteRouteImport.update({
@@ -122,6 +132,11 @@ const AppRouteRoute = AppRouteRouteImport.update({
 const MarketingRouteRoute = MarketingRouteRouteImport.update({
   id: '/_marketing',
   getParentRoute: () => rootRouteImport,
+} as any)
+const HelpIndexRoute = HelpIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => HelpRouteRoute,
 } as any)
 const CoachIndexRoute = CoachIndexRouteImport.update({
   id: '/',
@@ -141,6 +156,11 @@ const MarketingIndexRoute = MarketingIndexRouteImport.update({
 const LegalTermsRoute = LegalTermsRouteImport.update({
   id: '/legal/terms',
   path: '/legal/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalSuppressionCompteRoute = LegalSuppressionCompteRouteImport.update({
+  id: '/legal/suppression-compte',
+  path: '/legal/suppression-compte',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LegalPrivacyRoute = LegalPrivacyRouteImport.update({
@@ -251,6 +271,11 @@ const AppDietRouteRoute = AppDietRouteRouteImport.update({
   id: '/diet',
   path: '/diet',
   getParentRoute: () => AppRouteRoute,
+} as any)
+const HelpCoachIndexRoute = HelpCoachIndexRouteImport.update({
+  id: '/coach/',
+  path: '/coach/',
+  getParentRoute: () => HelpRouteRoute,
 } as any)
 const CoachValidateProductRenamesIndexRoute =
   CoachValidateProductRenamesIndexRouteImport.update({
@@ -363,6 +388,11 @@ const OauthAgentAuthorizeRoute = OauthAgentAuthorizeRouteImport.update({
   id: '/oauth/agent/authorize',
   path: '/oauth/agent/authorize',
   getParentRoute: () => rootRouteImport,
+} as any)
+const HelpCoachSlugRoute = HelpCoachSlugRouteImport.update({
+  id: '/coach/$slug',
+  path: '/coach/$slug',
+  getParentRoute: () => HelpRouteRoute,
 } as any)
 const CoachProgramsNewRoute = CoachProgramsNewRouteImport.update({
   id: '/programs/new',
@@ -532,9 +562,10 @@ export interface FileRoutesByFullPath {
   '/': typeof MarketingIndexRoute
   '/app': typeof AppRouteRouteWithChildren
   '/coach': typeof CoachRouteRouteWithChildren
+  '/help': typeof HelpRouteRouteWithChildren
   '/cgu': typeof CguRoute
   '/confidentialite': typeof ConfidentialiteRoute
-  '/help': typeof HelpRoute
+  '/suppression-compte': typeof SuppressionCompteRoute
   '/app/diet': typeof AppDietRouteRouteWithChildren
   '/app/profile': typeof AppProfileRouteRouteWithChildren
   '/about': typeof MarketingAboutRoute
@@ -556,9 +587,11 @@ export interface FileRoutesByFullPath {
   '/legal/cgv': typeof LegalCgvRoute
   '/legal/mentions-legales': typeof LegalMentionsLegalesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/suppression-compte': typeof LegalSuppressionCompteRoute
   '/legal/terms': typeof LegalTermsRoute
   '/app/': typeof AppIndexRoute
   '/coach/': typeof CoachIndexRoute
+  '/help/': typeof HelpIndexRoute
   '/blog/$slug': typeof MarketingBlogSlugRoute
   '/modeles-seance/$slug': typeof MarketingModelesSeanceSlugRoute
   '/outils/bmr': typeof MarketingOutilsBmrRoute
@@ -582,6 +615,7 @@ export interface FileRoutesByFullPath {
   '/coach/prescriptions/$prescriptionId': typeof CoachPrescriptionsPrescriptionIdRoute
   '/coach/programs/$programId': typeof CoachProgramsProgramIdRoute
   '/coach/programs/new': typeof CoachProgramsNewRoute
+  '/help/coach/$slug': typeof HelpCoachSlugRoute
   '/oauth/agent/authorize': typeof OauthAgentAuthorizeRoute
   '/share/template/$shareToken': typeof ShareTemplateShareTokenRoute
   '/share/workout/$shareToken': typeof ShareWorkoutShareTokenRoute
@@ -604,6 +638,7 @@ export interface FileRoutesByFullPath {
   '/coach/clients/': typeof CoachClientsIndexRoute
   '/coach/programs/': typeof CoachProgramsIndexRoute
   '/coach/validate-product-renames/': typeof CoachValidateProductRenamesIndexRoute
+  '/help/coach/': typeof HelpCoachIndexRoute
   '/exercices/$group/$slug': typeof MarketingExercicesGroupSlugRoute
   '/app/diet/foods/new': typeof AppDietFoodsNewRoute
   '/app/diet/meals/$mealType': typeof AppDietMealsMealTypeRoute
@@ -616,7 +651,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/cgu': typeof CguRoute
   '/confidentialite': typeof ConfidentialiteRoute
-  '/help': typeof HelpRoute
+  '/suppression-compte': typeof SuppressionCompteRoute
   '/about': typeof MarketingAboutRoute
   '/application-musculation': typeof MarketingApplicationMusculationRoute
   '/application-nutrition': typeof MarketingApplicationNutritionRoute
@@ -636,10 +671,12 @@ export interface FileRoutesByTo {
   '/legal/cgv': typeof LegalCgvRoute
   '/legal/mentions-legales': typeof LegalMentionsLegalesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/suppression-compte': typeof LegalSuppressionCompteRoute
   '/legal/terms': typeof LegalTermsRoute
   '/': typeof MarketingIndexRoute
   '/app': typeof AppIndexRoute
   '/coach': typeof CoachIndexRoute
+  '/help': typeof HelpIndexRoute
   '/blog/$slug': typeof MarketingBlogSlugRoute
   '/modeles-seance/$slug': typeof MarketingModelesSeanceSlugRoute
   '/outils/bmr': typeof MarketingOutilsBmrRoute
@@ -663,6 +700,7 @@ export interface FileRoutesByTo {
   '/coach/prescriptions/$prescriptionId': typeof CoachPrescriptionsPrescriptionIdRoute
   '/coach/programs/$programId': typeof CoachProgramsProgramIdRoute
   '/coach/programs/new': typeof CoachProgramsNewRoute
+  '/help/coach/$slug': typeof HelpCoachSlugRoute
   '/oauth/agent/authorize': typeof OauthAgentAuthorizeRoute
   '/share/template/$shareToken': typeof ShareTemplateShareTokenRoute
   '/share/workout/$shareToken': typeof ShareWorkoutShareTokenRoute
@@ -685,6 +723,7 @@ export interface FileRoutesByTo {
   '/coach/clients': typeof CoachClientsIndexRoute
   '/coach/programs': typeof CoachProgramsIndexRoute
   '/coach/validate-product-renames': typeof CoachValidateProductRenamesIndexRoute
+  '/help/coach': typeof HelpCoachIndexRoute
   '/exercices/$group/$slug': typeof MarketingExercicesGroupSlugRoute
   '/app/diet/foods/new': typeof AppDietFoodsNewRoute
   '/app/diet/meals/$mealType': typeof AppDietMealsMealTypeRoute
@@ -699,9 +738,10 @@ export interface FileRoutesById {
   '/_marketing': typeof MarketingRouteRouteWithChildren
   '/app': typeof AppRouteRouteWithChildren
   '/coach': typeof CoachRouteRouteWithChildren
+  '/help': typeof HelpRouteRouteWithChildren
   '/cgu': typeof CguRoute
   '/confidentialite': typeof ConfidentialiteRoute
-  '/help': typeof HelpRoute
+  '/suppression-compte': typeof SuppressionCompteRoute
   '/app/diet': typeof AppDietRouteRouteWithChildren
   '/app/profile': typeof AppProfileRouteRouteWithChildren
   '/_marketing/about': typeof MarketingAboutRoute
@@ -723,10 +763,12 @@ export interface FileRoutesById {
   '/legal/cgv': typeof LegalCgvRoute
   '/legal/mentions-legales': typeof LegalMentionsLegalesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/suppression-compte': typeof LegalSuppressionCompteRoute
   '/legal/terms': typeof LegalTermsRoute
   '/_marketing/': typeof MarketingIndexRoute
   '/app/': typeof AppIndexRoute
   '/coach/': typeof CoachIndexRoute
+  '/help/': typeof HelpIndexRoute
   '/_marketing/blog/$slug': typeof MarketingBlogSlugRoute
   '/_marketing/modeles-seance/$slug': typeof MarketingModelesSeanceSlugRoute
   '/_marketing/outils/bmr': typeof MarketingOutilsBmrRoute
@@ -750,6 +792,7 @@ export interface FileRoutesById {
   '/coach/prescriptions/$prescriptionId': typeof CoachPrescriptionsPrescriptionIdRoute
   '/coach/programs/$programId': typeof CoachProgramsProgramIdRoute
   '/coach/programs/new': typeof CoachProgramsNewRoute
+  '/help/coach/$slug': typeof HelpCoachSlugRoute
   '/oauth/agent/authorize': typeof OauthAgentAuthorizeRoute
   '/share/template/$shareToken': typeof ShareTemplateShareTokenRoute
   '/share/workout/$shareToken': typeof ShareWorkoutShareTokenRoute
@@ -772,6 +815,7 @@ export interface FileRoutesById {
   '/coach/clients/': typeof CoachClientsIndexRoute
   '/coach/programs/': typeof CoachProgramsIndexRoute
   '/coach/validate-product-renames/': typeof CoachValidateProductRenamesIndexRoute
+  '/help/coach/': typeof HelpCoachIndexRoute
   '/_marketing/exercices/$group/$slug': typeof MarketingExercicesGroupSlugRoute
   '/app/diet/foods/new': typeof AppDietFoodsNewRoute
   '/app/diet/meals/$mealType': typeof AppDietMealsMealTypeRoute
@@ -787,9 +831,10 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/coach'
+    | '/help'
     | '/cgu'
     | '/confidentialite'
-    | '/help'
+    | '/suppression-compte'
     | '/app/diet'
     | '/app/profile'
     | '/about'
@@ -811,9 +856,11 @@ export interface FileRouteTypes {
     | '/legal/cgv'
     | '/legal/mentions-legales'
     | '/legal/privacy'
+    | '/legal/suppression-compte'
     | '/legal/terms'
     | '/app/'
     | '/coach/'
+    | '/help/'
     | '/blog/$slug'
     | '/modeles-seance/$slug'
     | '/outils/bmr'
@@ -837,6 +884,7 @@ export interface FileRouteTypes {
     | '/coach/prescriptions/$prescriptionId'
     | '/coach/programs/$programId'
     | '/coach/programs/new'
+    | '/help/coach/$slug'
     | '/oauth/agent/authorize'
     | '/share/template/$shareToken'
     | '/share/workout/$shareToken'
@@ -859,6 +907,7 @@ export interface FileRouteTypes {
     | '/coach/clients/'
     | '/coach/programs/'
     | '/coach/validate-product-renames/'
+    | '/help/coach/'
     | '/exercices/$group/$slug'
     | '/app/diet/foods/new'
     | '/app/diet/meals/$mealType'
@@ -871,7 +920,7 @@ export interface FileRouteTypes {
   to:
     | '/cgu'
     | '/confidentialite'
-    | '/help'
+    | '/suppression-compte'
     | '/about'
     | '/application-musculation'
     | '/application-nutrition'
@@ -891,10 +940,12 @@ export interface FileRouteTypes {
     | '/legal/cgv'
     | '/legal/mentions-legales'
     | '/legal/privacy'
+    | '/legal/suppression-compte'
     | '/legal/terms'
     | '/'
     | '/app'
     | '/coach'
+    | '/help'
     | '/blog/$slug'
     | '/modeles-seance/$slug'
     | '/outils/bmr'
@@ -918,6 +969,7 @@ export interface FileRouteTypes {
     | '/coach/prescriptions/$prescriptionId'
     | '/coach/programs/$programId'
     | '/coach/programs/new'
+    | '/help/coach/$slug'
     | '/oauth/agent/authorize'
     | '/share/template/$shareToken'
     | '/share/workout/$shareToken'
@@ -940,6 +992,7 @@ export interface FileRouteTypes {
     | '/coach/clients'
     | '/coach/programs'
     | '/coach/validate-product-renames'
+    | '/help/coach'
     | '/exercices/$group/$slug'
     | '/app/diet/foods/new'
     | '/app/diet/meals/$mealType'
@@ -953,9 +1006,10 @@ export interface FileRouteTypes {
     | '/_marketing'
     | '/app'
     | '/coach'
+    | '/help'
     | '/cgu'
     | '/confidentialite'
-    | '/help'
+    | '/suppression-compte'
     | '/app/diet'
     | '/app/profile'
     | '/_marketing/about'
@@ -977,10 +1031,12 @@ export interface FileRouteTypes {
     | '/legal/cgv'
     | '/legal/mentions-legales'
     | '/legal/privacy'
+    | '/legal/suppression-compte'
     | '/legal/terms'
     | '/_marketing/'
     | '/app/'
     | '/coach/'
+    | '/help/'
     | '/_marketing/blog/$slug'
     | '/_marketing/modeles-seance/$slug'
     | '/_marketing/outils/bmr'
@@ -1004,6 +1060,7 @@ export interface FileRouteTypes {
     | '/coach/prescriptions/$prescriptionId'
     | '/coach/programs/$programId'
     | '/coach/programs/new'
+    | '/help/coach/$slug'
     | '/oauth/agent/authorize'
     | '/share/template/$shareToken'
     | '/share/workout/$shareToken'
@@ -1026,6 +1083,7 @@ export interface FileRouteTypes {
     | '/coach/clients/'
     | '/coach/programs/'
     | '/coach/validate-product-renames/'
+    | '/help/coach/'
     | '/_marketing/exercices/$group/$slug'
     | '/app/diet/foods/new'
     | '/app/diet/meals/$mealType'
@@ -1040,9 +1098,10 @@ export interface RootRouteChildren {
   MarketingRouteRoute: typeof MarketingRouteRouteWithChildren
   AppRouteRoute: typeof AppRouteRouteWithChildren
   CoachRouteRoute: typeof CoachRouteRouteWithChildren
+  HelpRouteRoute: typeof HelpRouteRouteWithChildren
   CguRoute: typeof CguRoute
   ConfidentialiteRoute: typeof ConfidentialiteRoute
-  HelpRoute: typeof HelpRoute
+  SuppressionCompteRoute: typeof SuppressionCompteRoute
   AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
   AuthLoginRoute: typeof AuthLoginRoute
   AuthRegisterRoute: typeof AuthRegisterRoute
@@ -1052,6 +1111,7 @@ export interface RootRouteChildren {
   LegalCgvRoute: typeof LegalCgvRoute
   LegalMentionsLegalesRoute: typeof LegalMentionsLegalesRoute
   LegalPrivacyRoute: typeof LegalPrivacyRoute
+  LegalSuppressionCompteRoute: typeof LegalSuppressionCompteRoute
   LegalTermsRoute: typeof LegalTermsRoute
   OauthAgentAuthorizeRoute: typeof OauthAgentAuthorizeRoute
   ShareTemplateShareTokenRoute: typeof ShareTemplateShareTokenRoute
@@ -1060,11 +1120,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/help': {
-      id: '/help'
-      path: '/help'
-      fullPath: '/help'
-      preLoaderRoute: typeof HelpRouteImport
+    '/suppression-compte': {
+      id: '/suppression-compte'
+      path: '/suppression-compte'
+      fullPath: '/suppression-compte'
+      preLoaderRoute: typeof SuppressionCompteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/confidentialite': {
@@ -1079,6 +1139,13 @@ declare module '@tanstack/react-router' {
       path: '/cgu'
       fullPath: '/cgu'
       preLoaderRoute: typeof CguRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/help': {
+      id: '/help'
+      path: '/help'
+      fullPath: '/help'
+      preLoaderRoute: typeof HelpRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/coach': {
@@ -1101,6 +1168,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof MarketingRouteRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/help/': {
+      id: '/help/'
+      path: '/'
+      fullPath: '/help/'
+      preLoaderRoute: typeof HelpIndexRouteImport
+      parentRoute: typeof HelpRouteRoute
     }
     '/coach/': {
       id: '/coach/'
@@ -1128,6 +1202,13 @@ declare module '@tanstack/react-router' {
       path: '/legal/terms'
       fullPath: '/legal/terms'
       preLoaderRoute: typeof LegalTermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal/suppression-compte': {
+      id: '/legal/suppression-compte'
+      path: '/legal/suppression-compte'
+      fullPath: '/legal/suppression-compte'
+      preLoaderRoute: typeof LegalSuppressionCompteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/legal/privacy': {
@@ -1276,6 +1357,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/diet'
       preLoaderRoute: typeof AppDietRouteRouteImport
       parentRoute: typeof AppRouteRoute
+    }
+    '/help/coach/': {
+      id: '/help/coach/'
+      path: '/coach'
+      fullPath: '/help/coach/'
+      preLoaderRoute: typeof HelpCoachIndexRouteImport
+      parentRoute: typeof HelpRouteRoute
     }
     '/coach/validate-product-renames/': {
       id: '/coach/validate-product-renames/'
@@ -1430,6 +1518,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/oauth/agent/authorize'
       preLoaderRoute: typeof OauthAgentAuthorizeRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/help/coach/$slug': {
+      id: '/help/coach/$slug'
+      path: '/coach/$slug'
+      fullPath: '/help/coach/$slug'
+      preLoaderRoute: typeof HelpCoachSlugRouteImport
+      parentRoute: typeof HelpRouteRoute
     }
     '/coach/programs/new': {
       id: '/coach/programs/new'
@@ -1842,13 +1937,30 @@ const CoachRouteRouteWithChildren = CoachRouteRoute._addFileChildren(
   CoachRouteRouteChildren,
 )
 
+interface HelpRouteRouteChildren {
+  HelpIndexRoute: typeof HelpIndexRoute
+  HelpCoachSlugRoute: typeof HelpCoachSlugRoute
+  HelpCoachIndexRoute: typeof HelpCoachIndexRoute
+}
+
+const HelpRouteRouteChildren: HelpRouteRouteChildren = {
+  HelpIndexRoute: HelpIndexRoute,
+  HelpCoachSlugRoute: HelpCoachSlugRoute,
+  HelpCoachIndexRoute: HelpCoachIndexRoute,
+}
+
+const HelpRouteRouteWithChildren = HelpRouteRoute._addFileChildren(
+  HelpRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   MarketingRouteRoute: MarketingRouteRouteWithChildren,
   AppRouteRoute: AppRouteRouteWithChildren,
   CoachRouteRoute: CoachRouteRouteWithChildren,
+  HelpRouteRoute: HelpRouteRouteWithChildren,
   CguRoute: CguRoute,
   ConfidentialiteRoute: ConfidentialiteRoute,
-  HelpRoute: HelpRoute,
+  SuppressionCompteRoute: SuppressionCompteRoute,
   AuthForgotPasswordRoute: AuthForgotPasswordRoute,
   AuthLoginRoute: AuthLoginRoute,
   AuthRegisterRoute: AuthRegisterRoute,
@@ -1858,6 +1970,7 @@ const rootRouteChildren: RootRouteChildren = {
   LegalCgvRoute: LegalCgvRoute,
   LegalMentionsLegalesRoute: LegalMentionsLegalesRoute,
   LegalPrivacyRoute: LegalPrivacyRoute,
+  LegalSuppressionCompteRoute: LegalSuppressionCompteRoute,
   LegalTermsRoute: LegalTermsRoute,
   OauthAgentAuthorizeRoute: OauthAgentAuthorizeRoute,
   ShareTemplateShareTokenRoute: ShareTemplateShareTokenRoute,

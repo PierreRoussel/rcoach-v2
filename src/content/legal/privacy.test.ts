@@ -23,3 +23,23 @@ describe('privacy policy — AI processing (audit P0-06)', () => {
     expect(section('donnees')).toMatch(/Fonctions IA/)
   })
 })
+
+describe('privacy policy — corrections factuelles (SPEC-RGPD-007 / 011)', () => {
+  it('liste Resend, utilisé pour les emails transactionnels coach', () => {
+    expect(section('sous-traitants')).toMatch(/Resend/)
+  })
+
+  it('mentionne les données saisies par le coach', () => {
+    const data = section('donnees')
+    expect(data).toMatch(/date de naissance/)
+    expect(data).toMatch(/téléphone/)
+  })
+
+  it('décrit la visibilité coach soumise à l’opt-in de l’athlète', () => {
+    const data = section('donnees')
+    expect(data).toMatch(/fréquence cardiaque/)
+    expect(data).toMatch(/partage des mesures/)
+    expect(data).toMatch(/partage de la nutrition/)
+    expect(data).not.toMatch(/consulte vos séances, votre journal alimentaire et votre poids/)
+  })
+})

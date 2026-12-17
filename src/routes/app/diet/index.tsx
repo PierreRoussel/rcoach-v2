@@ -10,7 +10,7 @@ import { NutritionOnboardingWizard } from '@/components/nutrition/NutritionOnboa
 import { GoalsHomeSummaryTile } from '@/components/goals/GoalsHomeSummaryTile'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { AnimateIn } from '@/design-system'
+import { AnimateIn, ListSkeleton } from '@/design-system'
 import { useDietEntranceAnimation } from '@/hooks/useDietEntranceAnimation'
 import { runNutritionSync } from '@/hooks/useNutritionSync'
 import { useNutritionSettings } from '@/hooks/useNutritionSettings'
@@ -152,18 +152,10 @@ function DietPage() {
       {settingsLoading ? (
         shouldAnimateEntrance ? (
           <AnimateIn delay={80}>
-            <Card>
-              <CardContent className="py-10 text-center text-sm text-muted-foreground">
-                Chargement du journal nutrition...
-              </CardContent>
-            </Card>
+            <ListSkeleton rows={3} label="Chargement du journal nutrition" />
           </AnimateIn>
         ) : (
-          <Card>
-            <CardContent className="py-10 text-center text-sm text-muted-foreground">
-              Chargement du journal nutrition...
-            </CardContent>
-          </Card>
+          <ListSkeleton rows={3} label="Chargement du journal nutrition" />
         )
       ) : settings ? (
         <DietDayCarousel

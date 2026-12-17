@@ -13,17 +13,34 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const blogDir = path.resolve(__dirname, '../../src/content/blog')
+const helpCoachDir = path.resolve(__dirname, '../../src/content/help/coach')
 
-export function listBlogSlugs() {
-  if (!fs.existsSync(blogDir)) {
+function listMdxSlugs(dir) {
+  if (!fs.existsSync(dir)) {
     return []
   }
-
   return fs
-    .readdirSync(blogDir)
+    .readdirSync(dir)
     .filter((file) => file.endsWith('.mdx'))
     .map((file) => file.replace(/\.mdx$/, ''))
     .sort()
+}
+
+/**
+ * Littéral `export const meta = {…}` d'un MDX du dépôt, évalué tel quel (même
+ * source que le site ; le bloc se ferme par `}` en colonne 0).
+ */
+function readMdxMeta(dir, slug, label) {
+  const source = fs.readFileSync(path.join(dir, `${slug}.mdx`), 'utf8')
+  const literal = /^export const meta = (\{[\s\S]*?\n\})/m.exec(source)?.[1]
+  if (!literal) {
+    throw new Error(`${label} "${slug}" has no \`export const meta\` block.`)
+  }
+  return new Function(`return (${literal})`)()
+}
+
+export function listBlogSlugs() {
+  return listMdxSlugs(blogDir)
 }
 
 /**
@@ -32,12 +49,8 @@ export function listBlogSlugs() {
  */
 export function listBlogPosts() {
   return listBlogSlugs().map((slug) => {
+    const meta = readMdxMeta(blogDir, slug, 'Blog post')
     const source = fs.readFileSync(path.join(blogDir, `${slug}.mdx`), 'utf8')
-    const literal = /^export const meta = (\{[\s\S]*?\n\})/m.exec(source)?.[1]
-    if (!literal) {
-      throw new Error(`Blog post "${slug}" has no \`export const meta\` block.`)
-    }
-    const meta = new Function(`return (${literal})`)()
     return {
       slug,
       title: String(meta.title),
@@ -52,11 +65,34 @@ export function listBlogPosts() {
   })
 }
 
+/** Pages du centre d'aide coach (`src/content/help/coach/*.mdx`), triées par `order`. */
+export function listHelpCoachArticles() {
+  return listMdxSlugs(helpCoachDir)
+    .map((slug) => {
+      const meta = readMdxMeta(helpCoachDir, slug, 'Help article')
+      return {
+        slug,
+        path: `/help/coach/${slug}`,
+        title: String(meta.title),
+        description: String(meta.description),
+        updatedAt: String(meta.updatedAt),
+        order: Number(meta.order),
+      }
+    })
+    .sort((a, b) => a.order - b.order || a.slug.localeCompare(b.slug))
+}
+
+/** Sommaire + pages d'aide coach, pour le prérendu et le sitemap. */
+export function listHelpPaths(articles = listHelpCoachArticles()) {
+  return articles.length > 0 ? ['/help/coach', ...articles.map((article) => article.path)] : []
+}
+
 /** `lastmod` du sitemap : uniquement les dates réelles des articles. */
-export function listSitemapLastmodByPath(posts = listBlogPosts()) {
-  return Object.fromEntries(
-    posts.map((post) => [`/blog/${post.slug}`, post.updatedAt ?? post.publishedAt]),
-  )
+export function listSitemapLastmodByPath(posts = listBlogPosts(), helpArticles = listHelpCoachArticles()) {
+  return Object.fromEntries([
+    ...posts.map((post) => [`/blog/${post.slug}`, post.updatedAt ?? post.publishedAt]),
+    ...helpArticles.map((article) => [article.path, article.updatedAt]),
+  ])
 }
 
 export const MARKETING_STATIC_PATHS = [
@@ -78,6 +114,7 @@ export const MARKETING_STATIC_PATHS = [
   '/legal/terms',
   '/legal/cgv',
   '/legal/mentions-legales',
+  '/legal/suppression-compte',
   '/modeles-seance',
 ]
 
@@ -98,6 +135,7 @@ export function listPublicPrerenderPaths(
       ...MARKETING_STATIC_PATHS,
       ...listExerciseCatalogStaticPaths(),
       ...blogPaths,
+      ...listHelpPaths(),
       ...catalogSessionPaths,
     ]),
   ]
@@ -122,6 +160,7 @@ export async function listPublicPrerenderPathsAsync() {
       ...MARKETING_STATIC_PATHS,
       ...catalogPaths,
       ...blogPaths,
+      ...listHelpPaths(),
       ...catalogSessionPaths,
     ]),
   ]

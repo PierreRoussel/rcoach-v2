@@ -7,14 +7,22 @@ const STANDALONE_DOCUMENT_PATHS = new Set<string>([
   LEGAL_PATHS.terms,
   LEGAL_PATHS.cgv,
   LEGAL_PATHS.mentions,
+  LEGAL_PATHS.accountDeletion,
 ])
 
 export function normalizeDocumentPath(path: string) {
   return path.startsWith('/') ? path : `/${path}`
 }
 
+/** Sous-pages publiques traitées comme documents (centre d'aide : `/help/coach/...`). */
+const STANDALONE_DOCUMENT_PREFIXES = [`${LEGAL_PATHS.help}/`]
+
 export function isStandaloneDocumentPath(path: string) {
-  return STANDALONE_DOCUMENT_PATHS.has(normalizeDocumentPath(path))
+  const normalized = normalizeDocumentPath(path).split(/[?#]/)[0]!
+  return (
+    STANDALONE_DOCUMENT_PATHS.has(normalized) ||
+    STANDALONE_DOCUMENT_PREFIXES.some((prefix) => normalized.startsWith(prefix))
+  )
 }
 
 export function standaloneDocumentHref(
