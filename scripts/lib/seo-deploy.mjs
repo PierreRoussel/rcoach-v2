@@ -143,6 +143,12 @@ export function checkPrerenderedHtml(routePath, html) {
     problems.push(`expected exactly 1 <h1>, found ${h1Count}`)
   }
 
+  const head = /<head[\s>][\s\S]*?<\/head>/.exec(html)?.[0] ?? ''
+  const titles = head.match(/<title[\s>]/g) ?? []
+  if (titles.length !== 1) {
+    problems.push(`expected exactly 1 <title>, found ${titles.length}`)
+  }
+
   const descriptions = html.match(/<meta\b[^>]*\bname="description"[^>]*>/g) ?? []
   if (descriptions.length !== 1) {
     problems.push(`expected exactly 1 meta description, found ${descriptions.length}`)

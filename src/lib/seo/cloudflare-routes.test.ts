@@ -140,7 +140,7 @@ describe('buildLlmsTxt', () => {
 describe('checkPrerenderedHtml', () => {
   const page = (head: string, body = '<h1>Titre</h1>') =>
     `<html><head>${head}</head><body>${body}</body></html>`
-  const description = '<meta name="description" content="x">'
+  const description = '<title>Tarifs — RCoach</title><meta name="description" content="x">'
 
   it('accepts a page whose canonical points to itself', () => {
     const html = page(`${description}<link rel="canonical" href="https://rcoach.fr/tarifs">`)
@@ -148,6 +148,19 @@ describe('checkPrerenderedHtml', () => {
     expect(
       checkPrerenderedHtml('/', page(`${description}<link rel="canonical" href="https://rcoach.fr/">`)),
     ).toEqual([])
+  })
+
+  it('requires exactly one <title> in <head>', () => {
+    const canonical = '<link rel="canonical" href="https://rcoach.fr/tarifs">'
+    expect(
+      checkPrerenderedHtml(
+        '/tarifs',
+        page(`${description}${canonical}<title data-default-title>RCoach — défaut</title>`),
+      ),
+    ).toEqual(['expected exactly 1 <title>, found 2'])
+    expect(
+      checkPrerenderedHtml('/tarifs', page(`<meta name="description" content="x">${canonical}`)),
+    ).toEqual(['expected exactly 1 <title>, found 0'])
   })
 
   it('requires exactly one <h1>', () => {
@@ -172,6 +185,7 @@ describe('checkPrerenderedHtml', () => {
     ).toEqual([
       'expected exactly 1 canonical, found 2',
       'no <h1>',
+      'expected exactly 1 <title>, found 2',
       'expected exactly 1 meta description, found 2',
     ])
   })

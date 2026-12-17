@@ -147,6 +147,16 @@ async function prerenderRoute(context, routePath) {
       for (const element of document.head.querySelectorAll(selector)) {
         element.setAttribute(attribute, '')
       }
+      // Un seul <title> dans le HTML figé : le titre de la page remplace le texte
+      // du titre par défaut de index.html. Celui-ci garde `data-default-title`
+      // (non retiré au démarrage), il reste le repli des routes sans PageMeta.
+      const defaultTitle = document.head.querySelector('title[data-default-title]')
+      const pageTitles = [...document.head.querySelectorAll('title:not([data-default-title])')]
+      const pageTitle = pageTitles[pageTitles.length - 1]
+      if (defaultTitle && pageTitle) {
+        defaultTitle.textContent = pageTitle.textContent
+        for (const title of pageTitles) title.remove()
+      }
     },
     { selector: PAGE_META_HEAD_SELECTOR, attribute: STATIC_HEAD_ATTRIBUTE },
   )
