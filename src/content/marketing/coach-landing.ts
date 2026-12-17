@@ -34,7 +34,8 @@ export const COACH_PLANS: CoachPlan[] = [
       'Jusqu’à 3 clients actifs',
       'Programmes multi-semaines et bibliothèque de modèles',
       'Prescriptions avec commentaires et RPE cibles',
-      'Dashboard d’activité clients',
+      'Dashboard classé par score de décrochage',
+      'Fiche client complète avec suivi de facturation',
       'App athlète gratuite pour vos clients',
     ],
   },
@@ -121,11 +122,11 @@ export const COACH_LANDING_FEATURES: CoachLandingFeature[] = [
     eyebrow: 'Suivi',
     title: 'Voyez qui décroche avant qu’il ne parte',
     description:
-      'Le dashboard remonte l’activité de tous vos clients : dernières séances, clients inactifs, invitations en attente. Vous relancez au bon moment.',
+      'Le dashboard classe vos clients par score de décrochage, de « Décroche » à « Engagé », avec l’activité des 8 dernières semaines et la diète des 7 derniers jours. Vous relancez au bon moment.',
     bullets: [
-      'Clients actifs et invitations en attente',
-      'Alerte sur les clients inactifs depuis 7 jours',
-      'Flux des séances récentes',
+      'Score de décrochage de 0 à 100 par client',
+      'Assiduité au programme et diète sur 7 jours',
+      'Invitations en attente à relancer',
     ],
   },
   {
@@ -166,6 +167,142 @@ export const COACH_LANDING_FEATURES: CoachLandingFeature[] = [
   },
 ]
 
+export type CoachShowcaseShot = {
+  /** Nom de fichier sous `/marketing/coach/` (sans extension ni suffixe `-dark`). */
+  image: string
+  alt: string
+  width: number
+  height: number
+}
+
+export type CoachShowcaseFeature = {
+  id: string
+  eyebrow: string
+  title: string
+  description: string
+  bullets: string[]
+  shot: CoachShowcaseShot
+  /** Capture en bandeau pleine largeur sous le texte (captures très larges). */
+  wide?: boolean
+}
+
+/**
+ * Fonctionnalités vitrines, une capture réelle chacune (données de démonstration fictives).
+ * Ordre = ordre de valeur : rétention, vue 360, programmation, bibliothèque, facturation.
+ */
+export const COACH_SHOWCASE_FEATURES: CoachShowcaseFeature[] = [
+  {
+    id: 'risk',
+    eyebrow: 'Score de décrochage',
+    title: 'Sachez qui va lâcher, avant qu’il ne le sache lui-même',
+    description:
+      'Chaque client reçoit un score de 0 à 100, recalculé à partir de ses séances, de son assiduité au programme et de sa diète. Le dashboard les classe du plus fragile au plus engagé : vous savez qui relancer en ouvrant l’app.',
+    bullets: [
+      'Clients classés de « Décroche » à « Engagé »',
+      'Signaux expliqués : inactivité, séances manquées, fréquence en baisse, diète non saisie',
+      'Assiduité au programme et fréquence comparée aux semaines précédentes',
+    ],
+    shot: {
+      image: 'risk',
+      alt: 'Fiche client avec un score de décrochage de 100 et ses signaux détaillés',
+      width: 2264,
+      height: 424,
+    },
+    wide: true,
+  },
+  {
+    id: 'client-360',
+    eyebrow: 'Fiche client 360°',
+    title: 'Tout votre client sur une seule page',
+    description:
+      'Le programme en cours sur un calendrier où chaque séance est marquée faite, manquée ou prévue. Juste en dessous : sa diète, ses créneaux d’entraînement favoris, son poids et ses muscles travaillés.',
+    bullets: [
+      'Calendrier du programme : fait, manqué, prévu',
+      'Diète sur 28 jours face à sa cible calorique',
+      'Heatmap des créneaux où il s’entraîne vraiment',
+    ],
+    shot: {
+      image: 'calendar',
+      alt: 'Calendrier du programme en cours dans la fiche client',
+      width: 2264,
+      height: 980,
+    },
+  },
+  {
+    id: 'habits',
+    eyebrow: 'Habitudes',
+    title: 'Des chiffres pour ajuster, pas des impressions',
+    description:
+      'Calories, macros et régularité des saisies : vous voyez en un coup d’œil si l’écart vient de l’assiette ou de l’entraînement.',
+    bullets: [
+      'Moyenne kcal/jour et écart à la cible',
+      'Répartition protéines, glucides, lipides',
+      'Créneau favori détecté automatiquement',
+    ],
+    shot: {
+      image: 'habits',
+      alt: 'Diète sur 28 jours et heatmap des créneaux d’entraînement',
+      width: 2264,
+      height: 444,
+    },
+    wide: true,
+  },
+  {
+    id: 'programming',
+    eyebrow: 'Programmation',
+    title: 'Quatre mois de programme sur un seul écran',
+    description:
+      'Glissez un modèle de séance sur un jour, choisissez « Hebdo » ou « 2 sem. » : la séance se répète jusqu’à la fin du cycle. Les calendriers mensuels côte à côte montrent tout le bloc d’un coup.',
+    bullets: [
+      'Calendriers multi-mois côte à côte',
+      'Récurrence hebdomadaire ou toutes les 2 semaines',
+      'Bibliothèque de modèles à glisser-déposer',
+    ],
+    shot: {
+      image: 'editor',
+      alt: 'Éditeur de programme avec calendriers multi-mois et récurrence hebdomadaire',
+      width: 2296,
+      height: 1400,
+    },
+  },
+  {
+    id: 'library',
+    eyebrow: 'Programmes',
+    title: 'Tous vos programmes et vos séances types au même endroit',
+    description:
+      'Chaque programme en cours affiche sa semaine et sa progression. Vos séances types forment une bibliothèque réutilisable d’un client à l’autre.',
+    bullets: [
+      'Progression de chaque client en un coup d’œil',
+      'Bibliothèque de séances types rangées par dossier',
+      'Nouveau programme ou nouvelle séance en un clic',
+    ],
+    shot: {
+      image: 'hub',
+      alt: 'Hub des programmes avec la progression de chaque client',
+      width: 2296,
+      height: 1280,
+    },
+  },
+  {
+    id: 'billing',
+    eyebrow: 'Facturation',
+    title: 'Les impayés ne vous échappent plus',
+    description:
+      'Abonnements, packs de séances, paiements ponctuels : notez ce que chaque client vous doit. Les retards ressortent seuls et l’encaissé se calcule pour vous.',
+    bullets: [
+      'Reste dû, en retard et encaissé par client',
+      'Abonnement, pack ou séance à l’unité',
+      'Identité et coordonnées sur la même fiche',
+    ],
+    shot: {
+      image: 'billing',
+      alt: 'Fiche client avec identité et suivi de facturation',
+      width: 2264,
+      height: 952,
+    },
+  },
+]
+
 export const COACH_LANDING_STEPS = [
   {
     title: 'Activez votre espace',
@@ -177,7 +314,8 @@ export const COACH_LANDING_STEPS = [
   },
   {
     title: 'Assignez et suivez',
-    description: 'Programme assigné, chaque séance remonte dans votre dashboard dès qu’elle est terminée.',
+    description:
+      'Programme assigné, chaque séance remonte dans votre dashboard dès qu’elle est terminée.',
   },
 ] as const
 
@@ -193,8 +331,14 @@ export type CoachComparisonRow = {
 
 export const COACH_COMPARISON_COLUMNS = {
   rcoach: { title: 'RCoach', subtitle: 'Espace coach' },
-  usApps: { title: 'Apps coach US', subtitle: 'Trainerize, TrueCoach, Everfit…' },
-  spreadsheet: { title: 'Tableur + messagerie', subtitle: 'Excel, Sheets, WhatsApp' },
+  usApps: {
+    title: 'Apps coach US',
+    subtitle: 'Trainerize, TrueCoach, Everfit…',
+  },
+  spreadsheet: {
+    title: 'Tableur + messagerie',
+    subtitle: 'Excel, Sheets, WhatsApp',
+  },
 } as const
 
 export const COACH_COMPARISON_ROWS: CoachComparisonRow[] = [
@@ -260,8 +404,7 @@ export const COACH_LANDING_FAQ = [
   },
   {
     question: 'Puis-je arrêter quand je veux ?',
-    answer:
-      'Oui, sans engagement. En annuel, vous économisez deux mois par rapport au mensuel.',
+    answer: 'Oui, sans engagement. En annuel, vous économisez deux mois par rapport au mensuel.',
   },
 ] as const
 
@@ -281,4 +424,9 @@ export function coachAnnualFreeMonths(plan: CoachPlan): number {
   if (plan.monthlyPriceCents === 0) return 0
   const saved = plan.monthlyPriceCents * 12 - plan.annualPriceCents
   return Math.max(0, Math.round(saved / plan.monthlyPriceCents))
+}
+
+/** Capture du cockpit coach selon le thème (`/marketing/coach/<image>[-dark].webp`). */
+export function coachShotSrc(image: string, colorMode: 'light' | 'dark'): string {
+  return `/marketing/coach/${image}${colorMode === 'dark' ? '-dark' : ''}.webp`
 }

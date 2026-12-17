@@ -70,8 +70,8 @@ export function workoutFulfillsOccurrence(
   }
 
   // Séance coach : liée explicitement, quel que soit le jour de réalisation.
-  if (occurrence.coach) {
-    return workout.program_session_id === occurrence.coach.session.id
+  if (occurrence.coachProgram) {
+    return workout.program_session_id === occurrence.coachProgram.session.id
   }
 
   const plannedDay = occurrencePlannedDay(occurrence)

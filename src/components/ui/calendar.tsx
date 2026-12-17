@@ -196,7 +196,7 @@ function Calendar({
         ...classNames,
       }}
       components={{
-        MonthCaption: () => null,
+        MonthCaption: () => <></>,
         MonthGrid: ({ className: gridClassName, children, ...gridProps }: MonthGridProps) => (
           <div className={gridClassName} {...gridProps}>
             {children}

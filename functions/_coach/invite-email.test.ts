@@ -48,6 +48,12 @@ describe('buildInviteEmail', () => {
     expect(mail.html).toContain('&lt;b&gt;Max&lt;/b&gt;')
     expect(mail.text).toContain('https://rcoach.fr/auth/register?email=a%2Bb%40free.fr')
   })
+
+  it('propose aussi la connexion pour un athlète déjà inscrit (P2-03)', () => {
+    const mail = buildInviteEmail({ coachName: 'Max', to: 'a@b.fr', appOrigin: 'https://rcoach.fr' })
+    expect(mail.text).toContain('https://rcoach.fr/auth/login?returnTo=%2Fapp')
+    expect(mail.html).toContain('Se connecter')
+  })
 })
 
 describe('sendInviteEmail', () => {

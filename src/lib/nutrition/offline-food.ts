@@ -7,7 +7,7 @@ import {
 } from '@/lib/nutrition/food-search-tokens'
 import type { Food } from '@/lib/nutrition/types'
 
-export function createLocalFoodId() {
+export function createLocalFoodId(): string {
   return crypto.randomUUID()
 }
 

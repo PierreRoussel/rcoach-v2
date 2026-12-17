@@ -36,7 +36,7 @@ type StatsDashboardProps = {
 }
 
 export function StatsDashboard({ className }: StatsDashboardProps) {
-  const featuredSectionRef = useRef<HTMLElement>(null)
+  const featuredSectionRef = useRef<HTMLDivElement>(null)
   const isTabActive = useTabPanelActive()
   const [period, setPeriod] = useState<StatsWorkoutPeriod>('3m')
   const { entitled: hasAdvancedStats } = useEntitlement('advanced_stats')

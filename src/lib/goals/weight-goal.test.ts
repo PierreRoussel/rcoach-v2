@@ -221,6 +221,7 @@ describe('isProgressOnTrack', () => {
         goal_type: 'lose',
         start_weight_kg: 80,
         current_weight_kg: 78.5,
+        target_weight_kg: 0,
       }),
     ).toBe(true)
   })
@@ -231,6 +232,7 @@ describe('isProgressOnTrack', () => {
         goal_type: 'lose',
         start_weight_kg: 80,
         current_weight_kg: 80.5,
+        target_weight_kg: 0,
       }),
     ).toBe(false)
   })
@@ -241,6 +243,7 @@ describe('isProgressOnTrack', () => {
         goal_type: 'gain',
         start_weight_kg: 70,
         current_weight_kg: 71,
+        target_weight_kg: 0,
       }),
     ).toBe(true)
   })
@@ -251,6 +254,7 @@ describe('isProgressOnTrack', () => {
         goal_type: 'gain',
         start_weight_kg: 70,
         current_weight_kg: 69.5,
+        target_weight_kg: 0,
       }),
     ).toBe(false)
   })

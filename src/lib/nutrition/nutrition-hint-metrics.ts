@@ -257,7 +257,7 @@ export function buildNutritionHintMetrics(
     hasSaltData: sumWindow.saltG != null,
     hasSugarData: sumWindow.sugarG != null,
     hasSaturatedFatData: sumWindow.saturatedFatG != null,
-    weightKg,
+    weightKg: weightKg ?? null,
     dailyCalorieTarget: settings.daily_calorie_target,
     macroTargets,
     proteinGramsPerKgTarget,

@@ -1,0 +1,37 @@
+table:
+  name: coach_notification_settings
+  schema: public
+# Audit P1-12 : préférence email du coach (pas de ligne = activé).
+insert_permissions:
+  - role: user
+    permission:
+      check:
+        coach_id:
+          _eq: X-Hasura-User-Id
+      set:
+        coach_id: x-hasura-User-Id
+      columns:
+        - email_enabled
+        - updated_at
+select_permissions:
+  - role: user
+    permission:
+      columns:
+        - coach_id
+        - email_enabled
+        - updated_at
+      filter:
+        coach_id:
+          _eq: X-Hasura-User-Id
+update_permissions:
+  - role: user
+    permission:
+      columns:
+        - email_enabled
+        - updated_at
+      filter:
+        coach_id:
+          _eq: X-Hasura-User-Id
+      check:
+        coach_id:
+          _eq: X-Hasura-User-Id

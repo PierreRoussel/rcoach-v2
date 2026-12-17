@@ -14,11 +14,21 @@ select_permissions:
         - zone_minutes
         - avg_bpm
         - max_bpm
+        - reference_max_bpm
         - created_at
       filter:
-        workout:
-          user_id:
-            _eq: X-Hasura-User-Id
+        _or:
+          - workout:
+              user_id:
+                _eq: X-Hasura-User-Id
+          # Coach actif de l'athlète (audit P1-05), même règle que workouts.
+          - workout:
+              user:
+                coach_clients_as_athlete:
+                  coach_id:
+                    _eq: X-Hasura-User-Id
+                  status:
+                    _eq: active
   - role: public
     permission:
       columns:
@@ -27,6 +37,7 @@ select_permissions:
         - zone_minutes
         - avg_bpm
         - max_bpm
+        - reference_max_bpm
       filter:
         workout:
           share_token:
@@ -44,6 +55,7 @@ insert_permissions:
         - zone_minutes
         - avg_bpm
         - max_bpm
+        - reference_max_bpm
 update_permissions:
   - role: user
     permission:
@@ -52,6 +64,7 @@ update_permissions:
         - zone_minutes
         - avg_bpm
         - max_bpm
+        - reference_max_bpm
       filter:
         workout:
           user_id:

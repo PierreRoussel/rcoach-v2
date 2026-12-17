@@ -41,3 +41,7 @@ export {
   HomeNotificationTile,
   type HomeNotificationTileTone,
 } from '@/design-system/components/home-notification-tile'
+export { ChoiceCard } from '@/design-system/components/choice-card'
+export { ChoiceChip } from '@/design-system/components/choice-chip'
+export { SegmentedProgress } from '@/design-system/components/segmented-progress'
+export { DrawCheck } from '@/design-system/components/draw-check'

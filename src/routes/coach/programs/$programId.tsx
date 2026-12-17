@@ -164,10 +164,14 @@ function ProgramDetailPage() {
             workoutTemplateId: templateId,
           }),
         onRemove: (sessionId) => {
-          void removeProgramSession.mutateAsync({
-            programId: program.id,
-            sessionId,
-          })
+          setSaveError(null)
+          removeProgramSession
+            .mutateAsync({ programId: program.id, sessionId })
+            .catch((removeError: unknown) =>
+              setSaveError(
+                removeError instanceof Error ? removeError.message : 'Suppression impossible.',
+              ),
+            )
         },
         onChangeTime: (sessionId, timeLocal) =>
           updateProgramSession.mutateAsync({

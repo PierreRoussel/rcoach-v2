@@ -1,4 +1,5 @@
 import { createFileRoute, Link, Outlet, useRouterState } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
 import { CatalogImportToastEffect } from '@/components/app/CatalogImportToastEffect'
@@ -17,6 +18,9 @@ import {
 } from '@/lib/auth/guards'
 import { resolveDisplayName } from '@/lib/profile/resolve-display-name'
 import { flushSyncQueue } from '@/lib/graphql/sync-queue'
+import { GlobalConfirmDialog } from '@/components/ui/GlobalConfirmDialog'
+import { PendingWorkoutSyncBanner } from '@/components/workout/PendingWorkoutSyncBanner'
+import { recoverSavingDraft } from '@/lib/workout/finished-draft-sync'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 import { useExerciseMergeRemap } from '@/hooks/useExerciseMergeRemap'
@@ -42,6 +46,7 @@ export const Route = createFileRoute('/app')({
 
 function AppLayout() {
   const { nhost, user } = useAuth()
+  const queryClient = useQueryClient()
   const { data: profile } = useMyProfile()
   const hydrate = useActiveWorkoutStore((state) => state.hydrate)
   const pathname = useRouterState({ select: (state) => state.location.pathname })
@@ -69,8 +74,15 @@ function AppLayout() {
 
   useEffect(() => {
     void hydrate()
-    void flushSyncQueue(nhost)
-  }, [hydrate, nhost])
+    // RS-P0-02 : séance terminée dont l'enregistrement a été interrompu (app tuée).
+    void recoverSavingDraft(nhost)
+      .then((status) => {
+        if (status === 'saved') {
+          void queryClient.invalidateQueries({ queryKey: ['workouts'] })
+        }
+      })
+      .finally(() => flushSyncQueue(nhost))
+  }, [hydrate, nhost, queryClient])
 
   const showCoachLink =
     profile?.role === 'coach' || profile?.role === 'both'
@@ -115,6 +127,8 @@ function AppLayout() {
               )}
             >
               {isSessions ? <CatalogImportToastEffect /> : null}
+              {!isActiveWorkout ? <PendingWorkoutSyncBanner /> : null}
+              <GlobalConfirmDialog />
               <Outlet />
             </main>
 

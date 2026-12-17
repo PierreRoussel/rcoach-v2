@@ -74,7 +74,7 @@ function ExerciseDetailPage() {
           description,
           path,
           muscle: groupLabel,
-          equipment: equipmentLabel,
+          equipment: equipmentLabel ?? undefined,
           image: posterUrl.startsWith('http') ? posterUrl : undefined,
         })}
       />
@@ -129,7 +129,7 @@ function ExerciseDetailPage() {
           </section>
         ) : null}
 
-        {hasCoachingContent(coaching) ? (
+        {hasCoachingContent(coaching, null) ? (
           <section className="rounded-[20px] bg-surface p-5">
             <h2 className="text-base font-bold">Conseils d’exécution</h2>
             {coaching?.summary ? (

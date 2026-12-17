@@ -25,12 +25,14 @@ describe('getLatestWeightKg', () => {
       getLatestWeightKg([
         {
           id: '1',
+          user_id: 'user-1',
           weight_kg: 78,
           logged_at: '2026-01-01T00:00:00.000Z',
           source: 'adjust',
         },
         {
           id: '2',
+          user_id: 'user-1',
           weight_kg: 74.2,
           logged_at: '2026-02-01T00:00:00.000Z',
           source: 'adjust',
@@ -45,6 +47,7 @@ describe('resolveWeightGoal', () => {
     const resolved = resolveWeightGoal(goalRecord, [
       {
         id: '1',
+        user_id: 'user-1',
         weight_kg: 74.2,
         logged_at: '2026-02-01T00:00:00.000Z',
         source: 'adjust',

@@ -1,4 +1,4 @@
-import type { WeightGoal } from '@/lib/goals/weight-goal'
+import type { WeightGoal, WeightGoalRecord } from '@/lib/goals/weight-goal'
 
 import type { NutritionSettings } from './types'
 
@@ -18,7 +18,7 @@ export function isNutritionConfigured(
 
 export function hasNutritionSetup(
   settings: NutritionSettings | null | undefined,
-  weightGoal?: WeightGoal | null,
+  weightGoal?: Pick<WeightGoal, 'goal_type'> | WeightGoalRecord | null,
 ) {
   if (weightGoal) {
     return true

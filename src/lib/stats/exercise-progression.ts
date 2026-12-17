@@ -17,7 +17,6 @@ import { formatSetPerformanceSummary } from '@/lib/workout/format-set-performanc
 import {
   bestHighRpeOneRm,
   bestHighRpeSet,
-  bestSetByOneRm,
   bestHighlightSet,
   buildHighRpeComparison,
   isWorkingSet,

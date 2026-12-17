@@ -34,12 +34,22 @@ export function getTodayReminders(
   sessions: ScheduledSession[],
   now = new Date(),
   completedWorkouts: CompletedWorkoutDayCheck[] = [],
+  /** Occurrences d'autres sources (plan coach, audit P1-04) ; seules celles du jour comptent. */
+  extraOccurrences: readonly ScheduleOccurrence[] = [],
 ): TodayReminder[] {
   if (hadCompletedWorkoutOnDay(completedWorkouts, now)) {
     return []
   }
 
-  return getTodayOccurrences(sessions, now).map((occurrence) => ({
+  const todayKey = format(now, 'yyyy-MM-dd')
+  const extras = extraOccurrences.filter((occurrence) => occurrence.date === todayKey)
+  const occurrences = [...getTodayOccurrences(sessions, now), ...extras]
+  if (extras.length > 0) {
+    // Sans heure en dernier, puis par heure.
+    occurrences.sort((a, b) => (a.timeLocal ?? '99').localeCompare(b.timeLocal ?? '99'))
+  }
+
+  return occurrences.map((occurrence) => ({
     ...occurrence,
     timeLabel: formatTimeLabel(occurrence.timeLocal),
   }))

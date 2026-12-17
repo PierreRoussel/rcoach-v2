@@ -12,6 +12,7 @@ import {
 import { Pill } from '@/design-system'
 import { DisplayExercise } from '@/components/workout/DisplayExerciseName'
 import type { WorkoutDetail } from '@/lib/graphql/operations'
+import { MISSING_EXERCISE } from '@/lib/workout/translate-exercise-name'
 import { ambiguousExerciseIds } from '@/lib/workout/exercise-labels'
 import { formatSetPerformanceSummary } from '@/lib/workout/format-set-performance'
 
@@ -78,7 +79,7 @@ export function WorkoutDetailContent({
                 <div>
                   <p className="font-display font-black">
                     <DisplayExercise
-                      exercise={entry.exercise}
+                      exercise={entry.exercise ?? MISSING_EXERCISE}
                       equipment={entry.equipment ?? entry.exercise?.equipment}
                       disambiguate={Boolean(entry.exercise && ambiguousIds.has(entry.exercise.id))}
                       className="font-display font-black"

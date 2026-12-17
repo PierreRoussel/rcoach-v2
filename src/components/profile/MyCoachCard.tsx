@@ -19,6 +19,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { heldIdentityLines } from '@/lib/coach/client-identity'
 import { FeedbackMessage } from '@/components/ui/feedback-message'
 import {
   useMyCoaches,
@@ -65,34 +66,50 @@ export function MyCoachCard() {
       </CardHeader>
       <CardContent className="space-y-3">
         {coaches.map((coach) => (
-          <div key={coach.id} className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              {coach.avatarUrl ? (
-                <img
-                  src={coach.avatarUrl}
-                  alt=""
-                  className="size-10 rounded-full object-cover"
-                />
-              ) : (
-                <span className="flex size-10 items-center justify-center rounded-full bg-surface2">
-                  <UserRound className="size-5" />
-                </span>
-              )}
-              <div>
-                <p className="font-semibold">{coach.coachName}</p>
-                <p className="text-xs text-muted-foreground">
-                  Depuis le {formatSince(coach.since)}
-                </p>
+          <div key={coach.id} className="space-y-2">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                {coach.avatarUrl ? (
+                  <img
+                    src={coach.avatarUrl}
+                    alt=""
+                    className="size-10 rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="flex size-10 items-center justify-center rounded-full bg-surface2">
+                    <UserRound className="size-5" />
+                  </span>
+                )}
+                <div>
+                  <p className="font-semibold">{coach.coachName}</p>
+                  {coach.businessName ? (
+                    <p className="text-xs text-text2">{coach.businessName}</p>
+                  ) : null}
+                  <p className="text-xs text-muted-foreground">
+                    Depuis le {formatSince(coach.since)}
+                  </p>
+                </div>
               </div>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={respond.isPending}
+                onClick={() => setLeaving(coach)}
+              >
+                Quitter
+              </Button>
             </div>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={respond.isPending}
-              onClick={() => setLeaving(coach)}
-            >
-              Quitter
-            </Button>
+            {heldIdentityLines(coach.identity).length ? (
+              <div
+                className="rounded-xl bg-surface2 px-3 py-2 text-xs text-muted-foreground"
+                data-testid="my-coach-held-identity"
+              >
+                <p className="font-semibold text-foreground">Informations détenues par votre coach</p>
+                {heldIdentityLines(coach.identity).map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+              </div>
+            ) : null}
           </div>
         ))}
         {error ? <FeedbackMessage variant="error">{error}</FeedbackMessage> : null}

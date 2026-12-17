@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import {
   buildIdleWorkoutSnapshot,
   buildWorkoutSnapshot,
+  isStaleWatchSetCommand,
+  sanitizeWatchSetEdits,
   type WatchCommand,
 } from '@/lib/wear/workout-sync-protocol'
 import {
@@ -145,15 +147,19 @@ export function useWearWorkoutSync(enabled = true) {
     switch (command.type) {
       case 'completeStep':
       case 'logSet': {
-        if (!state.startedAt) {
+        if (isStaleWatchSetCommand(command, state)) {
+          // RS-P1-04 : commande en retard → ignorée, la montre reçoit l'état réel.
+          await publishCurrentSnapshot()
           return
         }
 
+        // P2-07 : RPE et type de série édités sur la montre, bornés ici.
+        const edits = sanitizeWatchSetEdits(command)
         await state.completeStep(command.exerciseIndex, command.setIndex, {
           weightKg: command.weightKg,
           reps: command.reps,
-          rpe: command.rpe,
-          setType: command.setType,
+          rpe: edits.rpe,
+          setType: edits.setType,
         })
         break
       }

@@ -63,7 +63,7 @@ export function buildPrescriptionExercisesFromWorkoutTemplate(
         weight_kg: set.weight_kg ?? null,
         reps: set.reps ?? null,
         rest_seconds: set.rest_seconds ?? defaultRest,
-        set_type: set.set_type ?? 'normal',
+        set_type: toPrescriptionSetType(set.set_type),
         target_rpe: null,
       })) ?? []
 
@@ -88,4 +88,7 @@ export function buildPrescriptionExercisesFromWorkoutTemplate(
         : null,
     }
   })
+}
+function toPrescriptionSetType(value: string | null | undefined): CoachPrescriptionSet['set_type'] {
+  return value === 'warmup' || value === 'failure' ? value : 'normal'
 }

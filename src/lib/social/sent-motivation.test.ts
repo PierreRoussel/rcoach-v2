@@ -10,7 +10,6 @@ function sentMotivation(
   return {
     id: 'motivation-1',
     sender_id: 'me',
-    recipient_id: overrides.recipient_id,
     emoji: '🔥',
     message: 'Bravo',
     preset_key: 'fire',

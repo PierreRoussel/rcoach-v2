@@ -287,19 +287,21 @@ export function resolveTdeeProfile(
 
 export function hasTdeeProfileData(
   measurements: StoredUserMeasurements | null | undefined,
-  settings: Pick<
-    NutritionSettings,
-    'activity_level' | 'daily_calorie_target'
-  > | null | undefined,
+  settings: Pick<NutritionSettings, 'activity_level'> | null | undefined,
   weightKg: number | null | undefined,
   goal: NutritionGoal = 'maintain',
 ) {
-  if (weightKg == null) {
+  if (weightKg == null || !settings) {
     return false
   }
 
+  // Seule la présence des données compte ici : cible et TDEE n'influencent pas le résultat.
   return (
-    resolveTdeeProfile(measurements, settings, { weightKg, goal }) != null
+    resolveTdeeProfile(
+      measurements,
+      { daily_calorie_target: 0, tdee_calculated: null, ...settings },
+      { weightKg, goal },
+    ) != null
   )
 }
 

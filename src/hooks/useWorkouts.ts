@@ -17,7 +17,6 @@ import {
   WORKOUTS_PAGE_SIZE,
   type CalendarWorkoutSummary,
   type WorkoutDetail,
-  type WorkoutHeaderSummary,
   type WorkoutSummary,
 } from '@/lib/graphql/operations'
 import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'

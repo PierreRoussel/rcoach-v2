@@ -1,6 +1,14 @@
 table:
   name: profiles
   schema: public
+object_relationships:
+  - name: coach_profile
+    using:
+      foreign_key_constraint_on:
+        column: user_id
+        table:
+          name: coach_profiles
+          schema: public
 array_relationships:
   - name: coach_clients_as_coach
     using:
@@ -101,6 +109,12 @@ select_permissions:
               _eq: X-Hasura-User-Id
           - coach_clients_as_athlete:
               coach_id:
+                _eq: X-Hasura-User-Id
+              status:
+                _eq: active
+          # Athlète : profil de son coach actif (nom « Par X », audit P2-01).
+          - coach_clients_as_coach:
+              athlete_id:
                 _eq: X-Hasura-User-Id
               status:
                 _eq: active

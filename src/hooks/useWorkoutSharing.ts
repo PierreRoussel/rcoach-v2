@@ -1,4 +1,3 @@
-import type { NhostClient } from '@nhost/nhost-js'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { DEFAULT_GLOBAL_REST_SECONDS } from '@/hooks/useWorkoutTemplates'

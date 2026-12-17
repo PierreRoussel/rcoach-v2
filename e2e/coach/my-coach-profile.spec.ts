@@ -25,7 +25,21 @@ test.describe('athlete profile coach card', () => {
           json: {
             coaches: left
               ? []
-              : [{ id: 'link-1', coachName: 'Coach E2E', avatarUrl: null, since: '2026-12-01T10:00:00Z' }],
+              : [
+                  {
+                    id: 'link-1',
+                    coachName: 'Coach E2E',
+                    avatarUrl: null,
+                    since: '2026-12-01T10:00:00Z',
+                    identity: {
+                      firstName: 'Ana',
+                      lastName: 'E2E',
+                      birthDate: null,
+                      phone: null,
+                      contactEmail: null,
+                    },
+                  },
+                ],
           },
         })
         return
@@ -39,6 +53,8 @@ test.describe('athlete profile coach card', () => {
 
     const card = page.getByTestId('my-coach-card')
     await expect(card.getByText('Coach E2E')).toBeVisible()
+    // Accès RGPD : identité détenue par le coach, lue via coach-invite-respond.
+    await expect(card.getByTestId('my-coach-held-identity')).toContainText('Nom : Ana E2E')
     await card.getByRole('button', { name: 'Quitter' }).click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Quitter' }).click()
     await expect(card).toHaveCount(0)

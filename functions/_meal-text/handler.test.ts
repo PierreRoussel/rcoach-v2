@@ -18,9 +18,14 @@ function deps(overrides: Partial<MealTextDeps> = {}) {
   const usage: string[] = []
   const base: MealTextDeps = {
     readUserId: async () => 'user-1',
-    countUsageSince: async () => usage.length,
-    recordUsage: async (userId) => {
+    // Réservation atomique simulée (comptage + insertion sans await intermédiaire).
+    reserveUsage: async (userId, _since, limit) => {
+      if (usage.length >= limit) return null
       usage.push(userId)
+      return { id: `r${usage.length}`, used: usage.length - 1 }
+    },
+    releaseUsage: async (id) => {
+      usage.splice(Number(id.slice(1)) - 1, 1)
     },
     analyze: async () => JSON.stringify({ items: [item] }),
     now: () => new Date('2026-12-16T10:00:00Z'),
@@ -85,10 +90,18 @@ describe('handleMealText', () => {
   })
 
   it("compte le quota depuis minuit à Paris", async () => {
-    const countUsageSince = vi.fn(async () => 0)
-    const { deps: d } = deps({ countUsageSince })
+    const reserveUsage = vi.fn(async () => ({ id: 'r1', used: 0 }))
+    const { deps: d } = deps({ reserveUsage })
     await handleMealText(d, request)
-    expect(countUsageSince).toHaveBeenCalledWith('user-1', '2026-12-15T23:00:00.000Z')
+    expect(reserveUsage).toHaveBeenCalledWith('user-1', '2026-12-15T23:00:00.000Z', 3)
+  })
+
+  it('deux requêtes concurrentes au dernier crédit : une seule passe (P2-15)', async () => {
+    const { deps: d, usage } = deps()
+    for (let call = 0; call < 2; call += 1) await handleMealText(d, request)
+    const results = await Promise.all([handleMealText(d, request), handleMealText(d, request)])
+    expect(results.map((result) => result.status).sort()).toEqual([200, 429])
+    expect(usage).toHaveLength(3)
   })
 
   it("n'enregistre pas d'usage quand le modèle échoue", async () => {

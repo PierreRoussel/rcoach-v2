@@ -32,7 +32,6 @@ describe('ensureUserProfile', () => {
       rpe_enabled: false,
       exercise_locale: 'fr',
       friend_code: 'RCOACH-ABC',
-      email: 'leo@test.com',
       onboarding_completed_at: null,
       created_at: '2026-01-01T00:00:00.000Z',
     })

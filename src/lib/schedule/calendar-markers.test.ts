@@ -31,7 +31,7 @@ describe('canStartPlannedOccurrence', () => {
 
   it('returns false for a past day', () => {
     expect(
-      canStartPlannedOccurrence(new Date(2026, 5, 24), undefined, now),
+      canStartPlannedOccurrence(new Date(2026, 5, 24), undefined, undefined, now),
     ).toBe(false)
   })
 
@@ -255,49 +255,25 @@ describe('calendarDayTimestamp', () => {
   })
 })
 
-describe('buildCalendarMarkers : séances coach', () => {
-  const now = new Date(2026, 11, 16, 10)
-  const coachOccurrence = (date: string, sessionId: string) => ({
-    date,
-    sessionId: `coach-${sessionId}`,
-    title: 'Push A',
-    workoutTemplateId: null,
-    workoutTemplateName: 'Coach Léa',
-    timeLocal: null,
-    coach: {
-      program: { id: 'p' } as never,
-      session: { id: sessionId } as never,
-      coachName: 'Léa',
-    },
-  })
-
-  it('planifiée, manquée, ou faite si le workout pointe vers la séance', () => {
-    const workouts: CalendarWorkoutSummary[] = [
-      {
-        id: 'w',
-        title: 'Push A',
-        started_at: '2026-12-15T18:00:00',
-        ended_at: '2026-12-15T19:00:00',
-        workout_template_id: 'tpl',
-        program_session_id: 'done',
-      },
-    ]
+describe('buildCalendarMarkers — plan coach (P1-04)', () => {
+  it('adds coach plan occurrences to the planned markers', () => {
+    const occurrence = {
+      date: '2026-06-26',
+      sessionId: 'coach:s1',
+      title: 'Séance coach',
+      workoutTemplateId: null,
+      workoutTemplateName: 'Séance coach',
+      timeLocal: null,
+    }
     const markers = buildCalendarMarkers(
-      workouts,
       [],
-      new Date(2026, 11, 1),
-      new Date(2026, 11, 31),
-      now,
-      [
-        coachOccurrence('2026-12-18', 'future'),
-        coachOccurrence('2026-12-14', 'missed'),
-        coachOccurrence('2026-12-15', 'done'),
-        coachOccurrence('2027-01-05', 'out'),
-      ],
+      [],
+      new Date(2026, 5, 1),
+      new Date(2026, 5, 30),
+      new Date(2026, 5, 25, 12),
+      [occurrence],
     )
-    expect(getMarkerKind(markers.get('2026-12-18'))).toBe('planned')
-    expect(getMarkerKind(markers.get('2026-12-14'))).toBe('missed')
-    expect(getMarkerKind(markers.get('2026-12-15'))).toBe('done')
-    expect(markers.has('2027-01-05')).toBe(false)
+    expect(markers.get('2026-06-26')?.planned).toEqual([occurrence])
+    expect(markers.get('2026-06-26')?.kinds.has('planned')).toBe(true)
   })
 })

@@ -15,7 +15,7 @@ import {
 import { BoundsError } from '../_agent/bounds.ts'
 import { getIdempotentResponse, saveIdempotentResponse } from '../_agent/idempotency.ts'
 import { mintUserJwt } from '../_agent/jwt.ts'
-import { consumeRateLimit } from '../_agent/rate-limit.ts'
+import { consumePersistentRateLimit } from '../_agent/rate-limit.ts'
 import {
   DEFAULT_PAT_SCOPES,
   hasRequiredScopes,
@@ -135,7 +135,7 @@ async function handleToolCall(agentBearer: string, body: Record<string, unknown>
   }
 
   const { token, scopes } = await resolveAgentBearer(agentBearer)
-  const rate = consumeRateLimit(`pat:${token.id}`)
+  const rate = await consumePersistentRateLimit(`pat:${token.id}`)
   if (!rate.ok) {
     throw new GatewayError(429, 'Trop de requêtes. Réessayez plus tard.', {
       retry_after_ms: rate.retryAfterMs,

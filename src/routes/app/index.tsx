@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { CalendarDays, Plus, Target } from 'lucide-react'
+import { addDays } from 'date-fns'
 import { useMemo } from 'react'
 
 import { HomePageHeader } from '@/components/app/HomePageHeader'
@@ -11,6 +12,7 @@ import { useMyProfile } from '@/hooks/useProfile'
 import { useNutritionDay } from '@/hooks/useNutritionDay'
 import { useNutritionSettings } from '@/hooks/useNutritionSettings'
 import { useResolvedWeightGoal } from '@/hooks/useWeightGoal'
+import { useCoachPlanOccurrences } from '@/hooks/useCoachPlanOccurrences'
 import { useScheduledSessions } from '@/hooks/useScheduledSessions'
 import { useMyLastCompletedWorkout } from '@/hooks/useWorkouts'
 import { useAuth } from '@/lib/nhost/AuthProvider'
@@ -18,6 +20,7 @@ import { toDateKey } from '@/lib/nutrition/dates'
 import { getMealTypeForNow } from '@/lib/nutrition/meal-for-time'
 import { MEAL_LABELS } from '@/lib/nutrition/types'
 import { resolveDisplayName } from '@/lib/profile/resolve-display-name'
+import { earliestOccurrence } from '@/lib/schedule/coach-plan-occurrences'
 import {
   getNextScheduledOccurrence,
   getTodayOccurrences,
@@ -40,17 +43,29 @@ function AppHomePage() {
   const { data: lastWorkout } = useMyLastCompletedWorkout()
   const sessions = sessionsResult?.sessions ?? []
 
+  // P1-04 : les séances du plan coach rejoignent l'accueil.
+  const [coachRangeStart, coachRangeEnd] = useMemo(() => {
+    const start = new Date()
+    start.setHours(0, 0, 0, 0)
+    return [start, addDays(start, 60)] as const
+  }, [])
+  const coachOccurrences = useCoachPlanOccurrences(coachRangeStart, coachRangeEnd)
+
   const todaySession = useMemo(() => {
     const today = getTodayOccurrences(sessions)
-    return today[0] ?? null
-  }, [sessions])
+    const todayKey = toDateKey(new Date())
+    return today[0] ?? coachOccurrences.find((item) => item.date === todayKey) ?? null
+  }, [sessions, coachOccurrences])
 
   const nextSession = useMemo(
     () =>
-      getNextScheduledOccurrence(sessions, {
-        completedWorkouts: lastWorkout ? [lastWorkout] : [],
-      }),
-    [sessions, lastWorkout],
+      earliestOccurrence(
+        getNextScheduledOccurrence(sessions, {
+          completedWorkouts: lastWorkout ? [lastWorkout] : [],
+        }),
+        coachOccurrences[0],
+      ),
+    [sessions, lastWorkout, coachOccurrences],
   )
 
   const { data: weightGoal } = useResolvedWeightGoal()

@@ -7,7 +7,6 @@ import { breadcrumbJsonLd, itemListJsonLd } from '@/lib/seo/json-ld'
 import {
   muscleGroupFromSlug,
   muscleGroupLabelFromSlug,
-  muscleGroupSlug,
 } from '@/lib/seo/muscle-group-slugs'
 import {
   fetchPublicExerciseCatalogForGroupSlug,

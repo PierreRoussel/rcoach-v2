@@ -24,6 +24,8 @@ export type WorkoutSnapshotCurrentStep = {
   exerciseIndex: number
   setIndex: number
   exerciseName: string
+  /** RS-P1-04 : identifiant de l'exercice courant, renvoyé par la montre. */
+  exerciseId?: string | null
   setNumber: number
   totalSets: number
   weightKg: number | null
@@ -67,10 +69,14 @@ export type WatchCompleteStepCommand = {
   reps: number | null
   rpe?: number | null
   setType: 'normal' | 'warmup' | 'failure'
+  /** RS-P1-04 : séance visée (snapshot.sessionId) ; absent sur les vieilles montres. */
+  sessionId?: string | null
+  /** RS-P1-04 : exercice visé à `exerciseIndex` ; absent sur les vieilles montres. */
+  exerciseId?: string | null
 }
 
 /** @deprecated Use completeStep */
-export type WatchLogSetCommand = WatchCompleteStepCommand & { type: 'logSet' }
+export type WatchLogSetCommand = Omit<WatchCompleteStepCommand, 'type'> & { type: 'logSet' }
 
 export type WatchCommand =
   | WatchCompleteStepCommand
@@ -203,6 +209,7 @@ export function buildWorkoutSnapshot(
           exerciseIndex: currentStep.exerciseIndex,
           setIndex: currentStep.setIndex,
           exerciseName: currentExercise ? labelOf(currentExercise) : 'Exercice',
+          exerciseId: currentExercise?.exerciseId ?? null,
           setNumber: currentStep.setIndex + 1,
           totalSets: currentExercise?.sets.length ?? 0,
           weightKg: currentSet?.weightKg ?? null,
@@ -277,4 +284,40 @@ export function adjustWeightKg(current: number | null, delta: number) {
 export function adjustReps(current: number | null, delta: number) {
   const base = current ?? 0
   return Math.max(0, base + delta)
+}
+
+/**
+ * RS-P1-04 : une commande de série est périmée si elle vise une autre séance ou si
+ * l'exercice à cet index a changé (réordonnancement / suppression sur le téléphone).
+ * Les commandes sans identifiants (anciennes montres) restent acceptées.
+ */
+export function isStaleWatchSetCommand(
+  command: Pick<WatchCompleteStepCommand, 'exerciseIndex' | 'setIndex' | 'sessionId' | 'exerciseId'>,
+  state: { startedAt: string | null; exercises: Array<{ exerciseId: string; sets: unknown[] }> },
+) {
+  if (!state.startedAt) return true
+  if (command.sessionId != null && command.sessionId !== state.startedAt) return true
+  const exercise = state.exercises[command.exerciseIndex]
+  if (!exercise || command.setIndex < 0 || command.setIndex >= exercise.sets.length) return true
+  return command.exerciseId != null && command.exerciseId !== exercise.exerciseId
+}
+
+const WATCH_SET_TYPES = new Set(['normal', 'warmup', 'failure'])
+
+/**
+ * P2-07 — la montre édite RPE et type de série : valeurs reçues bornées
+ * (RPE 1–10 par pas de 0,5, sinon null ; type inconnu → normal).
+ */
+export function sanitizeWatchSetEdits(command: Pick<WatchCompleteStepCommand, 'rpe' | 'setType'>): {
+  /** undefined : vieille montre sans RPE, valeur du téléphone conservée. */
+  rpe: number | null | undefined
+  setType: WatchCompleteStepCommand['setType']
+} {
+  const rpe = command.rpe
+  const validRpe =
+    typeof rpe === 'number' && Number.isFinite(rpe) && rpe >= 1 && rpe <= 10 && Number.isInteger(rpe * 2)
+  return {
+    rpe: rpe === undefined ? undefined : validRpe ? (rpe as number) : null,
+    setType: WATCH_SET_TYPES.has(command.setType) ? command.setType : 'normal',
+  }
 }

@@ -201,10 +201,10 @@ describe('suggestProgressiveOverload', () => {
     ])
 
     expect(
-      suggestProgressiveOverload({ name: 'Échauffement', equipment: 'bodyweight' }, last),
+      suggestProgressiveOverload({ name: 'Échauffement', equipment: 'bodyweight', muscle_group: null }, last),
     ).toBeNull()
     expect(
-      suggestProgressiveOverload({ name: 'Warm Up', equipment: 'bodyweight' }, last),
+      suggestProgressiveOverload({ name: 'Warm Up', equipment: 'bodyweight', muscle_group: null }, last),
     ).toBeNull()
   })
 
@@ -231,7 +231,7 @@ describe('suggestProgressiveOverload', () => {
     )
 
     const suggestion = suggestProgressiveOverload(
-      { name: 'Chaise', equipment: 'bodyweight', tracking_mode: 'timed' },
+      { name: 'Chaise', equipment: 'bodyweight', tracking_mode: 'timed', muscle_group: null },
       last,
     )
 

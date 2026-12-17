@@ -41,6 +41,7 @@ describe('open-food-facts', () => {
       serving_label: '100 g',
       source: 'open_food_facts',
       off_product_id: '3017620422003',
+      ciqual_code: null,
       created_at: '2026-01-01T00:00:00Z',
       updated_at: '2026-01-01T00:00:00Z',
     })

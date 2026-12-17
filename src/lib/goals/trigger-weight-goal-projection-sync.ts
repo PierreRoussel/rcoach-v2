@@ -5,9 +5,8 @@ import type { WeightEntry } from '@/lib/graphql/operations'
 import {
   buildSyncWeightGoalProjectionInput,
   syncWeightGoalProjection,
-  type ProjectionRefreshTrigger,
 } from '@/lib/goals/sync-weight-goal-projection'
-import type { WeightGoalRecord } from '@/lib/goals/weight-goal'
+import type { ProjectionRefreshTrigger, WeightGoalRecord } from '@/lib/goals/weight-goal'
 import type { StoredUserMeasurements } from '@/lib/measurements/types'
 import type { NutritionSettings } from '@/lib/nutrition/types'
 

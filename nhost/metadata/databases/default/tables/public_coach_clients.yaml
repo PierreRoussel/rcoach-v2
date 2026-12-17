@@ -29,19 +29,27 @@ select_permissions:
         - archived_at
         - last_invited_at
         - invite_count
-        # Identité tenue par le coach : visible du coach et de l'athlète
-        # concerné uniquement (droit d'accès RGPD).
+        # Identité tenue par le coach : lisible ici par le coach seul ;
+        # l'athlète concerné y accède (droit d'accès RGPD) via
+        # coach-invite-respond (action coaches → identity).
         - first_name
         - last_name
         - birth_date
         - phone
         - contact_email
+        # P2-02 : code à transmettre et réclamation à confirmer (coach seul).
+        - invite_code
+        - claimed_email
+        - claimed_at
+      # Audit P1-15 : seules les lignes du coach sont lisibles en GraphQL.
+      # L'athlète ne lit plus invited_email / invite_count / last_invited_at :
+      # ses invitations et coachs passent par la fonction coach-invite-respond
+      # (actions list / coaches), qui ne renvoie que nom, avatar et date.
+      # Les filtres de permission des autres tables (relations coach_clients_as_*)
+      # ne dépendent pas de cette permission.
       filter:
-        _or:
-          - coach_id:
-              _eq: X-Hasura-User-Id
-          - athlete_id:
-              _eq: X-Hasura-User-Id
+        coach_id:
+          _eq: X-Hasura-User-Id
 insert_permissions:
   - role: user
     permission:
@@ -72,9 +80,17 @@ update_permissions:
       filter:
         coach_id:
           _eq: X-Hasura-User-Id
+      # Le coach peut archiver ou relancer une invitation (pending), jamais
+      # passer lui-même une relation à « active » : seul l'athlète consent,
+      # via la fonction coach-invite-respond (rôle admin).
       check:
-        coach_id:
-          _eq: X-Hasura-User-Id
+        _and:
+          - coach_id:
+              _eq: X-Hasura-User-Id
+          - status:
+              _in:
+                - pending
+                - archived
 delete_permissions:
   - role: user
     permission:

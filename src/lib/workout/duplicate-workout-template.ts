@@ -23,6 +23,11 @@ export type DuplicateWorkoutTemplateInput = {
   emomIntervalSeconds: number
   emomTotalMinutes: number
   exercises: TemplateExerciseRows
+  /**
+   * Étape finale (ex. passage en scope coach) exécutée dans la même transaction
+   * compensatoire : si elle échoue, le modèle créé est supprimé (P1-10).
+   */
+  finalize?: (templateId: string) => Promise<void>
 }
 
 export async function duplicateWorkoutTemplate(
@@ -61,6 +66,10 @@ export async function duplicateWorkoutTemplate(
           input.sessionMode === 'emom' ? input.emomIntervalSeconds : null,
         emomTotalMinutes: input.sessionMode === 'emom' ? input.emomTotalMinutes : null,
       })
+    }
+
+    if (input.finalize) {
+      await input.finalize(created.id)
     }
 
     return {

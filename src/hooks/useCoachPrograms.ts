@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import type { DoneWorkoutLine } from '@/lib/coach/prescription-diff'
 import type { ProgramProgressWorkout } from '@/lib/coach/program-overview'
+import { toProgramSessionError } from '@/lib/coach/program-session-errors'
 import { buildProgramTemplateSnapshot } from '@/lib/coach/program-snapshot'
 import type { ProgramSessionSlotInput } from '@/lib/coach/program-builder'
 import {
@@ -43,7 +44,7 @@ export function useAssignedCoachPrograms() {
     queryFn: async () => {
       const data = await graphqlRequestWithLineEquipmentFallback<{
         programs: Program[]
-      }>(nhost, LIST_ASSIGNED_COACH_PROGRAMS)
+      }>(nhost, LIST_ASSIGNED_COACH_PROGRAMS, { athleteId: user?.id })
       return data.programs
     },
   })
@@ -300,7 +301,11 @@ export function useRemoveProgramSession() {
       programId: string
       sessionId: string
     }) => {
-      await graphqlRequest(nhost, DELETE_PROGRAM_SESSION, { id: sessionId })
+      try {
+        await graphqlRequest(nhost, DELETE_PROGRAM_SESSION, { id: sessionId })
+      } catch (error) {
+        throw toProgramSessionError(error)
+      }
     },
     onSuccess: async (_data, variables) => {
       await queryClient.invalidateQueries({

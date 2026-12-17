@@ -1,11 +1,8 @@
-import { format } from 'date-fns'
-
 import {
   scheduledDateForSession,
   sessionTitle,
 } from '@/lib/coach/program-builder'
 import type { Program, ProgramSession } from '@/lib/graphql/operations'
-import type { ScheduleOccurrence } from '@/lib/schedule/expand-occurrences'
 
 /** Fenêtre par défaut de la liste athlète (en jours après aujourd'hui). */
 export const COACH_SESSIONS_WINDOW_DAYS = 7
@@ -199,27 +196,4 @@ export function formatPrescribedSet(set: PrescribedSetLike): string {
     parts.push(`RPE ${set.targetRpe}`)
   }
   return parts.join(' · ') || '—'
-}
-
-/** Séances coach au format du calendrier Planning (programmes actifs et terminés). */
-export function coachProgramOccurrences(programs: Program[]): ScheduleOccurrence[] {
-  return programs.flatMap((program) => {
-    if (program.is_template) return []
-    const coachName = program.coach?.display_name?.trim() || 'Mon coach'
-    return (program.program_sessions ?? []).flatMap((session) => {
-      const date = scheduledDateForSession(program.start_date, session.week_index, session.day_of_week)
-      if (!date) return []
-      return [
-        {
-          date: format(date, 'yyyy-MM-dd'),
-          sessionId: `coach-${session.id}`,
-          title: sessionTitle(session, session.workout_template?.name),
-          workoutTemplateId: null,
-          workoutTemplateName: `Coach ${coachName} · ${program.name}`,
-          timeLocal: session.time_local ?? null,
-          coach: { program, session, coachName },
-        },
-      ]
-    })
-  })
 }

@@ -27,19 +27,19 @@ async function forceCoachRole(page: Page) {
 }
 
 test.describe('post-login return intent', () => {
-  test('coach landing login links carry returnTo=/coach', async ({ page }) => {
+  test('coach landing login links carry returnTo=/coach?activate=1', async ({ page }) => {
     await page.goto('/pour-les-coachs')
     await expect(page.getByTestId('coach-conversion-landing')).toBeVisible({ timeout: 30_000 })
 
     const login = footerLoginLink(page)
-    await expect(login).toHaveAttribute('href', '/auth/login?returnTo=%2Fcoach')
+    await expect(login).toHaveAttribute('href', '/auth/login?returnTo=%2Fcoach%3Factivate%3D1')
 
     await login.click()
-    await expect(page).toHaveURL(/\/auth\/login\?returnTo=%2Fcoach$/)
+    await expect(page).toHaveURL(/\/auth\/login\?returnTo=%2Fcoach%3Factivate%3D1$/)
     // L'intention survit au passage login ↔ inscription.
     await expect(page.getByRole('link', { name: 'Créer un compte' })).toHaveAttribute(
       'href',
-      '/auth/register?returnTo=%2Fcoach',
+      '/auth/register?returnTo=%2Fcoach%3Factivate%3D1',
     )
   })
 
