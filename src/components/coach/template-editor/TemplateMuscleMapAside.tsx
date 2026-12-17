@@ -7,6 +7,7 @@ import {
   summarizeTemplateMuscles,
 } from '@/lib/stats/template-muscle-summary'
 import { MUSCLE_ROLE_WEIGHTS } from '@/lib/stats/muscle-weights'
+import { countLabel } from '@/lib/i18n/plural'
 
 /** Schéma corporel du modèle : muscles colorés selon les exercices et leurs séries. */
 export function TemplateMuscleMapAside({
@@ -36,7 +37,7 @@ export function TemplateMuscleMapAside({
         <p className="mt-1 text-sm text-text2">
           {exercises.length === 0
             ? 'Ajoutez des exercices pour voir les zones travaillées.'
-            : `${exercises.length} exercice(s) · ${totalSets} série(s) de travail`}
+            : `${countLabel(exercises.length, 'exercice')} · ${countLabel(totalSets, 'série')} de travail`}
         </p>
         {exercises.length > 0 ? (
           <p className="mt-1 text-xs text-text3">
@@ -55,7 +56,7 @@ export function TemplateMuscleMapAside({
               <div className="flex items-baseline justify-between gap-2 text-sm">
                 <span className="font-semibold text-text">{row.label}</span>
                 <span className="text-xs tabular-nums text-text2">
-                  {row.workingSets.toLocaleString('fr-FR')} série(s) · {Math.round(row.share * 100)} %
+                  {countLabel(row.workingSets, 'série')} · {Math.round(row.share * 100)} %
                 </span>
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-surface2">

@@ -28,6 +28,7 @@ import {
 import { NOT_SHARED_HINT, NOT_SHARED_HOW_TO } from '@/lib/coach/data-sharing'
 import { WEEKDAY_LABELS } from '@/lib/coach/program-builder'
 import { MUSCLE_GROUP_LABELS, normalizeMuscleGroup } from '@/lib/stats/muscle-groups'
+import { countLabel } from '@/lib/i18n/plural'
 
 // ---------------------------------------------------------------------------
 // Briques
@@ -198,7 +199,7 @@ export function HeartRateTile({ workouts }: { workouts: InsightWorkout[] }) {
       </div>
       <span className="rcp-tl" style={{ marginTop: 'auto' }}>
         {heart.measuredCount > 0
-          ? `${heart.measuredCount} séance(s) mesurée(s)${heart.maxBpm ? ` · max ${heart.maxBpm} bpm` : ''}`
+          ? `${countLabel(heart.measuredCount, 'séance mesurée', 'séances mesurées')}${heart.maxBpm ? ` · max ${heart.maxBpm} bpm` : ''}`
           : 'Aucune séance mesurée par une montre'}
       </span>
     </InsightTile>
@@ -370,7 +371,7 @@ function HabitRow({ label, counts, max }: { label: string; counts: number[]; max
       {counts.map((count, index) => (
         <i
           key={index}
-          title={`${count} séance(s)`}
+          title={countLabel(count, 'séance')}
           style={{
             height: 26,
             borderRadius: 6,
