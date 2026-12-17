@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
 
 import { CreateExerciseDialog } from '@/components/workout/CreateExerciseDialog'
+import { EditExerciseDialog } from '@/components/workout/EditExerciseDialog'
 import { ExerciseDetailDrawer } from '@/components/workout/ExerciseDetailDrawer'
 import {
   ExerciseSearchList,
@@ -72,6 +73,7 @@ function AddExercisePage() {
   )
   const [createOpen, setCreateOpen] = useState(false)
   const [detailExercise, setDetailExercise] = useState<Exercise | null>(null)
+  const [editingExercise, setEditingExercise] = useState<Exercise | null>(null)
   const [quickAddState, setQuickAddState] = useState<ExerciseQuickAddState>(null)
   const [feedback, setFeedback] = useState<{
     text: string
@@ -516,9 +518,20 @@ function AddExercisePage() {
         }}
         exercise={detailExercise ? exerciseToDetailTarget(detailExercise) : null}
         onAdd={() => void handleDrawerAdd()}
+        onEdit={() => {
+          setEditingExercise(detailExercise)
+          setDetailExercise(null)
+        }}
         addLabel={
           session?.mode === 'replace' ? "Remplacer l'exercice" : "Ajouter l'exercice"
         }
+      />
+
+      <EditExerciseDialog
+        exercise={editingExercise}
+        onOpenChange={(open) => {
+          if (!open) setEditingExercise(null)
+        }}
       />
 
       <CreateExerciseDialog
