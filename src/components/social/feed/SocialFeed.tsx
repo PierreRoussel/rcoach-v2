@@ -4,6 +4,7 @@ import { CoachPostCard } from '@/components/social/feed/CoachPostCard'
 import { FeedPostCard } from '@/components/social/feed/FeedPostCard'
 import { FeedbackMessage } from '@/components/ui/feedback-message'
 import { Skeleton } from '@/components/ui/skeleton'
+import { QueryErrorState } from '@/design-system'
 import {
   useCoachPosts,
   useDeleteCoachPost,
@@ -71,7 +72,16 @@ export function SocialFeed() {
   }
 
   if (feed.isError && coachPosts.isError) {
-    return <FeedbackMessage variant="error">Impossible de charger le fil.</FeedbackMessage>
+    return (
+      <QueryErrorState
+        error={feed.error}
+        fallbackMessage="Impossible de charger le fil."
+        onRetry={() => {
+          void feed.refetch()
+          void coachPosts.refetch()
+        }}
+      />
+    )
   }
 
   if (items.length === 0) {

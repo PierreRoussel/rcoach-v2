@@ -7,7 +7,7 @@ import { CatalogCover } from '@/components/catalog/CatalogCover'
 import { CatalogChip, CatalogFiltersSheet } from '@/components/catalog/CatalogFiltersSheet'
 import { CatalogTemplateCard } from '@/components/catalog/CatalogTemplateCard'
 import { Button } from '@/components/ui/button'
-import { ListSkeleton, PageHeader } from '@/design-system'
+import { ListSkeleton, PageHeader, QueryErrorState } from '@/design-system'
 import { useCatalogBrowse, useCatalogFavorites } from '@/hooks/useCatalogBrowse'
 import {
   EMPTY_CATALOG_FILTERS,
@@ -37,7 +37,7 @@ export const Route = createFileRoute('/app/catalogue/')({
 function CatalogPage() {
   const search = Route.useSearch()
   const navigate = useNavigate({ from: '/app/catalogue/' })
-  const { data, isLoading, error } = useCatalogBrowse()
+  const { data, isLoading, error, refetch } = useCatalogBrowse()
   const { data: favoriteSlugs = [] } = useCatalogFavorites()
   const [facets, setFacets] = useState<CatalogFilters>(EMPTY_CATALOG_FILTERS)
   const searchInputRef = useRef<HTMLInputElement | null>(null)
@@ -145,9 +145,11 @@ function CatalogPage() {
 
       {isLoading ? <ListSkeleton rows={4} label="Chargement du catalogue" /> : null}
       {error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {error instanceof Error ? error.message : 'Erreur de chargement'}
-        </p>
+        <QueryErrorState
+          error={error}
+          fallbackMessage="Impossible de charger le catalogue."
+          onRetry={() => void refetch()}
+        />
       ) : null}
 
       {data && browsing ? (

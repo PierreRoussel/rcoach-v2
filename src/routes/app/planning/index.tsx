@@ -22,7 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { ListSkeleton, PageHeader } from '@/design-system'
+import { ListSkeleton, PageHeader, QueryErrorState } from '@/design-system'
 import { useMyProfile } from '@/hooks/useProfile'
 import {
   useCreateScheduledSession,
@@ -87,7 +87,12 @@ function PlanningPage() {
     ? parseISO(`${initialDateParam}T12:00:00`)
     : undefined
 
-  const { data: sessionsResult, isLoading: sessionsLoading, error: sessionsError } =
+  const {
+    data: sessionsResult,
+    isLoading: sessionsLoading,
+    error: sessionsError,
+    refetch: refetchSessions,
+  } =
     useScheduledSessions({ includeInactive: true })
   const sessions = sessionsResult?.sessions ?? []
   const scheduleMissing = sessionsResult ? !sessionsResult.deployed : false
@@ -229,9 +234,11 @@ function PlanningPage() {
       ) : null}
 
       {sessionsError && !scheduleMissing ? (
-        <p className="text-sm text-destructive">
-          {sessionsError instanceof Error ? sessionsError.message : 'Erreur de chargement'}
-        </p>
+        <QueryErrorState
+          error={sessionsError}
+          fallbackMessage="Impossible de charger votre planification."
+          onRetry={() => void refetchSessions()}
+        />
       ) : null}
 
       <WorkoutCalendarPanel

@@ -149,6 +149,32 @@ test.describe('fil Social', () => {
     await expect(page.getByTestId('feed-empty')).toHaveCount(0)
   })
 
+  test('fil en échec : message FR et « Réessayer » relance le chargement', async ({ page }) => {
+    let failing = true
+    await page.route(NHOST_GRAPHQL_URL, async (route) => {
+      const query = (route.request().postDataJSON() as { query?: string } | null)?.query ?? ''
+      if (query.includes('ListFeedPosts') || query.includes('ListCoachPosts')) {
+        if (failing) {
+          await route.fulfill({ json: { errors: [{ message: 'field "feed_posts" not found' }] } })
+          return
+        }
+        const key = query.includes('ListFeedPosts') ? 'feed_posts' : 'coach_posts'
+        await route.fulfill({ json: { data: { [key]: [] } } })
+        return
+      }
+      await route.continue()
+    })
+    await loginWithLocalAccount(page, account!)
+    await page.goto('/app/friends')
+
+    const errorState = page.getByTestId('query-error-state')
+    await expect(errorState).toContainText('Impossible de charger le fil.', { timeout: 20_000 })
+
+    failing = false
+    await errorState.getByRole('button', { name: 'Réessayer' }).click()
+    await expect(page.getByTestId('feed-empty')).toBeVisible()
+  })
+
   test('onglets Social : navigation au clavier', async ({ page }) => {
     await mockFeed(page)
     await loginWithLocalAccount(page, account!)
