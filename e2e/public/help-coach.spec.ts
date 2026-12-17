@@ -63,13 +63,13 @@ test.describe('centre d’aide coach (public)', () => {
 })
 
 test.describe('centre d’aide coach depuis l’espace coach', () => {
-  test('la navigation coach et le « ? » du Dashboard mènent à l’aide', async ({ page, isMobile }) => {
+  test('la navigation coach et le « ? » du tableau de bord mènent à l’aide', async ({ page, isMobile }) => {
     test.skip(!coachAccount, 'Pas de compte coach dans .local/test-account.md')
 
     await loginWithLocalCoachAccount(page, coachAccount!)
     await page.goto('/coach')
     await dismissAccountDialogs(page)
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible({ timeout: 45_000 })
+    await expect(page.getByRole('heading', { name: 'Tableau de bord', exact: true })).toBeVisible({ timeout: 45_000 })
 
     await expect(page.getByRole('link', { name: 'Aide : lire le tableau de bord' })).toHaveAttribute(
       'href',

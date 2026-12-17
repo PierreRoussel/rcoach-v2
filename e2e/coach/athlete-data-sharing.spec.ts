@@ -129,7 +129,7 @@ test.describe('partage des données de santé avec le coach', () => {
     await notice.getByRole('button', { name: 'Masquer' }).click()
     await expect(notice).toHaveCount(0)
     await page.reload()
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Tableau de bord', exact: true })).toBeVisible()
     await expect(page.getByTestId('coach-sharing-notice')).toHaveCount(0)
 
     await page.goto(`/coach/clients/${activeAthleteIds[0]}`)

@@ -28,7 +28,7 @@ export function CoachProfileEditor() {
   if (isError) {
     return <FeedbackMessage variant="error">Impossible de charger votre profil pro.</FeedbackMessage>
   }
-  if (isLoading || !profile) return <p className="text-sm text-text2">Chargement...</p>
+  if (isLoading || !profile) return <p className="text-sm text-text2">Chargement…</p>
   const initial = row ? rowToAnswers(row, profile.display_name) : emptyAnswers(profile.display_name)
   return <CoachProfileForm initial={initial} />
 }

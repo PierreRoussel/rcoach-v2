@@ -294,8 +294,8 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
     "readingMinutes": 5,
     "headings": [
       {
-        "id": "la-page-analytics",
-        "title": "La page Analytics"
+        "id": "la-page-statistiques",
+        "title": "La page Statistiques"
       },
       {
         "id": "les-analyses-d-un-programme",

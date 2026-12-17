@@ -12,6 +12,7 @@ import {
   programDayIsoToDate,
   resolveProgramImportSlot,
 } from '@/lib/coach/program-session-import'
+import { localTodayIso } from '@/lib/coach/program-builder'
 import { programDayImportScope } from '@/lib/session-import/import-scope'
 
 export const Route = createFileRoute('/coach/programs/$programId_/import')({
@@ -41,7 +42,7 @@ function ProgramSessionImportPage() {
   )
 
   if (isLoading) {
-    return <p className="text-sm text-muted-foreground">Chargement...</p>
+    return <p className="text-sm text-muted-foreground">Chargement…</p>
   }
 
   if (error || !program) {
@@ -79,7 +80,7 @@ function ProgramSessionImportPage() {
   const slot =
     day
       ? resolveProgramImportSlot(
-          program.start_date ?? new Date().toISOString().slice(0, 10),
+          program.start_date ?? localTodayIso(),
           program.duration_weeks ?? 1,
           day,
         )

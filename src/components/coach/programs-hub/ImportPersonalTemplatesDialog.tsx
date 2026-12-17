@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { useDuplicateWorkoutTemplate, useWorkoutTemplates } from '@/hooks/useWorkoutTemplates'
+import { countLabel } from '@/lib/i18n/plural'
 
 /**
  * Copie des séances perso du coach vers sa bibliothèque coach.
@@ -82,7 +83,7 @@ export function ImportPersonalTemplatesDialog({
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold text-text">{template.name}</p>
                     <p className="text-[13px] tabular-nums text-text2">
-                      {template.workout_template_exercises.length} exercice(s)
+                      {countLabel(template.workout_template_exercises.length, 'exercice')}
                     </p>
                   </div>
                   <Button

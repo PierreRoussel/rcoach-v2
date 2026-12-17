@@ -27,6 +27,7 @@ export { ThemePicker } from '@/design-system/components/theme-picker'
 export { AppBottomNav } from '@/design-system/components/app-bottom-nav'
 export { AnimateIn, StaggerGroup } from '@/design-system/components/animate-in'
 export { CoachBottomNav } from '@/design-system/components/coach-bottom-nav'
+export { COACH_NAV_ICONS } from '@/design-system/components/coach-nav-icons'
 export { AuthShell } from '@/design-system/components/auth-shell'
 export {
   HomeSummaryMetric,

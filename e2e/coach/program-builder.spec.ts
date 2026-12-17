@@ -79,6 +79,9 @@ test.describe('coach program builder', () => {
     await expect(page.getByText('Semaine 12')).toHaveCount(0)
 
     await expect(page.getByRole('button', { name: 'Publier le programme' })).toBeVisible()
+    // Durée : état annoncé aux lecteurs d'écran (pas seulement un changement de style).
+    await expect(page.getByRole('button', { name: '3 mois' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('button', { name: '1 mois' })).toHaveAttribute('aria-pressed', 'false')
 
     await expect(page).toHaveScreenshot('coach-program-wizard.png', { fullPage: true })
   })
@@ -235,5 +238,26 @@ test.describe('coach program builder', () => {
     await page.getByRole('radio', { name: 'Chaque semaine', exact: true }).click()
     await expect(page.getByLabel('Début de la récurrence')).toBeVisible()
     await expect(page.getByLabel('Fin de la récurrence')).toBeVisible()
+  })
+
+  test('durée personnalisée hors bornes : message au lieu d’une durée invalide', async ({ page }) => {
+    test.skip(!coachAccount, 'Pas de compte coach dans .local/test-account.md')
+
+    await loginWithLocalCoachAccount(page, coachAccount!)
+    await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
+    await page.goto('/coach/programs/new')
+    await prepareStablePage(page)
+
+    await page.getByRole('button', { name: 'Personnalisée' }).click()
+    await expect(page.getByRole('button', { name: 'Personnalisée' })).toHaveAttribute('aria-pressed', 'true')
+    const weeks = page.getByLabel('Nombre de semaines')
+    await expect(weeks).toHaveAttribute('inputmode', 'numeric')
+    await weeks.fill('80')
+    await expect(page.getByText('Entre 1 et 52 semaines : le programme durera 52 sem.')).toBeVisible()
+    await weeks.fill('')
+    await expect(page.getByText('Entre 1 et 52 semaines : le programme durera 4 sem.')).toBeVisible()
+    await expect(page.getByText('NaN')).toHaveCount(0)
+    await weeks.fill('10')
+    await expect(page.getByText(/^Entre 1 et 52 semaines/)).toHaveCount(0)
   })
 })

@@ -4,6 +4,7 @@ import { fr } from 'date-fns/locale'
 import { ArrowLeft } from 'lucide-react'
 
 import { WorkoutDetailContent } from '@/components/workout/WorkoutDetailContent'
+import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/design-system'
 import { useWorkoutById } from '@/hooks/useWorkouts'
@@ -19,6 +20,7 @@ function CoachClientWorkoutPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4">
+      <CoachPageTitle title={workout?.title ? `${workout.title} · Séance client` : 'Séance client'} />
       <Button variant="tonal" size="sm" className="rounded-full" asChild>
         <Link to="/coach/clients/$athleteId" params={{ athleteId }}>
           <ArrowLeft className="mr-1 size-4" />

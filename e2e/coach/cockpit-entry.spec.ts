@@ -34,7 +34,7 @@ test.describe('coach cockpit entry', () => {
     await clickCoachHeaderLink(page)
 
     await page.waitForURL(/\/coach(\/|$)/, { timeout: 45_000 })
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Tableau de bord', exact: true })).toBeVisible()
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
       'content',
       'noindex, nofollow',

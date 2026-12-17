@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { z } from 'zod'
 
@@ -16,6 +16,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { PageHeader, Pill } from '@/design-system'
 import { useAdminPlatformMetrics } from '@/hooks/useAdminPlatformMetrics'
@@ -101,9 +102,13 @@ function AdminPlatformDashboardPage() {
     <div className="space-y-6">
       <PageHeader
         eyebrow="Administration"
-        title="Dashboard plateforme"
+        title="Tableau de bord plateforme"
         description="KPI agrégés, tableaux et listes récentes — données pseudonymisées (pas d'email)."
       />
+      {/* Mobile : la barre du bas n'a qu'un onglet « Admin », les renommages passent par ici. */}
+      <Button variant="tonal" size="sm" className="md:hidden" asChild>
+        <Link to="/coach/validate-product-renames">Renommages produit</Link>
+      </Button>
 
       <div className="flex flex-wrap items-center gap-2">
         {RANGE_OPTIONS.map((option) => (
@@ -180,7 +185,7 @@ function AdminPlatformDashboardPage() {
 
         <TabsContent value="overview" className="mt-6">
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Chargement des métriques...</p>
+            <p className="text-sm text-muted-foreground">Chargement des métriques…</p>
           ) : data ? (
             <AdminOverviewTab
               data={data}
@@ -194,7 +199,7 @@ function AdminPlatformDashboardPage() {
 
         <TabsContent value="analytics" className="mt-6">
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Chargement des graphiques...</p>
+            <p className="text-sm text-muted-foreground">Chargement des graphiques…</p>
           ) : data ? (
             <AdminAnalyticsTab data={data} />
           ) : (
@@ -204,7 +209,7 @@ function AdminPlatformDashboardPage() {
 
         <TabsContent value="users" className="mt-6">
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Chargement...</p>
+            <p className="text-sm text-muted-foreground">Chargement…</p>
           ) : data ? (
             <AdminUsersTab data={data} recentLists={recentLists} listsLoading={listsLoading} />
           ) : (
@@ -214,7 +219,7 @@ function AdminPlatformDashboardPage() {
 
         <TabsContent value="subscriptions" className="mt-6">
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Chargement...</p>
+            <p className="text-sm text-muted-foreground">Chargement…</p>
           ) : data ? (
             <AdminSubscriptionsTab
               data={data}

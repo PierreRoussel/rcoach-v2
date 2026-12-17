@@ -5,6 +5,7 @@ import {
   buildCoachDashboardStats,
   countPendingInvites,
   formatRelativeWorkoutDate,
+  formatWorkoutStartLabel,
   getClientLabel,
 } from '@/lib/coach/client-dashboard'
 import type { ClientWorkout, CoachClient } from '@/lib/graphql/operations'
@@ -141,5 +142,12 @@ describe('client-dashboard', () => {
     expect(formatRelativeWorkoutDate('2026-06-19T08:00:00.000Z', now)).toBe(
       'Hier',
     )
+  })
+})
+
+describe('formatWorkoutStartLabel', () => {
+  it('affiche jour, date et heure en français sans secondes', () => {
+    const local = new Date(2026, 11, 17, 18, 42, 7)
+    expect(formatWorkoutStartLabel(local.toISOString())).toBe('jeu. 17 déc. à 18h42')
   })
 })

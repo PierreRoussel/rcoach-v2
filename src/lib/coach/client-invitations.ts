@@ -82,3 +82,23 @@ export function parseInviteCodeInput(value: string): string | null {
   const code = value.replace(/[\s-]/g, '').toUpperCase()
   return /^[0-9A-F]{10}$/.test(code) ? code : null
 }
+
+/** À partir de ce nombre de relations, la liste clients propose une recherche. */
+export const CLIENT_SEARCH_MIN_COUNT = 6
+
+function normalizeClientSearch(value: string): string {
+  return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
+}
+
+/** Recherche insensible à la casse et aux accents sur le nom et l'email du client. */
+export function filterClientsByQuery<
+  T extends Pick<CoachClient, 'invited_email'> & { athlete?: { display_name?: string | null } | null },
+>(clients: readonly T[], query: string): T[] {
+  const needle = normalizeClientSearch(query)
+  if (!needle) return [...clients]
+  return clients.filter((client) =>
+    normalizeClientSearch(
+      `${client.athlete?.display_name ?? ''} ${client.invited_email ?? ''}`,
+    ).includes(needle),
+  )
+}

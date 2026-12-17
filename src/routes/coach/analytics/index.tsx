@@ -17,6 +17,9 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { CoachRecentSessions } from '@/components/coach/CoachRecentSessions'
+import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
+import { useIsMobile } from '@/components/ui/use-mobile'
 import { PageHeader, Pill, StatCard } from '@/design-system'
 import {
   computeWeeklyVolumeByClient,
@@ -31,9 +34,18 @@ export const Route = createFileRoute('/coach/analytics/')({
   component: CoachAnalyticsPage,
 })
 
+function formatVolume(value: number): string {
+  return Math.round(value).toLocaleString('fr-FR')
+}
+
+function volumeTooltip(value: unknown): [string, string] {
+  return [`${formatVolume(Number(value))} kg·reps`, 'Volume']
+}
+
 function CoachAnalyticsPage() {
   const { data: clients } = useCoachClients()
   const { data: workouts, isLoading, error } = useClientWorkouts(100)
+  const isMobile = useIsMobile()
 
   const activeClients =
     clients?.filter((client) => client.status === 'active').length ?? 0
@@ -47,11 +59,12 @@ function CoachAnalyticsPage() {
 
   return (
     <div className="space-y-4">
+      <CoachPageTitle title={'Statistiques'} />
       <PageHeader
         eyebrow="Coach"
-        title="Analytics"
+        title="Statistiques"
         titleAction={<CoachHelpLink slug="statistiques" label="statistiques des clients" />}
-        description="Volume et activité recente de vos clients actifs."
+        description="Volume et activité récente de vos clients actifs."
       />
 
       <div className="grid gap-3 sm:grid-cols-3">
@@ -70,14 +83,12 @@ function CoachAnalyticsPage() {
         <StatCard
           icon={<Dumbbell className="size-4" />}
           label="Volume total (kg·reps)"
-          value={String(
-            Math.round(volumeByClient.reduce((sum, row) => sum + row.volume, 0)),
-          )}
+          value={formatVolume(volumeByClient.reduce((sum, row) => sum + row.volume, 0))}
           tone="accent"
         />
       </div>
 
-      <Card className="rounded-2xl border-border" data-testid="coach-clients-attention">
+      <Card className="rounded-2xl border-0" data-testid="coach-clients-attention">
         <CardHeader>
           <CardTitle className="font-display font-black">Clients à relancer</CardTitle>
           <CardDescription>
@@ -93,7 +104,7 @@ function CoachAnalyticsPage() {
               key={client.athleteId}
               to="/coach/clients/$athleteId"
               params={{ athleteId: client.athleteId }}
-              className="flex items-center justify-between gap-2 rounded-xl border border-border p-3 hover:bg-muted"
+              className="flex items-center justify-between gap-2 min-h-11 rounded-xl bg-surface2 p-3 hover:bg-muted"
             >
               <span className="font-display font-bold">{client.name}</span>
               <Pill tone={client.daysSince == null ? 'accent' : 'default'}>
@@ -104,70 +115,62 @@ function CoachAnalyticsPage() {
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl border-border">
+      <Card className="rounded-2xl border-0">
         <CardHeader>
           <CardTitle className="font-display font-black">
             Volume par client
           </CardTitle>
           <CardDescription>
-            Somme poids x reps sur les séances visibles (hors échauffement).
+            Somme poids × reps sur les séances visibles (hors échauffement).
           </CardDescription>
         </CardHeader>
         <CardContent className="h-72">
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Chargement...</p>
+            <p className="text-sm text-muted-foreground">Chargement…</p>
           ) : null}
           {error ? (
-            <p className="text-sm text-destructive">
-              {error instanceof Error ? error.message : 'Erreur'}
+            <p className="text-sm text-destructive" role="alert">
+              {error instanceof Error ? error.message : 'Impossible de charger les séances.'}
             </p>
           ) : null}
-          {volumeByClient.length === 0 && !isLoading ? (
+          {!isLoading && !error && volumeByClient.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               Aucune donnée — activez des clients et attendez leurs séances.
             </p>
           ) : null}
           {volumeByClient.length > 0 ? (
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={volumeByClient}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                <YAxis tick={{ fontSize: 12 }} />
-                <Tooltip />
-                <Bar dataKey="volume" fill="var(--primary)" radius={[8, 8, 0, 0]} />
-              </BarChart>
+              {isMobile ? (
+                // Mobile : barres horizontales, les noms ne se chevauchent plus sous 400 px.
+                <BarChart data={volumeByClient} layout="vertical" margin={{ left: 0, right: 8 }}>
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                  <XAxis type="number" tick={{ fontSize: 12 }} tickFormatter={formatVolume} />
+                  <YAxis type="category" dataKey="name" width={96} tick={{ fontSize: 12 }} />
+                  <Tooltip formatter={volumeTooltip} />
+                  <Bar dataKey="volume" name="Volume" fill="var(--primary)" radius={[0, 8, 8, 0]} />
+                </BarChart>
+              ) : (
+                <BarChart data={volumeByClient}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                  <YAxis tick={{ fontSize: 12 }} tickFormatter={formatVolume} />
+                  <Tooltip formatter={volumeTooltip} />
+                  <Bar dataKey="volume" name="Volume" fill="var(--primary)" radius={[8, 8, 0, 0]} />
+                </BarChart>
+              )}
             </ResponsiveContainer>
           ) : null}
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl border-border">
-        <CardHeader>
-          <CardTitle className="font-display font-black">
-            Séances récentes
-          </CardTitle>
-          <CardDescription>Dernières séances de vos clients actifs.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {workouts?.slice(0, 15).map((workout) => (
-            <div
-              key={workout.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3"
-            >
-              <div>
-                <p className="font-display font-bold">{workout.title}</p>
-                <p className="text-xs text-muted-foreground">
-                  {workout.user.display_name} ·{' '}
-                  {new Date(workout.started_at).toLocaleString('fr-FR')}
-                </p>
-              </div>
-              <Pill tone="default">
-                {workout.workout_exercises.length} exo(s)
-              </Pill>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+      {!isLoading && !error ? (
+        <CoachRecentSessions
+          workouts={(workouts ?? []).slice(0, 15)}
+          title="Séances récentes"
+          showSeeAll={false}
+          emptyText="Aucune séance sur la période."
+        />
+      ) : null}
     </div>
   )
 }

@@ -1,7 +1,17 @@
-import { createFileRoute, Link, Navigate, Outlet, useNavigate } from '@tanstack/react-router'
+import {
+  createFileRoute,
+  Link,
+  Navigate,
+  Outlet,
+  useNavigate,
+  useRouterState,
+} from '@tanstack/react-router'
+import { CircleHelp, LogOut } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { BrandLogo, CoachBottomNav, ThemeToggle } from '@/design-system'
+import { CoachAccountMenu } from '@/components/coach/CoachAccountMenu'
+import { CoachPageSkeleton } from '@/components/coach/CoachPageSkeleton'
+import { BrandLogo, COACH_NAV_ICONS, CoachBottomNav, ThemeToggle } from '@/design-system'
 import { requireCoachProfile } from '@/lib/auth/guards'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { signOutAndClearLocalData } from '@/lib/auth/sign-out'
@@ -9,11 +19,16 @@ import { confirmSignOutWithActiveWorkout } from '@/lib/workout/replace-active-wo
 import { GlobalConfirmDialog } from '@/components/ui/GlobalConfirmDialog'
 import { queryClient } from '@/lib/query-client'
 import { COACH_LANDING_PATH, resolveCoachAccess } from '@/lib/coach/coach-access'
+import {
+  COACH_ADMIN_NAV_ITEMS,
+  COACH_NAV_ITEMS,
+  isCoachNavItemActive,
+} from '@/lib/coach/coach-nav'
+import { cn } from '@/lib/utils'
 import { isAdminProfile } from '@/lib/profile/roles'
 import { useMyProfile } from '@/hooks/useProfile'
 import { PageMeta } from '@/lib/seo/PageMeta'
 import { createSectionNotFoundRedirect } from '@/lib/router/section-not-found-redirect'
-import { CircleHelp } from 'lucide-react'
 import { CoachHelpLink } from '@/components/help/CoachHelpLink'
 import { StandaloneDocumentLink } from '@/components/legal/StandaloneDocumentLink'
 import { COACH_HELP_PATH } from '@/lib/help/help-meta'
@@ -28,6 +43,7 @@ function CoachLayout() {
   const { nhost, isAuthenticated, isLoading: authLoading } = useAuth()
   const navigate = useNavigate()
   const { data: profile, isLoading: profileLoading } = useMyProfile()
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
 
   async function handleSignOut() {
     if (!(await confirmSignOutWithActiveWorkout())) return
@@ -41,9 +57,20 @@ function CoachLayout() {
     isLoading: authLoading || profileLoading,
   })
   const showAdminNav = isAdminProfile(profile)
+  const sidebarItems = showAdminNav ? [...COACH_NAV_ITEMS, ...COACH_ADMIN_NAV_ITEMS] : COACH_NAV_ITEMS
 
   if (access === 'loading') {
-    return <div className="min-h-svh bg-background" aria-busy="true" />
+    // Coque du layout pendant le chargement du profil (plutôt qu'un écran vide).
+    return (
+      <div className="min-h-svh bg-background md:grid md:grid-cols-[260px_1fr]" aria-busy="true">
+        <aside className="hidden border-r border-sidebar-border bg-sidebar p-5 md:block">
+          <BrandLogo />
+        </aside>
+        <main className="p-4 md:p-8">
+          <CoachPageSkeleton variant="dashboard" />
+        </main>
+      </div>
+    )
   }
   if (access === 'landing') {
     return <Navigate to={COACH_LANDING_PATH} replace />
@@ -62,75 +89,30 @@ function CoachLayout() {
         <p className="mt-6 mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           Coach ERP
         </p>
-        <nav className="space-y-1 text-sm">
-          <Link
-            to="/coach"
-            className="block rounded-xl px-3 py-2 text-sidebar-foreground hover:bg-sidebar-accent"
-            activeOptions={{ exact: true }}
-            activeProps={{
-              className:
-                'block rounded-xl bg-sidebar-accent px-3 py-2 font-semibold text-sidebar-primary',
-            }}
-          >
-            Dashboard
-          </Link>
-          <Link
-            to="/coach/clients"
-            className="block rounded-xl px-3 py-2 text-sidebar-foreground hover:bg-sidebar-accent"
-            activeProps={{
-              className:
-                'block rounded-xl bg-sidebar-accent px-3 py-2 font-semibold text-sidebar-primary',
-            }}
-          >
-            Clients
-          </Link>
-          <Link
-            to="/coach/programs"
-            className="block rounded-xl px-3 py-2 text-sidebar-foreground hover:bg-sidebar-accent"
-            activeProps={{
-              className:
-                'block rounded-xl bg-sidebar-accent px-3 py-2 font-semibold text-sidebar-primary',
-            }}
-          >
-            Programmes
-          </Link>
-          <Link
-            to="/coach/analytics"
-            className="block rounded-xl px-3 py-2 text-sidebar-foreground hover:bg-sidebar-accent"
-            activeProps={{
-              className:
-                'block rounded-xl bg-sidebar-accent px-3 py-2 font-semibold text-sidebar-primary',
-            }}
-          >
-            Analytics
-          </Link>
-          {showAdminNav ? (
-            <Link
-              to="/coach/admin"
-              className="block rounded-xl px-3 py-2 text-sidebar-foreground hover:bg-sidebar-accent"
-              activeProps={{
-                className:
-                  'block rounded-xl bg-sidebar-accent px-3 py-2 font-semibold text-sidebar-primary',
-              }}
-            >
-              Dashboard admin
-            </Link>
-          ) : null}
-          {showAdminNav ? (
-            <Link
-              to="/coach/validate-product-renames"
-              className="block rounded-xl px-3 py-2 text-sidebar-foreground hover:bg-sidebar-accent"
-              activeProps={{
-                className:
-                  'block rounded-xl bg-sidebar-accent px-3 py-2 font-semibold text-sidebar-primary',
-              }}
-            >
-              Renommages produit
-            </Link>
-          ) : null}
+        <nav aria-label="Navigation coach" className="space-y-1 text-sm">
+          {sidebarItems.map((item) => {
+            const isActive = isCoachNavItemActive(pathname, item.id)
+            const Icon = COACH_NAV_ICONS[item.id]
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                aria-current={isActive ? 'page' : undefined}
+                className={cn(
+                  'flex min-h-10 items-center gap-2.5 rounded-xl px-3 py-2 focus-visible:outline-3 focus-visible:outline-offset-3',
+                  isActive
+                    ? 'bg-sidebar-accent font-semibold text-sidebar-primary'
+                    : 'text-sidebar-foreground hover:bg-sidebar-accent',
+                )}
+              >
+                <Icon className="size-4 shrink-0" aria-hidden />
+                {item.label}
+              </Link>
+            )
+          })}
           <StandaloneDocumentLink
             path={COACH_HELP_PATH}
-            className="flex items-center gap-2 rounded-xl px-3 py-2 text-sidebar-foreground hover:bg-sidebar-accent"
+            className="flex min-h-10 items-center gap-2.5 rounded-xl px-3 py-2 text-sidebar-foreground hover:bg-sidebar-accent focus-visible:outline-3 focus-visible:outline-offset-3"
             data-testid="coach-sidebar-help"
           >
             <CircleHelp className="size-4" aria-hidden />
@@ -142,8 +124,12 @@ function CoachLayout() {
             <Link to="/app">Vue athlète</Link>
           </Button>
           <Button variant="ghost" size="sm" className="w-full" onClick={handleSignOut}>
-            Deconnexion
+            <LogOut className="size-4" />
+            Déconnexion
           </Button>
+          <div className="flex justify-center">
+            <ThemeToggle />
+          </div>
         </div>
       </aside>
 
@@ -154,15 +140,16 @@ function CoachLayout() {
             <ThemeToggle />
             <CoachHelpLink label="centre d’aide coach" />
             <Button variant="soft" size="sm" asChild>
-              <Link to="/app">App</Link>
+              <Link to="/app">Vue athlète</Link>
             </Button>
+            <CoachAccountMenu
+              name={profile?.display_name ?? null}
+              onSignOut={() => void handleSignOut()}
+            />
           </div>
         </header>
 
         <main className="flex-1 p-4 pb-24 md:p-8 md:pb-8">
-          <div className="mb-6 hidden items-center justify-end gap-2 md:flex">
-            <ThemeToggle />
-          </div>
           <Outlet />
           <GlobalConfirmDialog />
         </main>

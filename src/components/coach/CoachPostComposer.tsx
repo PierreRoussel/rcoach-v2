@@ -5,15 +5,23 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { FeedbackMessage } from '@/components/ui/feedback-message'
 import { Textarea } from '@/components/ui/textarea'
+import { useCoachClients } from '@/hooks/useCoach'
 import { useCoachPosts, useDeleteCoachPost, usePublishCoachPost } from '@/hooks/useFeed'
+import { countLabel } from '@/lib/i18n/plural'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import {
   COACH_POST_MAX_LENGTH,
   formatFeedPostAge,
   isValidCoachPostBody,
 } from '@/lib/social/feed-post'
+import { requestConfirm } from '@/lib/ui/confirm-store'
 
 const RECENT_POSTS_SHOWN = 3
+
+const PUBLISH_SHORTCUT_LABEL =
+  typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
+    ? '⌘ + Entrée pour publier'
+    : 'Ctrl + Entrée pour publier'
 
 /** Dashboard coach : publier un message dans le fil de tous ses athlètes actifs. */
 export function CoachPostComposer() {
@@ -21,6 +29,8 @@ export function CoachPostComposer() {
   const posts = useCoachPosts()
   const publish = usePublishCoachPost()
   const deletePost = useDeleteCoachPost()
+  const { data: clients } = useCoachClients()
+  const activeClientCount = (clients ?? []).filter((client) => client.status === 'active').length
   const [body, setBody] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState(false)
@@ -29,7 +39,24 @@ export function CoachPostComposer() {
     .filter((post) => post.coach_id === user?.id)
     .slice(0, RECENT_POSTS_SHOWN)
 
+  const canPublish = !publish.isPending && isValidCoachPostBody(body)
+
+  async function handleDelete(postId: string) {
+    const confirmed = await requestConfirm({
+      title: 'Retirer ce message ?',
+      description:
+        activeClientCount > 0
+          ? `Il disparaîtra du fil de vos ${countLabel(activeClientCount, 'client actif', 'clients actifs')}.`
+          : 'Il disparaîtra du fil de vos athlètes.',
+      confirmLabel: 'Retirer',
+      cancelLabel: 'Garder',
+      destructive: true,
+    })
+    if (confirmed) deletePost.mutate(postId)
+  }
+
   async function handlePublish() {
+    if (!canPublish) return
     setError(null)
     setSent(false)
     try {
@@ -62,16 +89,23 @@ export function CoachPostComposer() {
             setBody(event.target.value)
             setSent(false)
           }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+              event.preventDefault()
+              void handlePublish()
+            }
+          }}
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs text-text2">
+          <span className="text-xs tabular-nums text-text2">
             {body.length} / {COACH_POST_MAX_LENGTH}
+            <span className="hidden md:inline"> · {PUBLISH_SHORTCUT_LABEL}</span>
           </span>
           <Button
             type="button"
             variant="tonal"
             className="rounded-full"
-            disabled={publish.isPending || !isValidCoachPostBody(body)}
+            disabled={!canPublish}
             data-testid="coach-post-submit"
             onClick={() => void handlePublish()}
           >
@@ -79,7 +113,13 @@ export function CoachPostComposer() {
             Publier le message
           </Button>
         </div>
-        {sent ? <FeedbackMessage variant="success">Message publié.</FeedbackMessage> : null}
+        {sent ? (
+          <FeedbackMessage variant="success">
+            {activeClientCount > 0
+              ? `Message publié chez ${countLabel(activeClientCount, 'client actif', 'clients actifs')}.`
+              : 'Message publié.'}
+          </FeedbackMessage>
+        ) : null}
         {error ? <FeedbackMessage variant="error">{error}</FeedbackMessage> : null}
 
         {myPosts.length > 0 ? (
@@ -96,7 +136,7 @@ export function CoachPostComposer() {
                   variant="ghost"
                   aria-label="Supprimer le message"
                   disabled={deletePost.isPending}
-                  onClick={() => deletePost.mutate(post.id)}
+                  onClick={() => void handleDelete(post.id)}
                 >
                   <Trash2 className="size-4" />
                 </Button>

@@ -1,11 +1,17 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { createFileRoute, useBlocker, useNavigate } from '@tanstack/react-router'
+import { useRef, useState } from 'react'
+import { toast } from 'sonner'
 
+import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
 import { ProgramEditor, type ProgramEditorHeaderValues } from '@/components/coach/ProgramEditor'
 import { useCatalogSessionTemplates, useImportCatalogSessionTemplate } from '@/hooks/useCatalogSessionTemplates'
 import { useCreateCoachProgram } from '@/hooks/useCoachPrograms'
 import { useCoachSessionTemplates } from '@/hooks/useCoachSessionTemplates'
-import type { ProgramSessionRecord } from '@/lib/coach/program-builder'
+import {
+  programDraftLeaveDescription,
+  shouldWarnBeforeLeavingProgramDraft,
+  type ProgramSessionRecord,
+} from '@/lib/coach/program-builder'
 import {
   buildProgramTemplateSnapshot,
   type ProgramTemplateSnapshot,
@@ -13,6 +19,7 @@ import {
 import { GET_WORKOUT_TEMPLATE } from '@/lib/graphql/operations'
 import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+import { requestConfirm } from '@/lib/ui/confirm-store'
 
 export const Route = createFileRoute('/coach/programs/new')({
   validateSearch: (
@@ -48,6 +55,32 @@ function CoachProgramWizardPage() {
   })
   const [catalogBusySlug, setCatalogBusySlug] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const publishedRef = useRef(false)
+
+  // Séances en mémoire jusqu'à la publication : avertir avant de les perdre.
+  useBlocker({
+    shouldBlockFn: async ({ current, next }) => {
+      if (
+        !shouldWarnBeforeLeavingProgramDraft({
+          sessionCount: localSessions.length,
+          published: publishedRef.current,
+          currentPathname: current.pathname,
+          nextPathname: next.pathname,
+        })
+      ) {
+        return false
+      }
+      const leave = await requestConfirm({
+        title: 'Quitter sans publier ?',
+        description: programDraftLeaveDescription(localSessions.length),
+        confirmLabel: 'Quitter',
+        cancelLabel: 'Rester',
+        destructive: true,
+      })
+      return !leave
+    },
+    enableBeforeUnload: () => localSessions.length > 0 && !publishedRef.current,
+  })
 
   async function snapshotTemplate(templateId: string) {
     const templateData = await graphqlRequestWithLineEquipmentFallback<{
@@ -134,6 +167,7 @@ function CoachProgramWizardPage() {
         })),
       })
 
+      publishedRef.current = true
       await navigate({
         to: '/coach/programs/$programId',
         params: { programId: program.id },
@@ -149,45 +183,61 @@ function CoachProgramWizardPage() {
   }
 
   return (
-    <ProgramEditor
-      mode="create"
-      initialValues={athlete ? { athleteId: athlete } : undefined}
-      submitLabel="Publier le programme"
-      submitPendingLabel="Publication…"
-      submitPending={createProgram.isPending}
-      error={error}
-      onSubmit={(values) => void handlePublish(values)}
-      workspace={{
-        sessions: localSessions,
-        templates,
-        catalogItems,
-        pickerReturnTo: {
-          to: '/coach/programs/new',
-          search:
-            editTemplate || athlete
-              ? { ...(editTemplate ? { editTemplate } : {}), ...(athlete ? { athlete } : {}) }
-              : undefined,
-        },
-        initialEditTemplateId: editTemplate,
-        catalogBusySlug,
-        onAssign: handleAssign,
-        onRemove: (sessionId) => {
-          setLocalSessions((current) => current.filter((session) => session.id !== sessionId))
-        },
-        onChangeTime: (sessionId, timeLocal) => {
-          setLocalSessions((current) =>
-            current.map((session) =>
-              session.id === sessionId ? { ...session, time_local: timeLocal } : session,
-            ),
-          )
-        },
-        onImportCatalog: handleImportCatalog,
-        onTemplateDeleted: (templateId) => {
-          setLocalSessions((current) =>
-            current.filter((session) => session.workout_template_id !== templateId),
-          )
-        },
-      }}
-    />
+    <>
+      <CoachPageTitle title="Nouveau programme" />
+      <ProgramEditor
+        mode="create"
+        initialValues={athlete ? { athleteId: athlete } : undefined}
+        submitLabel="Publier le programme"
+        submitPendingLabel="Publication…"
+        submitPending={createProgram.isPending}
+        error={error}
+        onSubmit={(values) => void handlePublish(values)}
+        workspace={{
+          sessions: localSessions,
+          templates,
+          catalogItems,
+          pickerReturnTo: {
+            to: '/coach/programs/new',
+            search:
+              editTemplate || athlete
+                ? { ...(editTemplate ? { editTemplate } : {}), ...(athlete ? { athlete } : {}) }
+                : undefined,
+          },
+          initialEditTemplateId: editTemplate,
+          catalogBusySlug,
+          onAssign: handleAssign,
+          onRemove: (sessionId) => {
+            const removed = localSessions.find((session) => session.id === sessionId)
+            setLocalSessions((current) => current.filter((session) => session.id !== sessionId))
+            if (!removed) return
+            toast('Séance retirée', {
+              action: {
+                label: 'Annuler',
+                onClick: () =>
+                  setLocalSessions((current) =>
+                    current.some((session) => session.id === removed.id)
+                      ? current
+                      : [...current, removed],
+                  ),
+              },
+            })
+          },
+          onChangeTime: (sessionId, timeLocal) => {
+            setLocalSessions((current) =>
+              current.map((session) =>
+                session.id === sessionId ? { ...session, time_local: timeLocal } : session,
+              ),
+            )
+          },
+          onImportCatalog: handleImportCatalog,
+          onTemplateDeleted: (templateId) => {
+            setLocalSessions((current) =>
+              current.filter((session) => session.workout_template_id !== templateId),
+            )
+          },
+        }}
+      />
+    </>
   )
 }

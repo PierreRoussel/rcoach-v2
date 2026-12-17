@@ -1,6 +1,9 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 
+import { CoachDeadEnd } from '@/components/coach/CoachDeadEnd'
+import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
+import { CoachPageSkeleton } from '@/components/coach/CoachPageSkeleton'
 import { CoachPrescriptionEditor } from '@/components/coach/CoachPrescriptionEditor'
 import { CoachSessionExportPanel } from '@/components/coach/CoachSessionExportPanel'
 import { Button } from '@/components/ui/button'
@@ -16,24 +19,33 @@ function CoachPrescriptionDetailPage() {
   const { data: prescription, isLoading, error } = useCoachPrescription(prescriptionId)
 
   if (isLoading) {
-    return <p className="text-sm text-muted-foreground">Chargement…</p>
+    return <CoachPageSkeleton variant="editor" />
   }
 
   if (error || !prescription) {
     return (
-      <p className="text-sm text-destructive">
+      <CoachDeadEnd to="/coach/programs" actionLabel="Retour aux programmes" tone="error">
         {error instanceof Error ? error.message : 'Prescription introuvable.'}
-      </p>
+      </CoachDeadEnd>
     )
   }
 
   return (
     <div className="space-y-4">
-      <Button variant="ghost" size="sm" asChild>
-        <Link to="/coach/programs">
-          <ArrowLeft className="size-4" />
-          Programmes
-        </Link>
+      <CoachPageTitle title={`${prescription.title} · Prescription`} />
+      {/* Prescription assignée : on y arrive depuis la fiche du client, on y revient. */}
+      <Button variant="tonal" size="sm" className="rounded-full" asChild>
+        {prescription.athlete?.id ? (
+          <Link to="/coach/clients/$athleteId" params={{ athleteId: prescription.athlete.id }}>
+            <ArrowLeft className="size-4" />
+            Fiche client
+          </Link>
+        ) : (
+          <Link to="/coach/programs">
+            <ArrowLeft className="size-4" />
+            Programmes
+          </Link>
+        )}
       </Button>
 
       <PageHeader

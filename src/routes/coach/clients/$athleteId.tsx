@@ -23,6 +23,9 @@ import {
 import { resolveCoachDataAccess } from '@/lib/coach/data-sharing'
 import { ClientPrescriptionsCard } from '@/components/coach/ClientPrescriptionsCard'
 import { CoachClientActions } from '@/components/coach/CoachClientActions'
+import { CoachDeadEnd } from '@/components/coach/CoachDeadEnd'
+import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
+import { CoachPageSkeleton } from '@/components/coach/CoachPageSkeleton'
 import { BodyMetricsDialog, MaintenanceTile, type BodyView } from '@/components/coach/insights/BodyMetricsDialog'
 import { PrescriptionOutcomesTile } from '@/components/coach/insights/PrescriptionOutcomesTile'
 import { ClientBillingTile } from '@/components/coach/client-record/ClientBillingTile'
@@ -138,10 +141,11 @@ function CoachClientDetailPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1400px] space-y-4">
+      <CoachPageTitle title={isSelf ? 'Mon profil sportif' : `${name} · Fiche client`} />
       <Button variant="tonal" size="sm" className="rounded-full" asChild>
         <Link to="/coach">
           <ArrowLeft className="mr-1 size-4" />
-          Dashboard
+          Tableau de bord
         </Link>
       </Button>
 
@@ -166,7 +170,7 @@ function CoachClientDetailPage() {
         ) : null}
       </div>
 
-      {isLoading ? <p className="text-sm text-text2">Chargement de la fiche…</p> : null}
+      {isLoading ? <CoachPageSkeleton variant="record" /> : null}
       {error ? (
         <p className="text-sm text-destructive">
           {error instanceof Error ? error.message : 'Erreur de chargement'}
@@ -177,7 +181,9 @@ function CoachClientDetailPage() {
       ) : null}
 
       {data && !data.profile && !isSelf ? (
-        <p className="text-sm text-text2">Ce client n&apos;est pas (ou plus) rattaché à votre compte coach.</p>
+        <CoachDeadEnd to="/coach/clients" actionLabel="Voir mes clients">
+          Ce client n&apos;est pas (ou plus) rattaché à votre compte coach.
+        </CoachDeadEnd>
       ) : null}
 
       {relation && data?.profile ? (

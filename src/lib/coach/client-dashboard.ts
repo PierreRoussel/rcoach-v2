@@ -1,4 +1,5 @@
-import { differenceInCalendarDays, subDays } from 'date-fns'
+import { differenceInCalendarDays, format, subDays } from 'date-fns'
+import { fr } from 'date-fns/locale'
 
 import type { ClientWorkout, CoachClient } from '@/lib/graphql/operations'
 
@@ -158,4 +159,9 @@ export function formatRelativeWorkoutDate(
     day: 'numeric',
     month: 'short',
   })
+}
+
+/** Début de séance lisible pour le coach : « jeu. 17 déc. à 18h42 » (heure locale). */
+export function formatWorkoutStartLabel(date: string): string {
+  return format(new Date(date), "EEE d MMM 'à' HH'h'mm", { locale: fr })
 }

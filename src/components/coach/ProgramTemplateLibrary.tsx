@@ -26,6 +26,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import type { WorkoutTemplate } from '@/lib/graphql/operations'
+import { countLabel } from '@/lib/i18n/plural'
 
 type ProgramTemplateLibraryProps = {
   programName: string
@@ -193,7 +194,7 @@ export function ProgramTemplateLibrary({
               <LibraryRow
                 dragId={programTemplateDragId(template.id)}
                 title={template.name}
-                meta={`${template.workout_template_exercises.length} exercice(s)`}
+                meta={countLabel(template.workout_template_exercises.length, 'exercice')}
                 token={sessionColorToken(template.id)}
                 canAssign={canAssign}
                 dragEnabled={dragEnabled}

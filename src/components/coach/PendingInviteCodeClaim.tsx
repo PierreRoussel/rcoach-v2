@@ -1,3 +1,4 @@
+import { Check, Copy } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -13,6 +14,7 @@ import type { CoachClient } from '@/lib/graphql/operations'
 export function PendingInviteCodeClaim({ client }: { client: CoachClient }) {
   const resolve = useResolveCoachInviteClaim()
   const [error, setError] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
   const code = formatInviteCode(client.invite_code)
   if (client.status !== 'pending' || (!code && !client.claimed_email)) return null
 
@@ -25,14 +27,41 @@ export function PendingInviteCodeClaim({ client }: { client: CoachClient }) {
     }
   }
 
+  async function copyCode() {
+    if (!code) return
+    try {
+      await navigator.clipboard.writeText(code)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setError('Copie impossible : sélectionnez le code à la main.')
+    }
+  }
+
   return (
     <div className="w-full space-y-2 text-xs text-muted-foreground" data-testid="pending-invite-code">
       {code ? (
-        <p>
-          Autre adresse ? Transmettez le code{' '}
-          <span className="font-mono font-bold text-foreground">{code}</span> : l’athlète le saisit dans
-          Social → Rejoindre un coach, puis vous confirmez.
-        </p>
+        <div className="flex items-center gap-2">
+          <p className="min-w-0 flex-1">
+            Autre adresse ? Transmettez le code{' '}
+            <span className="font-mono font-bold text-foreground">{code}</span> : l’athlète le saisit
+            dans Social → Rejoindre un coach, puis vous confirmez.
+          </p>
+          <Button
+            type="button"
+            variant="tonal"
+            size="icon"
+            className="shrink-0"
+            aria-label={copied ? 'Code copié' : 'Copier le code'}
+            data-testid="pending-invite-copy"
+            onClick={() => void copyCode()}
+          >
+            {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+          </Button>
+          <span className="sr-only" aria-live="polite">
+            {copied ? 'Code copié' : ''}
+          </span>
+        </div>
       ) : null}
       {client.claimed_email ? (
         <div
