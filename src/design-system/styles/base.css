@@ -153,8 +153,11 @@
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      /* Sinon les délais de stagger (fill-mode both) laissent le contenu invisible. */
+      animation-delay: 0s !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
+      transition-delay: 0s !important;
     }
   }
 }
