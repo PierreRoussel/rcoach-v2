@@ -5059,3 +5059,321 @@ export const DELETE_COACH_POST = `
     }
   }
 `
+
+/*
+ * Export RGPD en libre-service (SPEC-RGPD-004, art. 15 et 20).
+ * Chaque requête filtre explicitement sur l'appelant (`$userId`) : les permissions
+ * Hasura laissent aussi lire les données d'athlètes (coach) ou d'amis, qui ne
+ * doivent pas se retrouver dans l'archive. Les listes sont paginées (limit/offset).
+ */
+export const EXPORT_MY_SINGLETONS = `
+  query ExportMySingletons($userId: uuid!) {
+    user_measurements(where: { user_id: { _eq: $userId } }, limit: 1) {
+      sex
+      age
+      height_cm
+      waist_cm
+      created_at
+      updated_at
+    }
+    weight_goals(where: { user_id: { _eq: $userId } }, limit: 1) {
+      target_weight_kg
+      start_weight_kg
+      goal_type
+      projected_completion_at
+      projection_weekly_rate_kg
+      created_at
+      updated_at
+    }
+    nutrition_settings(where: { user_id: { _eq: $userId } }, limit: 1) {
+      daily_calorie_target
+      carbs_pct
+      protein_pct
+      fat_pct
+      breakfast_pct
+      lunch_pct
+      snack_pct
+      dinner_pct
+      activity_level
+      calorie_adjustment
+      tdee_calculated
+      onboarded_at
+      created_at
+      updated_at
+    }
+  }
+`
+
+export const EXPORT_MY_WEIGHT_ENTRIES = `
+  query ExportMyWeightEntries($userId: uuid!, $limit: Int!, $offset: Int!) {
+    rows: weight_entries(
+      where: { user_id: { _eq: $userId } }
+      order_by: [{ logged_at: asc }, { id: asc }]
+      limit: $limit
+      offset: $offset
+    ) {
+      id
+      weight_kg
+      logged_at
+      source
+    }
+  }
+`
+
+export const EXPORT_MY_WAIST_ENTRIES = `
+  query ExportMyWaistEntries($userId: uuid!, $limit: Int!, $offset: Int!) {
+    rows: waist_entries(
+      where: { user_id: { _eq: $userId } }
+      order_by: [{ logged_at: asc }, { id: asc }]
+      limit: $limit
+      offset: $offset
+    ) {
+      id
+      waist_cm
+      logged_at
+      source
+    }
+  }
+`
+
+export const EXPORT_MY_WORKOUTS = `
+  query ExportMyWorkouts($userId: uuid!, $limit: Int!, $offset: Int!) {
+    rows: workouts(
+      where: { user_id: { _eq: $userId } }
+      order_by: [{ started_at: asc }, { id: asc }]
+      limit: $limit
+      offset: $offset
+    ) {
+      id
+      title
+      started_at
+      ended_at
+      notes
+      session_mode
+      created_at
+      heart_rate {
+        avg_bpm
+        max_bpm
+        reference_max_bpm
+        zone_minutes
+        per_minute
+      }
+      workout_exercises(order_by: { sort_order: asc }) {
+        sort_order
+        superset_id
+        notes
+        exercise {
+          name
+          name_fr
+        }
+        sets(order_by: { set_index: asc }) {
+          set_index
+          set_type
+          weight_kg
+          reps
+          distance_km
+          duration_seconds
+          rpe
+          completed_at
+        }
+      }
+    }
+  }
+`
+
+export const EXPORT_MY_MEAL_LOG = `
+  query ExportMyMealLog($userId: uuid!, $limit: Int!, $offset: Int!) {
+    rows: meal_log_entries(
+      where: { user_id: { _eq: $userId } }
+      order_by: [{ logged_date: asc }, { created_at: asc }, { id: asc }]
+      limit: $limit
+      offset: $offset
+    ) {
+      id
+      logged_date
+      meal_type
+      custom_name
+      quantity_g
+      servings
+      calories
+      carbs_g
+      protein_g
+      fat_g
+      created_at
+      food {
+        name
+        brand
+      }
+    }
+  }
+`
+
+export const EXPORT_MY_FOODS = `
+  query ExportMyFoods($userId: uuid!, $limit: Int!, $offset: Int!) {
+    rows: foods(
+      where: { user_id: { _eq: $userId } }
+      order_by: [{ created_at: asc }, { id: asc }]
+      limit: $limit
+      offset: $offset
+    ) {
+      id
+      name
+      brand
+      barcode
+      calories
+      carbs_g
+      protein_g
+      fat_g
+      sugar_g
+      saturated_fat_g
+      salt_g
+      serving_size_g
+      serving_label
+      created_at
+      updated_at
+    }
+  }
+`
+
+export const EXPORT_MY_FOOD_FAVORITES = `
+  query ExportMyFoodFavorites($userId: uuid!, $limit: Int!, $offset: Int!) {
+    rows: food_favorites(
+      where: { user_id: { _eq: $userId } }
+      order_by: [{ created_at: asc }, { id: asc }]
+      limit: $limit
+      offset: $offset
+    ) {
+      food_id
+      created_at
+    }
+  }
+`
+
+export const EXPORT_MY_WORKOUT_TEMPLATES = `
+  query ExportMyWorkoutTemplates($userId: uuid!, $limit: Int!, $offset: Int!) {
+    rows: workout_templates(
+      where: { user_id: { _eq: $userId } }
+      order_by: [{ created_at: asc }, { id: asc }]
+      limit: $limit
+      offset: $offset
+    ) {
+      id
+      name
+      folder_name
+      session_mode
+      default_rest_seconds
+      created_at
+      updated_at
+      workout_template_exercises(order_by: { sort_order: asc }) {
+        sort_order
+        superset_id
+        notes
+        default_rest_seconds
+        exercise {
+          name
+          name_fr
+        }
+        workout_template_sets(order_by: { set_index: asc }) {
+          set_index
+          set_type
+          weight_kg
+          reps
+          duration_seconds
+          rest_seconds
+        }
+      }
+    }
+  }
+`
+
+export const EXPORT_MY_SCHEDULED_SESSIONS = `
+  query ExportMyScheduledSessions($userId: uuid!, $limit: Int!, $offset: Int!) {
+    rows: scheduled_sessions(
+      where: { user_id: { _eq: $userId } }
+      order_by: [{ created_at: asc }, { id: asc }]
+      limit: $limit
+      offset: $offset
+    ) {
+      id
+      title
+      recurrence_type
+      weekdays
+      scheduled_date
+      time_local
+      start_date
+      end_date
+      is_active
+      created_at
+    }
+  }
+`
+
+export const EXPORT_MY_FRIENDSHIPS = `
+  query ExportMyFriendships($userId: uuid!, $limit: Int!, $offset: Int!) {
+    rows: friendships(
+      where: { _or: [{ requester_id: { _eq: $userId } }, { addressee_id: { _eq: $userId } }] }
+      order_by: [{ created_at: asc }, { id: asc }]
+      limit: $limit
+      offset: $offset
+    ) {
+      id
+      requester_id
+      addressee_id
+      invited_email
+      status
+      created_at
+    }
+  }
+`
+
+export const EXPORT_MY_FEED_POSTS = `
+  query ExportMyFeedPosts($userId: uuid!, $limit: Int!, $offset: Int!) {
+    rows: feed_posts(
+      where: { user_id: { _eq: $userId } }
+      order_by: [{ created_at: asc }, { id: asc }]
+      limit: $limit
+      offset: $offset
+    ) {
+      id
+      workout_id
+      format
+      caption
+      photo_file_id
+      created_at
+    }
+  }
+`
+
+export const EXPORT_MY_BADGES = `
+  query ExportMyBadges($userId: uuid!, $limit: Int!, $offset: Int!) {
+    rows: user_badges(
+      where: { user_id: { _eq: $userId } }
+      order_by: [{ unlocked_at: asc }, { id: asc }]
+      limit: $limit
+      offset: $offset
+    ) {
+      badge_key
+      unlocked_at
+    }
+  }
+`
+
+export const EXPORT_MY_SUBSCRIPTIONS = `
+  query ExportMySubscriptions($userId: uuid!, $limit: Int!, $offset: Int!) {
+    rows: subscriptions(
+      where: { user_id: { _eq: $userId } }
+      order_by: [{ created_at: asc }, { id: asc }]
+      limit: $limit
+      offset: $offset
+    ) {
+      tier
+      status
+      billing_period
+      current_period_end
+      provider
+      trial_consumed_at
+      created_at
+      updated_at
+    }
+  }
+`

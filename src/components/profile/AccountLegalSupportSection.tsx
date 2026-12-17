@@ -15,6 +15,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { FormMessage } from '@/components/ui/form'
 import { LegalLinksRow } from '@/components/legal/LegalLinksRow'
+import { AccountDataExportSection } from '@/components/profile/AccountDataExportSection'
 import { signOutAndClearLocalData } from '@/lib/auth/sign-out'
 import { queryClient } from '@/lib/query-client'
 import { PLAY_SUBSCRIPTIONS_URL } from '@/lib/billing/play-billing'
@@ -69,10 +70,12 @@ export function AccountLegalSupportSection() {
 
       <LegalLinksRow includeCgv className="justify-start" />
 
+      <AccountDataExportSection />
+
       <div className="rounded-[12px] bg-surface2 p-4">
         <h3 className="text-sm font-semibold text-destructive">Supprimer mon compte</h3>
         <p className="mt-1 text-sm text-text2">
-          Action définitive. Vos données seront supprimées sous 30 jours, sauf obligation légale.
+          Action définitive. Vos données seront supprimées sous 30 jours, sauf obligation légale. Exportez-les d’abord si vous souhaitez les conserver.
         </p>
         <AlertDialog>
           <AlertDialogTrigger asChild>

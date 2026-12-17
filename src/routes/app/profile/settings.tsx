@@ -121,7 +121,7 @@ function AccountSettingsPage() {
         <CardHeader>
           <CardTitle className="text-base">Aide & légal</CardTitle>
           <CardDescription className="text-sm">
-            Support, documents légaux et suppression de compte.
+            Support, documents légaux, export de vos données et suppression de compte.
           </CardDescription>
         </CardHeader>
         <CardContent>
