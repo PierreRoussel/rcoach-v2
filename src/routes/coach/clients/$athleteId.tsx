@@ -18,7 +18,9 @@ import {
   VolumeTile,
   WeeklyAttendanceTile,
   WeightTile,
+  NotSharedTile,
 } from '@/components/coach/insights/ClientInsightTiles'
+import { resolveCoachDataAccess } from '@/lib/coach/data-sharing'
 import { ClientPrescriptionsCard } from '@/components/coach/ClientPrescriptionsCard'
 import { CoachClientActions } from '@/components/coach/CoachClientActions'
 import { BodyMetricsDialog, MaintenanceTile, type BodyView } from '@/components/coach/insights/BodyMetricsDialog'
@@ -76,6 +78,8 @@ function CoachClientDetailPage() {
     [clients, athleteId, isSelf],
   )
   const clientSince = relation?.created_at ?? null
+  // Opt-in athlète : poids/mensurations et nutrition masqués tant qu'il ne les partage pas.
+  const access = resolveCoachDataAccess(relation, isSelf)
   const clientLink = relation?.status === 'active' ? relation : null
   // P1-12 : ouvrir la fiche marque les notifications de cet athlète comme lues.
   const { byAthlete: coachEvents } = useCoachEvents()
@@ -204,12 +208,24 @@ function CoachClientDetailPage() {
             <RpeTile weeks={insights.weeks} />
             <VolumeTile weeks={insights.weeks} />
 
-            <DietTile diet={insights.diet} onOpen={() => setBodyView('diet')} />
+            {access.nutrition ? (
+              <DietTile diet={insights.diet} onOpen={() => setBodyView('diet')} />
+            ) : (
+              <NotSharedTile title="Diète" testId="client-tile-diet-not-shared" />
+            )}
             <HabitsTile habits={insights.habits} />
 
-            <WeightTile weight={insights.weight} onOpen={() => setBodyView('weight')} />
+            {access.bodyMetrics ? (
+              <WeightTile weight={insights.weight} onOpen={() => setBodyView('weight')} />
+            ) : (
+              <NotSharedTile title="Poids" testId="client-tile-weight-not-shared" />
+            )}
             <MusclesTile muscles={insights.muscles} />
-            <MaintenanceTile estimate={insights.maintenance} bmr={insights.bmr} />
+            {access.bodyMetrics && access.nutrition ? (
+              <MaintenanceTile estimate={insights.maintenance} bmr={insights.bmr} />
+            ) : (
+              <NotSharedTile title="Maintenance" testId="client-tile-maintenance-not-shared" />
+            )}
             <RecentSessionsTile workouts={data.workouts} athleteId={athleteId} />
           </div>
           <div className="mt-4">

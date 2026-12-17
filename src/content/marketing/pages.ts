@@ -295,7 +295,7 @@ export const COACH_PAGE: MarketingPageContent = {
     {
       question: 'Puis-je suivre la nutrition de mes clients ?',
       answer:
-        'Vous consultez l’activité et les séances de vos athlètes. Le détail nutrition dépend des données qu’ils renseignent dans leur app.',
+        'Vous consultez l’activité et les séances de vos athlètes. Poids, mensurations et nutrition sont des données de santé : chaque athlète choisit de vous les partager depuis son profil, et peut retirer ce partage à tout moment.',
     },
     {
       question: 'L’espace coach est-il payant ?',

@@ -77,6 +77,8 @@ const MY_COACHES = `
       birth_date
       phone
       contact_email
+      share_body_metrics
+      share_nutrition
       coach { id display_name avatar_url coach_profile { display_name_pro business_name } }
     }
   }
@@ -145,6 +147,16 @@ async function activateLink(rowId: string, coachId: string, athleteId: string) {
   }
 }
 
+const SET_SHARING = `
+  mutation SetCoachDataSharing($id: uuid!, $set: coach_clients_set_input!) {
+    update_coach_clients_by_pk(pk_columns: { id: $id }, _set: $set) {
+      id
+      share_body_metrics
+      share_nutrition
+    }
+  }
+`
+
 const CLEAR_CLAIM = { claimed_by: null, claimed_email: null, claimed_at: null }
 
 export default async function coachInviteRespond(req: FunctionRequest, res: FunctionResponse) {
@@ -188,6 +200,29 @@ export default async function coachInviteRespond(req: FunctionRequest, res: Func
       }
       await graphqlAdminRequest(SET_STATUS, { id: link.id, set: { status: 'archived' } })
       res.status(200).json({ ok: true, status: 'archived' })
+      return
+    }
+
+    // Opt-in athlète : seul l'athlète d'une relation active choisit ce que son coach voit.
+    if (input.action === 'sharing') {
+      const { coach_clients_by_pk: link } = await graphqlAdminRequest<{
+        coach_clients_by_pk: { id: string; athlete_id: string | null; status: string } | null
+      }>(GET_LINK, { id: input.clientId })
+      if (!link || link.athlete_id !== userId || link.status !== 'active' || !input.sharing) {
+        res.status(404).json({ error: 'Relation introuvable.' })
+        return
+      }
+      const data = await graphqlAdminRequest<{
+        update_coach_clients_by_pk: { share_body_metrics: boolean; share_nutrition: boolean } | null
+      }>(SET_SHARING, { id: link.id, set: input.sharing })
+      const updated = data.update_coach_clients_by_pk
+      res.status(200).json({
+        ok: true,
+        sharing: {
+          bodyMetrics: updated?.share_body_metrics === true,
+          nutrition: updated?.share_nutrition === true,
+        },
+      })
       return
     }
 

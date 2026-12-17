@@ -41,6 +41,13 @@ export type MyCoach = {
   since: string
   /** Identité que le coach détient sur l'athlète (accès RGPD, lecture seule). */
   identity?: HeldIdentity
+  /** Opt-in athlète : données de santé visibles par ce coach (désactivé par défaut). */
+  sharing?: CoachDataSharing
+}
+
+export type CoachDataSharing = {
+  bodyMetrics: boolean
+  nutrition: boolean
 }
 
 /** Coaches the signed-in athlete is actively linked to. */
@@ -83,6 +90,49 @@ export function useRespondCoachInvitation() {
           queryClient.invalidateQueries({ queryKey: [...queryKey] }),
         ),
       )
+    },
+  })
+}
+
+/** Opt-in athlète (adr-coach-data-sharing-opt-in) : active ou coupe un partage pour un coach. */
+export function useUpdateCoachSharing() {
+  const { nhost, user } = useAuth()
+  const queryClient = useQueryClient()
+  const myCoachesKey = ['coach-invitations', 'my-coaches', user?.id]
+
+  return useMutation({
+    mutationFn: async (input: { clientId: string; sharing: Partial<CoachDataSharing> }) => {
+      const token = nhost.getUserSession()?.accessToken
+      if (!token) throw new Error('Session expirée, reconnectez-vous.')
+      return postNhostFunction<{ ok: true; sharing: CoachDataSharing }>(token, 'coach-invite-respond', {
+        action: 'sharing',
+        ...input,
+      })
+    },
+    onMutate: async (input) => {
+      await queryClient.cancelQueries({ queryKey: myCoachesKey })
+      const previous = queryClient.getQueryData<MyCoach[]>(myCoachesKey)
+      queryClient.setQueryData<MyCoach[]>(myCoachesKey, (coaches) =>
+        coaches?.map((coach) =>
+          coach.id === input.clientId
+            ? {
+                ...coach,
+                sharing: {
+                  bodyMetrics: coach.sharing?.bodyMetrics ?? false,
+                  nutrition: coach.sharing?.nutrition ?? false,
+                  ...input.sharing,
+                },
+              }
+            : coach,
+        ),
+      )
+      return { previous }
+    },
+    onError: (_error, _input, context) => {
+      queryClient.setQueryData(myCoachesKey, context?.previous)
+    },
+    onSettled: async () => {
+      await queryClient.invalidateQueries({ queryKey: myCoachesKey })
     },
   })
 }

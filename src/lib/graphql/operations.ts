@@ -1020,6 +1020,10 @@ export type CoachClient = {
   /** P2-02 : adresse du compte qui a saisi le code, à confirmer par le coach. */
   claimed_email?: string | null
   claimed_at?: string | null
+  /** Opt-in athlète (lecture seule côté coach) : poids, tour de taille, mensurations. */
+  share_body_metrics?: boolean
+  /** Opt-in athlète (lecture seule côté coach) : journal alimentaire, objectifs. */
+  share_nutrition?: boolean
   athlete: { id: string; display_name: string } | null
 }
 
@@ -1111,6 +1115,8 @@ export const LIST_MY_COACH_CLIENTS = `
       invite_code
       claimed_email
       claimed_at
+      share_body_metrics
+      share_nutrition
       athlete {
         id
         display_name

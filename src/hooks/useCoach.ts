@@ -24,6 +24,7 @@ import { programDayFromTemplateSnapshot } from '@/lib/coach/program-day-from-tem
 import { buildProgramTemplateSnapshot } from '@/lib/coach/program-snapshot'
 import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import { graphqlRequest } from '@/lib/graphql/request'
+import { isGraphqlMissingFieldError } from '@/lib/graphql/schema-errors'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { postNhostFunction } from '@/lib/nhost/function-request'
 import { normalizeInviteEmail } from '@/lib/coach/client-invitations'
@@ -36,10 +37,18 @@ export function useCoachClients() {
     queryKey: ['coach', 'clients', userId],
     enabled: isAuthenticated && Boolean(userId),
     queryFn: async () => {
-      const data = await graphqlRequest<{ coach_clients: CoachClient[] }>(
-        nhost,
-        LIST_MY_COACH_CLIENTS,
-      )
+      let data: { coach_clients: CoachClient[] }
+      try {
+        data = await graphqlRequest<{ coach_clients: CoachClient[] }>(nhost, LIST_MY_COACH_CLIENTS)
+      } catch (error) {
+        // Front servi avant la migration opt-in : on relit sans les colonnes de partage
+        // (rien n'est alors partagé, comme le veut le défaut).
+        if (!isGraphqlMissingFieldError(error, 'share_body_metrics')) throw error
+        data = await graphqlRequest<{ coach_clients: CoachClient[] }>(
+          nhost,
+          LIST_MY_COACH_CLIENTS.replace(/\s+share_body_metrics\s+share_nutrition/, ''),
+        )
+      }
       return data.coach_clients.filter(
         (client) => client.coach_id === nhost.getUserSession()?.user?.id,
       )

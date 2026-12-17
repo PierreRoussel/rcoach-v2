@@ -12,6 +12,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { Switch } from '@/components/ui/switch'
 import {
   Card,
   CardContent,
@@ -24,6 +25,8 @@ import { FeedbackMessage } from '@/components/ui/feedback-message'
 import {
   useMyCoaches,
   useRespondCoachInvitation,
+  useUpdateCoachSharing,
+  type CoachDataSharing,
   type MyCoach,
 } from '@/hooks/useCoachInvitations'
 
@@ -36,6 +39,58 @@ function formatSince(value: string): string {
 }
 
 /** Profile card listing the athlete's coach(es); hidden when there is none. */
+const SHARING_OPTIONS: Array<{ key: keyof CoachDataSharing; label: string; hint: string }> = [
+  {
+    key: 'bodyMetrics',
+    label: 'Poids et mensurations',
+    hint: 'Poids, tour de taille, taille, âge et sexe.',
+  },
+  {
+    key: 'nutrition',
+    label: 'Nutrition',
+    hint: 'Journal alimentaire et objectifs caloriques.',
+  },
+]
+
+/** Opt-in RGPD : données de santé partagées coach par coach, désactivées par défaut. */
+function CoachSharingControls({ coach }: { coach: MyCoach }) {
+  const update = useUpdateCoachSharing()
+  const [error, setError] = useState<string | null>(null)
+
+  async function toggle(key: keyof CoachDataSharing, value: boolean) {
+    setError(null)
+    try {
+      await update.mutateAsync({ clientId: coach.id, sharing: { [key]: value } })
+    } catch (toggleError) {
+      setError(toggleError instanceof Error ? toggleError.message : 'Action impossible.')
+    }
+  }
+
+  return (
+    <div className="space-y-2 rounded-xl bg-surface2 px-3 py-2.5" data-testid="my-coach-sharing">
+      <p className="text-xs font-semibold text-foreground">Données de santé partagées</p>
+      {SHARING_OPTIONS.map((option) => {
+        const id = `coach-sharing-${coach.id}-${option.key}`
+        return (
+          <div key={option.key} className="flex items-center justify-between gap-3">
+            <label htmlFor={id} className="min-w-0 text-sm">
+              <span className="block font-medium">{option.label}</span>
+              <span className="block text-xs text-muted-foreground">{option.hint}</span>
+            </label>
+            <Switch
+              id={id}
+              data-testid={`my-coach-sharing-${option.key}`}
+              checked={coach.sharing?.[option.key] ?? false}
+              onCheckedChange={(checked) => void toggle(option.key, checked)}
+            />
+          </div>
+        )
+      })}
+      {error ? <FeedbackMessage variant="error">{error}</FeedbackMessage> : null}
+    </div>
+  )
+}
+
 export function MyCoachCard() {
   const { data: coaches } = useMyCoaches()
   const respond = useRespondCoachInvitation()
@@ -61,7 +116,8 @@ export function MyCoachCard() {
       <CardHeader>
         <CardTitle className="text-base">{coaches.length > 1 ? 'Mes coachs' : 'Mon coach'}</CardTitle>
         <CardDescription className="text-sm">
-          Votre coach voit vos séances et peut vous envoyer des programmes.
+          Votre coach voit vos séances et peut vous envoyer des programmes. Poids, mensurations et
+          nutrition ne sont partagés que si vous l&apos;activez.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -110,6 +166,7 @@ export function MyCoachCard() {
                 ))}
               </div>
             ) : null}
+            <CoachSharingControls coach={coach} />
           </div>
         ))}
         {error ? <FeedbackMessage variant="error">{error}</FeedbackMessage> : null}

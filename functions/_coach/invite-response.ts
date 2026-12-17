@@ -7,15 +7,31 @@ export type InviteAction =
   | 'claim'
   | 'confirm-claim'
   | 'reject-claim'
+  | 'sharing'
+
+/** Opt-in athlète (adr-coach-data-sharing-opt-in) : colonnes coach_clients modifiées. */
+export type SharingPatch = {
+  share_body_metrics?: boolean
+  share_nutrition?: boolean
+}
 
 const CLIENT_ACTIONS = new Set(['accept', 'decline', 'leave', 'confirm-claim', 'reject-claim'])
 
 export function parseInviteAction(
   body: unknown,
-): { action: InviteAction; clientId?: string; code?: string } | null {
+): { action: InviteAction; clientId?: string; code?: string; sharing?: SharingPatch } | null {
   if (!body || typeof body !== 'object') return null
-  const { action, clientId, code } = body as { action?: unknown; clientId?: unknown; code?: unknown }
+  const { action, clientId, code, sharing } = body as {
+    action?: unknown
+    clientId?: unknown
+    code?: unknown
+    sharing?: unknown
+  }
   if (action === 'list' || action === 'coaches') return { action }
+  if (action === 'sharing') {
+    const patch = parseSharingPatch(sharing)
+    return patch && typeof clientId === 'string' && clientId ? { action, clientId, sharing: patch } : null
+  }
   if (action === 'claim') {
     const normalized = normalizeInviteCode(code)
     return normalized ? { action, code: normalized } : null
@@ -24,6 +40,19 @@ export function parseInviteAction(
     return { action: action as InviteAction, clientId }
   }
   return null
+}
+
+/**
+ * Partage choisi par l'athlète : `{ bodyMetrics?: boolean, nutrition?: boolean }`,
+ * au moins un booléen. Toute autre clé est ignorée (jamais d'écriture libre).
+ */
+export function parseSharingPatch(value: unknown): SharingPatch | null {
+  if (!value || typeof value !== 'object') return null
+  const { bodyMetrics, nutrition } = value as { bodyMetrics?: unknown; nutrition?: unknown }
+  const patch: SharingPatch = {}
+  if (typeof bodyMetrics === 'boolean') patch.share_body_metrics = bodyMetrics
+  if (typeof nutrition === 'boolean') patch.share_nutrition = nutrition
+  return Object.keys(patch).length ? patch : null
 }
 
 /** P2-02 — code d'invitation : 10 caractères hexadécimaux, saisie tolérante (espaces, tirets, casse). */
@@ -88,6 +117,8 @@ export type MyCoachRow = {
   birth_date?: string | null
   phone?: string | null
   contact_email?: string | null
+  share_body_metrics?: boolean | null
+  share_nutrition?: boolean | null
   coach: {
     id: string
     display_name: string | null
@@ -119,5 +150,9 @@ export function mapMyCoachRow(row: MyCoachRow) {
     avatarUrl: row.coach?.avatar_url ?? null,
     since: row.created_at,
     identity,
+    sharing: {
+      bodyMetrics: row.share_body_metrics === true,
+      nutrition: row.share_nutrition === true,
+    },
   }
 }
