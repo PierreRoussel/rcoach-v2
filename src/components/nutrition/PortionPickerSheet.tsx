@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 
+import { FoodCookingStatePill } from '@/components/nutrition/FoodCookingStatePill'
 import { FoodFavoriteButton } from '@/components/nutrition/FoodFavoriteButton'
 import { FoodMacroStat } from '@/components/nutrition/FoodMacroStat'
 import { FoodNutrientBadges } from '@/components/nutrition/FoodNutrientBadges'
@@ -17,6 +18,7 @@ import {
 } from '@/components/ui/drawer'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useFoodPortionTypes } from '@/hooks/useFoodRenameAndPortions'
+import { formatFoodDisplayName } from '@/lib/nutrition/food-search-result'
 import { formatNutrient, scaleNutrientsPer100g, type PortionInput } from '@/lib/nutrition/nutrient-math'
 import {
   buildPortionOptions,
@@ -114,6 +116,7 @@ export function PortionPickerSheet({
     return null
   }
 
+  const { cookingState, fullName } = formatFoodDisplayName(food.name, food.source)
   const portion = portionInputFromOption(selectedOption, Number(quantity) || 0, food)
   const preview = scaleNutrientsPer100g(food, portion)
   const quantityLabel =
@@ -127,7 +130,12 @@ export function PortionPickerSheet({
         <DrawerHeader className="shrink-0 px-4 text-left">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1 space-y-1.5">
-              <DrawerTitle>{food.name}</DrawerTitle>
+              <div className="flex items-start gap-2">
+                <DrawerTitle className="min-w-0">{fullName}</DrawerTitle>
+                {cookingState ? (
+                  <FoodCookingStatePill state={cookingState} className="mt-0.5" />
+                ) : null}
+              </div>
               <DrawerDescription>
                 {food.brand ? `${food.brand} · ` : ''}
                 Choisissez la quantité à ajouter.

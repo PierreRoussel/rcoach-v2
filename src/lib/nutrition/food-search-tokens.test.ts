@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest'
 import {
   extractFoodSearchTokens,
   buildFoodSearchHaystack,
+  detectFoodCookingState,
   foodSearchTokenMatches,
   matchesAllFoodSearchTokens,
   scoreCiqualFoodMatch,
   scoreFoodSearchMatch,
+  singularizeFoodSearchWord,
   sortFoodSearchResultsGrouped,
 } from '@/lib/nutrition/food-search-tokens'
 
@@ -129,5 +131,71 @@ describe('scoreCiqualFoodMatch — féculents', () => {
     const cooked = scoreCiqualFoodMatch('Tomate, cuite', 'tomate', ['tomate'])
 
     expect(raw).toBeGreaterThan(cooked)
+  })
+})
+
+describe('ligatures, apostrophes et pluriels', () => {
+  it('folds œ / æ and typographic apostrophes', () => {
+    expect(buildFoodSearchHaystack('Pâtes aux Œufs frais')).toBe('pates aux oeufs frais')
+    expect(buildFoodSearchHaystack('Flocons d’avoine')).toBe("flocons d'avoine")
+    expect(buildFoodSearchHaystack('Oeuf d&apos;oie')).toBe("oeuf d'oie")
+  })
+
+  it('splits tokens on apostrophes and drops the elided article', () => {
+    expect(extractFoodSearchTokens('flocons d’avoine')).toEqual(['flocons', 'avoine'])
+    expect(extractFoodSearchTokens("flocons d'avoine")).toEqual(['flocons', 'avoine'])
+  })
+
+  it('matches « œufs » against « Oeuf, cru » and « flocons » against « Flocon »', () => {
+    expect(
+      matchesAllFoodSearchTokens(buildFoodSearchHaystack('Oeuf, cru'), extractFoodSearchTokens('œufs')),
+    ).toBe(true)
+    expect(
+      matchesAllFoodSearchTokens(
+        buildFoodSearchHaystack("Flocon d'avoine"),
+        extractFoodSearchTokens('flocons d’avoine'),
+      ),
+    ).toBe(true)
+  })
+
+  it('singularizes words of 4+ letters only', () => {
+    expect(singularizeFoodSearchWord('flocons')).toBe('flocon')
+    expect(singularizeFoodSearchWord('gateaux')).toBe('gateau')
+    expect(singularizeFoodSearchWord('pois')).toBe('poi')
+    expect(singularizeFoodSearchWord('jus')).toBe('jus')
+    expect(singularizeFoodSearchWord('express')).toBe('express')
+  })
+
+  it('ranks « Oeuf, cru » first for « œuf »', () => {
+    const names = ["Oeuf, blanc (blanc d'oeuf), cru", 'Oeuf de caille, cru', 'Oeuf, cru', 'Oeuf, dur']
+    const tokens = extractFoodSearchTokens('œuf')
+    const ranked = [...names].sort(
+      (left, right) =>
+        scoreCiqualFoodMatch(right, 'œuf', tokens) - scoreCiqualFoodMatch(left, 'œuf', tokens),
+    )
+    expect(ranked[0]).toBe('Oeuf, cru')
+  })
+})
+
+describe('état de cuisson tapé dans la requête', () => {
+  it('detects raw / cooked words', () => {
+    expect(detectFoodCookingState('Poulet, filet, cuit')).toBe('cuit')
+    expect(detectFoodCookingState('Tomate, crue')).toBe('cru')
+    expect(detectFoodCookingState('Boeuf, grillé')).toBe('cuit')
+    expect(detectFoodCookingState('Pâtes de blé dur')).toBeNull()
+  })
+
+  it('« riz cru » remonte le riz cru malgré la préférence cuite par défaut', () => {
+    const tokens = extractFoodSearchTokens('riz cru')
+    const raw = scoreCiqualFoodMatch('Riz blanc, cru', 'riz cru', tokens)
+    const cooked = scoreCiqualFoodMatch('Riz blanc, cuit, non salé', 'riz cru', tokens)
+    expect(raw).toBeGreaterThan(cooked)
+  })
+
+  it('« tomate cuite » remonte la tomate cuite malgré la préférence crue', () => {
+    const tokens = extractFoodSearchTokens('tomate cuite')
+    const raw = scoreCiqualFoodMatch('Tomate, crue', 'tomate cuite', tokens)
+    const cooked = scoreCiqualFoodMatch('Tomate, cuite', 'tomate cuite', tokens)
+    expect(cooked).toBeGreaterThan(raw)
   })
 })

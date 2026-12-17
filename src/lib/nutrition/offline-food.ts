@@ -4,6 +4,7 @@ import {
   extractFoodSearchTokens,
   matchesAllFoodSearchTokens,
   normalizeFoodSearchQuery,
+  sortFoodSearchResultsGrouped,
 } from '@/lib/nutrition/food-search-tokens'
 import type { Food } from '@/lib/nutrition/types'
 
@@ -27,6 +28,14 @@ export async function cacheFood(food: Food) {
   await db.foodsCache.put(food)
 }
 
+/** Mise en cache groupée (une transaction IndexedDB au lieu d'une par aliment). */
+export async function cacheFoods(foods: Food[]) {
+  if (foods.length === 0) {
+    return
+  }
+  await db.foodsCache.bulkPut(foods)
+}
+
 export async function getCachedFood(id: string) {
   return db.foodsCache.get(id)
 }
@@ -40,16 +49,22 @@ export async function searchCachedFoods(query: string, limit = 20) {
   const tokens = extractFoodSearchTokens(query)
   const foods = await db.foodsCache.toArray()
 
-  return foods
-    .filter((food) => {
-      const haystack = buildFoodSearchHaystack(food.name, food.brand, food.barcode)
-      if (tokens.length >= 2) {
-        return matchesAllFoodSearchTokens(haystack, tokens)
-      }
+  const matches = foods.filter((food) => {
+    const haystack = buildFoodSearchHaystack(food.name, food.brand, food.barcode)
+    if (tokens.length >= 2) {
+      return matchesAllFoodSearchTokens(haystack, tokens)
+    }
 
-      return haystack.includes(normalized)
-    })
-    .slice(0, limit)
+    return haystack.includes(normalized)
+  })
+
+  // Même ordre qu'en ligne (CIQUAL pertinent d'abord) avant de couper.
+  return sortFoodSearchResultsGrouped(matches, query, tokens, (food) => ({
+    source: food.source,
+    name: food.name,
+    brand: food.brand,
+    barcode: food.barcode,
+  })).slice(0, limit)
 }
 
 export function buildLocalFood(

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  formatFoodDisplayName,
   mapFoodToSearchResult,
+  resolveCreateFoodPrefill,
   normalizeFoodNutrients,
   resolveFoodSearchSource,
 } from '@/lib/nutrition/food-search-result'
@@ -89,5 +91,95 @@ describe('resolveFoodSearchSource', () => {
     }
     const result = mapFoodToSearchResult(communityFood, undefined, me)
     expect(result.source).toBe('community')
+  })
+})
+
+describe('formatFoodDisplayName', () => {
+  it.each([
+    [
+      'Pâtes alimentaires, cuites, sans sel ajouté',
+      { title: 'Pâtes alimentaires', qualifiers: null, cookingState: 'cuit' },
+    ],
+    [
+      'Poulet, filet, sans peau, cuit',
+      { title: 'Poulet, filet', qualifiers: 'sans peau', cookingState: 'cuit' },
+    ],
+    ['Oeuf, cru', { title: 'Oeuf', qualifiers: null, cookingState: 'cru' }],
+    [
+      "Oeuf, blanc (blanc d'oeuf, cru), cru",
+      { title: 'Oeuf', qualifiers: "blanc (blanc d'oeuf, cru)", cookingState: 'cru' },
+    ],
+    [
+      'Riz blanc, cuit, non salé',
+      { title: 'Riz blanc', qualifiers: 'non salé', cookingState: 'cuit' },
+    ],
+    [
+      'Sauce tomate aux oignons, préemballée',
+      { title: 'Sauce tomate aux oignons', qualifiers: null, cookingState: null },
+    ],
+    [
+      'Boeuf, steak haché 15% MG, grillé',
+      { title: 'Boeuf', qualifiers: 'steak haché 15% MG, grillé', cookingState: 'cuit' },
+    ],
+  ])('%s', (name, expected) => {
+    expect(formatFoodDisplayName(name, 'ciqual')).toEqual({ ...expected, fullName: name })
+  })
+
+  it('moves a trailing cooking word of a comma-less name to the pill', () => {
+    expect(formatFoodDisplayName('Oeuf cru', 'ciqual')).toMatchObject({
+      title: 'Oeuf',
+      cookingState: 'cru',
+    })
+    expect(formatFoodDisplayName('Oeuf de caille, cru', 'ciqual').title).toBe('Oeuf de caille')
+    expect(formatFoodDisplayName('Poulet, filet sans peau cru, bio', 'ciqual')).toMatchObject({
+      title: 'Poulet',
+      qualifiers: 'filet sans peau, bio',
+      cookingState: 'cru',
+    })
+  })
+
+  it('decodes raw XML entities stored by the CIQUAL import', () => {
+    expect(formatFoodDisplayName('Oeuf d&apos;oie, cru', 'ciqual')).toMatchObject({
+      title: "Oeuf d'oie",
+      fullName: "Oeuf d'oie, cru",
+    })
+    expect(
+      formatFoodDisplayName('Oeuf, blanc (blanc d&apos;oeuf), cru', 'ciqual').qualifiers,
+    ).toBe("blanc (blanc d'oeuf)")
+    expect(formatFoodDisplayName('Lait &amp; céréales', 'open_food_facts').title).toBe(
+      'Lait & céréales',
+    )
+  })
+
+  it('keeps non-CIQUAL names untouched', () => {
+    expect(formatFoodDisplayName('Skyr nature, Siggi’s', 'open_food_facts')).toEqual({
+      title: 'Skyr nature, Siggi’s',
+      qualifiers: null,
+      cookingState: null,
+      fullName: 'Skyr nature, Siggi’s',
+    })
+  })
+})
+
+describe('resolveCreateFoodPrefill', () => {
+  it('turns the query into a capitalized name', () => {
+    expect(resolveCreateFoodPrefill('  galette   maison ')).toEqual({
+      mode: 'manual',
+      name: 'Galette maison',
+    })
+    expect(resolveCreateFoodPrefill('œuf mollet')).toEqual({ mode: 'manual', name: 'Œuf mollet' })
+  })
+
+  it('routes barcodes to the barcode mode', () => {
+    expect(resolveCreateFoodPrefill('3017620422003')).toEqual({
+      mode: 'barcode',
+      barcode: '3017620422003',
+    })
+  })
+
+  it('caps the name length and ignores too-short queries', () => {
+    expect(resolveCreateFoodPrefill('a')).toBeNull()
+    const prefill = resolveCreateFoodPrefill('x'.repeat(200))
+    expect(prefill?.mode === 'manual' && prefill.name.length).toBe(120)
   })
 })

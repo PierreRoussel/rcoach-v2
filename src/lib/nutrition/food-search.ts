@@ -11,13 +11,17 @@ import { graphqlRequest } from '@/lib/graphql/request'
 import {
   buildFoodSearchHaystack,
   extractFoodSearchTokens,
+  isFoodCookingStateWord,
   matchesAllFoodSearchTokens,
   normalizeFoodSearchQuery,
   scoreCiqualFoodMatch,
+  scoreFoodSearchMatch,
+  singularizeFoodSearchWord,
   sortFoodSearchByRelevance,
   sortFoodSearchResultsGrouped,
 } from '@/lib/nutrition/food-search-tokens'
 import { resolveFoodSearchSource } from '@/lib/nutrition/food-search-result'
+import { expandFoodSearchSynonyms } from '@/lib/nutrition/food-search-synonyms'
 import type { Food } from '@/lib/nutrition/types'
 
 export const USER_FOOD_SEARCH_MIN_LENGTH = 2
@@ -27,6 +31,9 @@ export const OFF_CATALOG_FALLBACK_MIN_RESULTS = 12
 export const CIQUAL_SEARCH_LIMIT = 8
 export const COMMUNITY_SEARCH_LIMIT = 8
 export const OFF_CATALOG_SEARCH_LIMIT = 10
+/** Candidats récupérés par motif (préfixe + contient) avant classement client. */
+export const CIQUAL_CANDIDATE_LIMIT = 40
+export const OFF_CATALOG_CANDIDATE_LIMIT = 20
 
 type FoodSearchScope = 'user' | 'ciqual' | 'community' | 'off'
 
@@ -37,27 +44,63 @@ export type FoodSearchPattern = {
 
 export { normalizeFoodSearchQuery }
 
+/**
+ * Texte de recherche pour les motifs ILIKE : replié (accents, œ), mots ≥ 4 lettres au
+ * singulier, tirets en `_` (joker 1 caractère) et apostrophes en `%` : en base on trouve
+ * « d'avoine », « d’avoine » et même l'entité brute « d&apos;avoine » (import CIQUAL).
+ */
+export function buildFoodSearchDbText(query: string) {
+  return stripFoodCookingStateWords(normalizeFoodSearchQuery(query))
+    .replace(/[^\s'-]+/g, (word) => singularizeFoodSearchWord(word))
+    .replace(/-/g, '_')
+    .replace(/'/g, '%')
+}
+
+/**
+ * « riz cuit » → « riz » : CIQUAL écrit « Riz blanc, cuit », le motif `%riz cuit%` ne
+ * trouverait rien. L'état tapé reste pris en compte par le classement.
+ */
+function stripFoodCookingStateWords(normalized: string) {
+  const words = normalized.split(' ')
+  const kept = words.filter((word) => !isFoodCookingStateWord(word))
+  return kept.length > 0 && kept.length < words.length ? kept.join(' ') : normalized
+}
+
 export function buildFoodSearchPattern(query: string): FoodSearchPattern {
-  const normalized = normalizeFoodSearchQuery(query)
+  const normalized = stripFoodCookingStateWords(normalizeFoodSearchQuery(query))
   if (!normalized) {
     return { pattern: '%', mode: 'contains' }
   }
 
+  const dbText = buildFoodSearchDbText(query)
+
   if (normalized.includes(' ') || normalized.length >= OFF_CATALOG_CONTAINS_MIN_LENGTH) {
-    return { pattern: `%${normalized}%`, mode: 'contains' }
+    return { pattern: `%${dbText}%`, mode: 'contains' }
   }
 
-  return { pattern: `${normalized}%`, mode: 'prefix' }
+  return { pattern: `${dbText}%`, mode: 'prefix' }
 }
 
 export function buildFoodSearchContainsPattern(query: string) {
-  const normalized = normalizeFoodSearchQuery(query)
-  return normalized ? `%${normalized}%` : '%'
+  const dbText = buildFoodSearchDbText(query)
+  return dbText ? `%${dbText}%` : '%'
 }
 
 export function buildCiqualNamePrefixPattern(query: string) {
-  const normalized = normalizeFoodSearchQuery(query)
-  return normalized ? `${normalized}%` : '%'
+  const dbText = buildFoodSearchDbText(query)
+  return dbText ? `${dbText}%` : '%'
+}
+
+/**
+ * Variante « œ » d'un motif : `search_text` (SQL) garde les ligatures telles quelles,
+ * « oeuf » doit aussi trouver « Pâtes aux œufs ». Identique au motif sans « oe ».
+ */
+export function buildFoodSearchAltPattern(pattern: string) {
+  return pattern.replace(/oe/g, 'œ')
+}
+
+function patternVariables(pattern: string) {
+  return { pattern, patternAlt: buildFoodSearchAltPattern(pattern) }
 }
 
 function catalogFoodKey(food: Food) {
@@ -90,7 +133,7 @@ function mergeFoodSearchLayers(layers: Food[][], limit: number) {
 }
 
 function buildTokenMatchCondition(variable: string) {
-  return `{ search_text: { _ilike: ${variable} } }`
+  return `{ _or: [{ search_text: { _ilike: ${variable} } }, { search_text: { _ilike: ${variable}Alt } }] }`
 }
 
 function scopeNeedsUserId(scope: FoodSearchScope) {
@@ -114,7 +157,7 @@ export function buildTokenAndSearchQuery(tokens: string[], scope: FoodSearchScop
   const scopeVariable = scopeNeedsUserId(scope) ? '$userId: uuid!, ' : ''
   const variableDefinitions = [
     scopeVariable,
-    ...tokens.map((_, index) => `$token${index}: String!`),
+    ...tokens.flatMap((_, index) => [`$token${index}: String!`, `$token${index}Alt: String!`]),
     '$limit: Int!',
   ].join(', ')
   const tokenConditions = tokens
@@ -158,10 +201,14 @@ async function searchFoodsByTokens(
   const variables = {
     ...(scopeNeedsUserId(scope) ? { userId } : {}),
     ...Object.fromEntries(
-      tokens.map((token, index) => [
-        `token${index}`,
-        scope === 'ciqual' && index === 0 ? `${token}%` : `%${token}%`,
-      ]),
+      tokens.flatMap((token, index) => {
+        const dbToken = buildFoodSearchDbText(token)
+        const pattern = scope === 'ciqual' && index === 0 ? `${dbToken}%` : `%${dbToken}%`
+        return [
+          [`token${index}`, pattern],
+          [`token${index}Alt`, buildFoodSearchAltPattern(pattern)],
+        ]
+      }),
     ),
     limit,
   }
@@ -183,6 +230,46 @@ function rankCiqualFoodSearchResults(foods: Food[], query: string, tokens: strin
     (food) => buildFoodSearchHaystack(food.name, food.brand, food.barcode),
     (food) => scoreCiqualFoodMatch(food.name, query, tokens),
   )
+}
+
+/**
+ * Couche synonymes : « blanc de poulet » → « poulet filet » (CIQUAL « Poulet, filet, … »).
+ * Recherche par tokens (ordre des mots libre) en CIQUAL et OFF base, en plus de la requête.
+ */
+async function searchSynonymLayers(
+  nhost: NhostClient,
+  query: string,
+  ciqualLimit: number,
+  offLimit: number,
+) {
+  const synonyms = expandFoodSearchSynonyms(normalizeFoodSearchQuery(query))
+  if (synonyms.length === 0) {
+    return { ciqualFoods: [] as Food[], offFoods: [] as Food[] }
+  }
+
+  const layers = await Promise.all(
+    synonyms.map(async (synonym) => {
+      const tokens = extractFoodSearchTokens(synonym)
+      const [ciqualFoods, offFoods] = await Promise.all([
+        searchFoodsByTokens(nhost, tokens, 'ciqual', CIQUAL_CANDIDATE_LIMIT).then((foods) =>
+          rankCiqualFoodSearchResults(foods, synonym, tokens).slice(0, ciqualLimit),
+        ),
+        searchFoodsByTokens(nhost, tokens, 'off', offLimit),
+      ])
+      return { ciqualFoods, offFoods }
+    }),
+  )
+
+  return {
+    ciqualFoods: mergeFoodSearchLayers(
+      layers.map((layer) => layer.ciqualFoods),
+      ciqualLimit,
+    ),
+    offFoods: mergeFoodSearchLayers(
+      layers.map((layer) => layer.offFoods),
+      offLimit,
+    ),
+  }
 }
 
 function rankFoodSearchResults(
@@ -245,11 +332,53 @@ async function searchCommunityFoods(
 
   const response = await graphqlRequest<{ foods: Food[] }>(nhost, SEARCH_COMMUNITY_FOODS, {
     userId,
-    pattern,
+    ...patternVariables(pattern),
     limit,
   })
 
   return response.foods
+}
+
+type CatalogCandidatesResponse = {
+  prefixMatches: Food[]
+  containsMatches: Food[]
+}
+
+async function fetchCatalogCandidates(
+  nhost: NhostClient,
+  document: string,
+  query: string,
+  containsPattern: string,
+  candidateLimit: number,
+) {
+  const prefix = buildCiqualNamePrefixPattern(query)
+  const response = await graphqlRequest<CatalogCandidatesResponse>(nhost, document, {
+    prefix,
+    prefixAlt: buildFoodSearchAltPattern(prefix),
+    ...patternVariables(containsPattern),
+    limit: candidateLimit,
+  })
+
+  return mergeFoodSearchLayers(
+    [response.prefixMatches ?? [], response.containsMatches ?? []],
+    candidateLimit * 2,
+  )
+}
+
+/** OFF base : nom qui commence par la recherche devant, puis pertinence des tokens. */
+function rankOffCatalogFoods(foods: Food[], query: string, tokens: string[]) {
+  const normalizedQuery = normalizeFoodSearchQuery(query)
+  return sortFoodSearchByRelevance(
+    foods,
+    query,
+    tokens,
+    (food) => buildFoodSearchHaystack(food.name, food.brand, food.barcode),
+    (food, haystack) =>
+      scoreFoodSearchMatch(haystack, query, tokens) +
+      (normalizedQuery && buildFoodSearchHaystack(food.name).startsWith(normalizedQuery)
+        ? 20
+        : 0),
+  )
 }
 
 async function searchCiqualFoods(
@@ -258,35 +387,34 @@ async function searchCiqualFoods(
   containsPattern: string,
   limit: number,
 ) {
-  const response = await graphqlRequest<{ foods: Food[] }>(nhost, SEARCH_CIQUAL_FOODS, {
-    namePrefix: buildCiqualNamePrefixPattern(query),
+  const candidates = await fetchCatalogCandidates(
+    nhost,
+    SEARCH_CIQUAL_FOODS,
+    query,
     containsPattern,
-    limit,
-  })
+    Math.max(limit, CIQUAL_CANDIDATE_LIMIT),
+  )
 
   const tokens = extractFoodSearchTokens(query)
-  return rankCiqualFoodSearchResults(response.foods, query, tokens).slice(0, limit)
+  return rankCiqualFoodSearchResults(candidates, query, tokens).slice(0, limit)
 }
 
-async function searchCatalogFoods(
+async function searchOffCatalogFoods(
   nhost: NhostClient,
   query: string,
   containsPattern: string,
-  ciqualLimit: number,
-  offLimit: number,
+  limit: number,
 ) {
-  const [ciqualFoods, offResponse] = await Promise.all([
-    searchCiqualFoods(nhost, query, containsPattern, ciqualLimit),
-    graphqlRequest<{ foods: Food[] }>(nhost, SEARCH_OFF_CATALOG_FOODS, {
-      pattern: containsPattern,
-      limit: offLimit,
-    }),
-  ])
+  const candidates = await fetchCatalogCandidates(
+    nhost,
+    SEARCH_OFF_CATALOG_FOODS,
+    query,
+    containsPattern,
+    Math.max(limit, OFF_CATALOG_CANDIDATE_LIMIT),
+  )
 
-  return {
-    ciqualFoods,
-    offFoods: offResponse.foods,
-  }
+  const tokens = extractFoodSearchTokens(query)
+  return rankOffCatalogFoods(candidates, query, tokens).slice(0, limit)
 }
 
 export async function searchFoodsInDatabase(
@@ -317,51 +445,66 @@ export async function searchFoodsInDatabase(
   }
 
   const { pattern, mode } = buildFoodSearchPattern(trimmed)
+  // Best effort, lancé tôt (« pb » → « beurre de cacahuete » dès 2 caractères).
+  const synonymPromise = searchSynonymLayers(nhost, trimmed, ciqualLimit, offCatalogLimit).catch(
+    () => ({ ciqualFoods: [] as Food[], offFoods: [] as Food[] }),
+  )
 
-  const [userFoods, communityFoods] = await Promise.all([
-    userId
-      ? graphqlRequest<{ foods: Food[] }>(nhost, SEARCH_USER_FOODS, {
-          userId,
-          pattern,
-          limit: userLimit,
-        }).then((response) => response.foods)
-      : Promise.resolve([]),
-    searchCommunityFoods(nhost, userId, pattern, communityLimit),
-  ])
+  const searchCatalog = trimmed.length >= OFF_CATALOG_DB_MIN_LENGTH
+  const containsPattern = buildFoodSearchContainsPattern(trimmed)
+  // Requête courte : début de mot seulement (« riz » → « Galette de riz », pas « Chorizo »).
+  const ciqualContainsPattern =
+    mode === 'prefix' ? `% ${buildFoodSearchDbText(trimmed)}%` : containsPattern
 
-  let ciqualFoods: Food[] = []
-  let offFoods: Food[] = []
+  // Une seule vague réseau : mes aliments, communauté, CIQUAL, OFF base et synonymes.
+  // CIQUAL (~3 000 lignes) est toujours cherché en préfixe + contient ; OFF base (gros
+  // volume) suit le mode du motif, avec repli « contient » seulement si nécessaire.
+  const [userFoods, communityFoods, ciqualFoods, initialOffFoods, synonymFoods] =
+    await Promise.all([
+      userId
+        ? graphqlRequest<{ foods: Food[] }>(nhost, SEARCH_USER_FOODS, {
+            userId,
+            ...patternVariables(pattern),
+            limit: userLimit,
+          }).then((response) => response.foods)
+        : Promise.resolve([]),
+      searchCommunityFoods(nhost, userId, pattern, communityLimit),
+      searchCatalog
+        ? searchCiqualFoods(nhost, trimmed, ciqualContainsPattern, ciqualLimit)
+        : Promise.resolve([]),
+      searchCatalog
+        ? searchOffCatalogFoods(nhost, trimmed, pattern, offCatalogLimit)
+        : Promise.resolve([]),
+      synonymPromise,
+    ])
 
-  if (trimmed.length >= OFF_CATALOG_DB_MIN_LENGTH) {
-    const catalog = await searchCatalogFoods(
+  let offFoods = initialOffFoods
+
+  if (
+    searchCatalog &&
+    mode === 'prefix' &&
+    ciqualFoods.length + offFoods.length < OFF_CATALOG_FALLBACK_MIN_RESULTS
+  ) {
+    const fallback = await searchOffCatalogFoods(
       nhost,
       trimmed,
-      pattern,
-      ciqualLimit,
+      containsPattern,
       offCatalogLimit,
     )
-    ciqualFoods = catalog.ciqualFoods
-    offFoods = catalog.offFoods
-
-    if (
-      mode === 'prefix' &&
-      ciqualFoods.length + offFoods.length < OFF_CATALOG_FALLBACK_MIN_RESULTS
-    ) {
-      const fallback = await searchCatalogFoods(
-        nhost,
-        trimmed,
-        buildFoodSearchContainsPattern(trimmed),
-        ciqualLimit,
-        offCatalogLimit,
-      )
-      ciqualFoods = mergeFoodSearchLayers([ciqualFoods, fallback.ciqualFoods], ciqualLimit)
-      offFoods = mergeFoodSearchLayers([offFoods, fallback.offFoods], offCatalogLimit)
-    }
+    offFoods = mergeFoodSearchLayers([offFoods, fallback], offCatalogLimit)
   }
 
-  // Couches : mes aliments → CIQUAL → communauté → OFF base (OFF live : useFoodSearch).
+  // Couches : mes aliments → CIQUAL (+ synonymes) → communauté → OFF base (+ synonymes).
+  // OFF live : useFoodSearch.
   let results = mergeFoodSearchLayers(
-    [userFoods, ciqualFoods, communityFoods, offFoods],
+    [
+      userFoods,
+      ciqualFoods,
+      synonymFoods.ciqualFoods,
+      communityFoods,
+      offFoods,
+      synonymFoods.offFoods,
+    ],
     totalLimit,
   )
 
@@ -369,7 +512,7 @@ export async function searchFoodsInDatabase(
     const tokenLayers = await Promise.all([
       searchFoodsByTokens(nhost, tokens, 'user', userLimit, userId),
       trimmed.length >= OFF_CATALOG_DB_MIN_LENGTH
-        ? searchFoodsByTokens(nhost, tokens, 'ciqual', ciqualLimit).then((foods) =>
+        ? searchFoodsByTokens(nhost, tokens, 'ciqual', CIQUAL_CANDIDATE_LIMIT).then((foods) =>
             rankCiqualFoodSearchResults(foods, trimmed, tokens).slice(0, ciqualLimit),
           )
         : Promise.resolve([]),
