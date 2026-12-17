@@ -177,9 +177,15 @@ export function StatsDashboard({ className }: StatsDashboardProps) {
                   </ResponsiveContainer>
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">
-                  Aucune séance enregistrée pour le moment.
-                </p>
+                <div className="space-y-4" data-testid="stats-empty">
+                  <p className="text-sm text-muted-foreground">
+                    Aucune séance enregistrée pour le moment. Vos volumes et records
+                    apparaîtront ici après votre première séance.
+                  </p>
+                  <Button variant="pill" asChild>
+                    <Link to="/app/workout/active">Démarrer une séance</Link>
+                  </Button>
+                </div>
               )}
             </CardContent>
           </Card>
