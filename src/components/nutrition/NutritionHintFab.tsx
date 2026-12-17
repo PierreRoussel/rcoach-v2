@@ -116,9 +116,9 @@ export function NutritionHintFab({ anchorDate, settings, hidden = false }: Nutri
 
           {showLoading ? (
             <div className="space-y-2" aria-busy="true">
-              <Skeleton className="h-3 w-full" />
-              <Skeleton className="h-3 w-5/6" />
-              <Skeleton className="h-3 w-2/3" />
+              <Skeleton className="h-3 w-full bg-line" />
+              <Skeleton className="h-3 w-5/6 bg-line" />
+              <Skeleton className="h-3 w-2/3 bg-line" />
             </div>
           ) : showEmpty ? (
             <p className="text-sm leading-relaxed text-muted-foreground">
