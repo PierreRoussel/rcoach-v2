@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 import { loginWithLocalAccount, readLocalTestAccount } from '../helpers/auth'
-import { dismissAccountDialogs, prepareStablePage } from '../helpers/stable'
+import { dismissAccountDialogs, NHOST_GRAPHQL_URL, prepareStablePage } from '../helpers/stable'
 
 const account = readLocalTestAccount()
 
@@ -10,7 +10,7 @@ test.describe('admin catalogue : catégories et collections', () => {
 
   test('crée une catégorie et refuse une collection publiée vide', async ({ page }) => {
     let savedCategory: unknown = null
-    await page.route('**/v1/graphql', async (route) => {
+    await page.route(NHOST_GRAPHQL_URL, async (route) => {
       const body = route.request().postData() ?? ''
       if (body.includes('GetMyProfile')) {
         const response = await route.fetch()

@@ -45,6 +45,7 @@ import { useMyProfile } from '@/hooks/useProfile'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { resolveDisplayName } from '@/lib/profile/resolve-display-name'
 import { useEntitlement } from '@/hooks/useSubscription'
+import { useFreeTemplateQuota } from '@/hooks/useFreeTemplateQuota'
 import { useIntersectionObserver } from '@/hooks/useIntersectionObserver'
 import { useScheduledSessions } from '@/hooks/useScheduledSessions'
 import {
@@ -57,9 +58,9 @@ import { buildNextOccurrenceByTemplateId } from '@/lib/schedule/expand-occurrenc
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 import { templateExercisesToActive } from '@/lib/workout/template-mapper'
 import { DEFAULT_EMOM_COUNTDOWN_SECONDS } from '@/lib/workout/emom-store'
+import { toTemplateCreateError } from '@/lib/workout/template-create-errors'
 import { FREE_HISTORY_WEEKS, FREE_WORKOUT_TEMPLATES } from '@/lib/subscription/entitlements'
 import {
-  countActiveTemplates,
   countTemplateUsageFromWorkouts,
   rankTemplatesByUsage,
   resolveFrozenTemplateIds,
@@ -174,11 +175,7 @@ function CatalogTab() {
     return resolveFrozenTemplateIds(ranked, isPremium)
   }, [isPremium, templates, workouts])
 
-  const activeTemplateCount = templates
-    ? countActiveTemplates(templates, frozenTemplateIds)
-    : 0
-  const atTemplateLimit =
-    !hasUnlimitedTemplates && activeTemplateCount >= FREE_WORKOUT_TEMPLATES
+  const { atTemplateLimit, quotaUsed } = useFreeTemplateQuota()
 
   const nextOccurrenceByTemplateId = useMemo(
     () => buildNextOccurrenceByTemplateId(scheduledResult?.sessions ?? []),
@@ -192,12 +189,23 @@ function CatalogTab() {
       return
     }
 
-    const template = await createEmpty.mutateAsync({
-      name,
-      sessionMode: sessionConfig?.sessionMode,
-      emomIntervalSeconds: sessionConfig?.emomIntervalSeconds,
-      emomTotalMinutes: sessionConfig?.emomTotalMinutes,
-    })
+    let template: Awaited<ReturnType<typeof createEmpty.mutateAsync>>
+    try {
+      template = await createEmpty.mutateAsync({
+        name,
+        sessionMode: sessionConfig?.sessionMode,
+        emomIntervalSeconds: sessionConfig?.emomIntervalSeconds,
+        emomTotalMinutes: sessionConfig?.emomTotalMinutes,
+      })
+    } catch (error) {
+      const createError = toTemplateCreateError(error)
+      if (createError.capReached) {
+        setDialogOpen(false)
+        setLimitDialogOpen(true)
+        return
+      }
+      throw createError
+    }
 
     setDialogOpen(false)
     await waitForDialogClose()
@@ -337,7 +345,18 @@ function CatalogTab() {
       return
     }
 
-    const created = await duplicateTemplate.mutateAsync(pendingActionsTemplate)
+    let created: Awaited<ReturnType<typeof duplicateTemplate.mutateAsync>>
+    try {
+      created = await duplicateTemplate.mutateAsync(pendingActionsTemplate)
+    } catch (error) {
+      const createError = toTemplateCreateError(error)
+      if (createError.capReached) {
+        handleActionsDialogOpenChange(false)
+        setLimitDialogOpen(true)
+        return
+      }
+      throw createError
+    }
     handleActionsDialogOpenChange(false)
     await waitForDialogClose()
     await navigate({
@@ -388,7 +407,7 @@ function CatalogTab() {
         description="Donnez un nom et choisissez le type de séance avant de sélectionner les exercices."
         quotaRecap={
           !hasUnlimitedTemplates
-            ? { current: activeTemplateCount, max: FREE_WORKOUT_TEMPLATES }
+            ? { current: quotaUsed, max: FREE_WORKOUT_TEMPLATES }
             : undefined
         }
       />
@@ -440,7 +459,7 @@ function CatalogTab() {
               {!hasUnlimitedTemplates ? (
                 <>
                   {' '}
-                  ({activeTemplateCount}/{FREE_WORKOUT_TEMPLATES}
+                  ({quotaUsed}/{FREE_WORKOUT_TEMPLATES}
                   {frozenTemplateIds.size > 0
                     ? `, ${frozenTemplateIds.size} gelé${frozenTemplateIds.size > 1 ? 's' : ''}`
                     : ''}

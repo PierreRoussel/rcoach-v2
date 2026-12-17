@@ -6,6 +6,7 @@ import {
   type TemplateEditorSessionConfig,
 } from '@/components/workout/TemplateEditorForm'
 import { ProgramBuilderSheet } from '@/components/coach/ProgramBuilderSheet'
+import { TemplateLimitDialog } from '@/components/subscription/TemplateLimitDialog'
 import { TemplateMuscleMapAside } from '@/components/coach/template-editor/TemplateMuscleMapAside'
 import {
   TemplateEditorWideDialog,
@@ -24,8 +25,10 @@ import {
   useWorkoutTemplate,
   type TemplateExerciseDraft,
 } from '@/hooks/useWorkoutTemplates'
+import { useFreeTemplateQuota } from '@/hooks/useFreeTemplateQuota'
 import { BREAKPOINT_QUERIES, useMediaQuery } from '@/hooks/useMediaQuery'
 import type { WorkoutTemplateScope } from '@/lib/graphql/operations'
+import { toTemplateCreateError } from '@/lib/workout/template-create-errors'
 import type { ExercisePickerReturnTo } from '@/lib/workout/exercise-picker-session'
 
 type ProgramCreateTemplateDialogProps = {
@@ -52,13 +55,17 @@ export function ProgramCreateTemplateDialog({
   description = EDITOR_DESCRIPTION,
 }: ProgramCreateTemplateDialogProps) {
   const [templateId, setTemplateId] = useState<string | null>(null)
+  /** Plafond atteint pendant la création (course avec un autre onglet, cache périmé). */
+  const [capHit, setCapHit] = useState(false)
   const createEmpty = useCreateEmptyWorkoutTemplate()
+  const { atTemplateLimit } = useFreeTemplateQuota()
   /** Below `md` the editor opens as a full-height bottom sheet (rule 31). */
   const isDesktop = useMediaQuery(BREAKPOINT_QUERIES.md)
 
   function handleOpenChange(next: boolean) {
     if (!next) {
       setTemplateId(null)
+      setCapHit(false)
     }
     onOpenChange(next)
   }
@@ -67,14 +74,27 @@ export function ProgramCreateTemplateDialog({
     name: string,
     sessionConfig?: SessionNameDialogSessionConfig,
   ) {
-    const created = await createEmpty.mutateAsync({
-      name,
-      sessionMode: sessionConfig?.sessionMode,
-      emomIntervalSeconds: sessionConfig?.emomIntervalSeconds,
-      emomTotalMinutes: sessionConfig?.emomTotalMinutes,
-      scope,
-    })
-    setTemplateId(created.id)
+    try {
+      const created = await createEmpty.mutateAsync({
+        name,
+        sessionMode: sessionConfig?.sessionMode,
+        emomIntervalSeconds: sessionConfig?.emomIntervalSeconds,
+        emomTotalMinutes: sessionConfig?.emomTotalMinutes,
+        scope,
+      })
+      setTemplateId(created.id)
+    } catch (error) {
+      const createError = toTemplateCreateError(error)
+      if (createError.capReached) {
+        setCapHit(true)
+        return
+      }
+      throw createError
+    }
+  }
+
+  if (!templateId && (atTemplateLimit || capHit)) {
+    return <TemplateLimitDialog open={open} onOpenChange={handleOpenChange} />
   }
 
   if (!templateId) {
@@ -87,6 +107,7 @@ export function ProgramCreateTemplateDialog({
         title="Créer un modèle"
         description="Nommez la séance, puis composez les exercices sans quitter le programme."
         confirmLabel="Ouvrir l’éditeur"
+        keepOpenOnConfirm
         showSessionMode
       />
     )

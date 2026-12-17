@@ -17,7 +17,7 @@ test.describe('coach : prévu / fait des séances prescrites', () => {
     await page.goto('/coach')
     await dismissAccountDialogs(page)
 
-    const row = page.getByTestId('coach-portfolio-row').first()
+    const row = page.getByTestId('coach-portfolio-row').filter({ hasNotText: 'Moi-même' }).first()
     test.skip((await row.count()) === 0, 'Aucun client actif sur le compte coach')
     await row.click()
     await expect(page.getByTestId('coach-client-detail')).toBeVisible()

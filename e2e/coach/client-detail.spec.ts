@@ -9,9 +9,9 @@ import { dismissAccountDialogs, prepareStablePage } from '../helpers/stable'
 const coachAccount = readLocalCoachTestAccount()
 
 test.describe('coach : dashboard et fiche client', () => {
-  test('route protégée : redirige vers la connexion', async ({ page }) => {
+  test('route protégée : redirige vers la landing coach', async ({ page }) => {
     await page.goto('/coach/clients/00000000-0000-0000-0000-000000000000')
-    await expect(page).toHaveURL(/\/auth\/login/)
+    await expect(page).toHaveURL(/\/pour-les-coachs/)
   })
 
   test('le dashboard liste les clients et ouvre la fiche détaillée', async ({ page }) => {
@@ -23,7 +23,8 @@ test.describe('coach : dashboard et fiche client', () => {
     await dismissAccountDialogs(page)
 
     await expect(page.getByRole('heading', { name: 'Mes clients' })).toBeVisible()
-    const row = page.getByTestId('coach-portfolio-row').first()
+    // La ligne « Moi-même » (profil sportif du coach) n'ouvre pas une fiche client.
+    const row = page.getByTestId('coach-portfolio-row').filter({ hasNotText: 'Moi-même' }).first()
     test.skip((await row.count()) === 0, 'Aucun client actif sur le compte coach')
     await row.click()
 
@@ -39,8 +40,6 @@ test.describe('coach : dashboard et fiche client', () => {
     await expect(actions.getByRole('button', { name: 'Nouvelle prescription' })).toBeVisible()
     await expect(actions.getByRole('button', { name: 'Archiver' })).toBeVisible()
     await expect(page.getByTestId('client-prescriptions')).toBeVisible()
-    await actions.getByRole('link', { name: 'Assigner un programme' }).click()
-    await expect(page).toHaveURL(/\/coach\/programs\/new\?athlete=/)
     // Diète & poids : modale avec période et vue combinée, estimation du maintien.
     await expect(page.getByTestId('client-tile-maintenance')).toBeVisible()
     await page.getByTestId('client-tile-diet').click()
@@ -55,5 +54,10 @@ test.describe('coach : dashboard et fiche client', () => {
     await page.keyboard.press('Escape')
     await page.getByTestId('client-tile-weight').click()
     await expect(dialog.getByRole('heading', { name: 'Poids' })).toBeVisible()
+    await page.keyboard.press('Escape')
+
+    // En dernier : « Assigner un programme » quitte la fiche client.
+    await actions.getByRole('link', { name: 'Assigner un programme' }).click()
+    await expect(page).toHaveURL(/\/coach\/programs\/new\?athlete=/)
   })
 })

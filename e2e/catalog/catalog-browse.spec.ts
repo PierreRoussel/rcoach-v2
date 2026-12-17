@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 
 import { loginWithLocalAccount, readLocalTestAccount } from '../helpers/auth'
-import { dismissAccountDialogs, prepareStablePage } from '../helpers/stable'
+import { dismissAccountDialogs, NHOST_GRAPHQL_URL, prepareStablePage } from '../helpers/stable'
 
 const account = readLocalTestAccount()
 
@@ -56,7 +56,7 @@ const collections = [
 ]
 
 async function mockCatalog(page: Page) {
-  await page.route('**/v1/graphql', async (route) => {
+  await page.route(NHOST_GRAPHQL_URL, async (route) => {
     const body = route.request().postData() ?? ''
     if (body.includes('ListCatalogBrowse')) {
       await route.fulfill({

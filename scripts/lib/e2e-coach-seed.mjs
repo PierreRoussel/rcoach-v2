@@ -54,7 +54,7 @@ export function buildE2eSnapshot({ templateId, exercise, capturedAt }) {
 }
 
 /** Programme d'une semaine avec une séance aujourd'hui (rejouable : même nom). */
-export function buildE2eProgram({ coachId, athleteId, today, snapshot }) {
+export function buildE2eProgram({ coachId, athleteId, today, snapshot, templateId = snapshot.templateId }) {
   return {
     coach_id: coachId,
     athlete_id: athleteId,
@@ -70,6 +70,7 @@ export function buildE2eProgram({ coachId, athleteId, today, snapshot }) {
           week_index: 0,
           day_of_week: programDayOfWeek(today),
           sort_order: 0,
+          workout_template_id: templateId,
           template_snapshot: snapshot,
         },
       ],

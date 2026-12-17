@@ -9,9 +9,9 @@ import { dismissAccountDialogs, prepareStablePage } from '../helpers/stable'
 const coachAccount = readLocalCoachTestAccount()
 
 test.describe('coach : analytics d’un programme', () => {
-  test('route protégée : redirige vers la connexion', async ({ page }) => {
+  test('route protégée : redirige vers la landing coach', async ({ page }) => {
     await page.goto('/coach/programs/00000000-0000-0000-0000-000000000000/analytics')
-    await expect(page).toHaveURL(/\/auth\/login/)
+    await expect(page).toHaveURL(/\/pour-les-coachs/)
   })
 
   test('le bouton Analytics du builder ouvre la page analytics (et pas le builder)', async ({
@@ -28,7 +28,8 @@ test.describe('coach : analytics d’un programme', () => {
     test.skip((await programLink.count()) === 0, 'Aucun programme sur le compte coach')
     await programLink.click()
 
-    await page.getByRole('link', { name: 'Analytics' }).click()
+    // Lien du builder (la navigation latérale a aussi un « Analytics » → /coach/analytics).
+    await page.locator('a[href$="/analytics"][href^="/coach/programs/"]').click()
     await expect(page).toHaveURL(/\/coach\/programs\/[^/]+\/analytics$/)
     await expect(page.getByText('Analytics programme')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Groupes musculaires / semaine' })).toBeVisible()

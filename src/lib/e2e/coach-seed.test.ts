@@ -35,6 +35,16 @@ describe('e2e coach seed helpers (P0-08)', () => {
     expect(parseProgramTemplateSnapshot(snapshot)).not.toBeNull()
   })
 
+  it('links the program session to its workout template (NOT NULL)', () => {
+    const snapshot = buildE2eSnapshot({
+      templateId: 'tpl',
+      exercise: { id: 'ex', name: 'Squat' },
+      capturedAt: '2026-12-16T00:00:00.000Z',
+    })
+    const program = buildE2eProgram({ coachId: 'c', athleteId: 'a', today: new Date(), snapshot })
+    expect(program.program_sessions.data[0]?.workout_template_id).toBe('tpl')
+  })
+
   it('builds Nhost service URLs', () => {
     expect(nhostServiceUrl('graphql', 'abc', 'eu-central-1')).toBe(
       'https://abc.graphql.eu-central-1.nhost.run/v1',

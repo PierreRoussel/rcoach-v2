@@ -1,6 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { CalendarClock, Copy, MoreVertical, Share2, Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 
 import { TemplateShareDialog } from '@/components/workout/TemplateShareDialog'
 import { TemplateLimitDialog } from '@/components/subscription/TemplateLimitDialog'
@@ -21,27 +21,19 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { useEntitlement } from '@/hooks/useSubscription'
+import { useFreeTemplateQuota } from '@/hooks/useFreeTemplateQuota'
 import {
   useDeleteWorkoutTemplate,
   useDuplicateWorkoutTemplate,
   useWorkoutTemplate,
-  useWorkoutTemplates,
 } from '@/hooks/useWorkoutTemplates'
 import { buildPlanningSearchParams } from '@/lib/schedule/planning-navigation'
 import {
   openDialogAfterMenuClose,
   waitForDialogClose,
 } from '@/lib/router/dialog-navigation'
-import {
-  countActiveTemplates,
-  countTemplateUsageFromWorkouts,
-  rankTemplatesByUsage,
-  resolveFrozenTemplateIds,
-} from '@/lib/subscription/template-access'
-import { FREE_WORKOUT_TEMPLATES } from '@/lib/subscription/entitlements'
 import { cn } from '@/lib/utils'
-import { useMyWorkouts } from '@/hooks/useWorkouts'
+import { toTemplateCreateError } from '@/lib/workout/template-create-errors'
 
 type TemplateEditorMenuProps = {
   templateId: string
@@ -66,25 +58,7 @@ export function TemplateEditorMenu({
   const { data: template } = useWorkoutTemplate(templateId)
   const duplicateTemplate = useDuplicateWorkoutTemplate()
   const deleteTemplate = useDeleteWorkoutTemplate()
-  const { entitled: hasUnlimitedTemplates, isPremium } =
-    useEntitlement('unlimited_templates')
-  const { data: templates } = useWorkoutTemplates()
-  const { data: workouts = [] } = useMyWorkouts()
-
-  const frozenTemplateIds = useMemo(() => {
-    if (!templates) {
-      return new Set<string>()
-    }
-    const usage = countTemplateUsageFromWorkouts(workouts)
-    const ranked = rankTemplatesByUsage(templates, usage)
-    return resolveFrozenTemplateIds(ranked, isPremium)
-  }, [isPremium, templates, workouts])
-
-  const activeTemplateCount = templates
-    ? countActiveTemplates(templates, frozenTemplateIds)
-    : 0
-  const atTemplateLimit =
-    !hasUnlimitedTemplates && activeTemplateCount >= FREE_WORKOUT_TEMPLATES
+  const { atTemplateLimit } = useFreeTemplateQuota()
 
   async function handleDuplicate() {
     if (!template) {
@@ -109,11 +83,13 @@ export function TemplateEditorMenu({
         viewTransition: false,
       })
     } catch (duplicateError) {
-      setError(
-        duplicateError instanceof Error
-          ? duplicateError.message
-          : 'Impossible de dupliquer la séance.',
-      )
+      const createError = toTemplateCreateError(duplicateError)
+      if (createError.capReached) {
+        setMenuOpen(false)
+        setLimitDialogOpen(true)
+        return
+      }
+      setError(createError.message)
     }
   }
 

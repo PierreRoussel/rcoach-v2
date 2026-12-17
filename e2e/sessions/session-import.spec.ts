@@ -89,7 +89,7 @@ test.describe('Import de séance', () => {
   test('gabarit CSV RCoach : lu sans IA', async ({ page }) => {
     test.skip(!account, 'Pas de .local/test-account.md')
     let aiCalls = 0
-    await page.route(/session-import/, async (route) => {
+    await page.route(/\/v1\/session-import$/, async (route) => {
       // La lecture du quota n'est pas un appel IA.
       if (!route.request().postData()?.includes('"action":"quota"')) aiCalls += 1
       await route.fulfill({ status: 500, body: '{}' })
@@ -109,7 +109,7 @@ test.describe('Import de séance', () => {
 
   test('photo : réponse IA bouchonnée, lignes non comprises', async ({ page }) => {
     test.skip(!account, 'Pas de .local/test-account.md')
-    await page.route(/session-import/, (route) =>
+    await page.route(/\/v1\/session-import$/, (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(AI_FIXTURE) }),
     )
     await openImport(page)
@@ -134,7 +134,7 @@ test.describe('Import de séance', () => {
       isPremium: false, period: 'lifetime', limit: 1, used: 1, remaining: 0, since: null, resetsAt: null,
     }
     let aiCalls = 0
-    await page.route(/session-import/, async (route) => {
+    await page.route(/\/v1\/session-import$/, async (route) => {
       if (route.request().postData()?.includes('"action":"quota"')) {
         await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ quota }) })
         return

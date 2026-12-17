@@ -24,7 +24,22 @@ async function captureCatalogExercise(page: Page): Promise<CatalogExercise> {
   await page.goto('/app/exercises')
   const response = await found
   const body = (await response.json()) as { data: { exercises: CatalogExercise[] } }
-  return body.data.exercises[0]!
+  // Exercice chargé (barre, haltères…) : un exercice au poids du corps peut se
+  // valider par « maintien » et changer le libellé du bouton de validation.
+  const loaded = body.data.exercises.find((e) =>
+    ['barbell', 'dumbbell', 'machine', 'cable', 'kettlebell'].includes(e.equipment ?? ''),
+  )
+  return loaded ?? body.data.exercises[0]!
+}
+
+async function expectBothSetsValidated(page: Page) {
+  await expect(page.getByText('Terminé', { exact: true })).toBeVisible()
+  const devalider2 = page.getByRole('button', { name: 'Dévalider la série 2' })
+  if (!(await devalider2.isVisible())) {
+    await page.getByRole('button', { name: 'Replier ou déplier les séries' }).first().click()
+  }
+  await expect(page.getByRole('button', { name: 'Dévalider la série 1' })).toBeVisible()
+  await expect(devalider2).toBeVisible()
 }
 
 async function writeActiveDraft(page: Page, draft: unknown | null) {
@@ -97,17 +112,26 @@ test.describe('séance active réelle (RS-P2-03)', () => {
     await dismissAccountDialogs(page)
 
     // Valider 2 séries.
-    for (let i = 0; i < 2; i += 1) {
-      await page.getByRole('button', { name: 'Valider la série' }).first().click()
+    // Attendre chaque re-rendu : un 2e clic trop tôt retombe sur « Dévalider la série 1 ».
+    for (let i = 1; i <= 2; i += 1) {
+      await page.getByRole('button', { name: 'Valider la série', exact: true }).first().click()
+      // RPE activé sur le compte : la dernière série demande un RPE avant validation.
+      const rpeSheet = page.getByText('RPE de la séance')
+      if (await rpeSheet.waitFor({ timeout: 2_000 }).then(() => true, () => false)) {
+        await page.getByText('8', { exact: true }).click()
+      }
+      if (i < 2) {
+        await expect(page.getByRole('button', { name: `Dévalider la série ${i}` })).toBeVisible()
+      }
     }
-    await expect(page.getByRole('button', { name: 'Dévalider la série 2' })).toBeVisible()
+    // Exercice terminé : la carte se replie avec le badge « Terminé » ; on la déplie.
+    await expectBothSetsValidated(page)
 
     // Recharger : le brouillon Dexie restaure les séries validées.
     await page.reload()
     await prepareStablePage(page)
     await dismissAccountDialogs(page)
-    await expect(page.getByRole('button', { name: 'Dévalider la série 1' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Dévalider la série 2' })).toBeVisible()
+    await expectBothSetsValidated(page)
 
     // Couper le réseau puis terminer : enregistrement mis en file.
     await context.setOffline(true)

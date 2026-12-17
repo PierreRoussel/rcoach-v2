@@ -14,7 +14,7 @@ type ProfileRow = Record<string, unknown> & { role: string }
 async function forceProfileRole(page: Page, initialRole: string) {
   const state = { role: initialRole, lastProfile: null as ProfileRow | null, updates: 0 }
 
-  await page.route(/\/v1\/graphql$/, async (route: Route) => {
+  await page.route(/graphql/, async (route: Route) => {
     const body = route.request().postData() ?? ''
 
     if (body.includes('UpdateMyProfile')) {

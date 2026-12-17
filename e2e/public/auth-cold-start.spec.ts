@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { loginWithLocalAccount, readLocalTestAccount } from '../helpers/auth'
-import { prepareStablePage } from '../helpers/stable'
+import { freezeClock, prepareStablePage } from '../helpers/stable'
 
 const account = readLocalTestAccount()
 
@@ -18,6 +18,8 @@ test.describe('auth cold start / session restore', () => {
   test('logged-in reload keeps /app without error screen', async ({ page }) => {
     test.skip(!account, 'Pas de .local/test-account.md — skip session reload')
 
+    // Capture de l'accueil : contenu daté (« Jeudi 17 décembre », diète du jour…).
+    await freezeClock(page)
     await loginWithLocalAccount(page, account!)
     await page.waitForURL(/\/app(\/|$)/, { timeout: 45_000 })
 

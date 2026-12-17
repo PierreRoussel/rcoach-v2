@@ -4,7 +4,7 @@ import {
   loginWithLocalCoachAccount,
   readLocalCoachTestAccount,
 } from '../helpers/auth'
-import { prepareStablePage } from '../helpers/stable'
+import { freezeClock, NHOST_GRAPHQL_URL, prepareStablePage } from '../helpers/stable'
 
 const coachAccount = readLocalCoachTestAccount()
 
@@ -22,9 +22,9 @@ async function openLibraryIfNarrow(page: Page) {
 }
 
 test.describe('coach program builder', () => {
-  test('unauthenticated wizard redirects to login', async ({ page }) => {
+  test('unauthenticated wizard redirects to the coach landing', async ({ page }) => {
     await page.goto('/coach/programs/new')
-    await expect(page).toHaveURL(/\/auth\/login/)
+    await expect(page).toHaveURL(/\/pour-les-coachs/)
   })
 
   test('wizard uses library + multi-month calendar instead of week dropdowns', async ({
@@ -34,12 +34,33 @@ test.describe('coach program builder', () => {
 
     await loginWithLocalCoachAccount(page, coachAccount!)
     await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
+    // Calendrier et date de début dépendent du jour : horloge figée pour la capture.
+    await freezeClock(page)
+    // Bibliothèque déterministe : sans les modèles éphémères « E2E delete … » que le test
+    // de suppression crée en parallèle sur le même compte coach.
+    await page.route(NHOST_GRAPHQL_URL, async (route) => {
+      if (!route.request().postData()?.includes('ListMyWorkoutTemplates')) {
+        await route.fallback()
+        return
+      }
+      const response = await route.fetch()
+      const body = (await response.json()) as { data?: { workout_templates?: Array<{ name: string }> } }
+      if (body.data?.workout_templates) {
+        body.data.workout_templates = body.data.workout_templates.filter(
+          (template) => !template.name.startsWith('E2E delete'),
+        )
+      }
+      await route.fulfill({ response, json: body })
+    })
     await page.goto('/coach/programs/new')
     await prepareStablePage(page)
 
     await expect(page.getByRole('heading', { name: 'Nouveau programme' })).toBeVisible()
     await expect(page.getByLabel('Programmation multi-mois')).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Jour sélectionné' })).toBeVisible()
+    // Le panneau du jour titre désormais la date sélectionnée (ex. « jeudi 17 décembre »).
+    await expect(
+      page.getByRole('heading', { level: 2, name: /^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) \d{1,2} / }),
+    ).toBeVisible()
     await expect(page.getByRole('radio', { name: 'Chaque semaine', exact: true })).toBeVisible()
     await expect(page.getByRole('combobox', { name: 'Client' })).toBeVisible()
 
@@ -59,9 +80,7 @@ test.describe('coach program builder', () => {
 
     await expect(page.getByRole('button', { name: 'Publier le programme' })).toBeVisible()
 
-    await expect(page).toHaveScreenshot('coach-program-wizard.png', {
-      fullPage: true,
-    })
+    await expect(page).toHaveScreenshot('coach-program-wizard.png', { fullPage: true })
   })
 
   test('menu modèle permet de supprimer depuis le builder', async ({ page }) => {
@@ -94,6 +113,68 @@ test.describe('coach program builder', () => {
     await confirm.getByRole('button', { name: 'Supprimer' }).click()
 
     await expect(page.getByRole('heading', { name: 'Créateur de modèle' })).toHaveCount(0)
+  })
+
+  test('offre gratuite au plafond : « Créer » ouvre la limite au lieu d’une erreur brute', async ({
+    page,
+  }) => {
+    test.skip(!coachAccount, 'Pas de compte coach dans .local/test-account.md')
+
+    // Coach en offre gratuite avec 6 modèles perso : le trigger SQL refuserait la création.
+    await page.route(NHOST_GRAPHQL_URL, async (route) => {
+      const body = route.request().postData() ?? ''
+      if (body.includes('GetMySubscription')) {
+        await route.fulfill({ json: { data: { subscriptions: [] } } })
+        return
+      }
+      if (body.includes('ReconcileMySubscription')) {
+        await route.fulfill({ json: { data: { reconcile_my_subscription: [] } } })
+        return
+      }
+      if (body.includes('ListMyWorkoutTemplates') && body.includes('"personal"')) {
+        const now = new Date().toISOString()
+        await route.fulfill({
+          json: {
+            data: {
+              workout_templates: Array.from({ length: 6 }, (_, index) => ({
+                id: `00000000-0000-4000-8000-00000000000${index}`,
+                name: `Perso ${index + 1}`,
+                folder_name: null,
+                created_at: now,
+                updated_at: now,
+                default_rest_seconds: 90,
+                share_token: null,
+                session_mode: 'classic',
+                emom_interval_seconds: null,
+                emom_total_minutes: null,
+                workout_template_exercises: [],
+              })),
+            },
+          },
+        })
+        return
+      }
+      await route.fallback()
+    })
+
+    await loginWithLocalCoachAccount(page, coachAccount!)
+    await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
+    await page.goto('/coach/programs/new')
+    await prepareStablePage(page)
+
+    await openLibraryIfNarrow(page)
+    await page.getByRole('button', { name: 'Créer' }).click()
+
+    const limitDialog = page
+      .getByRole('dialog')
+      .filter({ has: page.getByRole('heading', { name: 'Limite de modèles atteinte' }) })
+    await expect(limitDialog).toBeVisible()
+    await expect(limitDialog.getByRole('link', { name: 'Voir les abonnements' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Créer un modèle' })).toHaveCount(0)
+    await expect(page.getByText('database query error')).toHaveCount(0)
+
+    await limitDialog.getByRole('button', { name: 'Fermer' }).click()
+    await expect(limitDialog).toHaveCount(0)
   })
 
   test('mobile : un panneau à la fois, un mois, Publier à portée de pouce', async ({

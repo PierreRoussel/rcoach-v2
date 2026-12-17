@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { SessionModeSelector } from '@/components/workout/SessionModeSelector'
 import { Button } from '@/components/ui/button'
@@ -38,6 +38,12 @@ type SessionNameDialogProps = {
   showSessionMode?: boolean
   /** Récap quota modèles (plan Gratuit). */
   quotaRecap?: { current: number; max: number }
+  /**
+   * Garde la modale ouverte pendant `onConfirm` : le parent enchaîne lui-même sur
+   * l'étape suivante (ex. éditeur de modèle du builder) au lieu de recevoir un
+   * `onOpenChange(false)` qui fermerait tout le flux.
+   */
+  keepOpenOnConfirm?: boolean
 }
 
 export function SessionNameDialog({
@@ -52,6 +58,7 @@ export function SessionNameDialog({
   defaultName = '',
   showSessionMode = false,
   quotaRecap,
+  keepOpenOnConfirm = false,
 }: SessionNameDialogProps) {
   const [name, setName] = useState(defaultName)
   const [sessionMode, setSessionMode] = useState<SessionMode>(DEFAULT_SESSION_MODE)
@@ -60,9 +67,15 @@ export function SessionNameDialog({
     String(DEFAULT_EMOM_INTERVAL_SECONDS),
   )
   const [error, setError] = useState<string | null>(null)
+  /** Bloque un second envoi (Entrée) tant que `onConfirm` n'a pas répondu. */
+  const submittingRef = useRef(false)
   const isEmom = sessionMode === 'emom'
 
-  useEffect(() => {
+  // Réinitialise le formulaire à chaque ouverture (ou nouveau nom par défaut),
+  // pendant le rendu plutôt que dans un effet (pas de rendu intermédiaire périmé).
+  const [resetKey, setResetKey] = useState({ open, defaultName })
+  if (resetKey.open !== open || resetKey.defaultName !== defaultName) {
+    setResetKey({ open, defaultName })
     if (open) {
       setName(defaultName)
       setSessionMode(DEFAULT_SESSION_MODE)
@@ -70,9 +83,13 @@ export function SessionNameDialog({
       setEmomIntervalSeconds(String(DEFAULT_EMOM_INTERVAL_SECONDS))
       setError(null)
     }
-  }, [open, defaultName])
+  }
 
   async function handleConfirm() {
+    if (isPending || submittingRef.current) {
+      return
+    }
+
     const trimmed = name.trim() || defaultName.trim()
     if (!trimmed) {
       setError('Indiquez un nom pour la séance.')
@@ -105,17 +122,20 @@ export function SessionNameDialog({
     }
 
     setError(null)
-    onOpenChange(false)
+    submittingRef.current = true
+    if (!keepOpenOnConfirm) onOpenChange(false)
     try {
       await onConfirm(trimmed, sessionConfig)
       setName('')
     } catch (confirmError) {
-      onOpenChange(true)
+      if (!keepOpenOnConfirm) onOpenChange(true)
       setError(
         confirmError instanceof Error
           ? confirmError.message
           : 'Impossible de créer la séance.',
       )
+    } finally {
+      submittingRef.current = false
     }
   }
 

@@ -292,11 +292,13 @@
   font-size: 13px;
   gap: 8px;
 }
-.rcp-row b {
+.rcp-row b,
+.rcp-prow b {
   white-space: nowrap;
   flex: none;
 }
-.rcp-row span {
+.rcp-row span,
+.rcp-prow span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -491,7 +493,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.rcp-row {
+/* Ligne du portefeuille coach (tableau) : classe distincte de `.rcp-row`, la ligne
+   flex des tuiles et stories du récap, qu'elle écrasait au-delà de 900 px. */
+.rcp-prow {
+  font-size: 13px;
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) repeat(5, minmax(0, 1fr)) 24px;
   gap: 12px;
@@ -502,7 +507,7 @@
   color: var(--recap-text);
   text-decoration: none;
 }
-.rcp-row:hover {
+.rcp-prow:hover {
   background: var(--recap-inset);
 }
 .rcp-row-h {
@@ -519,10 +524,10 @@
   background: transparent;
 }
 @media (max-width: 899px) {
-  .rcp-row {
+  .rcp-prow {
     grid-template-columns: minmax(0, 1fr) auto;
   }
-  .rcp-row > .rcp-row-x {
+  .rcp-prow > .rcp-row-x {
     display: none;
   }
   .rcp-row-h {

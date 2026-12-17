@@ -175,7 +175,8 @@ export function WorkoutShareDialog({
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="max-h-[92vh]">
+      {/* 92vh : la base du tiroir (80vh, sélecteur data-*) l'emportait sur `max-h-[92vh]`. */}
+      <DrawerContent className="data-[vaul-drawer-direction=bottom]:max-h-[92vh]">
         <DrawerHeader className="text-left">
           <DrawerTitle className="font-display font-black">Partager la séance</DrawerTitle>
           <DrawerDescription>
@@ -183,7 +184,7 @@ export function WorkoutShareDialog({
           </DrawerDescription>
         </DrawerHeader>
 
-        <div className="flex flex-col items-center gap-4 overflow-y-auto px-4 pb-6">
+        <div className="flex min-h-0 flex-1 flex-col items-center gap-4 overflow-y-auto px-4 pb-4">
           <div
             role="tablist"
             aria-label="Type de story"
@@ -207,8 +208,16 @@ export function WorkoutShareDialog({
             ))}
           </div>
 
-          <div className="h-[512px] w-[288px] overflow-hidden rounded-2xl">
-            <div className="origin-top-left scale-[0.8]">
+          {/* Aperçu entier de la story 360×640 (`shrink-0` : sinon le tiroir l'écrasait et
+              la tronquait), réduit selon la hauteur d'écran pour tenir avec les actions. */}
+          <div
+            className="shrink-0 overflow-hidden rounded-2xl [--story-scale:0.8] [@media(max-height:779px)]:[--story-scale:0.6] [@media(min-height:780px)_and_(max-height:899px)]:[--story-scale:0.675]"
+            style={{
+              width: 'calc(360px * var(--story-scale))',
+              height: 'calc(640px * var(--story-scale))',
+            }}
+          >
+            <div className="origin-top-left" style={{ transform: 'scale(var(--story-scale))' }}>
               {kind === 'photo' ? (
                 <WorkoutStoryPhoto ref={cardRef} model={model} photoUrl={photoUrl} place={place} />
               ) : (
@@ -245,42 +254,47 @@ export function WorkoutShareDialog({
             </div>
           ) : null}
 
-          <div className="grid w-full max-w-sm grid-cols-1 gap-2 sm:grid-cols-3">
-            <Button
-              type="button"
-              variant="pill"
-              disabled={isBusy}
-              onClick={() => void handleShareImage()}
-            >
-              {isBusy ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <Share2 className="size-4" />
-              )}
-              Partager l&apos;image
-            </Button>
-            <Button
-              type="button"
-              variant="soft"
-              disabled={isBusy}
-              onClick={() => void handleDownloadImage()}
-            >
-              <Download className="size-4" />
-              Enregistrer
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isBusy}
-              onClick={() => void handleCopyLink()}
-            >
-              <Link2 className="size-4" />
-              Copier le lien
-            </Button>
-          </div>
-
           {message ? <FeedbackMessage variant="success">{message}</FeedbackMessage> : null}
           {error ? <FeedbackMessage variant="error">{error}</FeedbackMessage> : null}
+        </div>
+
+        {/* Actions toujours visibles sous l'aperçu. Mobile : principale pleine largeur,
+            secondaires côte à côte ; ≥ sm : une rangée assez large pour « Partager l'image ». */}
+        <div className="mx-auto grid w-full max-w-sm shrink-0 grid-cols-2 gap-2 px-4 pt-2 pb-6 sm:max-w-2xl sm:grid-cols-3">
+          <Button
+            type="button"
+            variant="pill"
+            className="col-span-2 sm:col-span-1"
+            disabled={isBusy}
+            onClick={() => void handleShareImage()}
+          >
+            {isBusy ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Share2 className="size-4" />
+            )}
+            Partager l&apos;image
+          </Button>
+          <Button
+            type="button"
+            variant="soft"
+            className="sm:h-14"
+            disabled={isBusy}
+            onClick={() => void handleDownloadImage()}
+          >
+            <Download className="size-4" />
+            Enregistrer
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="sm:h-14"
+            disabled={isBusy}
+            onClick={() => void handleCopyLink()}
+          >
+            <Link2 className="size-4" />
+            Copier le lien
+          </Button>
         </div>
       </DrawerContent>
     </Drawer>

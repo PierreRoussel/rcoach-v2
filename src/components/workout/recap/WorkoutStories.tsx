@@ -172,10 +172,12 @@ export const WorkoutStoryData = forwardRef<HTMLDivElement, { model: RecapModel }
     const color = wear ? RC.orange : RC.gold
     const score = wear ? model.effort!.score : model.load.score
     const record = model.bestRecord ?? model.bestSet
+    // Une seule ligne (« Plus forte progression ») : à deux, la story 360×640
+    // débordait et coupait le pied (séries · durée · rcoach.app).
     const topProgressions = [...model.progressions]
       .filter((row) => row.changePct > 0)
       .sort((a, b) => b.changePct - a.changePct)
-      .slice(0, 2)
+      .slice(0, 1)
     const minutes = Math.round(model.durationSeconds / 60)
     const footer = wear
       ? `${model.setsCount} séries · ${minutes} min · ${model.kcal} kcal`
@@ -290,7 +292,11 @@ export const WorkoutStoryData = forwardRef<HTMLDivElement, { model: RecapModel }
         </div>
         {waffle}
         {topProgressions.length > 0 ? (
-          <div className="rcp-tile" style={{ ...tileStyle, gap: 5 }}>
+          <div
+            className="rcp-tile"
+            // Seul bloc compressible : le pied de story reste toujours visible.
+            style={{ ...tileStyle, gap: 5, flexShrink: 1, overflow: 'hidden' }}
+          >
             <span className="rcp-eb">Plus forte progression</span>
             {topProgressions.map((row) => (
               <div className="rcp-row" key={row.key}>

@@ -10,7 +10,7 @@ function footerLoginLink(page: Page) {
 
 /** Rôle coach forcé côté GetMyProfile : le compte de test réel n'est jamais modifié. */
 async function forceCoachRole(page: Page) {
-  await page.route(/\/v1\/graphql$/, async (route: Route) => {
+  await page.route(/graphql/, async (route: Route) => {
     const body = route.request().postData() ?? ''
     if (!body.includes('GetMyProfile')) {
       await route.fallback()
@@ -63,6 +63,6 @@ test.describe('post-login return intent', () => {
     await page.locator('#password').fill(account!.password)
     await page.getByRole('button', { name: 'Se connecter' }).click()
 
-    await expect(page).toHaveURL(/\/coach\/?$/, { timeout: 45_000 })
+    await expect(page).toHaveURL(/\/coach(\/bienvenue)?\/?$/, { timeout: 45_000 })
   })
 })

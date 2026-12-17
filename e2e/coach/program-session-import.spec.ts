@@ -9,9 +9,9 @@ import { dismissAccountDialogs, prepareStablePage } from '../helpers/stable'
 const coachAccount = readLocalCoachTestAccount()
 
 test.describe('coach : import de séance dans un jour de programme', () => {
-  test('route protégée : redirige vers la connexion', async ({ page }) => {
+  test('route protégée : redirige vers la landing coach', async ({ page }) => {
     await page.goto('/coach/programs/00000000-0000-0000-0000-000000000000/import?day=2026-03-02')
-    await expect(page).toHaveURL(/\/auth\/login/)
+    await expect(page).toHaveURL(/\/pour-les-coachs/)
   })
 
   test('texte collé → revue → éditeur → séance posée sur le jour, retour au builder', async ({
@@ -20,7 +20,7 @@ test.describe('coach : import de séance dans un jour de programme', () => {
     test.skip(!coachAccount, 'Pas de compte coach dans .local/test-account.md')
     // Aucun appel IA en e2e : le texte est entièrement compris par le parseur local.
     let aiCalls = 0
-    await page.route(/session-import/, async (route) => {
+    await page.route(/\/v1\/session-import$/, async (route) => {
       aiCalls += 1
       await route.fulfill({ status: 500, body: '{}' })
     })
@@ -63,7 +63,7 @@ test.describe('coach : import de séance dans un jour de programme', () => {
 
   test('échec de l’insertion puis nouvel essai : un seul modèle créé', async ({ page }) => {
     test.skip(!coachAccount, 'Pas de compte coach dans .local/test-account.md')
-    await page.route(/session-import/, (route) => route.fulfill({ status: 500, body: '{}' }))
+    await page.route(/\/v1\/session-import$/, (route) => route.fulfill({ status: 500, body: '{}' }))
 
     let insertTemplateCalls = 0
     let failedOnce = false
@@ -117,7 +117,7 @@ test.describe('coach : import de séance dans un jour de programme', () => {
 
   test('programme template : la séance importée devient un nouveau jour', async ({ page }) => {
     test.skip(!coachAccount, 'Pas de compte coach dans .local/test-account.md')
-    await page.route(/session-import/, (route) => route.fulfill({ status: 500, body: '{}' }))
+    await page.route(/\/v1\/session-import$/, (route) => route.fulfill({ status: 500, body: '{}' }))
 
     await prepareStablePage(page)
     await loginWithLocalCoachAccount(page, coachAccount!)

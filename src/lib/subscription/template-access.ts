@@ -73,3 +73,65 @@ export function countActiveTemplates(
 ): number {
   return templates.filter((template) => !frozenIds.has(template.id)).length
 }
+
+/**
+ * Modèles possédés, toutes bibliothèques confondues (perso + coach) : c'est ce que compte
+ * le trigger `enforce_free_workout_template_cap`. Dédoublonné par id, car sans la migration
+ * `scope` les deux listes renvoient le même jeu.
+ */
+export function countOwnedTemplates(
+  ...lists: Array<ReadonlyArray<{ id: string }> | undefined>
+): number {
+  const ids = new Set<string>()
+  for (const list of lists) {
+    for (const template of list ?? []) {
+      ids.add(template.id)
+    }
+  }
+  return ids.size
+}
+
+/** Vrai quand une création serait refusée par le plafond de l'offre gratuite. */
+export function isAtFreeTemplateCap(
+  ownedCount: number,
+  hasUnlimitedTemplates: boolean,
+  maxTemplates = FREE_WORKOUT_TEMPLATES,
+): boolean {
+  return !hasUnlimitedTemplates && ownedCount >= maxTemplates
+}
+
+export type FreeTemplateQuota = {
+  /** Modèles possédés, perso + coach. */
+  ownedCount: number
+  /** Valeur affichée « x / 6 » : bornée au plafond (les modèles gelés n'y ajoutent rien). */
+  quotaUsed: number
+  /** Une création serait refusée par le serveur. */
+  atTemplateLimit: boolean
+}
+
+/**
+ * Quota de l'offre gratuite tel que l'applique le serveur. Tant que l'abonnement charge,
+ * on ne bloque pas (un Premium ne doit pas voir la limite à tort : le serveur tranche).
+ */
+export function resolveFreeTemplateQuota({
+  personalTemplates,
+  coachTemplates,
+  hasUnlimitedTemplates,
+  entitlementLoading = false,
+  maxTemplates = FREE_WORKOUT_TEMPLATES,
+}: {
+  personalTemplates?: ReadonlyArray<{ id: string }>
+  coachTemplates?: ReadonlyArray<{ id: string }>
+  hasUnlimitedTemplates: boolean
+  entitlementLoading?: boolean
+  maxTemplates?: number
+}): FreeTemplateQuota {
+  const ownedCount = countOwnedTemplates(personalTemplates, coachTemplates)
+  return {
+    ownedCount,
+    quotaUsed: Math.min(ownedCount, maxTemplates),
+    atTemplateLimit:
+      !entitlementLoading &&
+      isAtFreeTemplateCap(ownedCount, hasUnlimitedTemplates, maxTemplates),
+  }
+}

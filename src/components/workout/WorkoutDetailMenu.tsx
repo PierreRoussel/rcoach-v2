@@ -29,14 +29,14 @@ import {
   useTemplateBySourceWorkout,
 } from '@/hooks/useWorkoutSharing'
 import { useDeleteWorkout } from '@/hooks/useWorkouts'
-import { useEntitlement } from '@/hooks/useSubscription'
-import { useWorkoutTemplates } from '@/hooks/useWorkoutTemplates'
+import { useFreeTemplateQuota } from '@/hooks/useFreeTemplateQuota'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import {
   openDialogAfterMenuClose,
   waitForDialogClose,
 } from '@/lib/router/dialog-navigation'
 import { FREE_WORKOUT_TEMPLATES } from '@/lib/subscription/entitlements'
+import { toTemplateCreateError } from '@/lib/workout/template-create-errors'
 import { cn } from '@/lib/utils'
 
 type WorkoutMenuData = (WorkoutDetail | WorkoutSummary) & {
@@ -66,11 +66,7 @@ export function WorkoutDetailMenu({
   const linkedTemplateId = workout.workout_template_id ?? savedTemplate?.id ?? null
   const createTemplate = useCreateTemplateFromWorkout()
   const deleteWorkout = useDeleteWorkout()
-  const { entitled: hasUnlimitedTemplates } = useEntitlement('unlimited_templates')
-  const { data: templates } = useWorkoutTemplates()
-  const templateCount = templates?.length ?? 0
-  const atTemplateLimit =
-    !hasUnlimitedTemplates && templateCount >= FREE_WORKOUT_TEMPLATES
+  const { atTemplateLimit, quotaUsed, hasUnlimitedTemplates } = useFreeTemplateQuota()
 
   const [saveDialogOpen, setSaveDialogOpen] = useState(false)
   const [limitDialogOpen, setLimitDialogOpen] = useState(false)
@@ -94,12 +90,14 @@ export function WorkoutDetailMenu({
         viewTransition: false,
       })
     } catch (saveError) {
-      const message =
-        saveError instanceof Error
-          ? saveError.message
-          : "Impossible d'enregistrer le modèle."
-      setError(message)
-      throw saveError
+      const createError = toTemplateCreateError(saveError)
+      if (createError.capReached) {
+        setSaveDialogOpen(false)
+        setLimitDialogOpen(true)
+        return
+      }
+      setError(createError.message)
+      throw createError
     }
   }
 
@@ -275,7 +273,7 @@ export function WorkoutDetailMenu({
         defaultName={workout.title}
         quotaRecap={
           !hasUnlimitedTemplates
-            ? { current: templateCount, max: FREE_WORKOUT_TEMPLATES }
+            ? { current: quotaUsed, max: FREE_WORKOUT_TEMPLATES }
             : undefined
         }
       />

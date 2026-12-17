@@ -21,7 +21,12 @@ test.describe('coach ↔ athlete real pair', () => {
     await expect(athletePage.getByText('E2E — Séance du jour').first()).toBeVisible({ timeout: 20_000 })
     await athletePage.goto('/app/sessions')
     await expect(athletePage.getByText('E2E — Programme coach')).toBeVisible({ timeout: 20_000 })
-    await athletePage.getByRole('button', { name: /Démarrer/ }).first().click()
+    // Séances coach : la ligne ouvre un aperçu lecture seule, « Démarrer » s'y trouve.
+    await athletePage.getByTestId('coach-session-row').filter({ hasText: 'E2E — Séance du jour' }).first().click()
+    const preview = athletePage.getByTestId('coach-session-preview')
+    await expect(preview).toBeVisible()
+    // « Démarrer » est dans le pied de la modale, hors du bloc d'aperçu.
+    await athletePage.getByRole('dialog', { name: 'E2E — Séance du jour' }).getByRole('button', { name: 'Démarrer' }).click()
     await athletePage.waitForURL(/\/app\/workout\/active/, { timeout: 20_000 })
     await athleteContext.close()
 

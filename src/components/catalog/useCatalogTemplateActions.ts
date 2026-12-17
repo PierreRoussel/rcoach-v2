@@ -1,24 +1,15 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 
 import { useImportCatalogSessionTemplate } from '@/hooks/useCatalogSessionTemplates'
-import { useEntitlement } from '@/hooks/useSubscription'
+import { useFreeTemplateQuota } from '@/hooks/useFreeTemplateQuota'
 import {
   DEFAULT_GLOBAL_REST_SECONDS,
   templateToDraft,
-  useWorkoutTemplates,
 } from '@/hooks/useWorkoutTemplates'
-import { useMyWorkouts } from '@/hooks/useWorkouts'
 import { CATALOG_NOT_DEPLOYED_MESSAGE, CatalogImportError } from '@/lib/catalog/catalog-import-errors'
 import type { CatalogSessionTemplateView } from '@/lib/catalog/session-templates'
 import type { WorkoutTemplate } from '@/lib/graphql/operations'
-import { FREE_WORKOUT_TEMPLATES } from '@/lib/subscription/entitlements'
-import {
-  countActiveTemplates,
-  countTemplateUsageFromWorkouts,
-  rankTemplatesByUsage,
-  resolveFrozenTemplateIds,
-} from '@/lib/subscription/template-access'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 import { DEFAULT_EMOM_COUNTDOWN_SECONDS } from '@/lib/workout/emom-store'
 import { templateExercisesToActive } from '@/lib/workout/template-mapper'
@@ -27,22 +18,13 @@ import { templateExercisesToActive } from '@/lib/workout/template-mapper'
 export function useCatalogTemplateActions() {
   const navigate = useNavigate()
   const importCatalog = useImportCatalogSessionTemplate()
-  const { data: templates } = useWorkoutTemplates()
-  const { data: workouts = [] } = useMyWorkouts()
-  const { entitled: hasUnlimitedTemplates, isPremium } = useEntitlement('unlimited_templates')
+  const { atTemplateLimit } = useFreeTemplateQuota()
   const startWorkoutFromTemplate = useActiveWorkoutStore((state) => state.startWorkoutFromTemplate)
   const startedAt = useActiveWorkoutStore((state) => state.startedAt)
   const cancelWorkout = useActiveWorkoutStore((state) => state.cancelWorkout)
   const currentSessionTitle = useActiveWorkoutStore((state) => state.title)
   const [limitDialogOpen, setLimitDialogOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  const atTemplateLimit = useMemo(() => {
-    if (!templates || hasUnlimitedTemplates) return false
-    const ranked = rankTemplatesByUsage(templates, countTemplateUsageFromWorkouts(workouts))
-    const frozen = resolveFrozenTemplateIds(ranked, isPremium)
-    return countActiveTemplates(templates, frozen) >= FREE_WORKOUT_TEMPLATES
-  }, [hasUnlimitedTemplates, isPremium, templates, workouts])
 
   async function addToMyTemplates(entry: Pick<CatalogSessionTemplateView, 'slug' | 'source'>) {
     if (atTemplateLimit) {

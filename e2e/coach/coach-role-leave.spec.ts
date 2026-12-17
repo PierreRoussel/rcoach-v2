@@ -22,7 +22,11 @@ test.describe('paramètres : repasser de coach à athlète', () => {
     // P1-12 : préférence email coach visible (non modifiée : compte partagé).
     await expect(section.getByLabel('Email quand un client accepte ou quitte')).toBeVisible()
     const button = section.getByRole('button', { name: 'Repasser en athlète seul' })
-    const blocked = await section.getByText('Archivez vos clients actifs').count()
+    // Le bouton est aussi désactivé pendant le chargement : attendre l'état résolu
+    // (lien « Gérer mes clients » si bloqué, bouton actif sinon).
+    const manageClients = section.getByRole('link', { name: 'Gérer mes clients' })
+    await expect(manageClients.or(button.and(page.locator(':enabled')))).toBeVisible({ timeout: 20_000 })
+    const blocked = await manageClients.count()
     if (blocked > 0) {
       await expect(button).toBeDisabled()
       await expect(section.getByRole('link', { name: 'Gérer mes clients' })).toBeVisible()

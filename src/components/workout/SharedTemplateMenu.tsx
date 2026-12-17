@@ -12,12 +12,12 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useImportTemplateFromShare } from '@/hooks/useTemplateSharing'
-import { useEntitlement } from '@/hooks/useSubscription'
-import { useWorkoutTemplates } from '@/hooks/useWorkoutTemplates'
+import { useFreeTemplateQuota } from '@/hooks/useFreeTemplateQuota'
 import type { SharedWorkoutTemplate, WorkoutTemplate } from '@/lib/graphql/operations'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { waitForDialogClose } from '@/lib/router/dialog-navigation'
 import { FREE_WORKOUT_TEMPLATES } from '@/lib/subscription/entitlements'
+import { toTemplateCreateError } from '@/lib/workout/template-create-errors'
 
 type SharedTemplateMenuProps = {
   template: WorkoutTemplate | SharedWorkoutTemplate
@@ -31,11 +31,9 @@ export function SharedTemplateMenu({
   const navigate = useNavigate()
   const { isAuthenticated } = useAuth()
   const importTemplate = useImportTemplateFromShare()
-  const { entitled: hasUnlimitedTemplates } = useEntitlement('unlimited_templates')
-  const { data: templates } = useWorkoutTemplates({ enabled: isAuthenticated })
-  const templateCount = templates?.length ?? 0
-  const atTemplateLimit =
-    !hasUnlimitedTemplates && templateCount >= FREE_WORKOUT_TEMPLATES
+  const { atTemplateLimit, quotaUsed, hasUnlimitedTemplates } = useFreeTemplateQuota({
+    enabled: isAuthenticated,
+  })
 
   const [saveDialogOpen, setSaveDialogOpen] = useState(false)
   const [limitDialogOpen, setLimitDialogOpen] = useState(false)
@@ -69,12 +67,14 @@ export function SharedTemplateMenu({
         viewTransition: false,
       })
     } catch (importError) {
-      const message =
-        importError instanceof Error
-          ? importError.message
-          : "Impossible d'ajouter le modèle."
-      setError(message)
-      throw importError
+      const createError = toTemplateCreateError(importError)
+      if (createError.capReached) {
+        setSaveDialogOpen(false)
+        setLimitDialogOpen(true)
+        return
+      }
+      setError(createError.message)
+      throw createError
     }
   }
 
@@ -133,7 +133,7 @@ export function SharedTemplateMenu({
         defaultName={template.name}
         quotaRecap={
           !hasUnlimitedTemplates
-            ? { current: templateCount, max: FREE_WORKOUT_TEMPLATES }
+            ? { current: quotaUsed, max: FREE_WORKOUT_TEMPLATES }
             : undefined
         }
       />

@@ -12,11 +12,15 @@ export function buildE2eProgram(input: {
   athleteId: string
   today: Date
   snapshot: unknown
+  /** Défaut : `snapshot.templateId`. */
+  templateId?: string
 }): {
   coach_id: string
   athlete_id: string
   name: string
   status: string
   start_date: string
-  program_sessions: { data: Array<{ week_index: number; day_of_week: number }> }
+  program_sessions: {
+    data: Array<{ week_index: number; day_of_week: number; workout_template_id: string }>
+  }
 }

@@ -54,7 +54,7 @@ export function CoachClientPortfolio({ rows }: { rows: PortfolioRow[] }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }} data-testid="coach-portfolio">
-      <div className="rcp-row rcp-row-h" aria-hidden>
+      <div className="rcp-prow rcp-row-h" aria-hidden>
         <span>Client</span>
         <span>Statut</span>
         <span>Dernière séance</span>
@@ -71,7 +71,7 @@ export function CoachClientPortfolio({ rows }: { rows: PortfolioRow[] }) {
             key={row.athleteId}
             to="/coach/clients/$athleteId"
             params={{ athleteId: row.athleteId }}
-            className="rcp-row"
+            className="rcp-prow"
             data-risk={row.isSelf ? undefined : row.risk.level}
             data-self={row.isSelf ? 'true' : undefined}
             data-testid="coach-portfolio-row"

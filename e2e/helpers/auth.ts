@@ -80,10 +80,7 @@ export async function loginWithLocalAccount(
   page: Page,
   account: LocalTestAccount,
 ): Promise<void> {
-  await page.goto('/auth/login')
-  await page.locator('#email').fill(account.email)
-  await page.locator('#password').fill(account.password)
-  await page.getByRole('button', { name: 'Se connecter' }).click()
+  await loginWithCachedSession(page, account)
   await page.waitForURL(/\/app(\/|$)/, { timeout: 45_000 })
 }
 
@@ -91,10 +88,105 @@ export async function loginWithLocalCoachAccount(
   page: Page,
   account: LocalCoachTestAccount,
 ): Promise<void> {
-  await page.goto('/auth/login')
+  await loginWithCachedSession(page, account)
+}
+
+/**
+ * L'auth Nhost limite les connexions par IP (anti brute-force) : une connexion
+ * par test fait échouer la suite (« An unexpected error occurred »). On se
+ * connecte une fois par compte via le formulaire, puis on réinjecte le
+ * localStorage capturé (session Nhost) dans les tests suivants, tant que
+ * l'access token est frais (cache partagé entre workers dans `e2e/.auth/`).
+ */
+const SESSION_CACHE_DIR = path.join(process.cwd(), 'e2e', '.auth')
+const SESSION_CACHE_TTL_MS = 8 * 60_000
+
+type CachedSession = { savedAt: number; localStorage: Record<string, string> }
+
+function sessionCachePath(email: string): string {
+  return path.join(SESSION_CACHE_DIR, `${email.replace(/[^a-z0-9]+/gi, '_')}.json`)
+}
+
+function readCachedSession(email: string): CachedSession | null {
+  try {
+    const cached = JSON.parse(fs.readFileSync(sessionCachePath(email), 'utf8')) as CachedSession
+    return Date.now() - cached.savedAt < SESSION_CACHE_TTL_MS ? cached : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Le compte de test est en essai Premium : l'overlay « Rappel essai J-5/J-2 »
+ * recouvre l'écran et bloque les clics. On le considère déjà fermé
+ * (clé `trial-reminder:*` de `trialReminderStorageKey`).
+ */
+export async function suppressTrialReminders(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const original = Storage.prototype.getItem
+    Storage.prototype.getItem = function (key: string) {
+      if (key.startsWith('trial-reminder:')) return '1'
+      return original.call(this, key)
+    }
+  })
+}
+
+export async function loginWithCachedSession(
+  page: Page,
+  account: LocalTestAccount,
+): Promise<void> {
+  await suppressTrialReminders(page)
+  const cached = readCachedSession(account.email)
+  if (cached) {
+    await page.addInitScript((entries) => {
+      if (sessionStorage.getItem('__e2e_session_seeded')) return
+      sessionStorage.setItem('__e2e_session_seeded', '1')
+      for (const [k, v] of Object.entries(entries)) localStorage.setItem(k, v)
+    }, cached.localStorage)
+    await page.goto('/app')
+    return
+  }
+
+  await submitLogin(page, account)
+  await page.waitForURL((url) => !url.pathname.startsWith('/auth/login'), { timeout: 45_000 })
+  const storage = await page.evaluate(() => {
+    const out: Record<string, string> = {}
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      if (k && /nhost/i.test(k)) out[k] = localStorage.getItem(k) ?? ''
+    }
+    return out
+  })
+  if (Object.keys(storage).length > 0) {
+    fs.mkdirSync(SESSION_CACHE_DIR, { recursive: true })
+    const payload: CachedSession = { savedAt: Date.now(), localStorage: storage }
+    fs.writeFileSync(sessionCachePath(account.email), JSON.stringify(payload))
+  }
+}
+
+/**
+ * Remplit et soumet le formulaire de connexion. Nhost renvoie parfois une erreur
+ * transitoire (rate limit quand plusieurs workers se connectent en même temps) :
+ * on ressoumet tant qu'on reste sur /auth/login avec une erreur affichée.
+ */
+export async function submitLogin(
+  page: Page,
+  account: LocalTestAccount,
+  attempts = 4,
+): Promise<void> {
+  if (!/\/auth\/login/.test(page.url())) await page.goto('/auth/login')
   await page.locator('#email').fill(account.email)
   await page.locator('#password').fill(account.password)
-  await page.getByRole('button', { name: 'Se connecter' }).click()
+  const submit = page.getByRole('button', { name: 'Se connecter' })
+  for (let i = 1; i <= attempts; i++) {
+    await submit.click()
+    const left = await page
+      .waitForURL((url) => !url.pathname.startsWith('/auth/login'), { timeout: 15_000 })
+      .then(() => true)
+      .catch(() => false)
+    if (left || i === attempts) return
+    await page.waitForTimeout(1_000 * i)
+  }
 }
 
 /**

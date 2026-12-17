@@ -6,6 +6,7 @@ import {
   loginWithLocalCoachAccount,
   readLocalCoachTestAccount,
 } from '../helpers/auth'
+import { NHOST_GRAPHQL_URL } from '../helpers/stable'
 
 const coachAccount = readLocalCoachTestAccount()
 
@@ -21,7 +22,7 @@ type GraphqlErrorBody = {
 }
 
 function isGraphqlRequest(request: Request): boolean {
-  return request.method() === 'POST' && /\/v1\/graphql$/.test(request.url())
+  return request.method() === 'POST' && NHOST_GRAPHQL_URL.test(request.url())
 }
 
 test.describe('coach_clients insert permission', () => {
