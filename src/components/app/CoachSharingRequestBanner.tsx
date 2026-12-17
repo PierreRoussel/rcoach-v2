@@ -6,7 +6,8 @@ import { useDismissCoachSharingRequest, useMyCoaches } from '@/hooks/useCoachInv
 
 /**
  * Opt-in athlète : un coach demande le partage des données de santé.
- * Renvoie vers la carte « Mon coach » (choix catégorie par catégorie) ou « Pas maintenant ».
+ * Renvoie vers la carte « Mon coach » (Social › Mon cercle, choix catégorie par catégorie)
+ * ou « Pas maintenant ».
  */
 export function CoachSharingRequestBanner() {
   const { data: coaches } = useMyCoaches()
@@ -28,7 +29,11 @@ export function CoachSharingRequestBanner() {
           </p>
           <div className="flex gap-2">
             <Button size="sm" asChild>
-              <Link to="/app/profile" hash={`coach-sharing-${coach.id}`}>
+              <Link
+                to="/app/friends"
+                search={{ tab: 'cercle' }}
+                hash={`coach-sharing-${coach.id}`}
+              >
                 Choisir
               </Link>
             </Button>

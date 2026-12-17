@@ -133,6 +133,10 @@ export function NativeBarcodeScannerOverlay({
       status={status}
       errorMessage={errorMessage}
       onRetry={() => setAttempt((value) => value + 1)}
+      onManualSubmit={(barcode) => {
+        handledRef.current = true
+        void stopNativeScannerSession().finally(() => onDetected(barcode))
+      }}
       frameTransparent
     />
   )

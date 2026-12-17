@@ -37,7 +37,7 @@ export function coachDataSharingLabel(relation: SharingSource): string | null {
 
 export const NOT_SHARED_HINT = 'Non partagé par l’athlète'
 
-export const NOT_SHARED_HOW_TO = 'L’athlète peut l’activer dans Profil › Mon coach.'
+export const NOT_SHARED_HOW_TO = 'L’athlète peut l’activer dans Social › Mon cercle › Mon coach.'
 
 /** Aligné sur la fonction coach-invite-respond (functions/_coach/sharing-request.ts). */
 export const SHARING_REQUEST_COOLDOWN_DAYS = 7

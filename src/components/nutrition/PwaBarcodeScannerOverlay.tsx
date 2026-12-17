@@ -108,6 +108,12 @@ export function PwaBarcodeScannerOverlay({
       status={status}
       errorMessage={errorMessage}
       onRetry={() => setAttempt((value) => value + 1)}
+      onManualSubmit={(barcode) => {
+        handledRef.current = true
+        sessionRef.current?.stop()
+        sessionRef.current = null
+        onDetected(barcode)
+      }}
       video={
         <video
           ref={setVideoElement}

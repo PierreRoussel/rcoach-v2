@@ -126,8 +126,23 @@ export async function suppressTrialReminders(page: Page): Promise<void> {
     const original = Storage.prototype.getItem
     Storage.prototype.getItem = function (key: string) {
       if (key.startsWith('trial-reminder:')) return '1'
+      // Conseils « première utilisation » (TipCard) : masqués par défaut pour ne pas
+      // décaler les autres specs ; `enableTips(page)` les réactive.
+      if (
+        key.startsWith('rcoach:tip:') &&
+        original.call(sessionStorage, '__e2e_tips_enabled') !== '1'
+      ) {
+        return '1'
+      }
       return original.call(this, key)
     }
+  })
+}
+
+/** Réactive les TipCards (spec qui les teste). À appeler avant la connexion. */
+export async function enableTips(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    sessionStorage.setItem('__e2e_tips_enabled', '1')
   })
 }
 
