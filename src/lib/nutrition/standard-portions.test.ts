@@ -6,6 +6,7 @@ import {
   portionToStoredFields,
   resolveDefaultPortionSelection,
   resolveInitialPortionOption,
+  resolveQuickAddPortion,
 } from '@/lib/nutrition/portion-options'
 import { findStandardPortions } from '@/lib/nutrition/standard-portions'
 
@@ -102,6 +103,42 @@ describe('portions usuelles dans le sélecteur', () => {
     expect(resolveInitialPortionOption({ mode: 'grams', quantityG: 100 }, egg, [])).toEqual({
       optionId: 'std:oeuf-moyen',
       quantity: 2,
+    })
+  })
+})
+
+describe('resolveQuickAddPortion', () => {
+  it('ajout rapide d\'un œuf CIQUAL : 1 œuf moyen (50 g)', () => {
+    expect(resolveQuickAddPortion(ciqual('Oeuf cru'))).toEqual({
+      portion: { mode: 'servings', servings: 1, servingSizeG: 50 },
+      standardLabel: 'œuf moyen',
+    })
+  })
+
+  it('garde la portion fréquente de l\'utilisateur en priorité', () => {
+    const frequent = { mode: 'grams' as const, quantityG: 120 }
+    expect(resolveQuickAddPortion(ciqual('Oeuf cru'), frequent)).toEqual({
+      portion: frequent,
+      standardLabel: null,
+    })
+  })
+
+  it('sinon 1 × la portion par défaut', () => {
+    expect(resolveQuickAddPortion(ciqual('Quinoa soufflé'))).toEqual({
+      portion: { mode: 'servings', servings: 1 },
+      standardLabel: null,
+    })
+    expect(
+      resolveQuickAddPortion({ name: 'Yaourt', serving_size_g: 125, serving_label: '1 pot' }),
+    ).toEqual({ portion: { mode: 'servings', servings: 1 }, standardLabel: null })
+    expect(resolveQuickAddPortion(null).portion).toEqual({ mode: 'servings', servings: 1 })
+  })
+
+  it('stocke l\'ajout rapide en grammes', () => {
+    const egg = ciqual('Oeuf cru')
+    expect(portionToStoredFields(egg, resolveQuickAddPortion(egg).portion)).toEqual({
+      quantity_g: 50,
+      servings: null,
     })
   })
 })

@@ -18,7 +18,7 @@ import {
   scoreFoodSearchMatch,
   singularizeFoodSearchWord,
   sortFoodSearchByRelevance,
-  sortFoodSearchResultsGrouped,
+  sortFoodSearchResults,
 } from '@/lib/nutrition/food-search-tokens'
 import { resolveFoodSearchSource } from '@/lib/nutrition/food-search-result'
 import { expandFoodSearchSynonyms } from '@/lib/nutrition/food-search-synonyms'
@@ -278,7 +278,7 @@ function rankFoodSearchResults(
   tokens: string[],
   userId: string | undefined,
 ) {
-  return sortFoodSearchResultsGrouped(foods, query, tokens, (food) => ({
+  return sortFoodSearchResults(foods, query, tokens, (food) => ({
     source: resolveFoodSearchSource(food, userId),
     name: food.name,
     brand: food.brand,

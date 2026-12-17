@@ -198,24 +198,69 @@ const CIQUAL_REQUESTED_STATE_BONUS = 40
 const CIQUAL_SHORT_NAME_BONUS_MAX = 24
 const CIQUAL_QUALIFIER_PENALTY_MAX = 10
 
+/** « Flocons d'avoine » et « Flocon d'avoine » comparés au singulier, sans ponctuation. */
+function singularizeFoodSearchPhrase(text: string) {
+  return text
+    .replace(/[^\s',.;/+-]+/g, (word) => singularizeFoodSearchWord(word))
+    .replace(/\s*[,.;]\s*/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+const NAME_EXACT_BONUS = 60
+const NAME_PREFIX_BONUS = 35
+const NAME_HEAD_WORD_BONUS = 25
+
+/**
+ * Pertinence commune à toutes les sources : expression, tokens, puis nom qui commence
+ * par la requête ou lui est égal (au singulier : « flocons » = « flocon »).
+ */
+export function scoreFoodNameMatch(
+  name: string,
+  haystack: string,
+  query: string,
+  tokens: string[],
+) {
+  let score = scoreFoodSearchMatch(haystack, query, tokens)
+  const normalizedQuery = normalizeFoodSearchQuery(query)
+  if (!normalizedQuery) {
+    return score
+  }
+
+  const singularQuery = singularizeFoodSearchPhrase(normalizedQuery)
+  if (!haystack.includes(normalizedQuery) && singularizeFoodSearchPhrase(haystack).includes(singularQuery)) {
+    score += 100
+  }
+
+  const singularName = singularizeFoodSearchPhrase(buildFoodSearchHaystack(name))
+  if (singularName === singularQuery) {
+    score += NAME_EXACT_BONUS
+  }
+  if (singularName.startsWith(singularQuery)) {
+    score += NAME_PREFIX_BONUS
+    if (singularName.startsWith(`${singularQuery} `)) {
+      score += NAME_HEAD_WORD_BONUS
+    }
+  }
+
+  return score
+}
+
+/** Bonus de source modéré : un nom exact OFF peut passer devant un CIQUAL approximatif. */
+const FOOD_SEARCH_SOURCE_BOOST: Record<string, number> = {
+  ciqual: 20,
+  user: 15,
+  community: 5,
+  open_food_facts: 0,
+  open_food_facts_live: -5,
+}
+
 export function scoreCiqualFoodMatch(name: string, query: string, tokens: string[]) {
-  const haystack = buildFoodSearchHaystack(name)
-  let score = scoreFoodSearchMatch(haystack, query, tokens, { sourceBoost: 50 })
+  const nameLower = buildFoodSearchHaystack(name)
+  let score =
+    scoreFoodNameMatch(name, nameLower, query, tokens) + FOOD_SEARCH_SOURCE_BOOST.ciqual!
 
   const normalizedQuery = normalizeFoodSearchQuery(query)
-  const nameLower = buildFoodSearchHaystack(name)
-
-  if (normalizedQuery && nameLower.startsWith(normalizedQuery)) {
-    score += 35
-  }
-
-  if (
-    normalizedQuery &&
-    (nameLower.startsWith(`${normalizedQuery},`) ||
-      nameLower.startsWith(`${normalizedQuery} `))
-  ) {
-    score += 25
-  }
 
   const isCooked = /\bcuite?s?\b/.test(nameLower)
   const isRaw = /\bcrue?s?\b/.test(nameLower)
@@ -284,11 +329,15 @@ function scoreFoodSearchItemForQuery(
   query: string,
   tokens: string[],
 ) {
-  const haystack = buildFoodSearchHaystack(item.name, item.brand, item.barcode)
+  if (item.source === 'ciqual') {
+    return scoreCiqualFoodMatch(item.name, query, tokens)
+  }
 
-  return item.source === 'ciqual'
-    ? scoreCiqualFoodMatch(item.name, query, tokens)
-    : scoreFoodSearchMatch(haystack, query, tokens)
+  const haystack = buildFoodSearchHaystack(item.name, item.brand, item.barcode)
+  return (
+    scoreFoodNameMatch(item.name, haystack, query, tokens) +
+    (FOOD_SEARCH_SOURCE_BOOST[item.source] ?? 0)
+  )
 }
 
 export function scoreFoodSearchItem(
@@ -309,50 +358,39 @@ export function scoreFoodSearchItem(
   return score
 }
 
-/** Départage à score égal : mes aliments → communauté → OFF base → OFF live. */
+/** Départage à score égal : CIQUAL → mes aliments → communauté → OFF base → OFF live. */
 const FOOD_SEARCH_SOURCE_RANK: Record<string, number> = {
-  user: 0,
-  community: 1,
-  open_food_facts: 2,
-  open_food_facts_live: 3,
+  ciqual: 0,
+  user: 1,
+  community: 2,
+  open_food_facts: 3,
+  open_food_facts_live: 4,
 }
 
 function foodSearchSourceRank(source: string) {
-  return FOOD_SEARCH_SOURCE_RANK[source] ?? 4
+  return FOOD_SEARCH_SOURCE_RANK[source] ?? 5
 }
 
-export function sortFoodSearchResultsGrouped<T>(
+/**
+ * Tri unique toutes sources confondues : le nom exact / qui commence par la requête
+ * prime, la source ne donne qu'un bonus modéré (CIQUAL +20, mes aliments +15…) et
+ * départage les égalités.
+ */
+export function sortFoodSearchResults<T>(
   items: T[],
   query: string,
   tokens: string[],
   getSortInput: (item: T) => FoodSearchSortInput,
 ) {
-  const ciqualItems: T[] = []
-  const otherItems: T[] = []
-
-  for (const item of items) {
-    if (getSortInput(item).source === 'ciqual') {
-      ciqualItems.push(item)
-      continue
-    }
-
-    otherItems.push(item)
-  }
-
-  const sortGroup = (group: T[]) =>
-    [...group].sort((left, right) => {
-      const leftInput = getSortInput(left)
-      const rightInput = getSortInput(right)
-      const scoreDelta =
-        scoreFoodSearchItem(rightInput, query, tokens) -
-        scoreFoodSearchItem(leftInput, query, tokens)
-
-      if (scoreDelta !== 0) {
-        return scoreDelta
-      }
-
-      return foodSearchSourceRank(leftInput.source) - foodSearchSourceRank(rightInput.source)
+  return items
+    .map((item) => {
+      const input = getSortInput(item)
+      return { item, input, score: scoreFoodSearchItem(input, query, tokens) }
     })
-
-  return [...sortGroup(ciqualItems), ...sortGroup(otherItems)]
+    .sort(
+      (left, right) =>
+        right.score - left.score ||
+        foodSearchSourceRank(left.input.source) - foodSearchSourceRank(right.input.source),
+    )
+    .map(({ item }) => item)
 }

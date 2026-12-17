@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   formatFoodDisplayName,
+  formatPer100gPreview,
   mapFoodToSearchResult,
   resolveCreateFoodPrefill,
   normalizeFoodNutrients,
@@ -181,5 +182,20 @@ describe('resolveCreateFoodPrefill', () => {
     expect(resolveCreateFoodPrefill('a')).toBeNull()
     const prefill = resolveCreateFoodPrefill('x'.repeat(200))
     expect(prefill?.mode === 'manual' && prefill.name.length).toBe(120)
+  })
+})
+
+describe('formatPer100gPreview', () => {
+  it('shows kcal and proteins per 100 g for live Open Food Facts results', () => {
+    expect(formatPer100gPreview({ calories: 389.6, proteinG: 13.54 })).toBe(
+      '100 g · 390 kcal · 13,5 g prot.',
+    )
+  })
+
+  it('omits missing proteins', () => {
+    expect(formatPer100gPreview({ calories: 42, proteinG: 0 })).toBe('100 g · 42 kcal')
+    expect(formatPer100gPreview({ calories: Number.NaN, proteinG: Number.NaN })).toBe(
+      '100 g · 0 kcal',
+    )
   })
 })

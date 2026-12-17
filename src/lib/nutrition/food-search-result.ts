@@ -237,3 +237,21 @@ export function resolveCreateFoodPrefill(query: string): CreateFoodPrefill | nul
   const name = trimmed.slice(0, CREATE_FOOD_NAME_MAX_LENGTH)
   return { mode: 'manual', name: name.charAt(0).toLocaleUpperCase('fr-FR') + name.slice(1) }
 }
+
+/**
+ * Aperçu d'un résultat sans fiche en base (OFF en direct) : valeurs pour 100 g, avec les
+ * protéines, première info regardée par un athlète.
+ */
+export function formatPer100gPreview(result: Pick<FoodSearchResult, 'calories' | 'proteinG'>) {
+  const calories = Number(result.calories)
+  const proteinG = Number(result.proteinG)
+  const parts = ['100 g', `${Number.isFinite(calories) ? Math.round(calories) : 0} kcal`]
+  if (Number.isFinite(proteinG) && proteinG > 0) {
+    parts.push(`${formatProteinGrams(proteinG)} g prot.`)
+  }
+  return parts.join(' · ')
+}
+
+function formatProteinGrams(value: number) {
+  return (Math.round(value * 10) / 10).toLocaleString('fr-FR', { maximumFractionDigits: 1 })
+}

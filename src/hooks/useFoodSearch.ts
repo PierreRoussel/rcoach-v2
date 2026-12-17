@@ -14,7 +14,7 @@ import {
 } from '@/lib/nutrition/food-search'
 import {
   extractFoodSearchTokens,
-  sortFoodSearchResultsGrouped,
+  sortFoodSearchResults,
 } from '@/lib/nutrition/food-search-tokens'
 import {
   mapFoodToSearchResult,
@@ -140,7 +140,7 @@ export function useFoodSearch(
     const tokens = extractFoodSearchTokens(trimmed)
 
     if (isBarcode) {
-      return sortFoodSearchResultsGrouped(
+      return sortFoodSearchResults(
         barcodeQuery.data ?? [],
         trimmed,
         tokens,
@@ -170,7 +170,7 @@ export function useFoodSearch(
       merged.set(draft.offProductId, mapOffDraftToFoodSearchResult(draft))
     }
 
-    return sortFoodSearchResultsGrouped(
+    return sortFoodSearchResults(
       Array.from(merged.values()),
       trimmed,
       tokens,
