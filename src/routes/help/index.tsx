@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { ChevronRight } from 'lucide-react'
 
 import { AppReturnNav } from '@/components/legal/AppReturnNav'
 import { JsonLdScript } from '@/components/marketing/JsonLdScript'
@@ -12,7 +13,7 @@ import {
 import { PageMeta } from '@/lib/seo/PageMeta'
 import { faqPageJsonLd } from '@/lib/seo/json-ld'
 
-export const Route = createFileRoute('/help')({
+export const Route = createFileRoute('/help/')({
   component: HelpPage,
 })
 
@@ -67,6 +68,23 @@ function HelpPage() {
         >
           {SUPPORT_EMAIL}
         </a>
+      </section>
+
+      <section className="mt-8">
+        <h2 className="font-display text-lg font-bold">Guides</h2>
+        <Link
+          to="/help/coach"
+          className="mt-3 flex items-center justify-between gap-3 rounded-[20px] bg-surface px-5 py-4 transition-colors hover:bg-surface2 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
+          data-testid="help-coach-entry"
+        >
+          <span>
+            <span className="block text-base font-bold">Aide de l’espace coach</span>
+            <span className="block text-sm text-text2">
+              Inviter vos clients, construire un programme, suivre la progression.
+            </span>
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-text3" aria-hidden />
+        </Link>
       </section>
 
       <section className="mt-10 space-y-6">
