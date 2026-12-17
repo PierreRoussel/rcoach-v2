@@ -129,6 +129,51 @@ export const blogContentManifest: Record<string, BlogContentManifestEntry> = {
       }
     ]
   },
+  "logiciel-coaching-sportif-choisir": {
+    "readingMinutes": 6,
+    "headings": [
+      {
+        "id": "1-partir-de-votre-facon-de-coacher",
+        "title": "1. Partir de votre façon de coacher"
+      },
+      {
+        "id": "2-l-application-cote-client-critere-numero-un",
+        "title": "2. L’application côté client, critère numéro un"
+      },
+      {
+        "id": "3-programmation-et-reutilisation",
+        "title": "3. Programmation et réutilisation"
+      },
+      {
+        "id": "4-suivi-et-alertes",
+        "title": "4. Suivi et alertes"
+      },
+      {
+        "id": "5-donnees-de-sante-et-rgpd",
+        "title": "5. Données de santé et RGPD"
+      },
+      {
+        "id": "6-communication-et-suivi-administratif",
+        "title": "6. Communication et suivi administratif"
+      },
+      {
+        "id": "7-tarifs-essai-et-reversibilite",
+        "title": "7. Tarifs, essai et réversibilité"
+      },
+      {
+        "id": "une-grille-simple-pour-decider",
+        "title": "Une grille simple pour décider"
+      },
+      {
+        "id": "ou-se-situe-rcoach",
+        "title": "Où se situe RCoach"
+      },
+      {
+        "id": "pour-aller-plus-loin",
+        "title": "Pour aller plus loin"
+      }
+    ]
+  },
   "macros-seche-performance": {
     "readingMinutes": 1,
     "headings": [
@@ -193,6 +238,47 @@ export const blogContentManifest: Record<string, BlogContentManifestEntry> = {
       {
         "id": "ajuster-sans-paniquer",
         "title": "Ajuster sans paniquer"
+      },
+      {
+        "id": "pour-aller-plus-loin",
+        "title": "Pour aller plus loin"
+      }
+    ]
+  },
+  "programme-full-body-3-jours": {
+    "readingMinutes": 6,
+    "headings": [
+      {
+        "id": "pourquoi-trois-seances-full-body",
+        "title": "Pourquoi trois séances full body"
+      },
+      {
+        "id": "organiser-la-semaine",
+        "title": "Organiser la semaine"
+      },
+      {
+        "id": "seance-a",
+        "title": "Séance A"
+      },
+      {
+        "id": "seance-b",
+        "title": "Séance B"
+      },
+      {
+        "id": "s-echauffer-correctement",
+        "title": "S’échauffer correctement"
+      },
+      {
+        "id": "progresser-semaine-apres-semaine",
+        "title": "Progresser semaine après semaine"
+      },
+      {
+        "id": "les-erreurs-a-eviter",
+        "title": "Les erreurs à éviter"
+      },
+      {
+        "id": "suivre-ce-programme-avec-rcoach",
+        "title": "Suivre ce programme avec RCoach"
       },
       {
         "id": "pour-aller-plus-loin",
