@@ -12,9 +12,11 @@ import { FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
+import { ExerciseContentFields } from '@/components/workout/ExerciseContentFields'
 import { ExistingMovementHint } from '@/components/workout/ExistingMovementHint'
 import { useAllExercises, useCreateExercise } from '@/hooks/useExercises'
 import type { Exercise } from '@/lib/graphql/operations'
+import { MUSCLE_GROUP_LABELS } from '@/lib/stats/muscle-groups'
 import { EQUIPMENT, EQUIPMENT_V2, MUSCLE_GROUPS, inferExerciseMeta } from '@/lib/workout/exercise-meta'
 import { EQUIPMENT_LABELS } from '@/lib/workout/exercise-labels'
 import {
@@ -32,6 +34,8 @@ type CreateExerciseDialogProps = {
   onOpenChange: (open: boolean) => void
   initialName?: string
   onCreated?: (exercise: Exercise) => void
+  /** Libellé du bouton (ex. « Créer et ajouter » depuis une séance). */
+  submitLabel?: string
 }
 
 export function CreateExerciseDialog({
@@ -39,6 +43,7 @@ export function CreateExerciseDialog({
   onOpenChange,
   initialName = '',
   onCreated,
+  submitLabel = 'Enregistrer',
 }: CreateExerciseDialogProps) {
   const createExercise = useCreateExercise()
   const { data: catalog = [] } = useAllExercises()
@@ -46,6 +51,9 @@ export function CreateExerciseDialog({
   const [muscle, setMuscle] = useState<string>('full_body')
   const [equipment, setEquipment] = useState<string>('other')
   const [trackingMode, setTrackingMode] = useState<ExerciseTrackingMode>('auto')
+  const [description, setDescription] = useState('')
+  const [illustrationFileId, setIllustrationFileId] = useState<string | null>(null)
+  const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -57,6 +65,8 @@ export function CreateExerciseDialog({
     setName(trimmed)
     setError(null)
     setTrackingMode('auto')
+    setDescription('')
+    setIllustrationFileId(null)
 
     if (trimmed) {
       const inferred = inferExerciseMeta(trimmed)
@@ -84,6 +94,8 @@ export function CreateExerciseDialog({
         equipment: equipment || inferred.equipment,
         is_public: false,
         tracking_mode: trackingMode,
+        description_fr: description,
+        demo_poster_file_id: illustrationFileId,
       })
 
       if (!exercise) {
@@ -100,7 +112,7 @@ export function CreateExerciseDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-display font-black">Nouvel exercice</DialogTitle>
         </DialogHeader>
@@ -139,13 +151,13 @@ export function CreateExerciseDialog({
               >
                 {MUSCLE_GROUPS.map((group) => (
                   <option key={group} value={group}>
-                    {group}
+                    {MUSCLE_GROUP_LABELS[group]}
                   </option>
                 ))}
               </NativeSelect>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="create-exercise-equipment">Equipement</Label>
+              <Label htmlFor="create-exercise-equipment">Équipement</Label>
               <NativeSelect
                 id="create-exercise-equipment"
                 value={equipment}
@@ -175,10 +187,18 @@ export function CreateExerciseDialog({
               ))}
             </NativeSelect>
           </div>
+          <ExerciseContentFields
+            idPrefix="create-exercise"
+            description={description}
+            onDescriptionChange={setDescription}
+            illustrationFileId={illustrationFileId}
+            onIllustrationChange={setIllustrationFileId}
+            onUploadingChange={setUploading}
+          />
           {error ? <FormMessage>{error}</FormMessage> : null}
-          <Button type="submit" variant="pill" className="w-full" disabled={createExercise.isPending}>
+          <Button type="submit" variant="pill" className="w-full" disabled={createExercise.isPending || uploading}>
             <Plus className="size-4" />
-            {createExercise.isPending ? 'Enregistrement...' : 'Enregistrer'}
+            {createExercise.isPending ? 'Enregistrement...' : submitLabel}
           </Button>
         </form>
       </DialogContent>

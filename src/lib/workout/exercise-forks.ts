@@ -18,6 +18,8 @@ export const EXERCISE_FORK_FIELDS = [
   'secondary_muscle_groups',
   'equipment',
   'tracking_mode',
+  'description_fr',
+  'demo_poster_file_id',
 ] as const
 
 export type ExerciseForkField = (typeof EXERCISE_FORK_FIELDS)[number]
@@ -29,6 +31,10 @@ export type ExerciseForkValues = {
   secondary_muscle_groups: string[]
   equipment: string | null
   tracking_mode: string | null
+  /** Description affichée dans la fiche exercice. */
+  description_fr: string | null
+  /** Illustration (image) de l'exercice, fichier Nhost Storage. */
+  demo_poster_file_id: string | null
 }
 
 /** Entrée tolérante (lignes GraphQL où les champs peuvent être absents ou nuls). */
@@ -39,6 +45,8 @@ export type ExerciseForkInput = {
   secondary_muscle_groups?: readonly string[] | null
   equipment?: string | null
   tracking_mode?: string | null
+  description_fr?: string | null
+  demo_poster_file_id?: string | null
 }
 
 export const EXERCISE_FORK_FIELD_LABELS: Record<ExerciseForkField, string> = {
@@ -48,6 +56,8 @@ export const EXERCISE_FORK_FIELD_LABELS: Record<ExerciseForkField, string> = {
   secondary_muscle_groups: 'Muscles secondaires',
   equipment: 'Équipement',
   tracking_mode: 'Suivi',
+  description_fr: 'Description',
+  demo_poster_file_id: 'Illustration',
 }
 
 type ForkAwareExercise = Pick<Exercise, 'id' | 'is_public'> & {
@@ -112,6 +122,8 @@ export function toForkValues(exercise: ExerciseForkInput): ExerciseForkValues {
     secondary_muscle_groups: [...(exercise.secondary_muscle_groups ?? [])].sort(),
     equipment: exercise.equipment ?? null,
     tracking_mode: exercise.tracking_mode ?? 'auto',
+    description_fr: normalizeText(exercise.description_fr),
+    demo_poster_file_id: exercise.demo_poster_file_id ?? null,
   }
 }
 
@@ -133,6 +145,7 @@ function formatValue(field: ExerciseForkField, value: ExerciseForkValues[Exercis
     return list.length ? list.map((group) => MUSCLE_GROUP_LABELS[group as keyof typeof MUSCLE_GROUP_LABELS] ?? group).join(', ') : '—'
   }
   if (value === null || value === undefined || value === '') return '—'
+  if (field === 'demo_poster_file_id') return 'Image personnalisée'
   if (field === 'muscle_group') {
     return MUSCLE_GROUP_LABELS[value as keyof typeof MUSCLE_GROUP_LABELS] ?? String(value)
   }
@@ -192,6 +205,8 @@ export function buildExerciseChangeSql(
     `  secondary_muscle_groups = ${secondary},`,
     `  equipment = ${equipment},`,
     `  tracking_mode = ${sqlLiteral(values.tracking_mode)},`,
+    `  description_fr = ${sqlLiteral(values.description_fr)},`,
+    `  demo_poster_file_id = ${values.demo_poster_file_id ? `${sqlLiteral(values.demo_poster_file_id)}::uuid` : 'NULL'},`,
     `  equipment_options = CASE WHEN ${equipment} IS NULL OR ${equipment} = ANY (equipment_options) THEN equipment_options ELSE array_append(equipment_options, ${equipment}) END`,
     `WHERE id = ${sqlLiteral(exerciseId)};`,
   ].join('\n')

@@ -13,6 +13,7 @@ import { FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
+import { ExerciseContentFields } from '@/components/workout/ExerciseContentFields'
 import { Pill } from '@/design-system'
 import { useAllExercises } from '@/hooks/useExercises'
 import { useSaveExerciseEdit } from '@/hooks/useExerciseForks'
@@ -94,6 +95,7 @@ function EditExerciseForm({
   const save = useSaveExerciseEdit()
   const [values, setValues] = useState<ExerciseForkValues>(() => toForkValues(source))
   const [error, setError] = useState<string | null>(null)
+  const [uploading, setUploading] = useState(false)
   const isFork = Boolean(existingFork ?? exercise.forked_from_id)
 
   const changes = diffExerciseFork(base ?? exercise, values)
@@ -139,7 +141,7 @@ function EditExerciseForm({
 
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-display font-black">Modifier l&apos;exercice</DialogTitle>
           <DialogDescription>
@@ -233,6 +235,14 @@ function EditExerciseForm({
               ))}
             </NativeSelect>
           </div>
+          <ExerciseContentFields
+            idPrefix="edit-exercise"
+            description={values.description_fr ?? ''}
+            onDescriptionChange={(value) => update('description_fr', value)}
+            illustrationFileId={values.demo_poster_file_id}
+            onIllustrationChange={(fileId) => update('demo_poster_file_id', fileId)}
+            onUploadingChange={setUploading}
+          />
           {isFork || exercise.is_public ? (
             <p className="text-xs text-muted-foreground">
               {changes.length === 0
@@ -245,7 +255,7 @@ function EditExerciseForm({
             type="submit"
             variant="pill"
             className="w-full"
-            disabled={save.isPending || ((exercise.is_public || isFork) && changes.length === 0 && !existingFork)}
+            disabled={save.isPending || uploading || ((exercise.is_public || isFork) && changes.length === 0 && !existingFork)}
           >
             <Save className="size-4" />
             {save.isPending ? 'Enregistrement...' : 'Enregistrer'}
