@@ -50,7 +50,7 @@ type SaveCall = Record<string, unknown>
  * Compte de test promu admin côté client (réponse profil modifiée) + catalogue figé :
  * rien n'est écrit sur le backend, les mutations admin sont interceptées.
  */
-async function mockAdminCatalog(page: Page, saveCalls: SaveCall[]) {
+async function mockAdminCatalog(page: Page, saveCalls: SaveCall[], presentationCalls: SaveCall[] = []) {
   await page.route(/graphql/, async (route: Route) => {
     const body = route.request().postData() ?? ''
 
@@ -105,6 +105,11 @@ async function mockAdminCatalog(page: Page, saveCalls: SaveCall[]) {
       })
       return
     }
+    if (body.includes('AdminUpdateCatalogTemplatePresentation')) {
+      presentationCalls.push(JSON.parse(body).variables as SaveCall)
+      await route.fulfill({ json: { data: { update_catalog_session_templates: { affected_rows: 1 } } } })
+      return
+    }
     if (body.includes('AdminSaveCatalogTemplate')) {
       const variables = JSON.parse(body).variables as SaveCall
       saveCalls.push(variables)
@@ -131,7 +136,8 @@ test.describe('dashboard admin — catalogue de séances', () => {
 
   test('publie un modèle perso dans le catalogue et publie un brouillon', async ({ page }) => {
     const saveCalls: SaveCall[] = []
-    await mockAdminCatalog(page, saveCalls)
+    const presentationCalls: SaveCall[] = []
+    await mockAdminCatalog(page, saveCalls, presentationCalls)
     await loginWithLocalAccount(page, account!)
     await page.goto('/coach/admin?tab=catalog')
     await dismissAccountDialogs(page)
@@ -153,6 +159,7 @@ test.describe('dashboard admin — catalogue de séances', () => {
 
     await dialog.getByLabel('Durée (min)').fill('20')
     await dialog.getByRole('button', { name: 'Force' }).click()
+    await dialog.getByRole('switch', { name: 'Réservée Premium' }).click()
     await dialog.getByRole('button', { name: 'Publier' }).click()
 
     await expect(page.getByText('« Ma séance jambes » est publié dans le catalogue.')).toBeVisible()
@@ -166,6 +173,7 @@ test.describe('dashboard admin — catalogue de séances', () => {
       isPublished: true,
       sourceTemplateId: SOURCE_TEMPLATE.id,
     })
+    expect(presentationCalls[0]).toMatchObject({ slug: 'ma-seance-jambes', set: { is_premium: true } })
 
     await page.getByRole('button', { name: 'Publier Gainage express' }).click()
     await expect(page.getByText('« Gainage express » publié.')).toBeVisible()

@@ -25,6 +25,7 @@ export type CatalogSessionTemplateView = {
   focusArea: string | null
   coverFileId: string | null
   isFeatured: boolean
+  isPremium: boolean
   publishedAt: string | null
   exerciseCount: number
   exerciseNames: string[]
@@ -37,6 +38,7 @@ const EMPTY_V2_FIELDS = {
   focusArea: null,
   coverFileId: null,
   isFeatured: false,
+  isPremium: false,
   publishedAt: null,
 } satisfies Partial<CatalogSessionTemplateView>
 
@@ -98,6 +100,7 @@ export function catalogRemoteRowToView(row: RemoteCatalogRow): CatalogSessionTem
     focusArea: row.focus_area ?? null,
     coverFileId: row.cover_file_id ?? null,
     isFeatured: row.is_featured ?? false,
+    isPremium: row.is_premium ?? false,
     publishedAt: row.published_at ?? null,
     exerciseCount: exercises.length,
     exerciseNames: exercises

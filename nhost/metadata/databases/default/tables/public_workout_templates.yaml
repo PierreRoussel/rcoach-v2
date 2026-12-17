@@ -51,6 +51,19 @@ select_permissions:
           - catalog_session_templates:
               is_published:
                 _eq: true
+              # Séance Premium : contenu réservé aux abonnés actifs (profiles.is_premium).
+              _or:
+                - is_premium:
+                    _eq: false
+                - _exists:
+                    _table:
+                      name: profiles
+                      schema: public
+                    _where:
+                      id:
+                        _eq: X-Hasura-User-Id
+                      is_premium:
+                        _eq: true
           - _and:
               - user_id:
                   _is_null: true
@@ -80,6 +93,8 @@ select_permissions:
           - catalog_session_templates:
               is_published:
                 _eq: true
+              is_premium:
+                _eq: false
 insert_permissions:
   - role: user
     permission:

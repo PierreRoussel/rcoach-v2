@@ -9,7 +9,11 @@ import {
   useWorkoutTemplates,
 } from '@/hooks/useWorkoutTemplates'
 import { useMyWorkouts } from '@/hooks/useWorkouts'
-import { CATALOG_NOT_DEPLOYED_MESSAGE, CatalogImportError } from '@/lib/catalog/catalog-import-errors'
+import {
+  CATALOG_NOT_DEPLOYED_MESSAGE,
+  CATALOG_PREMIUM_REQUIRED_MESSAGE,
+  CatalogImportError,
+} from '@/lib/catalog/catalog-import-errors'
 import type { CatalogSessionTemplateView } from '@/lib/catalog/session-templates'
 import type { WorkoutTemplate } from '@/lib/graphql/operations'
 import { FREE_WORKOUT_TEMPLATES } from '@/lib/subscription/entitlements'
@@ -44,7 +48,11 @@ export function useCatalogTemplateActions() {
     return countActiveTemplates(templates, frozen) >= FREE_WORKOUT_TEMPLATES
   }, [hasUnlimitedTemplates, isPremium, templates, workouts])
 
-  async function addToMyTemplates(entry: Pick<CatalogSessionTemplateView, 'slug' | 'source'>) {
+  async function addToMyTemplates(entry: Pick<CatalogSessionTemplateView, 'slug' | 'source' | 'isPremium'>) {
+    if (entry.isPremium && !isPremium) {
+      setError(CATALOG_PREMIUM_REQUIRED_MESSAGE)
+      return
+    }
     if (atTemplateLimit) {
       setLimitDialogOpen(true)
       return
@@ -95,6 +103,7 @@ export function useCatalogTemplateActions() {
     addToMyTemplates,
     startNow,
     hasActiveWorkout: Boolean(startedAt),
+    isPremium,
     currentSessionTitle,
     isAdding: importCatalog.isPending,
     error,

@@ -264,6 +264,7 @@ function AdminCatalogTemplatesPanel() {
               <Pill tone="default">Brouillon</Pill>
             )}
             {presentationBySlug?.get(row.slug)?.is_featured ? <Pill tone="primary">À la une</Pill> : null}
+            {presentationBySlug?.get(row.slug)?.is_premium ? <Pill tone="secondary">Premium</Pill> : null}
             {row.goal_tags.length > 0 ? (
               <Pill tone="secondary">{formatCatalogGoalTags(row.goal_tags)}</Pill>
             ) : null}
@@ -720,6 +721,21 @@ function CatalogPresentationFields({
           id="catalog-featured"
           checked={presentation.isFeatured}
           onCheckedChange={(isFeatured) => setPresentation((current) => ({ ...current, isFeatured }))}
+        />
+      </div>
+      <div className="flex items-center justify-between">
+        <div>
+          <Label htmlFor="catalog-premium" className="text-sm font-medium">
+            Réservée Premium
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            Visible par tous dans le catalogue, mais seuls les abonnés Premium peuvent la lancer ou l’ajouter.
+          </p>
+        </div>
+        <Switch
+          id="catalog-premium"
+          checked={presentation.isPremium}
+          onCheckedChange={(isPremium) => setPresentation((current) => ({ ...current, isPremium }))}
         />
       </div>
     </div>

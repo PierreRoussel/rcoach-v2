@@ -6,14 +6,18 @@ export const CATALOG_TEMPLATE_CAP_MESSAGE = `Limite de ${FREE_WORKOUT_TEMPLATES}
 export const CATALOG_NOT_DEPLOYED_MESSAGE =
   'Catalogue officiel non déployé sur le backend. Réessayez après le déploiement Nhost.'
 
-/** Erreur d'import catalogue : `capReached` permet d'ouvrir la modale Premium. */
+export const CATALOG_PREMIUM_REQUIRED_MESSAGE = 'Cette séance est réservée aux abonnés Premium.'
+
+/** Erreur d'import catalogue : `capReached` / `premiumRequired` permettent d'orienter vers Premium. */
 export class CatalogImportError extends Error {
   readonly capReached: boolean
+  readonly premiumRequired: boolean
 
-  constructor(message: string, capReached = false) {
+  constructor(message: string, capReached = false, premiumRequired = false) {
     super(message)
     this.name = 'CatalogImportError'
     this.capReached = capReached
+    this.premiumRequired = premiumRequired
   }
 }
 
@@ -23,6 +27,10 @@ export function toCatalogImportError(error: unknown): CatalogImportError {
 
   if (message.includes('free_template_cap_reached')) {
     return new CatalogImportError(CATALOG_TEMPLATE_CAP_MESSAGE, true)
+  }
+
+  if (message.includes('catalog_template_premium_required')) {
+    return new CatalogImportError(CATALOG_PREMIUM_REQUIRED_MESSAGE, false, true)
   }
 
   if (message.includes('catalog_template_not_found') || message.includes('catalog_source_missing')) {

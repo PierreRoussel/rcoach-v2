@@ -259,12 +259,13 @@ export type PresentationFormState = {
   focusArea: string | null
   coverFileId: string | null
   isFeatured: boolean
+  isPremium: boolean
 }
 
 type PresentationFields = Omit<CatalogSessionTemplateV2Fields, 'published_at'>
 
 export function emptyPresentationForm(): PresentationFormState {
-  return { categorySlug: null, tagline: '', equipment: [], focusArea: null, coverFileId: null, isFeatured: false }
+  return { categorySlug: null, tagline: '', equipment: [], focusArea: null, coverFileId: null, isFeatured: false, isPremium: false }
 }
 
 export function presentationFormFromRow(row: Partial<PresentationFields> | null | undefined): PresentationFormState {
@@ -275,6 +276,7 @@ export function presentationFormFromRow(row: Partial<PresentationFields> | null 
     focusArea: row?.focus_area ?? null,
     coverFileId: row?.cover_file_id ?? null,
     isFeatured: row?.is_featured ?? false,
+    isPremium: row?.is_premium ?? false,
   }
 }
 
@@ -294,6 +296,7 @@ export function validatePresentationForm(form: PresentationFormState): Result<Pr
       focus_area: form.focusArea,
       cover_file_id: form.coverFileId,
       is_featured: form.isFeatured,
+      is_premium: form.isPremium,
     },
   }
 }
