@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowLeft, ArrowRight, ExternalLink } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 
 import { HelpBreadcrumb, HelpContactCard, HelpShell } from '@/components/help/HelpShell'
 import { BlogTableOfContents } from '@/components/marketing/BlogTableOfContents'
@@ -66,7 +66,7 @@ export function HelpArticleLayout({ article }: { article: HelpArticle }) {
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-surface2 px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
               >
                 Ouvrir : {screen.label}
-                <ExternalLink className="size-3.5 text-text3" aria-hidden />
+                <ArrowRight className="size-3.5 text-text3" aria-hidden />
               </a>
             ))}
           </div>
