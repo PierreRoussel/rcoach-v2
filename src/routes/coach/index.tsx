@@ -68,7 +68,9 @@ function CoachHomePage() {
       <CoachProfileBanner />
       <CoachSharingNoticeBanner />
 
-      {!isLoading && !error && summary.total === 0 && pendingCount === 0 ? <CoachNextStepsCard /> : null}
+      {!error ? (
+        <CoachNextStepsCard invited={summary.total + pendingCount > 0} loading={isLoading} />
+      ) : null}
 
       {isLoading ? <CoachPageSkeleton variant="dashboard" /> : null}
 

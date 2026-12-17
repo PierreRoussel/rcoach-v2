@@ -122,7 +122,7 @@ test.describe('séance active : écran allumé et fin de séance', () => {
       .poll(() => page.evaluate(() => (window as unknown as { __wakeLock: { requests: number } }).__wakeLock.requests))
       .toBeGreaterThan(0)
 
-    await page.getByRole('button', { name: 'Valider la série', exact: true }).first().click()
+    await page.getByRole('button', { name: /^Valider la série \d+ — / }).first().click()
     await expect(page.getByRole('button', { name: 'Dévalider la série 1' })).toBeVisible()
 
     await page.getByRole('button', { name: 'Terminer la séance' }).first().click()

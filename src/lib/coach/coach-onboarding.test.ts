@@ -6,6 +6,7 @@ import {
   DISPLAY_NAME_REQUIRED,
   draftKey,
   emptyAnswers,
+  hasAssignedClientProgram,
   firstNameOf,
   formatFromDeliveryModes,
   deliveryModesFromFormat,
@@ -17,10 +18,12 @@ import {
   nextStepsFor,
   parseDraft,
   previousStep,
+  remainingStepsLabel,
   primaryLabel,
   progressFilled,
   resumeStep,
   rowToAnswers,
+  shouldShowCoachNextSteps,
   shouldShowCompletionBanner,
   SPECIALTY_MAX,
   SPECIALTY_REQUIRED,
@@ -130,16 +133,32 @@ describe('prochaines étapes', () => {
   const ids = (a: Partial<OnboardingAnswers>) => nextStepsFor(answers(a)).map((s) => s.id)
 
   it('toujours 3, inviter en premier, compléments dans l’ordre', () => {
-    expect(ids({})).toEqual(['invite', 'profile', 'dashboard'])
+    expect(ids({})).toEqual(['invite', 'assign', 'profile'])
     expect(ids({ specialties: ['running'], monthlyClients: '1-5' })).toEqual([
       'invite',
+      'assign',
       'profile',
-      'dashboard',
     ])
   })
 
   it.each(['force', 'hiit', 'prep'] as const)('modèle de séance pour %s', (spec) => {
-    expect(ids({ specialties: [spec] })).toEqual(['invite', 'template', 'profile'])
+    expect(ids({ specialties: [spec] })).toEqual(['invite', 'template', 'assign'])
+  })
+
+  it('aucune étape ne pointe vers le dashboard lui-même', () => {
+    const all = [
+      ...nextStepsFor(answers({})),
+      ...nextStepsFor(answers({ specialties: ['force'], monthlyClients: '6-15' })),
+    ]
+    expect(all.every((step) => step.to !== '/coach')).toBe(true)
+    expect(nextStepsFor(answers({})).find((s) => s.id === 'assign')?.to).toBe('/coach/programs/new')
+  })
+
+  it('toujours une étape d’assignation de programme', () => {
+    for (const a of [{}, { specialties: ['force'] as const }, { monthlyClients: '6-15' as const }]) {
+      const stepIds = ids(a as Partial<OnboardingAnswers>)
+      expect(stepIds.includes('assign') || stepIds.includes('program')).toBe(true)
+    }
   })
 
   it('programme à partir de 6 clients', () => {
@@ -159,7 +178,45 @@ describe('prochaines étapes', () => {
   })
 
   it('dashboard : défauts sans ligne', () => {
-    expect(dashboardNextSteps(null).map((s) => s.id)).toEqual(['invite', 'profile', 'dashboard'])
+    expect(dashboardNextSteps(null).map((s) => s.id)).toEqual(['invite', 'assign', 'profile'])
+  })
+
+  it('dashboard : état « fait » dérivé de l’avancement', () => {
+    const steps = dashboardNextSteps(row({ specialties: ['force'] }), {
+      invited: true,
+      hasTemplate: false,
+      hasAssignedProgram: false,
+    })
+    expect(steps.map((s) => [s.id, s.done])).toEqual([
+      ['invite', true],
+      ['template', false],
+      ['assign', false],
+    ])
+    expect(dashboardNextSteps(null)[0]?.done).toBeUndefined()
+  })
+
+  it('programme assigné : seulement un programme client du coach', () => {
+    const coach = 'coach-1'
+    expect(hasAssignedClientProgram([], coach)).toBe(false)
+    expect(hasAssignedClientProgram([{ is_template: true, athlete_id: 'a', coach_id: coach }], coach)).toBe(false)
+    expect(hasAssignedClientProgram([{ is_template: false, athlete_id: coach, coach_id: coach }], coach)).toBe(false)
+    expect(hasAssignedClientProgram([{ is_template: false, athlete_id: 'a', coach_id: 'other' }], coach)).toBe(false)
+    expect(hasAssignedClientProgram([{ is_template: false, athlete_id: null, coach_id: coach }], coach)).toBe(false)
+    expect(hasAssignedClientProgram([{ is_template: false, athlete_id: 'a', coach_id: coach }], coach)).toBe(true)
+    expect(hasAssignedClientProgram([{ is_template: false, athlete_id: 'a', coach_id: coach }], null)).toBe(false)
+  })
+
+  it('étapes restantes au singulier et au pluriel', () => {
+    expect(remainingStepsLabel(2, 3)).toBe('Plus que 2 étapes sur 3.')
+    expect(remainingStepsLabel(1, 3)).toBe('Plus que 1 étape sur 3.')
+  })
+
+  it('carte « Pour bien démarrer » jusqu’au premier programme assigné', () => {
+    const base = { loading: false, dismissed: false, hasAssignedProgram: false }
+    expect(shouldShowCoachNextSteps(base)).toBe(true)
+    expect(shouldShowCoachNextSteps({ ...base, loading: true })).toBe(false)
+    expect(shouldShowCoachNextSteps({ ...base, dismissed: true })).toBe(false)
+    expect(shouldShowCoachNextSteps({ ...base, hasAssignedProgram: true })).toBe(false)
   })
 })
 

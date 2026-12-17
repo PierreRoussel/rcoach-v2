@@ -1016,7 +1016,7 @@ function ActiveWorkoutPage() {
             </p>
             <div className="mt-4">
               <ExercisePicker
-                triggerLabel="Ajouter exercice"
+                triggerLabel="Ajouter un exercice"
                 context="active"
                 returnTo={{ to: '/app/workout/active' }}
               />
