@@ -8,6 +8,7 @@ import type { FoodSearchResult } from '@/hooks/useFoodSearch'
 import {
   COMMUNITY_FOOD_LABEL,
   formatFoodDisplayName,
+  formatPer100gPreview,
 } from '@/lib/nutrition/food-search-result'
 import { formatFoodPortionPreview } from '@/lib/nutrition/frequent-portion'
 import { resolveQuickAddPortion } from '@/lib/nutrition/portion-options'
@@ -38,7 +39,7 @@ function formatPortionLine(result: FoodSearchResult) {
   const food = result.food
 
   if (!food) {
-    return `${Math.round(result.calories)} kcal`
+    return formatPer100gPreview(result)
   }
 
   // Même portion que le bouton + (portion fréquente, sinon usuelle « 1 œuf moyen »).
