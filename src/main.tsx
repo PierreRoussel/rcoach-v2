@@ -35,6 +35,8 @@ if (!isAndroidShell) {
 const router = createRouter({
   routeTree,
   context: {},
+  // Routes découpées : précharger le chunk au survol / appui sur un lien.
+  defaultPreload: 'intent',
   // View Transitions API leaves Android WebView stuck on a black frame at boot.
   ...(isAndroidShell
     ? {}

@@ -21,6 +21,9 @@ export default defineConfig(({ mode }) => {
         ? './src/routeTree.android.gen.ts'
         : './src/routeTree.gen.ts',
       routeFileIgnorePattern: isAndroidShell ? ANDROID_SHELL_ROUTE_IGNORE_PATTERN : undefined,
+      // Chaque route charge son composant à la demande : le chunk d'entrée ne
+      // contient plus l'admin, le coach, le marketing ni recharts.
+      autoCodeSplitting: true,
     }),
     {
       enforce: 'pre',
@@ -101,7 +104,7 @@ export default defineConfig(({ mode }) => {
         ],
         // Garde-fou : tout fichier précaché au-delà de cette taille est ignoré par
         // Workbox (avertissement au build). Le chunk d'entrée doit rester en dessous.
-        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+        maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/sitemap\.xml$/, /^\/robots\.txt$/, /^\/llms\.txt$/],
         runtimeCaching: [
