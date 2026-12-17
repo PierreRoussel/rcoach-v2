@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 
 import {
+  createSnapshotPublishGate,
+  sameWatchStatus,
+  WATCH_CONNECTED_POLL_MS,
+  WATCH_SEARCH_POLL_MS,
+} from '@/lib/wear/snapshot-publish-gate'
+import {
   buildIdleWorkoutSnapshot,
   buildWorkoutSnapshot,
   isStaleWatchSetCommand,
@@ -23,8 +29,6 @@ import {
 } from '@/lib/workout/workout-circuit'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 
-const WATCH_POLL_INTERVAL_MS = 1_000
-
 export function useWearWorkoutSync(enabled = true) {
   const [watchStatus, setWatchStatus] = useState<WearWatchStatus>({
     available: false,
@@ -33,6 +37,8 @@ export function useWearWorkoutSync(enabled = true) {
   })
   const syncActiveRef = useRef(false)
   const launchedSessionRef = useRef<string | null>(null)
+  // Évite de réécrire le Data Layer (et de re-rendre la page) à chaque tick du store.
+  const publishGateRef = useRef(createSnapshotPublishGate())
   const watchAvailable = watchStatus.available
 
   useEffect(() => {
@@ -46,6 +52,7 @@ export function useWearWorkoutSync(enabled = true) {
     }
 
     let cancelled = false
+    const publishGate = publishGateRef.current
     let unsubscribeCommands: (() => void) | undefined
 
     async function ensureWatchSync() {
@@ -54,27 +61,36 @@ export function useWearWorkoutSync(enabled = true) {
         return status.available
       }
 
-      setWatchStatus(status)
+      // Même statut : on garde l'objet courant (pas de re-rendu de la séance active).
+      setWatchStatus((current) => (sameWatchStatus(current, status) ? current : status))
 
       if (status.available && !syncActiveRef.current) {
         unsubscribeCommands = await subscribeToWatchCommands(handleWatchCommand)
         syncActiveRef.current = true
-        await publishCurrentSnapshot()
+        await publishCurrentSnapshot({ force: true })
       }
 
       if (!status.available && syncActiveRef.current) {
         unsubscribeCommands?.()
         unsubscribeCommands = undefined
         syncActiveRef.current = false
+        publishGate.reset()
       }
 
       return status.available
     }
 
-    void ensureWatchSync()
-    const pollTimer = setInterval(() => {
-      void ensureWatchSync()
-    }, WATCH_POLL_INTERVAL_MS)
+    // Interrogation rapide tant que la montre n'est pas trouvée, espacée ensuite.
+    let pollTimer: ReturnType<typeof setTimeout> | undefined
+    async function poll() {
+      const available = await ensureWatchSync().catch(() => false)
+      if (cancelled) return
+      pollTimer = setTimeout(
+        () => void poll(),
+        available ? WATCH_CONNECTED_POLL_MS : WATCH_SEARCH_POLL_MS,
+      )
+    }
+    void poll()
 
     const unsubscribeStore = useActiveWorkoutStore.subscribe(() => {
       if (syncActiveRef.current) {
@@ -85,15 +101,16 @@ export function useWearWorkoutSync(enabled = true) {
     return () => {
       cancelled = true
       if (pollTimer) {
-        clearInterval(pollTimer)
+        clearTimeout(pollTimer)
       }
       unsubscribeStore()
       unsubscribeCommands?.()
       syncActiveRef.current = false
+      publishGate.reset()
     }
   }, [enabled])
 
-  async function publishCurrentSnapshot() {
+  async function publishCurrentSnapshot(options?: { force?: boolean }) {
     const state = useActiveWorkoutStore.getState()
     const steps = buildCircuitSteps(state.exercises)
     const currentStep = steps[state.activeStepIndex] ?? null
@@ -123,6 +140,10 @@ export function useWearWorkoutSync(enabled = true) {
         )
       : buildIdleWorkoutSnapshot()
 
+    if (!publishGateRef.current.shouldPublish(snapshot, options?.force)) {
+      return
+    }
+
     await publishWorkoutSnapshot(snapshot)
 
     if (snapshot.sessionId) {
@@ -134,10 +155,7 @@ export function useWearWorkoutSync(enabled = true) {
       launchedSessionRef.current = null
     }
 
-    setWatchStatus((current) => ({
-      ...current,
-      available: true,
-    }))
+    setWatchStatus((current) => (current.available ? current : { ...current, available: true }))
   }
 
   async function handleWatchCommand(command: WatchCommand) {
@@ -148,7 +166,7 @@ export function useWearWorkoutSync(enabled = true) {
       case 'logSet': {
         if (isStaleWatchSetCommand(command, state)) {
           // RS-P1-04 : commande en retard → ignorée, la montre reçoit l'état réel.
-          await publishCurrentSnapshot()
+          await publishCurrentSnapshot({ force: true })
           return
         }
 
@@ -180,7 +198,7 @@ export function useWearWorkoutSync(enabled = true) {
         break
       }
       case 'ping':
-        await publishCurrentSnapshot()
+        await publishCurrentSnapshot({ force: true })
         break
     }
   }
