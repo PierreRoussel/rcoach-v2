@@ -1,16 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
+  DELETE_COACH_POST,
   DELETE_FEED_POST,
   GET_MY_FEED_POST_FOR_WORKOUT,
+  INSERT_COACH_POST,
   INSERT_FEED_POST,
+  LIST_COACH_POSTS,
   LIST_FEED_POSTS,
+  type CoachPost,
   type FeedPost,
 } from '@/lib/graphql/operations'
 import { graphqlRequest } from '@/lib/graphql/request'
 import { isGraphqlMissingFieldError } from '@/lib/graphql/schema-errors'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import {
+  isValidCoachPostBody,
+  normalizeCoachPostBody,
   normalizeFeedCaption,
   resolveFeedPostFormat,
   type FeedPostFormat,
@@ -154,5 +160,75 @@ export function useDeleteFeedPost() {
       }
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: FEED_QUERY_KEY }),
+  })
+}
+
+// ---- Messages coach ----
+
+const COACH_POSTS_QUERY_KEY = ['coach-posts']
+
+/** Backend pas encore déployé (migration coach_posts). */
+export function isCoachPostsSchemaMissing(error: unknown): boolean {
+  return (
+    isGraphqlMissingFieldError(error, 'coach_posts') ||
+    isGraphqlMissingFieldError(error, 'insert_coach_posts_one')
+  )
+}
+
+/** Messages visibles : ceux de mon coach actif, et les miens si je suis coach. */
+export function useCoachPosts() {
+  const { nhost, isAuthenticated } = useAuth()
+
+  return useQuery({
+    queryKey: COACH_POSTS_QUERY_KEY,
+    enabled: isAuthenticated,
+    staleTime: 60_000,
+    queryFn: async () => {
+      try {
+        const data = await graphqlRequest<{ coach_posts: CoachPost[] }>(nhost, LIST_COACH_POSTS, {
+          limit: FEED_PAGE_SIZE,
+        })
+        return data.coach_posts
+      } catch (error) {
+        if (isCoachPostsSchemaMissing(error)) {
+          return []
+        }
+        throw error
+      }
+    },
+  })
+}
+
+export function usePublishCoachPost() {
+  const { nhost } = useAuth()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (body: string) => {
+      if (!isValidCoachPostBody(body)) {
+        throw new Error('Écrivez un message avant de publier.')
+      }
+      try {
+        await graphqlRequest(nhost, INSERT_COACH_POST, { body: normalizeCoachPostBody(body) })
+      } catch (error) {
+        if (isCoachPostsSchemaMissing(error)) {
+          throw new Error('Les messages arrivent bientôt : publication indisponible pour le moment.', {
+            cause: error,
+          })
+        }
+        throw error
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: COACH_POSTS_QUERY_KEY }),
+  })
+}
+
+export function useDeleteCoachPost() {
+  const { nhost } = useAuth()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (postId: string) => graphqlRequest(nhost, DELETE_COACH_POST, { id: postId }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: COACH_POSTS_QUERY_KEY }),
   })
 }

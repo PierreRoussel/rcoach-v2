@@ -1,0 +1,50 @@
+table:
+  name: coach_posts
+  schema: public
+object_relationships:
+  - name: coach
+    using:
+      foreign_key_constraint_on: coach_id
+select_permissions:
+  - role: user
+    permission:
+      columns:
+        - id
+        - coach_id
+        - body
+        - created_at
+      filter:
+        _or:
+          - coach_id:
+              _eq: X-Hasura-User-Id
+          # Athlètes dont la relation avec ce coach est active.
+          - coach:
+              coach_clients_as_coach:
+                athlete_id:
+                  _eq: X-Hasura-User-Id
+                status:
+                  _eq: active
+insert_permissions:
+  - role: user
+    permission:
+      # Réservé aux comptes coach, et jamais au nom d'un autre.
+      check:
+        _and:
+          - coach_id:
+              _eq: X-Hasura-User-Id
+          - coach:
+              role:
+                _in:
+                  - coach
+                  - both
+                  - admin
+      set:
+        coach_id: x-hasura-User-Id
+      columns:
+        - body
+delete_permissions:
+  - role: user
+    permission:
+      filter:
+        coach_id:
+          _eq: X-Hasura-User-Id

@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  COACH_POST_MAX_LENGTH,
   FEED_CAPTION_MAX_LENGTH,
   buildFeedPostSnapshot,
   downsampleTimeline,
   formatFeedPostAge,
   isCoachRole,
+  isValidCoachPostBody,
+  mergeFeedItems,
+  normalizeCoachPostBody,
   normalizeFeedCaption,
   parseFeedPostSnapshot,
   resolveFeedPostFormat,
@@ -84,5 +88,33 @@ describe('feed-post', () => {
     expect(isCoachRole('both')).toBe(true)
     expect(isCoachRole('athlete')).toBe(false)
     expect(isCoachRole(undefined)).toBe(false)
+  })
+})
+
+describe('messages coach', () => {
+  it('nettoie le message en gardant les paragraphes', () => {
+    expect(normalizeCoachPostBody('  Bravo   à tous \r\n\n\n\nOn continue.  ')).toBe(
+      'Bravo à tous \n\nOn continue.',
+    )
+    expect(normalizeCoachPostBody('a'.repeat(900))).toHaveLength(COACH_POST_MAX_LENGTH)
+  })
+
+  it('refuse un message vide', () => {
+    expect(isValidCoachPostBody('   \n ')).toBe(false)
+    expect(isValidCoachPostBody('Go')).toBe(true)
+  })
+
+  it('mêle séances et messages coach du plus récent au plus ancien', () => {
+    const items = mergeFeedItems(
+      [
+        { id: 'w1', created_at: '2026-12-17T08:00:00Z' },
+        { id: 'w2', created_at: '2026-12-15T08:00:00Z' },
+      ],
+      [{ id: 'c1', created_at: '2026-12-16T08:00:00Z' }],
+    )
+
+    expect(items.map((item) => item.id)).toEqual(['workout:w1', 'coach:c1', 'workout:w2'])
+    expect(items[1].kind).toBe('coach')
+    expect(mergeFeedItems([], [])).toEqual([])
   })
 })

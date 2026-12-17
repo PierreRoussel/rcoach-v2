@@ -38,10 +38,28 @@ const FRIEND_POST = {
   },
 }
 
+const COACH_POST = {
+  id: '55555555-5555-4555-8555-555555555555',
+  coach_id: '22222222-2222-4222-8222-222222222222',
+  body: 'Semaine de décharge : on baisse les charges de 10 %.',
+  // Plus récent que la séance : il doit passer en tête du fil.
+  created_at: new Date(Date.now() + 60_000).toISOString(),
+  coach: {
+    id: '22222222-2222-4222-8222-222222222222',
+    display_name: 'Camille Coach',
+    avatar_url: null,
+    is_premium: true,
+  },
+}
+
 type FeedMock = { posts: unknown[]; inserts: Array<Record<string, unknown>> }
 
 /** Le fil est simulé : les autres requêtes GraphQL partent vers le vrai backend. */
-async function mockFeed(page: Page, posts: unknown[] = []): Promise<FeedMock> {
+async function mockFeed(
+  page: Page,
+  posts: unknown[] = [],
+  coachPosts: unknown[] = [],
+): Promise<FeedMock> {
   const state: FeedMock = { posts: [...posts], inserts: [] }
 
   await page.route(NHOST_GRAPHQL_URL, async (route) => {
@@ -61,6 +79,10 @@ async function mockFeed(page: Page, posts: unknown[] = []): Promise<FeedMock> {
     if (query.includes('GetMyFeedPostForWorkout')) {
       const feed_posts = state.inserts.length > 0 ? [{ id: 'mine' }] : []
       await route.fulfill({ json: { data: { feed_posts } } })
+      return
+    }
+    if (query.includes('ListCoachPosts')) {
+      await route.fulfill({ json: { data: { coach_posts: coachPosts } } })
       return
     }
     if (query.includes('ListFeedPosts')) {
@@ -107,6 +129,24 @@ test.describe('fil Social', () => {
     await expect(post).toContainText('Jambes en feu.')
     // La publication d'un ami ne se retire pas.
     await expect(post.getByRole('button', { name: 'Retirer du fil' })).toHaveCount(0)
+  })
+
+  test('message du coach : mêlé aux séances, le plus récent en premier', async ({ page }) => {
+    await mockFeed(page, [FRIEND_POST], [COACH_POST])
+    await loginWithLocalAccount(page, account!)
+    await page.goto('/app/friends')
+
+    const coachPost = page.getByTestId('coach-post')
+    await expect(coachPost).toContainText('Camille Coach')
+    await expect(coachPost).toContainText('Semaine de décharge')
+    // Le message d'un coach ne se supprime pas côté athlète.
+    await expect(coachPost.getByRole('button', { name: 'Supprimer le message' })).toHaveCount(0)
+
+    const order = await page
+      .getByTestId('feed-list')
+      .locator('article')
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid')))
+    expect(order).toEqual(['coach-post', 'feed-post'])
   })
 
   test('fin de séance : rien n’est publié sans action, puis publication manuelle', async ({

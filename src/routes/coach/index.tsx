@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Activity, AlertTriangle, Eye, LayoutDashboard, Users } from 'lucide-react'
 
 import { CoachClientPortfolio } from '@/components/coach/insights/CoachClientPortfolio'
+import { CoachPostComposer } from '@/components/coach/CoachPostComposer'
 import { CoachRecentSessions } from '@/components/coach/CoachRecentSessions'
 import { CoachSharingNoticeBanner } from '@/components/coach/CoachSharingNoticeBanner'
 import {
@@ -123,6 +124,8 @@ function CoachHomePage() {
         ) : null}
         {!isLoading && (!filter || visibleRows.length > 0) ? <CoachClientPortfolio rows={visibleRows} /> : null}
       </section>
+
+      <CoachPostComposer />
 
       <div id="coach-recent-sessions" className="scroll-mt-4">
         <CoachRecentSessions workouts={recentWorkouts} />

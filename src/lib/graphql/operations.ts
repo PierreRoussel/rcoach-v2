@@ -5037,3 +5037,51 @@ export const DELETE_FEED_POST = `
     }
   }
 `
+
+// ---- Fil Social : messages du coach à ses athlètes ----
+
+export type CoachPost = {
+  id: string
+  coach_id: string
+  body: string
+  created_at: string
+  coach?: {
+    id: string
+    display_name: string
+    avatar_url: string | null
+    is_premium?: boolean
+  } | null
+}
+
+export const LIST_COACH_POSTS = `
+  query ListCoachPosts($limit: Int!) {
+    coach_posts(order_by: { created_at: desc }, limit: $limit) {
+      id
+      coach_id
+      body
+      created_at
+      coach {
+        id
+        display_name
+        avatar_url
+        is_premium
+      }
+    }
+  }
+`
+
+export const INSERT_COACH_POST = `
+  mutation InsertCoachPost($body: String!) {
+    insert_coach_posts_one(object: { body: $body }) {
+      id
+    }
+  }
+`
+
+export const DELETE_COACH_POST = `
+  mutation DeleteCoachPost($id: uuid!) {
+    delete_coach_posts_by_pk(id: $id) {
+      id
+    }
+  }
+`

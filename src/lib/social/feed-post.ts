@@ -131,3 +131,47 @@ export function formatFeedPostAge(createdAt: string, now: Date = new Date()): st
 export function isCoachRole(role: string | null | undefined): boolean {
   return role === 'coach' || role === 'both'
 }
+
+// ---- Messages coach ----
+
+export const COACH_POST_MAX_LENGTH = 500
+
+/** Garde les sauts de ligne voulus, retire les espaces superflus, borne la longueur. */
+export function normalizeCoachPostBody(body: string): string {
+  return body
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+    .slice(0, COACH_POST_MAX_LENGTH)
+}
+
+export function isValidCoachPostBody(body: string): boolean {
+  return normalizeCoachPostBody(body).length > 0
+}
+
+export type FeedItem<W, C> =
+  | { kind: 'workout'; id: string; createdAt: string; post: W }
+  | { kind: 'coach'; id: string; createdAt: string; post: C }
+
+/** Fil unique : séances publiées et messages coach, du plus récent au plus ancien. */
+export function mergeFeedItems<
+  W extends { id: string; created_at: string },
+  C extends { id: string; created_at: string },
+>(workoutPosts: W[], coachPosts: C[]): Array<FeedItem<W, C>> {
+  const items: Array<FeedItem<W, C>> = [
+    ...workoutPosts.map((post) => ({
+      kind: 'workout' as const,
+      id: `workout:${post.id}`,
+      createdAt: post.created_at,
+      post,
+    })),
+    ...coachPosts.map((post) => ({
+      kind: 'coach' as const,
+      id: `coach:${post.id}`,
+      createdAt: post.created_at,
+      post,
+    })),
+  ]
+  return items.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+}
