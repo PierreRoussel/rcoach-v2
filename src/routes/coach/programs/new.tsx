@@ -1,5 +1,6 @@
 import { createFileRoute, useBlocker, useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
+import { toast } from 'sonner'
 
 import { ProgramEditor, type ProgramEditorHeaderValues } from '@/components/coach/ProgramEditor'
 import { useCatalogSessionTemplates, useImportCatalogSessionTemplate } from '@/hooks/useCatalogSessionTemplates'
@@ -204,7 +205,20 @@ function CoachProgramWizardPage() {
         catalogBusySlug,
         onAssign: handleAssign,
         onRemove: (sessionId) => {
+          const removed = localSessions.find((session) => session.id === sessionId)
           setLocalSessions((current) => current.filter((session) => session.id !== sessionId))
+          if (!removed) return
+          toast('Séance retirée', {
+            action: {
+              label: 'Annuler',
+              onClick: () =>
+                setLocalSessions((current) =>
+                  current.some((session) => session.id === removed.id)
+                    ? current
+                    : [...current, removed],
+                ),
+            },
+          })
         },
         onChangeTime: (sessionId, timeLocal) => {
           setLocalSessions((current) =>

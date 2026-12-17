@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { BarChart3 } from 'lucide-react'
+import { toast } from 'sonner'
 
 import { ProgramEditor } from '@/components/coach/ProgramEditor'
 import { Button } from '@/components/ui/button'
@@ -165,8 +166,36 @@ function ProgramDetailPage() {
           }),
         onRemove: (sessionId) => {
           setSaveError(null)
+          const removed = sessions.find((session) => session.id === sessionId)
           removeProgramSession
             .mutateAsync({ programId: program.id, sessionId })
+            .then(() => {
+              if (!removed) return
+              // Rule 31 : action destructive réversible → toast court avec « Annuler ».
+              toast('Séance retirée du programme', {
+                action: {
+                  label: 'Annuler',
+                  onClick: () => {
+                    assignSession
+                      .mutateAsync({
+                        programId: program.id,
+                        weekIndex: removed.week_index,
+                        dayOfWeek: removed.day_of_week,
+                        workoutTemplateId: removed.workout_template_id,
+                        sortOrder: removed.sort_order,
+                        timeLocal: removed.time_local,
+                      })
+                      .catch((restoreError: unknown) =>
+                        setSaveError(
+                          restoreError instanceof Error
+                            ? restoreError.message
+                            : 'Impossible de remettre la séance.',
+                        ),
+                      )
+                  },
+                },
+              })
+            })
             .catch((removeError: unknown) =>
               setSaveError(
                 removeError instanceof Error ? removeError.message : 'Suppression impossible.',
