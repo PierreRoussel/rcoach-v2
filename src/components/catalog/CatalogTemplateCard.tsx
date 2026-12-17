@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Clock } from 'lucide-react'
+import { Clock, Lock } from 'lucide-react'
 
 import { CatalogCover } from '@/components/catalog/CatalogCover'
 import { CatalogFavoriteButton } from '@/components/catalog/CatalogFavoriteButton'
@@ -22,6 +22,19 @@ function levelLabel(level: string) {
   return CATALOG_LEVEL_LABELS[level as CatalogSessionLevel] ?? level
 }
 
+/** Badge « Premium » (cadenas) d'une séance réservée aux abonnés. */
+export function CatalogPremiumBadge({ className }: { className?: string }) {
+  return (
+    <span
+      data-testid="catalog-premium-badge"
+      className={cn('inline-flex items-center gap-1 rounded-[8px] bg-text px-2 py-1 text-[11px] font-bold text-bg', className)}
+    >
+      <Lock className="size-3" aria-hidden />
+      Premium
+    </span>
+  )
+}
+
 /** Carte séance : vignette + titre + méta ; `rail` (vertical) ou `list` (horizontal). */
 export function CatalogTemplateCard({ entry, category, layout, className }: CardProps) {
   const isNew = isCatalogEntryNew(entry)
@@ -41,9 +54,12 @@ export function CatalogTemplateCard({ entry, category, layout, className }: Card
             ) : (
               <span />
             )}
-            {isNew ? (
-              <span className="rounded-[8px] bg-flame px-2 py-1 text-[11px] font-bold text-white">Nouveau</span>
-            ) : null}
+            <span className="flex gap-1">
+              {entry.isPremium ? <CatalogPremiumBadge /> : null}
+              {isNew ? (
+                <span className="rounded-[8px] bg-flame px-2 py-1 text-[11px] font-bold text-white">Nouveau</span>
+              ) : null}
+            </span>
           </div>
         </CatalogCover>
         <div className="p-3">
@@ -65,7 +81,10 @@ export function CatalogTemplateCard({ entry, category, layout, className }: Card
         <div className="min-w-0 flex-1 p-3">
           <div className="flex items-start justify-between gap-2">
             <p className="m-0 line-clamp-2 text-[15px] leading-tight font-bold">{entry.title}</p>
-            {isNew ? <Pill tone="primary">Nouveau</Pill> : null}
+            <span className="flex shrink-0 gap-1">
+              {entry.isPremium ? <CatalogPremiumBadge /> : null}
+              {isNew ? <Pill tone="primary">Nouveau</Pill> : null}
+            </span>
           </div>
           <p className="m-0 mt-1 text-xs text-text2 tabular-nums">
             {[meta, entry.exerciseCount ? `${entry.exerciseCount} exercices` : null].filter(Boolean).join(' · ')}

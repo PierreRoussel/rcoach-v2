@@ -9,6 +9,7 @@ import {
   validateCategoryForm,
   validateCollectionForm,
   validatePresentationForm,
+  presentationFormFromRow,
   emptyPresentationForm,
   withTitle,
 } from '@/lib/catalog/admin-catalog-taxonomy-form'
@@ -87,5 +88,9 @@ describe('présentation', () => {
     const result = validatePresentationForm({ ...emptyPresentationForm(), equipment: ['halteres', 'aucun'] })
     expect(result.ok && result.value.equipment).toEqual(['aucun'])
     expect(validatePresentationForm({ ...emptyPresentationForm(), tagline: 'x'.repeat(81) }).ok).toBe(false)
+    const premium = validatePresentationForm({ ...emptyPresentationForm(), isPremium: true })
+    expect(premium.ok && premium.value.is_premium).toBe(true)
+    expect(presentationFormFromRow({ is_premium: true }).isPremium).toBe(true)
+    expect(emptyPresentationForm().isPremium).toBe(false)
   })
 })

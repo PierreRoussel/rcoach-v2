@@ -4630,6 +4630,8 @@ export type CatalogSessionTemplateV2Fields = {
   cover_file_id: string | null
   is_featured: boolean
   published_at: string | null
+  /** Séance réservée aux abonnés Premium (contenu masqué côté Hasura sinon). */
+  is_premium: boolean
 }
 
 export type CatalogSessionTemplateV2 = Omit<CatalogSessionTemplate, 'source_workout_template'> &
@@ -4709,6 +4711,7 @@ export const LIST_CATALOG_BROWSE = `
       cover_file_id
       is_featured
       published_at
+      is_premium
       source_workout_template {
         workout_template_exercises(order_by: { sort_order: asc }) {
           exercise {
@@ -4773,6 +4776,7 @@ export const LIST_ADMIN_CATALOG_TEMPLATE_PRESENTATION = `
       cover_file_id
       is_featured
       published_at
+      is_premium
     }
   }
 `

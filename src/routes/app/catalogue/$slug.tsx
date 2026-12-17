@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowLeft, BookmarkPlus, Play } from 'lucide-react'
+import { ArrowLeft, BookmarkPlus, Lock, Play } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { CatalogCover } from '@/components/catalog/CatalogCover'
 import { CatalogFavoriteButton } from '@/components/catalog/CatalogFavoriteButton'
+import { CatalogPremiumBadge } from '@/components/catalog/CatalogTemplateCard'
 import { useCatalogTemplateActions } from '@/components/catalog/useCatalogTemplateActions'
 import { TemplateLimitDialog } from '@/components/subscription/TemplateLimitDialog'
 import { Button } from '@/components/ui/button'
@@ -45,6 +46,8 @@ function CatalogTemplatePage() {
   const level = entry ? (CATALOG_LEVEL_LABELS[entry.level as CatalogSessionLevel] ?? entry.level) : null
   const pills = [category?.title_fr, ...(entry?.equipment ?? []).map((v) => CATALOG_EQUIPMENT_LABELS[v] ?? v)].filter(Boolean)
 
+  const premiumLocked = Boolean(entry?.isPremium) && !actions.isPremium
+
   function start() {
     if (!source) return
     if (actions.hasActiveWorkout) {
@@ -70,6 +73,7 @@ function CatalogTemplatePage() {
             {entry ? <CatalogFavoriteButton slug={entry.slug} title={title} /> : null}
           </div>
           <div>
+            {entry?.isPremium ? <CatalogPremiumBadge className="mr-1.5 align-middle" /> : null}
             {pills.length > 0 ? (
               <span className="inline-block rounded-[8px] bg-white/20 px-2 py-1 text-xs font-bold">{pills.join(' · ')}</span>
             ) : null}
@@ -86,7 +90,10 @@ function CatalogTemplatePage() {
           {[
             { label: 'Durée', value: entry?.durationMinutes ? `${entry.durationMinutes} min` : '—' },
             { label: 'Niveau', value: (level === 'Intermédiaire' ? 'Inter.' : level) ?? '—' },
-            { label: 'Exercices', value: String(model?.exercises.length ?? entry?.exerciseCount ?? '—') },
+            {
+              label: 'Exercices',
+              value: premiumLocked ? '—' : String(model?.exercises.length ?? entry?.exerciseCount ?? '—'),
+            },
           ].map((stat) => (
             <div key={stat.label} className="rounded-[14px] bg-surface p-2.5 text-center shadow-[0_4px_14px_rgb(0_0_0/0.08)]">
               <dd className="m-0 truncate text-[17px] font-bold">{stat.value}</dd>
@@ -103,7 +110,20 @@ function CatalogTemplatePage() {
         ) : null}
         {isLoading ? <p className="text-sm text-text2">Chargement…</p> : null}
         {error ? <p className="text-sm text-destructive">{error instanceof Error ? error.message : 'Erreur'}</p> : null}
-        {!isLoading && !detail ? <p className="text-sm text-text2">Cette séance n’est plus disponible.</p> : null}
+        {premiumLocked ? (
+          <section data-testid="catalog-premium-lock" className="flex items-start gap-3 rounded-[14px] bg-surface p-3.5">
+            <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-text text-bg">
+              <Lock className="size-5" aria-hidden />
+            </span>
+            <div>
+              <h2 className="m-0 text-[15px] font-bold">Séance réservée aux membres Premium</h2>
+              <p className="m-0 mt-1 text-sm text-text2">
+                Passez Premium pour découvrir le déroulé, lancer cette séance et l’ajouter à vos modèles.
+              </p>
+            </div>
+          </section>
+        ) : null}
+        {!isLoading && !detail && !premiumLocked ? <p className="text-sm text-text2">Cette séance n’est plus disponible.</p> : null}
 
         {shares.length > 0 ? (
           <section aria-labelledby="catalog-muscles" className="rounded-[14px] bg-surface p-3.5">
@@ -161,20 +181,33 @@ function CatalogTemplatePage() {
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-20 mx-auto flex max-w-lg gap-2.5 bg-gradient-to-t from-bg via-bg/95 to-transparent px-5 pt-6 pb-[calc(16px+env(safe-area-inset-bottom))]">
-        <Button
-          type="button"
-          variant="outline"
-          className="min-h-14 rounded-[14px] bg-surface px-4 font-bold"
-          disabled={!detail || actions.isAdding}
-          onClick={() => void actions.addToMyTemplates({ slug, source: entry?.source ?? 'remote' })}
-        >
-          <BookmarkPlus className="size-5" />
-          {actions.isAdding ? 'Ajout…' : 'Ajouter'}
-        </Button>
-        <Button type="button" variant="pill" className="flex-1 rounded-[14px]" disabled={!source} onClick={start}>
-          <Play className="size-5" />
-          Lancer la séance
-        </Button>
+        {premiumLocked ? (
+          <Button asChild variant="pill" className="flex-1 rounded-[14px]">
+            <Link to="/app/premium" data-testid="catalog-premium-cta">
+              <Lock className="size-5" />
+              Débloquer avec Premium
+            </Link>
+          </Button>
+        ) : (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-14 rounded-[14px] bg-surface px-4 font-bold"
+              disabled={!detail || actions.isAdding}
+              onClick={() =>
+                void actions.addToMyTemplates({ slug, source: entry?.source ?? 'remote', isPremium: entry?.isPremium ?? false })
+              }
+            >
+              <BookmarkPlus className="size-5" />
+              {actions.isAdding ? 'Ajout…' : 'Ajouter'}
+            </Button>
+            <Button type="button" variant="pill" className="flex-1 rounded-[14px]" disabled={!source} onClick={start}>
+              <Play className="size-5" />
+              Lancer la séance
+            </Button>
+          </>
+        )}
       </div>
 
       <TemplateLimitDialog open={actions.limitDialogOpen} onOpenChange={actions.setLimitDialogOpen} />

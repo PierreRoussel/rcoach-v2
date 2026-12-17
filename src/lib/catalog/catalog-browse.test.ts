@@ -31,6 +31,7 @@ function entry(overrides: Partial<CatalogSessionTemplateView>): CatalogSessionTe
     focusArea: null,
     coverFileId: null,
     isFeatured: false,
+    isPremium: false,
     publishedAt: null,
     exerciseCount: 0,
     exerciseNames: [],
