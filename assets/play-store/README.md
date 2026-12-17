@@ -15,11 +15,25 @@ Généré le 2026-12-15 depuis les maquettes `design-handoff/maquettes/*Sombre` 
 | `screenshots/04-friends.png` | **1080 × 1920** | Encouragements amis |
 | `screenshots/05-diet.png` | **1080 × 1920** | Diète / macros |
 
-## Textes suggérés (FR)
+## Captures de la fiche Play (8 visuels)
 
-- **Titre** (≤ 30) : `RCoach — sport & nutrition`
-- **Description courte** (≤ 80) : `Stats musculaires, surcharge auto et encouragements amis.`
-- Ordre Play conseillé : Stats → Surcharge → Amis → Accueil → Diète.
+`screenshots-store/01…08-*.png` — **1080 × 1920**, titre-bénéfice + téléphone, fonds alternés Champagne / Obsidienne / Crème.
+À téléverser dans cet ordre. Régénérer : `node assets/play-store/source/store-shots.mjs`.
+
+Les dossiers `screenshots/` et `screenshots-light/` restent la source des visuels du site vitrine (`public/marketing/`).
+
+## Vidéo promo (22 s, 60 i/s, avec musique)
+
+- `video/rcoach-promo-1920x1080.mp4` — paysage, pour YouTube puis le champ « Vidéo » de la fiche Play.
+- `video/rcoach-shorts-1080x1920.mp4` — vertical, pour Shorts / Reels / TikTok.
+- `video/rcoach-promo-music.wav` — la musique seule (synthétisée par `source/promo-music.mjs`, aucun droit tiers).
+
+Régénérer : `node assets/play-store/source/promo-video.mjs` (Playwright + `ffmpeg` dans le PATH).
+Montage calé sur 120 BPM : une coupe toutes les 2 mesures (objet `T` du script).
+
+## Textes de la fiche (FR)
+
+Titre, description courte, description complète et plan de captures : [`listing-fr.md`](listing-fr.md).
 
 ## Régénérer
 
