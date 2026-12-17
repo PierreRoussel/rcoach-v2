@@ -4,6 +4,8 @@
  * Les libellés FR vivent ici ; la base ne stocke que les clés (check constraints).
  */
 
+import type { CoachHelpSlug } from '@/lib/help/help-meta'
+
 export const SPECIALTIES = [
   { id: 'prep', label: 'Préparation physique' },
   { id: 'force', label: 'Musculation / force' },
@@ -227,14 +229,21 @@ export function unmarkSkipped(answers: OnboardingAnswers, step: OptionalStep): O
 
 /* ---------- Prochaines étapes (fin + dashboard) ---------- */
 
-export type NextStepId = 'invite' | 'template' | 'program' | 'profile' | 'dashboard'
-export type NextStep = {
-  id: NextStepId
+export type NextStepId = 'invite' | 'template' | 'program' | 'assign' | 'profile'
+/** Étape d'une liste « Premiers pas » (coach et athlète, cf. `NextStepsList`). */
+export type NextStep<Id extends string = string> = {
+  id: Id
   title: string
   description: string
   /** Raison contextuelle affichée en puce (ex. « Muscu / HIIT »). */
   why: string | null
   to: string
+  /** Paramètres de recherche de la destination (ex. date du journal). */
+  search?: Record<string, unknown>
+  /** Étape déjà accomplie : coche au lieu du numéro. */
+  done?: boolean
+  /** Article d'aide coach lié (`/help/coach/<slug>`). */
+  helpSlug?: CoachHelpSlug
 }
 
 export const TEMPLATE_SPECIALTIES: readonly SpecialtyId[] = ['force', 'hiit', 'prep']
@@ -247,17 +256,22 @@ function templateWhy(specialties: readonly SpecialtyId[]): string {
     .join(' / ')
 }
 
-/** Toujours 3 étapes : inviter en premier, contextuelles, puis compléments. */
+/**
+ * Toujours 3 étapes : inviter en premier, contextuelles, puis compléments.
+ * Une étape d'assignation de programme est toujours présente (« program » ou « assign ») :
+ * c'est le premier moment de valeur pour le coach.
+ */
 export function nextStepsFor(
   answers: Pick<OnboardingAnswers, 'specialties' | 'monthlyClients'>,
-): NextStep[] {
-  const out: NextStep[] = [
+): NextStep<NextStepId>[] {
+  const out: NextStep<NextStepId>[] = [
     {
       id: 'invite',
       title: 'Inviter un premier client',
       description: 'Envoyez un lien, il vous rejoint en 1 minute.',
       why: null,
       to: '/coach/clients',
+      helpSlug: 'inviter-clients',
     },
   ]
   if (answers.specialties.some((s) => TEMPLATE_SPECIALTIES.includes(s))) {
@@ -267,6 +281,8 @@ export function nextStepsFor(
       description: 'Réutilisable pour tous vos clients.',
       why: templateWhy(answers.specialties),
       to: '/coach/programs',
+      search: { tab: 'modeles' },
+      helpSlug: 'modeles-seance',
     })
   }
   if (answers.monthlyClients && PROGRAM_RANGES.includes(answers.monthlyClients)) {
@@ -276,24 +292,28 @@ export function nextStepsFor(
       description: 'Plusieurs semaines, assignable en un clic.',
       why: `${answers.monthlyClients} clients`,
       to: '/coach/programs/new',
+      helpSlug: 'programmes',
     })
   }
-  const fillers: NextStep[] = [
-    {
-      id: 'profile',
-      title: 'Personnaliser votre profil pro',
-      description: 'Ce que vos clients verront de vous.',
+  const fillers: NextStep<NextStepId>[] = []
+  if (!out.some((step) => step.id === 'program')) {
+    fillers.push({
+      id: 'assign',
+      title: 'Assigner un programme à un client',
+      description: 'Ses séances apparaissent dans son app, vous suivez sa progression.',
       why: null,
-      to: '/app/profile/coach-pro',
-    },
-    {
-      id: 'dashboard',
-      title: 'Découvrir le dashboard',
-      description: 'Clients, programmes et alertes au même endroit.',
-      why: null,
-      to: '/coach',
-    },
-  ]
+      to: '/coach/programs/new',
+      helpSlug: 'programmes',
+    })
+  }
+  fillers.push({
+    id: 'profile',
+    title: 'Personnaliser votre profil pro',
+    description: 'Ce que vos clients verront de vous.',
+    why: null,
+    // Seul éditeur du profil pro (réglages) ; `/coach/bienvenue` redirige une fois l'onboarding fini.
+    to: '/app/profile/coach-pro',
+  })
   for (const filler of fillers) {
     if (out.length >= 3) break
     out.push(filler)
@@ -498,7 +518,59 @@ export function shouldShowCompletionBanner({
   return !row?.onboarding_completed_at
 }
 
-/** Prochaines étapes du dashboard vide (réponses connues, sinon défauts). */
-export function dashboardNextSteps(row: CoachProfileRow | null | undefined): NextStep[] {
-  return nextStepsFor(row ? rowToAnswers(row) : emptyAnswers())
+/** Avancement réel du coach, dérivé des données déjà chargées par le dashboard. */
+export type CoachStartProgress = {
+  /** Au moins un client actif ou une invitation envoyée. */
+  invited: boolean
+  hasTemplate: boolean
+  hasAssignedProgram: boolean
+}
+
+/** Prochaines étapes du dashboard (réponses connues, sinon défauts), avec l'état « fait ». */
+export function dashboardNextSteps(
+  row: CoachProfileRow | null | undefined,
+  progress?: CoachStartProgress,
+): NextStep<NextStepId>[] {
+  const steps = nextStepsFor(row ? rowToAnswers(row) : emptyAnswers())
+  if (!progress) return steps
+  const done: Record<NextStepId, boolean> = {
+    invite: progress.invited,
+    template: progress.hasTemplate,
+    program: progress.hasAssignedProgram,
+    assign: progress.hasAssignedProgram,
+    profile: Boolean(row?.onboarding_completed_at),
+  }
+  return steps.map((step) => ({ ...step, done: done[step.id] }))
+}
+
+/** Un programme (non modèle) de ce coach est assigné à un autre compte que le sien. */
+export function hasAssignedClientProgram(
+  programs: ReadonlyArray<{
+    is_template: boolean
+    athlete_id?: string | null
+    coach_id?: string | null
+  }>,
+  coachId: string | null | undefined,
+): boolean {
+  if (!coachId) return false
+  return programs.some(
+    (program) =>
+      !program.is_template &&
+      Boolean(program.athlete_id) &&
+      program.athlete_id !== coachId &&
+      (!program.coach_id || program.coach_id === coachId),
+  )
+}
+
+/** La carte « Pour bien démarrer » reste affichée jusqu'au premier programme assigné. */
+export function shouldShowCoachNextSteps({
+  loading,
+  dismissed,
+  hasAssignedProgram,
+}: {
+  loading: boolean
+  dismissed: boolean
+  hasAssignedProgram: boolean
+}): boolean {
+  return !loading && !dismissed && !hasAssignedProgram
 }

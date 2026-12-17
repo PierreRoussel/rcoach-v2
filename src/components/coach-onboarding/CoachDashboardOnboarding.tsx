@@ -3,13 +3,19 @@ import { ArrowRight, X } from 'lucide-react'
 import { useState } from 'react'
 
 import { NextStepsList } from '@/components/coach-onboarding/NextStepsList'
+import { CoachHelpLink } from '@/components/help/CoachHelpLink'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { useCoachPrograms } from '@/hooks/useCoach'
 import { useMyCoachProfile } from '@/hooks/useCoachProfile'
+import { useDismissibleTip } from '@/hooks/useDismissibleTip'
+import { useWorkoutTemplates } from '@/hooks/useWorkoutTemplates'
 import { COACH_WELCOME_PATH } from '@/lib/coach/coach-access'
 import {
   bannerDismissKey,
   dashboardNextSteps,
+  hasAssignedClientProgram,
+  shouldShowCoachNextSteps,
   shouldShowCompletionBanner,
 } from '@/lib/coach/coach-onboarding'
 import { useAuth } from '@/lib/nhost/AuthProvider'
@@ -59,14 +65,74 @@ export function CoachProfileBanner() {
   )
 }
 
-/** État vide du dashboard : les 3 prochaines étapes de l'écran de fin. */
-export function CoachNextStepsCard() {
-  const { data: row } = useMyCoachProfile()
+/**
+ * « Pour bien démarrer » : les 3 étapes de l'écran de fin, cochées d'après les données
+ * réelles, affichées jusqu'au premier programme assigné (masquable).
+ */
+export function CoachNextStepsCard({
+  invited,
+  loading: portfolioLoading,
+}: {
+  /** Au moins un client actif ou une invitation en attente. */
+  invited: boolean
+  loading: boolean
+}) {
+  const { user } = useAuth()
+  const tip = useDismissibleTip('coach-next-steps')
+  const { data: row, isLoading: rowLoading } = useMyCoachProfile()
+  const programsQuery = useCoachPrograms()
+  const templatesQuery = useWorkoutTemplates({ scope: 'coach' })
+  const hasAssignedProgram = hasAssignedClientProgram(programsQuery.data ?? [], user?.id)
+  const loading =
+    portfolioLoading || rowLoading || programsQuery.isLoading || templatesQuery.isLoading
+
+  if (
+    programsQuery.isError ||
+    !shouldShowCoachNextSteps({ loading, dismissed: !tip.visible, hasAssignedProgram })
+  ) {
+    return null
+  }
+
+  const steps = dashboardNextSteps(row, {
+    invited,
+    hasTemplate: (templatesQuery.data?.length ?? 0) > 0,
+    hasAssignedProgram,
+  })
+  const doneCount = steps.filter((step) => step.done).length
+
   return (
     <Card className="gap-1 rounded-[20px] border-0 p-5" data-testid="coach-dashboard-next-steps">
-      <h2 className="text-base font-bold">Pour bien démarrer</h2>
-      <p className="text-sm text-text2">Trois étapes pour lancer votre espace coach.</p>
-      <NextStepsList steps={dashboardNextSteps(row)} linked className="mt-4" />
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base font-bold">Pour bien démarrer</h2>
+          <p className="text-sm text-text2">
+            {doneCount === 0
+              ? 'Trois étapes pour lancer votre espace coach.'
+              : `${doneCount} sur ${steps.length} faites : on continue ?`}
+          </p>
+        </div>
+        <CoachHelpLink slug="demarrer" label="démarrer avec l’espace coach" />
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-11 shrink-0 bg-transparent"
+          onClick={tip.dismiss}
+          aria-label="Masquer « Pour bien démarrer »"
+        >
+          <X className="size-4" aria-hidden />
+        </Button>
+      </div>
+      <NextStepsList
+        steps={steps}
+        linked
+        tone="surface2"
+        className="mt-4"
+        renderAside={(step) =>
+          step.helpSlug && !step.done ? (
+            <CoachHelpLink slug={step.helpSlug} label={step.title.toLowerCase()} />
+          ) : null
+        }
+      />
     </Card>
   )
 }
