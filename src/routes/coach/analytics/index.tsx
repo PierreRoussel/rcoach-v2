@@ -17,6 +17,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { CoachRecentSessions } from '@/components/coach/CoachRecentSessions'
 import { PageHeader, Pill, StatCard } from '@/design-system'
 import {
   computeWeeklyVolumeByClient,
@@ -75,7 +76,7 @@ function CoachAnalyticsPage() {
         />
       </div>
 
-      <Card className="rounded-2xl border-border" data-testid="coach-clients-attention">
+      <Card className="rounded-2xl border-0" data-testid="coach-clients-attention">
         <CardHeader>
           <CardTitle className="font-display font-black">Clients à relancer</CardTitle>
           <CardDescription>
@@ -91,7 +92,7 @@ function CoachAnalyticsPage() {
               key={client.athleteId}
               to="/coach/clients/$athleteId"
               params={{ athleteId: client.athleteId }}
-              className="flex items-center justify-between gap-2 rounded-xl border border-border p-3 hover:bg-muted"
+              className="flex items-center justify-between gap-2 min-h-11 rounded-xl bg-surface2 p-3 hover:bg-muted"
             >
               <span className="font-display font-bold">{client.name}</span>
               <Pill tone={client.daysSince == null ? 'accent' : 'default'}>
@@ -102,7 +103,7 @@ function CoachAnalyticsPage() {
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl border-border">
+      <Card className="rounded-2xl border-0">
         <CardHeader>
           <CardTitle className="font-display font-black">
             Volume par client
@@ -113,14 +114,14 @@ function CoachAnalyticsPage() {
         </CardHeader>
         <CardContent className="h-72">
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Chargement...</p>
+            <p className="text-sm text-muted-foreground">Chargement…</p>
           ) : null}
           {error ? (
-            <p className="text-sm text-destructive">
-              {error instanceof Error ? error.message : 'Erreur'}
+            <p className="text-sm text-destructive" role="alert">
+              {error instanceof Error ? error.message : 'Impossible de charger les séances.'}
             </p>
           ) : null}
-          {volumeByClient.length === 0 && !isLoading ? (
+          {!isLoading && !error && volumeByClient.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               Aucune donnée — activez des clients et attendez leurs séances.
             </p>
@@ -139,33 +140,14 @@ function CoachAnalyticsPage() {
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl border-border">
-        <CardHeader>
-          <CardTitle className="font-display font-black">
-            Séances récentes
-          </CardTitle>
-          <CardDescription>Dernières séances de vos clients actifs.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {workouts?.slice(0, 15).map((workout) => (
-            <div
-              key={workout.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3"
-            >
-              <div>
-                <p className="font-display font-bold">{workout.title}</p>
-                <p className="text-xs text-muted-foreground">
-                  {workout.user.display_name} ·{' '}
-                  {new Date(workout.started_at).toLocaleString('fr-FR')}
-                </p>
-              </div>
-              <Pill tone="default">
-                {workout.workout_exercises.length} exo(s)
-              </Pill>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+      {!isLoading && !error ? (
+        <CoachRecentSessions
+          workouts={(workouts ?? []).slice(0, 15)}
+          title="Séances récentes"
+          showSeeAll={false}
+          emptyText="Aucune séance sur la période."
+        />
+      ) : null}
     </div>
   )
 }
