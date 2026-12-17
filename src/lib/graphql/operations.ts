@@ -1024,6 +1024,8 @@ export type CoachClient = {
   share_body_metrics?: boolean
   /** Opt-in athlète (lecture seule côté coach) : journal alimentaire, objectifs. */
   share_nutrition?: boolean
+  /** Dernière demande de partage envoyée par le coach (null = aucune en attente). */
+  sharing_requested_at?: string | null
   athlete: { id: string; display_name: string } | null
 }
 
@@ -1117,6 +1119,7 @@ export const LIST_MY_COACH_CLIENTS = `
       claimed_at
       share_body_metrics
       share_nutrition
+      sharing_requested_at
       athlete {
         id
         display_name

@@ -11,6 +11,8 @@ import {
   parseInviteAction,
   type MyCoachRow,
 } from '../_coach/invite-response.ts'
+import { buildSharingRequestEmail, sharingRequestDecision } from '../_coach/sharing-request.ts'
+import { readInviteEmailConfig, sendInviteEmail } from '../_coach/invite-email.ts'
 import { graphqlAdminRequest } from '../_exercise/hasura.ts'
 import { applyFunctionCors, handleFunctionCorsPreflight } from '../_shared/cors.ts'
 
@@ -79,6 +81,7 @@ const MY_COACHES = `
       contact_email
       share_body_metrics
       share_nutrition
+      sharing_requested_at
       coach { id display_name avatar_url coach_profile { display_name_pro business_name } }
     }
   }
@@ -120,6 +123,16 @@ const SET_STATUS = `
   }
 `
 
+type SharingRequestRow = {
+  id: string
+  coach_id: string
+  athlete_id: string | null
+  status: string
+  share_body_metrics: boolean | null
+  share_nutrition: boolean | null
+  sharing_requested_at: string | null
+}
+
 type PendingInvite = {
   id: string
   coach_id: string
@@ -154,6 +167,27 @@ const SET_SHARING = `
       share_body_metrics
       share_nutrition
     }
+  }
+`
+
+const GET_SHARING_REQUEST = `
+  query CoachSharingRequest($id: uuid!) {
+    coach_clients_by_pk(id: $id) {
+      id
+      coach_id
+      athlete_id
+      status
+      share_body_metrics
+      share_nutrition
+      sharing_requested_at
+      coach { display_name coach_profile { display_name_pro } }
+    }
+  }
+`
+
+const SET_SHARING_REQUEST = `
+  mutation SetCoachSharingRequest($id: uuid!, $at: timestamptz) {
+    update_coach_clients_by_pk(pk_columns: { id: $id }, _set: { sharing_requested_at: $at }) { id }
   }
 `
 
@@ -214,7 +248,7 @@ export default async function coachInviteRespond(req: FunctionRequest, res: Func
       }
       const data = await graphqlAdminRequest<{
         update_coach_clients_by_pk: { share_body_metrics: boolean; share_nutrition: boolean } | null
-      }>(SET_SHARING, { id: link.id, set: input.sharing })
+      }>(SET_SHARING, { id: link.id, set: { ...input.sharing, sharing_requested_at: null } })
       const updated = data.update_coach_clients_by_pk
       res.status(200).json({
         ok: true,
@@ -223,6 +257,65 @@ export default async function coachInviteRespond(req: FunctionRequest, res: Func
           nutrition: updated?.share_nutrition === true,
         },
       })
+      return
+    }
+
+    // L'athlète répond « plus tard » à une demande de partage : rien n'est partagé.
+    if (input.action === 'dismiss-sharing-request') {
+      const { coach_clients_by_pk: link } = await graphqlAdminRequest<{
+        coach_clients_by_pk: { id: string; athlete_id: string | null; status: string } | null
+      }>(GET_LINK, { id: input.clientId })
+      if (!link || link.athlete_id !== userId) {
+        res.status(404).json({ error: 'Relation introuvable.' })
+        return
+      }
+      await graphqlAdminRequest(SET_SHARING_REQUEST, { id: link.id, at: null })
+      res.status(200).json({ ok: true })
+      return
+    }
+
+    // Le coach demande le partage des données de santé (une fois par semaine au plus).
+    if (input.action === 'request-sharing') {
+      const { coach_clients_by_pk: link } = await graphqlAdminRequest<{
+        coach_clients_by_pk:
+          | (SharingRequestRow & {
+              coach: {
+                display_name: string | null
+                coach_profile: { display_name_pro: string | null } | null
+              } | null
+            })
+          | null
+      }>(GET_SHARING_REQUEST, { id: input.clientId })
+      const decision = sharingRequestDecision(link, userId)
+      if (!decision.ok) {
+        res.status(decision.status).json({ error: decision.error })
+        return
+      }
+      const requestedAt = new Date().toISOString()
+      await graphqlAdminRequest(SET_SHARING_REQUEST, { id: link!.id, at: requestedAt })
+
+      // Email best effort : la demande reste visible dans l'app même si l'envoi échoue.
+      let emailed = false
+      const config = readInviteEmailConfig()
+      if (config) {
+        try {
+          const { user: athlete } = await graphqlAdminRequest<{
+            user: { email: string | null; emailVerified: boolean } | null
+          }>(GET_USER, { id: link!.athlete_id })
+          if (athlete?.email) {
+            const coachName =
+              link!.coach?.coach_profile?.display_name_pro?.trim() || link!.coach?.display_name || ''
+            await sendInviteEmail(config, {
+              to: athlete.email,
+              ...buildSharingRequestEmail({ coachName, appOrigin: config.appOrigin }),
+            })
+            emailed = true
+          }
+        } catch (error) {
+          console.error('[coach-invite-respond] sharing request email failed', error)
+        }
+      }
+      res.status(200).json({ ok: true, requestedAt, emailed })
       return
     }
 

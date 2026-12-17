@@ -67,8 +67,18 @@ function CoachSharingControls({ coach }: { coach: MyCoach }) {
   }
 
   return (
-    <div className="space-y-2 rounded-xl bg-surface2 px-3 py-2.5" data-testid="my-coach-sharing">
+    <div
+      id={`coach-sharing-${coach.id}`}
+      className={`space-y-2 rounded-xl bg-surface2 px-3 py-2.5 ${coach.sharingRequestedAt ? 'ring-2 ring-primary' : ''}`}
+      data-testid="my-coach-sharing"
+    >
       <p className="text-xs font-semibold text-foreground">Données de santé partagées</p>
+      {coach.sharingRequestedAt ? (
+        <p className="text-xs text-text2" data-testid="my-coach-sharing-requested">
+          {coach.coachName} vous demande de partager ces données. Choisissez ci-dessous, rien n&apos;est partagé sans
+          votre accord.
+        </p>
+      ) : null}
       {SHARING_OPTIONS.map((option) => {
         const id = `coach-sharing-${coach.id}-${option.key}`
         return (

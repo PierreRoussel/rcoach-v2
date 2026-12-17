@@ -25,7 +25,7 @@ import {
   workoutAverageRpe,
   workoutVolume,
 } from '@/lib/coach/client-insights'
-import { NOT_SHARED_HINT } from '@/lib/coach/data-sharing'
+import { NOT_SHARED_HINT, NOT_SHARED_HOW_TO } from '@/lib/coach/data-sharing'
 import { WEEKDAY_LABELS } from '@/lib/coach/program-builder'
 import { MUSCLE_GROUP_LABELS, normalizeMuscleGroup } from '@/lib/stats/muscle-groups'
 
@@ -468,6 +468,9 @@ export function NotSharedTile({ title, testId }: { title: string; testId: string
       <div className="rcp-tv" style={{ color: RC.text2 }}>—</div>
       <span className="rcp-tl" style={{ marginTop: 'auto' }}>
         {NOT_SHARED_HINT}
+      </span>
+      <span className="rcp-tl" style={{ color: RC.text3 }}>
+        {NOT_SHARED_HOW_TO}
       </span>
     </InsightTile>
   )

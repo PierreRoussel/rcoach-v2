@@ -4,6 +4,7 @@ import { Activity, AlertTriangle, Eye, LayoutDashboard, Users } from 'lucide-rea
 
 import { CoachClientPortfolio } from '@/components/coach/insights/CoachClientPortfolio'
 import { CoachRecentSessions } from '@/components/coach/CoachRecentSessions'
+import { CoachSharingNoticeBanner } from '@/components/coach/CoachSharingNoticeBanner'
 import {
   CoachNextStepsCard,
   CoachProfileBanner,
@@ -59,6 +60,7 @@ function CoachHomePage() {
       </div>
 
       <CoachProfileBanner />
+      <CoachSharingNoticeBanner />
 
       {!isLoading && !error && summary.total === 0 && pendingCount === 0 ? <CoachNextStepsCard /> : null}
 

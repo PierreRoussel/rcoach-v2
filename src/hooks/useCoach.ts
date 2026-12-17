@@ -29,6 +29,9 @@ import { useAuth } from '@/lib/nhost/AuthProvider'
 import { postNhostFunction } from '@/lib/nhost/function-request'
 import { normalizeInviteEmail } from '@/lib/coach/client-invitations'
 
+/** Colonnes opt-in : absentes tant que la migration n'est pas appliquée. */
+const SHARING_FIELDS = ['share_body_metrics', 'share_nutrition', 'sharing_requested_at'] as const
+
 export function useCoachClients() {
   const { nhost, isAuthenticated, user } = useAuth()
   const userId = user?.id
@@ -43,15 +46,37 @@ export function useCoachClients() {
       } catch (error) {
         // Front servi avant la migration opt-in : on relit sans les colonnes de partage
         // (rien n'est alors partagé, comme le veut le défaut).
-        if (!isGraphqlMissingFieldError(error, 'share_body_metrics')) throw error
+        const missing = SHARING_FIELDS.some((field) => isGraphqlMissingFieldError(error, field))
+        if (!missing) throw error
         data = await graphqlRequest<{ coach_clients: CoachClient[] }>(
           nhost,
-          LIST_MY_COACH_CLIENTS.replace(/\s+share_body_metrics\s+share_nutrition/, ''),
+          SHARING_FIELDS.reduce((query, field) => query.replace(new RegExp(`\\s+${field}\\b`), ''), LIST_MY_COACH_CLIENTS),
         )
       }
       return data.coach_clients.filter(
         (client) => client.coach_id === nhost.getUserSession()?.user?.id,
       )
+    },
+  })
+}
+
+/** Opt-in athlète : le coach demande le partage des données de santé (1 fois / 7 jours). */
+export function useRequestCoachSharing() {
+  const { nhost } = useAuth()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (clientId: string) => {
+      const token = nhost.getUserSession()?.accessToken
+      if (!token) throw new Error('Session expirée, reconnectez-vous.')
+      return postNhostFunction<{ ok: true; requestedAt: string; emailed: boolean }>(
+        token,
+        'coach-invite-respond',
+        { action: 'request-sharing', clientId },
+      )
+    },
+    onSettled: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['coach', 'clients'] })
     },
   })
 }

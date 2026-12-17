@@ -1,6 +1,10 @@
 import type { Page } from '@playwright/test'
 
-export type ForcedSharing = { share_body_metrics: boolean; share_nutrition: boolean }
+export type ForcedSharing = {
+  share_body_metrics: boolean
+  share_nutrition: boolean
+  sharing_requested_at?: string | null
+}
 
 /**
  * Opt-in athlète (adr-coach-data-sharing-opt-in) : force les drapeaux de partage
@@ -21,7 +25,7 @@ export async function forceCoachClientSharing(page: Page, sharing: ForcedSharing
     }
     const clients = json.data?.coach_clients
     if (clients) {
-      json.data!.coach_clients = clients.map((client) => ({ ...client, ...sharing }))
+      json.data!.coach_clients = clients.map((client) => ({ sharing_requested_at: null, ...client, ...sharing }))
       activeAthleteIds.splice(
         0,
         activeAthleteIds.length,

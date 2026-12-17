@@ -90,4 +90,126 @@ test.describe('partage des données de santé avec le coach', () => {
       await expect(page.getByTestId(`client-tile-${tile}`)).toHaveCount(0)
     }
   })
+
+  test('le cockpit prévient le coach et la fiche permet de demander le partage', async ({ page }) => {
+    const activeAthleteIds = await forceCoachClientSharing(page, {
+      share_body_metrics: false,
+      share_nutrition: false,
+    })
+    const requests: Array<{ action: string; clientId?: string }> = []
+    await page.route(/\/v1\/coach-invite-respond$/, async (route) => {
+      const body = route.request().postDataJSON() as { action: string; clientId?: string }
+      if (body.action === 'request-sharing') {
+        requests.push(body)
+        await route.fulfill({
+          status: 200,
+          json: { ok: true, requestedAt: new Date().toISOString(), emailed: true },
+        })
+        return
+      }
+      await route.fallback()
+    })
+    await prepareStablePage(page)
+    await loginWithLocalCoachAccount(page, account!)
+    await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
+    await page.evaluate(() => {
+      for (const key of Object.keys(localStorage)) {
+        if (key.startsWith('rcoach:coach-sharing-notice:')) localStorage.removeItem(key)
+      }
+    })
+    await page.goto('/coach')
+    await dismissAccountDialogs(page)
+
+    const notice = page.getByTestId('coach-sharing-notice')
+    test.skip(
+      !(await notice.isVisible({ timeout: 15_000 }).catch(() => false)),
+      'Aucun client actif sur le compte coach',
+    )
+    await expect(notice.getByTestId('coach-sharing-notice-count')).toContainText('0 client sur')
+    await notice.getByRole('button', { name: 'Masquer' }).click()
+    await expect(notice).toHaveCount(0)
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+    await expect(page.getByTestId('coach-sharing-notice')).toHaveCount(0)
+
+    await page.goto(`/coach/clients/${activeAthleteIds[0]}`)
+    const card = page.getByTestId('client-sharing-request')
+    await expect(card).toContainText('Non partagé par l’athlète : poids, mensurations et nutrition')
+    await expect(card).toContainText('Profil › Mon coach')
+    await expect(page.getByTestId('client-tile-weight-not-shared')).toContainText('Profil › Mon coach')
+    await card.getByTestId('client-sharing-request-button').click()
+    await expect(card).toContainText('par email et dans l’app')
+    expect(requests).toHaveLength(1)
+    expect(requests[0]!.action).toBe('request-sharing')
+  })
+
+  test('une demande récente bloque la relance pendant 7 jours', async ({ page }) => {
+    const activeAthleteIds = await forceCoachClientSharing(page, {
+      share_body_metrics: true,
+      share_nutrition: false,
+      sharing_requested_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+    })
+    await loginWithLocalCoachAccount(page, account!)
+    await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
+    await page.goto('/coach/clients')
+    await expect(page.getByTestId('coach-client-row').first()).toBeVisible()
+    test.skip(activeAthleteIds.length === 0, 'Aucun client actif sur le compte coach')
+
+    await page.goto(`/coach/clients/${activeAthleteIds[0]}`)
+    const card = page.getByTestId('client-sharing-request')
+    await expect(card).toContainText('Non partagé par l’athlète : nutrition')
+    await expect(card).toContainText('relance possible le')
+    await expect(card.getByTestId('client-sharing-request-button')).toBeDisabled()
+    await expect(page.getByTestId('client-tile-weight')).toBeVisible()
+  })
+
+  test("l'athlète voit la demande et peut la remettre à plus tard", async ({ page }) => {
+    let requestedAt: string | null = '2026-12-16T10:00:00Z'
+    const dismissed: string[] = []
+    await page.route(/\/v1\/coach-invite-respond$/, async (route) => {
+      const body = route.request().postDataJSON() as { action: string; clientId?: string }
+      if (body.action === 'dismiss-sharing-request') {
+        dismissed.push(body.clientId ?? '')
+        requestedAt = null
+        await route.fulfill({ status: 200, json: { ok: true } })
+        return
+      }
+      if (body.action === 'coaches') {
+        await route.fulfill({
+          status: 200,
+          json: {
+            coaches: [
+              {
+                id: 'link-1',
+                coachName: 'Coach E2E',
+                avatarUrl: null,
+                since: '2026-12-01T10:00:00Z',
+                sharing: { bodyMetrics: false, nutrition: false },
+                sharingRequestedAt: requestedAt,
+              },
+            ],
+          },
+        })
+        return
+      }
+      await route.fulfill({ status: 200, json: { invitations: [] } })
+    })
+
+    await loginWithLocalCoachAccount(page, account!)
+    await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
+    await page.goto('/app/profile')
+    await expect(page.getByTestId('my-coach-sharing-requested')).toContainText('Coach E2E vous demande')
+
+    await page.goto('/app')
+    await dismissAccountDialogs(page)
+    const banner = page.getByTestId('coach-sharing-request-banner')
+    await expect(banner).toContainText('Coach E2E')
+    await expect(banner.getByRole('link', { name: 'Choisir' })).toHaveAttribute(
+      'href',
+      '/app/profile#coach-sharing-link-1',
+    )
+    await banner.getByRole('button', { name: 'Pas maintenant' }).click()
+    await expect(banner).toHaveCount(0)
+    expect(dismissed).toEqual(['link-1'])
+  })
 })

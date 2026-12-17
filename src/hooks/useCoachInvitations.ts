@@ -43,6 +43,8 @@ export type MyCoach = {
   identity?: HeldIdentity
   /** Opt-in athlète : données de santé visibles par ce coach (désactivé par défaut). */
   sharing?: CoachDataSharing
+  /** Le coach a demandé le partage ; effacé dès que l'athlète répond. */
+  sharingRequestedAt?: string | null
 }
 
 export type CoachDataSharing = {
@@ -122,6 +124,7 @@ export function useUpdateCoachSharing() {
                   nutrition: coach.sharing?.nutrition ?? false,
                   ...input.sharing,
                 },
+                sharingRequestedAt: null,
               }
             : coach,
         ),
@@ -130,6 +133,32 @@ export function useUpdateCoachSharing() {
     },
     onError: (_error, _input, context) => {
       queryClient.setQueryData(myCoachesKey, context?.previous)
+    },
+    onSettled: async () => {
+      await queryClient.invalidateQueries({ queryKey: myCoachesKey })
+    },
+  })
+}
+
+/** L'athlète répond « Pas maintenant » à une demande de partage de son coach (rien n'est partagé). */
+export function useDismissCoachSharingRequest() {
+  const { nhost, user } = useAuth()
+  const queryClient = useQueryClient()
+  const myCoachesKey = ['coach-invitations', 'my-coaches', user?.id]
+
+  return useMutation({
+    mutationFn: async (clientId: string) => {
+      const token = nhost.getUserSession()?.accessToken
+      if (!token) throw new Error('Session expirée, reconnectez-vous.')
+      return postNhostFunction<{ ok: true }>(token, 'coach-invite-respond', {
+        action: 'dismiss-sharing-request',
+        clientId,
+      })
+    },
+    onSuccess: (_data, clientId) => {
+      queryClient.setQueryData<MyCoach[]>(myCoachesKey, (coaches) =>
+        coaches?.map((coach) => (coach.id === clientId ? { ...coach, sharingRequestedAt: null } : coach)),
+      )
     },
     onSettled: async () => {
       await queryClient.invalidateQueries({ queryKey: myCoachesKey })

@@ -8,6 +8,8 @@ export type InviteAction =
   | 'confirm-claim'
   | 'reject-claim'
   | 'sharing'
+  | 'request-sharing'
+  | 'dismiss-sharing-request'
 
 /** Opt-in athlète (adr-coach-data-sharing-opt-in) : colonnes coach_clients modifiées. */
 export type SharingPatch = {
@@ -15,7 +17,15 @@ export type SharingPatch = {
   share_nutrition?: boolean
 }
 
-const CLIENT_ACTIONS = new Set(['accept', 'decline', 'leave', 'confirm-claim', 'reject-claim'])
+const CLIENT_ACTIONS = new Set([
+  'accept',
+  'decline',
+  'leave',
+  'confirm-claim',
+  'reject-claim',
+  'request-sharing',
+  'dismiss-sharing-request',
+])
 
 export function parseInviteAction(
   body: unknown,
@@ -119,6 +129,7 @@ export type MyCoachRow = {
   contact_email?: string | null
   share_body_metrics?: boolean | null
   share_nutrition?: boolean | null
+  sharing_requested_at?: string | null
   coach: {
     id: string
     display_name: string | null
@@ -154,5 +165,7 @@ export function mapMyCoachRow(row: MyCoachRow) {
       bodyMetrics: row.share_body_metrics === true,
       nutrition: row.share_nutrition === true,
     },
+    /** Demande de partage du coach en attente de réponse (null sinon). */
+    sharingRequestedAt: row.sharing_requested_at ?? null,
   }
 }

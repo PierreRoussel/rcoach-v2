@@ -27,6 +27,7 @@ import { BodyMetricsDialog, MaintenanceTile, type BodyView } from '@/components/
 import { PrescriptionOutcomesTile } from '@/components/coach/insights/PrescriptionOutcomesTile'
 import { ClientBillingTile } from '@/components/coach/client-record/ClientBillingTile'
 import { ClientIdentityTile } from '@/components/coach/client-record/ClientIdentityTile'
+import { ClientSharingRequestCard } from '@/components/coach/client-record/ClientSharingRequestCard'
 import { Button } from '@/components/ui/button'
 import { PageHeader, Pill } from '@/design-system'
 import { useCoachClients } from '@/hooks/useCoach'
@@ -187,6 +188,8 @@ function CoachClientDetailPage() {
           </div>
         </div>
       ) : null}
+
+      {clientLink && data?.profile ? <ClientSharingRequestCard relation={clientLink} clientName={name} /> : null}
 
       {insights && data?.profile ? (
         <div className="rcp rcp-coach" data-testid="coach-client-detail">

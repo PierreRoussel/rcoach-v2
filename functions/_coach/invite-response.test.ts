@@ -51,6 +51,18 @@ describe('parseInviteAction — sharing', () => {
     expect(parseInviteAction({ action: 'sharing', clientId: 'x', sharing: { status: 'active' } })).toBeNull()
     expect(parseInviteAction({ action: 'sharing', sharing: { nutrition: true } })).toBeNull()
   })
+
+  it('demande de partage (coach) et réponse « plus tard » (athlète) portent sur une relation', () => {
+    expect(parseInviteAction({ action: 'request-sharing', clientId: 'x' })).toEqual({
+      action: 'request-sharing',
+      clientId: 'x',
+    })
+    expect(parseInviteAction({ action: 'dismiss-sharing-request', clientId: 'x' })).toEqual({
+      action: 'dismiss-sharing-request',
+      clientId: 'x',
+    })
+    expect(parseInviteAction({ action: 'request-sharing' })).toBeNull()
+  })
 })
 
 describe('mapMyCoachRow — partage', () => {
@@ -63,6 +75,10 @@ describe('mapMyCoachRow — partage', () => {
       mapMyCoachRow({ id: 'l', created_at: 'd', coach: null, share_body_metrics: true, share_nutrition: false })
         .sharing,
     ).toEqual({ bodyMetrics: true, nutrition: false })
+    expect(
+      mapMyCoachRow({ id: 'l', created_at: 'd', coach: null, sharing_requested_at: '2026-12-17T10:00:00Z' })
+        .sharingRequestedAt,
+    ).toBe('2026-12-17T10:00:00Z')
   })
 })
 
@@ -94,6 +110,7 @@ describe('mapMyCoachRow', () => {
         contactEmail: 'ana@example.test',
       },
       sharing: { bodyMetrics: false, nutrition: false },
+      sharingRequestedAt: null,
     })
     expect(JSON.stringify(mapped)).not.toContain('invite')
   })
