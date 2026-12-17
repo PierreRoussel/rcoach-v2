@@ -14,18 +14,28 @@ describe('resolveExerciseNameFr', () => {
         name: 'Squats (Barbell)',
         wgerNameFr: 'Accroupi',
       }),
-    ).toBe('Accroupi (Barre)')
+    ).toBe('Squat (Barre)')
   })
 })
 
 describe('buildFrenchExerciseTranslation', () => {
+  it('keeps Squat instead of the literal wger translation', () => {
+    expect(buildFrenchExerciseTranslation({ canonicalName: 'Squat', wgerNameFr: 'Accroupi' })).toBe('Squat')
+  })
+
+  it('overrides wger names attached to the wrong exercise', () => {
+    expect(
+      buildFrenchExerciseTranslation({ canonicalName: 'Pull Up', wgerNameFr: 'Adduction de hanche assise' }),
+    ).toBe('Traction')
+  })
+
   it('maps equipment suffix to french labels', () => {
     expect(
       buildFrenchExerciseTranslation({
         canonicalName: 'Squats (Barbell)',
         wgerNameFr: 'Accroupi',
       }),
-    ).toBe('Accroupi (Barre)')
+    ).toBe('Squat (Barre)')
   })
 
   it('keeps anglicisms as null', () => {
