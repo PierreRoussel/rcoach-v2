@@ -2,6 +2,7 @@ import { createFileRoute, useBlocker, useNavigate } from '@tanstack/react-router
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 
+import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
 import { ProgramEditor, type ProgramEditorHeaderValues } from '@/components/coach/ProgramEditor'
 import { useCatalogSessionTemplates, useImportCatalogSessionTemplate } from '@/hooks/useCatalogSessionTemplates'
 import { useCreateCoachProgram } from '@/hooks/useCoachPrograms'
@@ -182,58 +183,61 @@ function CoachProgramWizardPage() {
   }
 
   return (
-    <ProgramEditor
-      mode="create"
-      initialValues={athlete ? { athleteId: athlete } : undefined}
-      submitLabel="Publier le programme"
-      submitPendingLabel="Publication…"
-      submitPending={createProgram.isPending}
-      error={error}
-      onSubmit={(values) => void handlePublish(values)}
-      workspace={{
-        sessions: localSessions,
-        templates,
-        catalogItems,
-        pickerReturnTo: {
-          to: '/coach/programs/new',
-          search:
-            editTemplate || athlete
-              ? { ...(editTemplate ? { editTemplate } : {}), ...(athlete ? { athlete } : {}) }
-              : undefined,
-        },
-        initialEditTemplateId: editTemplate,
-        catalogBusySlug,
-        onAssign: handleAssign,
-        onRemove: (sessionId) => {
-          const removed = localSessions.find((session) => session.id === sessionId)
-          setLocalSessions((current) => current.filter((session) => session.id !== sessionId))
-          if (!removed) return
-          toast('Séance retirée', {
-            action: {
-              label: 'Annuler',
-              onClick: () =>
-                setLocalSessions((current) =>
-                  current.some((session) => session.id === removed.id)
-                    ? current
-                    : [...current, removed],
-                ),
-            },
-          })
-        },
-        onChangeTime: (sessionId, timeLocal) => {
-          setLocalSessions((current) =>
-            current.map((session) =>
-              session.id === sessionId ? { ...session, time_local: timeLocal } : session,
-            ),
-          )
-        },
-        onImportCatalog: handleImportCatalog,
-        onTemplateDeleted: (templateId) => {
-          setLocalSessions((current) =>
-            current.filter((session) => session.workout_template_id !== templateId),
-          )
-        },
-      }}
-    />
+    <>
+      <CoachPageTitle title="Nouveau programme" />
+      <ProgramEditor
+        mode="create"
+        initialValues={athlete ? { athleteId: athlete } : undefined}
+        submitLabel="Publier le programme"
+        submitPendingLabel="Publication…"
+        submitPending={createProgram.isPending}
+        error={error}
+        onSubmit={(values) => void handlePublish(values)}
+        workspace={{
+          sessions: localSessions,
+          templates,
+          catalogItems,
+          pickerReturnTo: {
+            to: '/coach/programs/new',
+            search:
+              editTemplate || athlete
+                ? { ...(editTemplate ? { editTemplate } : {}), ...(athlete ? { athlete } : {}) }
+                : undefined,
+          },
+          initialEditTemplateId: editTemplate,
+          catalogBusySlug,
+          onAssign: handleAssign,
+          onRemove: (sessionId) => {
+            const removed = localSessions.find((session) => session.id === sessionId)
+            setLocalSessions((current) => current.filter((session) => session.id !== sessionId))
+            if (!removed) return
+            toast('Séance retirée', {
+              action: {
+                label: 'Annuler',
+                onClick: () =>
+                  setLocalSessions((current) =>
+                    current.some((session) => session.id === removed.id)
+                      ? current
+                      : [...current, removed],
+                  ),
+              },
+            })
+          },
+          onChangeTime: (sessionId, timeLocal) => {
+            setLocalSessions((current) =>
+              current.map((session) =>
+                session.id === sessionId ? { ...session, time_local: timeLocal } : session,
+              ),
+            )
+          },
+          onImportCatalog: handleImportCatalog,
+          onTemplateDeleted: (templateId) => {
+            setLocalSessions((current) =>
+              current.filter((session) => session.workout_template_id !== templateId),
+            )
+          },
+        }}
+      />
+    </>
   )
 }

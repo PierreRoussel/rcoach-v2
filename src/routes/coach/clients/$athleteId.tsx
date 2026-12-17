@@ -24,6 +24,7 @@ import { resolveCoachDataAccess } from '@/lib/coach/data-sharing'
 import { ClientPrescriptionsCard } from '@/components/coach/ClientPrescriptionsCard'
 import { CoachClientActions } from '@/components/coach/CoachClientActions'
 import { CoachDeadEnd } from '@/components/coach/CoachDeadEnd'
+import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
 import { BodyMetricsDialog, MaintenanceTile, type BodyView } from '@/components/coach/insights/BodyMetricsDialog'
 import { PrescriptionOutcomesTile } from '@/components/coach/insights/PrescriptionOutcomesTile'
 import { ClientBillingTile } from '@/components/coach/client-record/ClientBillingTile'
@@ -139,6 +140,7 @@ function CoachClientDetailPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1400px] space-y-4">
+      <CoachPageTitle title={isSelf ? 'Mon profil sportif' : `${name} · Fiche client`} />
       <Button variant="tonal" size="sm" className="rounded-full" asChild>
         <Link to="/coach">
           <ArrowLeft className="mr-1 size-4" />

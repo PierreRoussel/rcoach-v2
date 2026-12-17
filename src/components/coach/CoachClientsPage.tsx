@@ -28,6 +28,7 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { PendingInviteCodeClaim } from '@/components/coach/PendingInviteCodeClaim'
+import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
 import { FeedbackMessage } from '@/components/ui/feedback-message'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -253,6 +254,7 @@ export function CoachClientsPage() {
 
   return (
     <div className="space-y-4">
+      <CoachPageTitle title={'Clients'} />
       <PageHeader
         eyebrow="Coach"
         title="Clients"

@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { CalendarCheck, Dumbbell, FilePenLine, Plus, Users } from 'lucide-react'
 
+import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
 import { ProgramCreateTemplateDialog } from '@/components/coach/ProgramCreateTemplateDialog'
 import { CoachTemplateEditorDialog } from '@/components/coach/programs-hub/CoachTemplateEditorDialog'
 import { CoachTemplatesPanel } from '@/components/coach/programs-hub/CoachTemplatesPanel'
@@ -86,6 +87,7 @@ function CoachProgramsPage() {
 
   return (
     <div className="space-y-6">
+      <CoachPageTitle title={'Programmes'} />
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <PageHeader
           eyebrow="Coach"

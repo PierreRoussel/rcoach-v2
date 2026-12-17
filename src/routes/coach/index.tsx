@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Activity, AlertTriangle, Eye, LayoutDashboard, Users } from 'lucide-react'
 
 import { CoachClientPortfolio } from '@/components/coach/insights/CoachClientPortfolio'
+import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
 import { CoachPostComposer } from '@/components/coach/CoachPostComposer'
 import { CoachRecentSessions } from '@/components/coach/CoachRecentSessions'
 import { CoachSharingNoticeBanner } from '@/components/coach/CoachSharingNoticeBanner'
@@ -36,6 +37,7 @@ function CoachHomePage() {
 
   return (
     <div className="mx-auto w-full max-w-[1400px] space-y-4">
+      <CoachPageTitle title={'Tableau de bord'} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <PageHeader
           eyebrow="Coach"

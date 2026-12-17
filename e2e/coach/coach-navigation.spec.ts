@@ -20,12 +20,18 @@ test.describe('navigation de l’espace coach', () => {
     await expect(page.getByRole('heading', { name: 'Statistiques', level: 1 })).toBeVisible({
       timeout: 30_000,
     })
+    // Titre d'onglet propre à la page (WCAG 2.4.2).
+    await expect(page).toHaveTitle('Statistiques · Espace coach — RCoach')
     const nav = page.getByRole('navigation', { name: 'Navigation coach' }).filter({ visible: true })
     await expect(nav).toHaveCount(1)
     await expect(nav).not.toContainText('Dashboard')
     await expect(nav).not.toContainText('Analytics')
     await expect(nav.getByRole('link', { name: 'Statistiques' })).toHaveAttribute('aria-current', 'page')
     await expect(nav.getByRole('link', { name: 'Clients' })).not.toHaveAttribute('aria-current', 'page')
+
+    await nav.getByRole('link', { name: 'Clients' }).click()
+    await expect(page).toHaveTitle('Clients · Espace coach — RCoach')
+    await expect(nav.getByRole('link', { name: 'Clients' })).toHaveAttribute('aria-current', 'page')
 
     if (isMobile(page)) {
       await expect(nav.getByRole('link', { name: 'Accueil' })).toBeVisible()

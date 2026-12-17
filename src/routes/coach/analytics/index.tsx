@@ -18,6 +18,7 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { CoachRecentSessions } from '@/components/coach/CoachRecentSessions'
+import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
 import { PageHeader, Pill, StatCard } from '@/design-system'
 import {
   computeWeeklyVolumeByClient,
@@ -47,6 +48,7 @@ function CoachAnalyticsPage() {
 
   return (
     <div className="space-y-4">
+      <CoachPageTitle title={'Statistiques'} />
       <PageHeader
         eyebrow="Coach"
         title="Statistiques"

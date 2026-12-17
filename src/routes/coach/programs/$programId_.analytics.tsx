@@ -14,6 +14,7 @@ import {
 } from 'recharts'
 
 import { CoachDeadEnd } from '@/components/coach/CoachDeadEnd'
+import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/design-system'
 import { useProgram } from '@/hooks/useCoach'
@@ -86,6 +87,7 @@ function ProgramAnalyticsPage() {
 
   return (
     <div className="space-y-4">
+      <CoachPageTitle title={`Statistiques · ${program.name}`} />
       <Button variant="ghost" size="sm" asChild>
         <Link to="/coach/programs/$programId" params={{ programId }} search={{}}>
           <ArrowLeft className="size-4" />

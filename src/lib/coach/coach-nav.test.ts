@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { COACH_NAV_ITEMS, isCoachNavItemActive } from './coach-nav'
+import { COACH_NAV_ITEMS, coachDocumentTitle, isCoachNavItemActive } from './coach-nav'
 
 describe('COACH_NAV_ITEMS', () => {
   it('utilise des libellés français', () => {
@@ -34,5 +34,16 @@ describe('isCoachNavItemActive', () => {
       isCoachNavItemActive('/coach/validate-product-renames', 'admin', { mergedAdmin: true }),
     ).toBe(true)
     expect(isCoachNavItemActive('/coach/validate-product-renames', 'renames')).toBe(true)
+  })
+})
+
+describe('coachDocumentTitle', () => {
+  it('préfixe le titre de la page', () => {
+    expect(coachDocumentTitle('Clients')).toBe('Clients · Espace coach — RCoach')
+  })
+
+  it('retombe sur le titre de l’espace sans titre de page', () => {
+    expect(coachDocumentTitle('  ')).toBe('Espace coach — RCoach')
+    expect(coachDocumentTitle(null)).toBe('Espace coach — RCoach')
   })
 })

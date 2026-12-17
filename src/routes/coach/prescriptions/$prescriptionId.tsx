@@ -2,6 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 
 import { CoachDeadEnd } from '@/components/coach/CoachDeadEnd'
+import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
 import { CoachPrescriptionEditor } from '@/components/coach/CoachPrescriptionEditor'
 import { CoachSessionExportPanel } from '@/components/coach/CoachSessionExportPanel'
 import { Button } from '@/components/ui/button'
@@ -30,6 +31,7 @@ function CoachPrescriptionDetailPage() {
 
   return (
     <div className="space-y-4">
+      <CoachPageTitle title={`${prescription.title} · Prescription`} />
       {/* Prescription assignée : on y arrive depuis la fiche du client, on y revient. */}
       <Button variant="tonal" size="sm" className="rounded-full" asChild>
         {prescription.athlete?.id ? (

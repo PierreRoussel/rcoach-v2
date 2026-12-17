@@ -73,3 +73,9 @@ export function isCoachNavItemActive(
       return under('/coach/validate-product-renames')
   }
 }
+
+/** Titre d'onglet propre à chaque page coach (WCAG 2.4.2) : « Clients · Espace coach — RCoach ». */
+export function coachDocumentTitle(pageTitle: string | null | undefined, siteName = 'RCoach'): string {
+  const page = pageTitle?.trim()
+  return page ? `${page} · Espace coach — ${siteName}` : `Espace coach — ${siteName}`
+}

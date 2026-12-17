@@ -4,6 +4,7 @@ import { BarChart3 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { CoachDeadEnd } from '@/components/coach/CoachDeadEnd'
+import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
 import { ProgramEditor } from '@/components/coach/ProgramEditor'
 import { Button } from '@/components/ui/button'
 import { useProgram } from '@/hooks/useCoach'
@@ -84,141 +85,144 @@ function ProgramDetailPage() {
   }))
 
   return (
-    <ProgramEditor
-      key={program.id}
-      mode="edit"
-      initialValues={{
-        name: program.name,
-        athleteId: program.athlete_id ?? '',
-        durationWeeks,
-        startDate,
-      }}
-      notice={
-        isLegacyTemplate
-          ? `Ancien programme au format « jours »${
-              program.program_days.length
-                ? ` (${program.program_days.map((programDay) => programDay.name).join(', ')})`
-                : ''
-            }. Choisissez un client, une durée et une date de début puis enregistrez pour le passer au calendrier ; les jours existants ne sont pas repris.`
-          : null
-      }
-      headerActions={
-        <Button variant="soft" size="sm" className="min-h-11 w-auto" asChild>
-          <Link
-            to="/coach/programs/$programId/analytics"
-            params={{ programId: program.id }}
-            search={{}}
-          >
-            <BarChart3 className="size-4" />
-            Statistiques
-          </Link>
-        </Button>
-      }
-      submitLabel="Enregistrer"
-      submitPendingLabel="Enregistrement…"
-      submitPending={updateProgram.isPending}
-      error={saveError}
-      onSubmit={(values) => {
-        setSaveError(null)
-        if (!values.name.trim()) {
-          setSaveError('Nom requis.')
-          return
+    <>
+      <CoachPageTitle title={program.name} />
+      <ProgramEditor
+        key={program.id}
+        mode="edit"
+        initialValues={{
+          name: program.name,
+          athleteId: program.athlete_id ?? '',
+          durationWeeks,
+          startDate,
+        }}
+        notice={
+          isLegacyTemplate
+            ? `Ancien programme au format « jours »${
+                program.program_days.length
+                  ? ` (${program.program_days.map((programDay) => programDay.name).join(', ')})`
+                  : ''
+              }. Choisissez un client, une durée et une date de début puis enregistrez pour le passer au calendrier ; les jours existants ne sont pas repris.`
+            : null
         }
-        updateProgram
-          .mutateAsync({
-            programId: program.id,
-            ...values,
-            convertFromTemplate: isLegacyTemplate,
-          })
-          .catch((updateError: unknown) =>
-            setSaveError(
-              updateError instanceof Error ? updateError.message : 'Enregistrement impossible.',
-            ),
-          )
-      }}
-      workspace={{
-        sessions,
-        templates,
-        catalogItems,
-        pickerReturnTo: {
-          to: '/coach/programs/$programId',
-          params: { programId: program.id },
-          search: editTemplate ? { editTemplate } : undefined,
-        },
-        initialEditTemplateId: editTemplate,
-        initialSelectedDate: day ? programDayIsoToDate(day) : undefined,
-        // L'import par jour exige un programme calendrier (refusé sur l'ancien format).
-        onImportSession: isLegacyTemplate
-          ? undefined
-          : (dayIso) => {
-              void navigate({
-                to: '/coach/programs/$programId/import',
-                params: { programId: program.id },
-                search: { day: dayIso },
-              })
-            },
-        catalogBusySlug,
-        onAssign: (weekIndex, dayOfWeek, templateId) =>
-          assignSession.mutateAsync({
-            programId: program.id,
-            weekIndex,
-            dayOfWeek,
-            workoutTemplateId: templateId,
-          }),
-        onRemove: (sessionId) => {
+        headerActions={
+          <Button variant="soft" size="sm" className="min-h-11 w-auto" asChild>
+            <Link
+              to="/coach/programs/$programId/analytics"
+              params={{ programId: program.id }}
+              search={{}}
+            >
+              <BarChart3 className="size-4" />
+              Statistiques
+            </Link>
+          </Button>
+        }
+        submitLabel="Enregistrer"
+        submitPendingLabel="Enregistrement…"
+        submitPending={updateProgram.isPending}
+        error={saveError}
+        onSubmit={(values) => {
           setSaveError(null)
-          const removed = sessions.find((session) => session.id === sessionId)
-          removeProgramSession
-            .mutateAsync({ programId: program.id, sessionId })
-            .then(() => {
-              if (!removed) return
-              // Rule 31 : action destructive réversible → toast court avec « Annuler ».
-              toast('Séance retirée du programme', {
-                action: {
-                  label: 'Annuler',
-                  onClick: () => {
-                    assignSession
-                      .mutateAsync({
-                        programId: program.id,
-                        weekIndex: removed.week_index,
-                        dayOfWeek: removed.day_of_week,
-                        workoutTemplateId: removed.workout_template_id,
-                        sortOrder: removed.sort_order,
-                        timeLocal: removed.time_local,
-                      })
-                      .catch((restoreError: unknown) =>
-                        setSaveError(
-                          restoreError instanceof Error
-                            ? restoreError.message
-                            : 'Impossible de remettre la séance.',
-                        ),
-                      )
-                  },
-                },
-              })
+          if (!values.name.trim()) {
+            setSaveError('Nom requis.')
+            return
+          }
+          updateProgram
+            .mutateAsync({
+              programId: program.id,
+              ...values,
+              convertFromTemplate: isLegacyTemplate,
             })
-            .catch((removeError: unknown) =>
+            .catch((updateError: unknown) =>
               setSaveError(
-                removeError instanceof Error ? removeError.message : 'Suppression impossible.',
+                updateError instanceof Error ? updateError.message : 'Enregistrement impossible.',
               ),
             )
-        },
-        onChangeTime: (sessionId, timeLocal) =>
-          updateProgramSession.mutateAsync({
-            programId: program.id,
-            sessionId,
-            changes: { time_local: timeLocal },
-          }),
-        onImportCatalog: async (slug) => {
-          setCatalogBusySlug(slug)
-          try {
-            const created = await importCatalog.mutateAsync({ slug, scope: 'coach' })
-            return created.id
-          } finally {
-            setCatalogBusySlug(null)
-          }
-        },
-      }}
-    />
+        }}
+        workspace={{
+          sessions,
+          templates,
+          catalogItems,
+          pickerReturnTo: {
+            to: '/coach/programs/$programId',
+            params: { programId: program.id },
+            search: editTemplate ? { editTemplate } : undefined,
+          },
+          initialEditTemplateId: editTemplate,
+          initialSelectedDate: day ? programDayIsoToDate(day) : undefined,
+          // L'import par jour exige un programme calendrier (refusé sur l'ancien format).
+          onImportSession: isLegacyTemplate
+            ? undefined
+            : (dayIso) => {
+                void navigate({
+                  to: '/coach/programs/$programId/import',
+                  params: { programId: program.id },
+                  search: { day: dayIso },
+                })
+              },
+          catalogBusySlug,
+          onAssign: (weekIndex, dayOfWeek, templateId) =>
+            assignSession.mutateAsync({
+              programId: program.id,
+              weekIndex,
+              dayOfWeek,
+              workoutTemplateId: templateId,
+            }),
+          onRemove: (sessionId) => {
+            setSaveError(null)
+            const removed = sessions.find((session) => session.id === sessionId)
+            removeProgramSession
+              .mutateAsync({ programId: program.id, sessionId })
+              .then(() => {
+                if (!removed) return
+                // Rule 31 : action destructive réversible → toast court avec « Annuler ».
+                toast('Séance retirée du programme', {
+                  action: {
+                    label: 'Annuler',
+                    onClick: () => {
+                      assignSession
+                        .mutateAsync({
+                          programId: program.id,
+                          weekIndex: removed.week_index,
+                          dayOfWeek: removed.day_of_week,
+                          workoutTemplateId: removed.workout_template_id,
+                          sortOrder: removed.sort_order,
+                          timeLocal: removed.time_local,
+                        })
+                        .catch((restoreError: unknown) =>
+                          setSaveError(
+                            restoreError instanceof Error
+                              ? restoreError.message
+                              : 'Impossible de remettre la séance.',
+                          ),
+                        )
+                    },
+                  },
+                })
+              })
+              .catch((removeError: unknown) =>
+                setSaveError(
+                  removeError instanceof Error ? removeError.message : 'Suppression impossible.',
+                ),
+              )
+          },
+          onChangeTime: (sessionId, timeLocal) =>
+            updateProgramSession.mutateAsync({
+              programId: program.id,
+              sessionId,
+              changes: { time_local: timeLocal },
+            }),
+          onImportCatalog: async (slug) => {
+            setCatalogBusySlug(slug)
+            try {
+              const created = await importCatalog.mutateAsync({ slug, scope: 'coach' })
+              return created.id
+            } finally {
+              setCatalogBusySlug(null)
+            }
+          },
+        }}
+      />
+    </>
   )
 }
