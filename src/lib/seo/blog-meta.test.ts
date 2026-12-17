@@ -1,8 +1,12 @@
+import fs from 'node:fs'
+import path from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import {
   estimateReadingMinutesFromMdx,
   parseBlogPostMeta,
+  stripMdxExports,
 } from '@/lib/seo/blog-meta'
 import { extractMdxH2Headings } from '@/lib/seo/blog-headings'
 
@@ -57,5 +61,18 @@ describe('blog MDX helpers', () => {
 
 ${words}`
     expect(estimateReadingMinutesFromMdx(source)).toBe(2)
+  })
+})
+
+describe('blog MDX corpus', () => {
+  it('has no `# titre` line: BlogArticleLayout already renders the single <h1>', () => {
+    const blogDir = path.resolve(__dirname, '../../content/blog')
+    const files = fs.readdirSync(blogDir).filter((file) => file.endsWith('.mdx'))
+
+    expect(files.length).toBeGreaterThan(0)
+    for (const file of files) {
+      const body = stripMdxExports(fs.readFileSync(path.join(blogDir, file), 'utf8'))
+      expect(body, file).not.toMatch(/^#\s/m)
+    }
   })
 })

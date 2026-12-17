@@ -150,6 +150,13 @@ describe('checkPrerenderedHtml', () => {
     ).toEqual([])
   })
 
+  it('requires exactly one <h1>', () => {
+    const head = `${description}<link rel="canonical" href="https://rcoach.fr/blog/x">`
+    expect(checkPrerenderedHtml('/blog/x', page(head, '<h1>Titre</h1><h1 class="a">Doublon</h1>'))).toEqual([
+      'expected exactly 1 <h1>, found 2',
+    ])
+  })
+
   it('flags a canonical with a trailing slash (redirected URL)', () => {
     const html = page(`${description}<link rel="canonical" href="https://rcoach.fr/tarifs/">`)
     expect(checkPrerenderedHtml('/tarifs', html)).toEqual([

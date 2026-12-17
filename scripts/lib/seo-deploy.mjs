@@ -108,8 +108,8 @@ ${urls.join('\n')}
 }
 
 /**
- * Garde-fou du prérendu : une page publique sans H1, ou dont le canonical ne
- * pointe pas sur elle-même, est invisible ou dédupliquée par les moteurs.
+ * Garde-fou du prérendu : une page publique sans H1 unique, ou dont le canonical ne
+ * pointe pas sur elle-même, est mal comprise ou dédupliquée par les moteurs.
  * Retourne la liste des problèmes (vide = OK).
  */
 export function checkPrerenderedHtml(routePath, html) {
@@ -136,8 +136,11 @@ export function checkPrerenderedHtml(routePath, html) {
     }
   }
 
-  if (!/<h1[\s>]/.test(html)) {
+  const h1Count = (html.match(/<h1[\s>]/g) ?? []).length
+  if (h1Count === 0) {
     problems.push('no <h1>')
+  } else if (h1Count > 1) {
+    problems.push(`expected exactly 1 <h1>, found ${h1Count}`)
   }
 
   const descriptions = html.match(/<meta\b[^>]*\bname="description"[^>]*>/g) ?? []
