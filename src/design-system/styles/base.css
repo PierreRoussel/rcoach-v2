@@ -143,6 +143,11 @@
     outline-offset: 3px;
   }
 
+  /* Cibles de focus programmatique (overlays, <main> après navigation) : pas d'anneau. */
+  [tabindex='-1']:focus {
+    outline: none;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

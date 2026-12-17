@@ -5,6 +5,7 @@ import { CircleCheckBig, Sparkles, Trophy } from 'lucide-react'
 
 import { WeightGoalJourneyMiniChart } from '@/components/goals/WeightGoalJourneyMiniChart'
 import { Button } from '@/components/ui/button'
+import { useOverlayFocus } from '@/hooks/useOverlayFocus'
 import {
   Carousel,
   CarouselContent,
@@ -167,20 +168,10 @@ export function WeightGoalReachedCelebrationOverlay({
     userId,
   ])
 
-  useEffect(() => {
-    if (!open) {
-      return
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && selectedIndex === STEP_COUNT - 1) {
-        dismiss()
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [dismiss, open, selectedIndex])
+  // Échap ne ferme qu'à la dernière étape du carrousel.
+  const overlayRef = useOverlayFocus<HTMLDivElement>(open, {
+    onEscape: selectedIndex === STEP_COUNT - 1 ? dismiss : undefined,
+  })
 
   if (!open) {
     return null
@@ -194,6 +185,8 @@ export function WeightGoalReachedCelebrationOverlay({
         'fixed inset-0 z-[70] flex flex-col bg-bg',
         'animate-workout-celebration-enter',
       )}
+      ref={overlayRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={congratsCopy.title}

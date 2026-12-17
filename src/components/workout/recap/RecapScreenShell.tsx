@@ -1,21 +1,29 @@
 import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
+import { useOverlayFocus } from '@/hooks/useOverlayFocus'
+
 type RecapScreenShellProps = {
   children: ReactNode
   testId: string
   wear?: boolean
+  /** Échap ferme le récap (même action que le bouton « Fermer »). */
+  onClose?: () => void
 }
 
 /**
  * Conteneur plein écran du récap : rendu dans <body> (hors du layout de l'app et de sa
  * barre de nav) et seul conteneur scrollable — la page en dessous est verrouillée.
+ * Focus initial sur le récap, Tab bouclé, Échap pour fermer et focus rendu à la fermeture.
  */
 export function RecapScreenShell({
   children,
   testId,
   wear,
+  onClose,
 }: RecapScreenShellProps) {
+  const shellRef = useOverlayFocus<HTMLDivElement>(true, { onEscape: onClose })
+
   useEffect(() => {
     const html = document.documentElement
     const body = document.body
@@ -30,6 +38,8 @@ export function RecapScreenShell({
 
   return createPortal(
     <div
+      ref={shellRef}
+      tabIndex={-1}
       className='rcp rcp-screen'
       role='dialog'
       aria-modal='true'
