@@ -3,7 +3,7 @@ import { ArrowLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { restorePointerInteraction } from '@/lib/ui/restore-pointer-interaction'
+import { handleOverlayCloseAutoFocus } from '@/lib/ui/restore-pointer-interaction'
 import { cn } from '@/lib/utils'
 
 type FullPageDialogProps = {
@@ -38,10 +38,7 @@ export function FullPageDialog({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Content
           data-slot="full-page-dialog"
-          onCloseAutoFocus={(event) => {
-            event.preventDefault()
-            restorePointerInteraction()
-          }}
+          onCloseAutoFocus={handleOverlayCloseAutoFocus}
           className={cn(
             'fixed inset-0 z-50 flex h-dvh flex-col bg-bg text-foreground outline-none',
             'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:slide-in-from-bottom-8 data-[state=closed]:slide-out-to-bottom-8 data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 duration-200',

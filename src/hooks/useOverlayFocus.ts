@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react'
 
 import { FOCUSABLE_SELECTOR, focusTrapTarget } from '@/lib/ui/focus-trap'
+import { getLastInputModality } from '@/lib/ui/input-modality'
 
 type UseOverlayFocusOptions = {
   /** Appelé sur Échap. `undefined` = Échap désactivé (ex. carrousel avant la dernière étape). */
@@ -15,8 +16,8 @@ function isVisible(element: HTMLElement): boolean {
 
 /**
  * Gestion clavier des overlays plein écran maison (`role="dialog" aria-modal`) :
- * focus initial, Tab bouclé dans l'overlay, Échap, puis restitution du focus à l'élément
- * qui avait le focus avant l'ouverture (WCAG 2.4.3).
+ * focus initial, Tab bouclé dans l'overlay, Échap, puis (au clavier) restitution du focus à
+ * l'élément qui avait le focus avant l'ouverture (WCAG 2.4.3).
  *
  * Le conteneur renvoyé doit recevoir `ref` et `tabIndex={-1}`. Tant que le focus est dans
  * une autre couche (tiroir Radix/vaul ouvert par-dessus), Tab et Échap lui sont laissés.
@@ -84,7 +85,9 @@ export function useOverlayFocus<T extends HTMLElement = HTMLDivElement>(
     return () => {
       window.cancelAnimationFrame(frame)
       document.removeEventListener('keydown', handleKeyDown)
-      if (previous?.isConnected) {
+      // Au clavier seulement, comme les modales Radix (évite d'ouvrir le clavier virtuel
+      // en refocalisant un champ après une interaction tactile).
+      if (previous?.isConnected && getLastInputModality() === 'keyboard') {
         previous.focus({ preventScroll: true })
       }
     }
