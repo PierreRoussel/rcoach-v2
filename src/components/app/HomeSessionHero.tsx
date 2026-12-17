@@ -112,10 +112,11 @@ export function HomeSessionHero({
 
         <div
           role="progressbar"
-          aria-label="Progression"
+          aria-label="Progression de la séance"
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(progress)}
+          aria-valuetext={`${completed} série${completed > 1 ? 's' : ''} validée${completed > 1 ? 's' : ''} sur ${total}`}
           className="h-2 overflow-hidden rounded bg-surface2"
         >
           {progress > 0 ? (
