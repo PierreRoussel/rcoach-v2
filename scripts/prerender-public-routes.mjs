@@ -110,7 +110,7 @@ function routeToOutputFile(routePath) {
  */
 const BLOCKED_RESOURCE_TYPES = new Set(['font', 'image', 'media'])
 
-async function prerenderRoute(context, routePath) {
+async function prerenderRouteOnce(context, routePath) {
   const page = await context.newPage()
   const url = routePath === '/' ? `${previewOrigin}/` : `${previewOrigin}${routePath}`
 
@@ -122,6 +122,22 @@ async function prerenderRoute(context, routePath) {
     },
     { timeout: 30_000 },
   )
+
+  // Routes découpées : sous charge (rendu parallèle), `networkidle` peut tomber
+  // entre le chargement du chunk de la route et sa requête de données. On attend
+  // que la page pose sa propre balise canonique (sinon le contrôle ci-dessous échoue).
+  if (routePath !== '/') {
+    await page
+      .waitForFunction(
+        () => {
+          const links = document.head.querySelectorAll('link[rel="canonical"]')
+          const href = links[links.length - 1]?.getAttribute('href')
+          return Boolean(href) && new URL(href, location.href).pathname !== '/'
+        },
+        { timeout: 15_000 },
+      )
+      .catch(() => {})
+  }
 
   const landedPath = new URL(page.url()).pathname.replace(/(.)\/$/, '$1')
   if (landedPath !== routePath && isCatalogDetailPath(routePath)) {
@@ -159,6 +175,7 @@ async function prerenderRoute(context, routePath) {
   const html = await page.content()
   const problems = checkPrerenderedHtml(routePath, html)
   if (problems.length > 0) {
+    await page.close()
     throw new Error(`Prerender check failed for ${routePath}: ${problems.join('; ')}`)
   }
   const outputFile = routeToOutputFile(routePath)
@@ -168,6 +185,26 @@ async function prerenderRoute(context, routePath) {
 
   console.log(`Prerendered ${routePath} -> ${path.relative(distDir, outputFile)}`)
   return { rendered: true }
+}
+
+const PRERENDER_ATTEMPTS = 3
+
+/**
+ * Sous charge (pages rendues en parallèle, chunks de routes chargés à la
+ * demande), une page peut ne pas avoir fini de démarrer quand on la fige : on la
+ * recharge avant d'échouer.
+ */
+async function prerenderRoute(context, routePath) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await prerenderRouteOnce(context, routePath)
+    } catch (error) {
+      if (attempt >= PRERENDER_ATTEMPTS) {
+        throw error
+      }
+      console.warn(`Retry ${routePath} (${attempt}/${PRERENDER_ATTEMPTS - 1}): ${error.message}`)
+    }
+  }
 }
 
 async function main() {
