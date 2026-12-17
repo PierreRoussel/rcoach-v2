@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react'
+import { Calculator, Check } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { ActiveSetOptionsDrawer } from '@/components/workout/ActiveSetOptionsDrawer'
@@ -8,6 +8,7 @@ import { ExerciseDetailDrawer } from '@/components/workout/ExerciseDetailDrawer'
 import { ExerciseOverloadHint } from '@/components/workout/ExerciseOverloadHint'
 import { ExerciseReorderDrawer } from '@/components/workout/ExerciseReorderDrawer'
 import { LastSetPerformanceHint } from '@/components/workout/LastSetPerformanceHint'
+import { PlateCalculatorDrawer } from '@/components/workout/PlateCalculatorDrawer'
 import { RpeDrawer } from '@/components/workout/RpeDrawer'
 import { RpeSelect } from '@/components/workout/RpeSelect'
 import { SortableExerciseList } from '@/components/workout/SortableExerciseList'
@@ -47,6 +48,7 @@ import { formatActiveExerciseCollapsedSummary } from '@/lib/workout/format-exerc
 import type { RpeValue } from '@/lib/workout/rpe-values'
 import { exerciseInstanceKey } from '@/lib/workout/exercise-instance-key'
 import { lineKeyOf } from '@/lib/workout/line-key'
+import { isPlateCalculatorEligible } from '@/lib/workout/plate-calculator'
 
 type ActiveWorkoutCircuitProps = {
   exercises: ActiveExerciseEntry[]
@@ -171,6 +173,14 @@ export function ActiveWorkoutCircuit({
     exerciseIndex: number
     setIndex: number
   } | null>(null)
+  const [plateTarget, setPlateTarget] = useState<{
+    exerciseIndex: number
+    setIndex: number
+  } | null>(null)
+  const plateExercise =
+    plateTarget != null ? exercises[plateTarget.exerciseIndex] ?? null : null
+  const plateSet =
+    plateTarget != null ? plateExercise?.sets[plateTarget.setIndex] ?? null : null
 
   const pendingRpeExercise =
     pendingRpeStep != null ? exercises[pendingRpeStep.exerciseIndex] ?? null : null
@@ -250,6 +260,28 @@ export function ActiveWorkoutCircuit({
 
     onCompleteStep(pendingRpeStep.exerciseIndex, pendingRpeStep.setIndex)
     setPendingRpeStep(null)
+  }
+
+  /** Série visée par le calculateur : prochaine série à faire de l'exercice, sinon la 1re non validée. */
+  function plateCalculatorSetIndex(exerciseIndex: number): number | null {
+    const exercise = exercises[exerciseIndex]
+    if (
+      !exercise ||
+      !isPlateCalculatorEligible({
+        name: exercise.exerciseName,
+        equipment: exercise.equipment ?? null,
+        tracking_mode: exercise.trackingMode,
+      })
+    ) {
+      return null
+    }
+
+    if (targetStep?.exerciseIndex === exerciseIndex) {
+      return targetStep.setIndex
+    }
+
+    const firstOpen = exercise.sets.find((set) => !set.completedAt)
+    return firstOpen ? firstOpen.setIndex : null
   }
 
   function renderSetRow(exerciseIndex: number, setIndex: number) {
@@ -504,6 +536,7 @@ export function ActiveWorkoutCircuit({
           })
           const columnLabels = getSetPerformanceColumnLabels(trackingKind)
           const performanceColumnCount = columnLabels.length
+          const plateSetIndex = plateCalculatorSetIndex(index)
 
           return (
             <div className="flex w-full flex-col gap-3">
@@ -570,11 +603,25 @@ export function ActiveWorkoutCircuit({
               >
                 <span>#</span>
                 {showLastSetColumn ? <span>Préc.</span> : null}
-                {columnLabels.map((label) => (
-                  <span key={label} className="capitalize">
-                    {label}
-                  </span>
-                ))}
+                {columnLabels.map((label) =>
+                  label === 'kg' && plateSetIndex != null ? (
+                    <button
+                      key={label}
+                      type="button"
+                      className="mx-auto inline-flex items-center gap-1 rounded-full bg-surface2 px-2 py-0.5 text-text2 outline-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
+                      aria-label="Calculateur de disques"
+                      data-testid="plate-calculator-open"
+                      onClick={() => setPlateTarget({ exerciseIndex: index, setIndex: plateSetIndex })}
+                    >
+                      kg
+                      <Calculator className="size-3.5" strokeWidth={2} aria-hidden />
+                    </button>
+                  ) : (
+                    <span key={label} className="capitalize">
+                      {label}
+                    </span>
+                  ),
+                )}
                 {rpeEnabled ? <span>RPE</span> : null}
                 <span aria-hidden className="sr-only">
                   Valider
@@ -638,6 +685,23 @@ export function ActiveWorkoutCircuit({
         onUpdateSetType={(exerciseIndex, setIndex, setType) =>
           onUpdateSet(exerciseIndex, setIndex, { setType })
         }
+      />
+
+      <PlateCalculatorDrawer
+        open={plateTarget != null}
+        weightKg={plateSet?.weightKg}
+        reps={plateSet?.reps}
+        exerciseName={plateExercise?.exerciseNameFr ?? plateExercise?.exerciseName ?? null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPlateTarget(null)
+          }
+        }}
+        onApply={(weightKg) => {
+          if (plateTarget) {
+            onUpdateSet(plateTarget.exerciseIndex, plateTarget.setIndex, { weightKg })
+          }
+        }}
       />
 
       <RpeDrawer
