@@ -29,19 +29,6 @@ select_permissions:
                     _eq: X-Hasura-User-Id
                   status:
                     _eq: active
-  - role: public
-    permission:
-      columns:
-        - workout_id
-        - per_minute
-        - zone_minutes
-        - avg_bpm
-        - max_bpm
-        - reference_max_bpm
-      filter:
-        workout:
-          share_token:
-            _is_null: false
 insert_permissions:
   - role: user
     permission:

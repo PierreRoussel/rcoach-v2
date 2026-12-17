@@ -56,29 +56,53 @@ export function readJsonBody<T>(body: unknown): T | null {
   return payload as T
 }
 
-function unwrapJwtSecretKey(raw: string): string | null {
+/** Types de clé qui autorisent la vérification HMAC SHA-256 (format Hasura `{ type, key }`). */
+const HS256_KEY_TYPES = new Set(['HS256'])
+
+function looksLikeAsymmetricKey(key: string): boolean {
+  return /-----BEGIN [A-Z ]*(PUBLIC|PRIVATE) KEY-----|-----BEGIN CERTIFICATE-----/.test(key)
+}
+
+/**
+ * Clé HMAC utilisable pour un jeton `alg: HS256`, ou `null`.
+ * Audit sécurité H3 : une clé publique RS256 (connue de tous via JWKS) ne doit jamais
+ * servir de secret HMAC, sinon un attaquant forge un jeton HS256 signé avec elle.
+ * Formats acceptés (inchangés) : `{"type":"HS256","key":"…"}`, JSON imbriqué en chaîne,
+ * ou secret brut non JSON. Tout autre `type` (RS256, RS512, HS512, Ed25519…) est refusé.
+ */
+export function unwrapHs256SecretKey(raw: string): string | null {
   const trimmed = raw.trim()
   if (!trimmed) {
     return null
   }
 
+  let parsed: JwtSecretConfig | string
   try {
-    const parsed = JSON.parse(trimmed) as JwtSecretConfig | string
-    if (typeof parsed === 'string') {
-      return unwrapJwtSecretKey(parsed)
-    }
-    if (parsed?.key?.trim()) {
-      const key = parsed.key.trim()
-      if (key.startsWith('{')) {
-        return unwrapJwtSecretKey(key)
-      }
-      return key
-    }
+    parsed = JSON.parse(trimmed) as JwtSecretConfig | string
   } catch {
-    return trimmed
+    return looksLikeAsymmetricKey(trimmed) ? null : trimmed
   }
 
-  return null
+  if (typeof parsed === 'string') {
+    return unwrapHs256SecretKey(parsed)
+  }
+  if (!parsed || typeof parsed !== 'object') {
+    return null
+  }
+
+  const type = typeof parsed.type === 'string' ? parsed.type.trim().toUpperCase() : null
+  if (type !== null && !HS256_KEY_TYPES.has(type)) {
+    return null
+  }
+
+  const key = parsed.key?.trim()
+  if (!key) {
+    return null
+  }
+  if (key.startsWith('{')) {
+    return unwrapHs256SecretKey(key)
+  }
+  return looksLikeAsymmetricKey(key) ? null : key
 }
 
 function readSymmetricJwtSecretKey(env: NodeJS.ProcessEnv = process.env): string | null {
@@ -87,7 +111,7 @@ function readSymmetricJwtSecretKey(env: NodeJS.ProcessEnv = process.env): string
     return null
   }
 
-  return unwrapJwtSecretKey(raw)
+  return unwrapHs256SecretKey(raw)
 }
 
 function timingSafeEqualString(a: string, b: string): boolean {

@@ -44,12 +44,33 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;')
 }
 
+const COACH_NAME_MAX_LENGTH = 60
+const URL_LIKE = /(https?:\/\/|www\.|[a-z0-9-]+\.(?:[a-z]{2,24})(?:\/|\b))/i
+
+/**
+ * Nom du coach affiché dans l'objet et le corps de l'invitation (audit sécurité M5) :
+ * nom libre saisi par l'utilisateur, donc borné, sans saut de ligne ni lien, pour que
+ * l'email RCoach ne serve pas de relais de spam ou d'hameçonnage.
+ */
+export function sanitizeInviteCoachName(raw: string | null | undefined): string {
+  const name = (raw ?? '')
+    .replace(/\p{Cc}+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!name || URL_LIKE.test(name)) {
+    return 'Votre coach'
+  }
+  return name.length > COACH_NAME_MAX_LENGTH
+    ? `${name.slice(0, COACH_NAME_MAX_LENGTH - 1).trimEnd()}…`
+    : name
+}
+
 export function buildInviteEmail(input: {
   coachName: string
   to: string
   appOrigin: string
 }): { subject: string; html: string; text: string } {
-  const coachName = input.coachName.trim() || 'Votre coach'
+  const coachName = sanitizeInviteCoachName(input.coachName)
   const signupUrl = `${input.appOrigin}/auth/register?email=${encodeURIComponent(input.to)}`
   // P2-03 : un athlète déjà inscrit se connecte ; l'invitation l'attend sur l'accueil.
   const loginUrl = `${input.appOrigin}/auth/login?returnTo=${encodeURIComponent('/app')}`

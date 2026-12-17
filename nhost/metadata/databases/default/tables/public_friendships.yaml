@@ -28,8 +28,11 @@ insert_permissions:
   - role: user
     permission:
       check:
-        requester_id:
-          _eq: X-Hasura-User-Id
+        _and:
+          - requester_id:
+              _eq: X-Hasura-User-Id
+          - status:
+              _eq: pending
       set:
         requester_id: x-hasura-User-Id
       columns:
@@ -41,19 +44,20 @@ update_permissions:
     permission:
       columns:
         - status
-        - addressee_id
       filter:
-        _or:
+        _and:
           - addressee_id:
               _eq: X-Hasura-User-Id
-          - requester_id:
-              _eq: X-Hasura-User-Id
+          - status:
+              _eq: pending
       check:
-        _or:
+        _and:
           - addressee_id:
               _eq: X-Hasura-User-Id
-          - requester_id:
-              _eq: X-Hasura-User-Id
+          - status:
+              _in:
+                - accepted
+                - declined
 delete_permissions:
   - role: user
     permission:

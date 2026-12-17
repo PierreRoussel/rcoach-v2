@@ -21,8 +21,6 @@ import {
   MARK_MOTIVATION_READ,
   MARK_MOTIVATION_REPLY_SEEN,
   REPLY_FRIEND_MOTIVATION,
-  SEARCH_PROFILE_BY_EMAIL,
-  SEARCH_PROFILE_BY_FRIEND_CODE,
   UPDATE_FRIENDSHIP_STATUS,
   type FriendMotivation,
   type Friendship,
@@ -32,6 +30,7 @@ import {
 import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import { graphqlRequest } from '@/lib/graphql/request'
 import { summarizeFriendActivity } from '@/lib/social/friend-activity'
+import { findFriendProfile } from '@/lib/social/find-friend-profile'
 import { buildFriendRecapList, getFriendProfile } from '@/lib/social/friend-utils'
 import {
   NUTRITION_STREAK_LOOKBACK_DAYS,
@@ -454,11 +453,7 @@ export function useInviteFriend() {
       const normalizedCode = friendCode?.trim().toUpperCase()
 
       if (normalizedCode) {
-        const search = await graphqlRequest<{
-          profiles: Array<{ id: string; display_name: string }>
-        }>(nhost, SEARCH_PROFILE_BY_FRIEND_CODE, { code: normalizedCode })
-
-        const target = search.profiles[0]
+        const target = await findFriendProfile(nhost, { code: normalizedCode })
         if (!target) {
           throw new Error('Code ami introuvable.')
         }
@@ -483,11 +478,7 @@ export function useInviteFriend() {
         throw new Error('Saisissez un email ou un code ami.')
       }
 
-      const search = await graphqlRequest<{
-        profiles: Array<{ id: string; display_name: string }>
-      }>(nhost, SEARCH_PROFILE_BY_EMAIL, { email: normalizedEmail })
-
-      const target = search.profiles[0]
+      const target = await findFriendProfile(nhost, { email: normalizedEmail })
       if (target?.id === user?.id) {
         throw new Error('Vous ne pouvez pas vous ajouter vous-même.')
       }

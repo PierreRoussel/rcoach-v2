@@ -1,5 +1,8 @@
 import { enrichExerciseContent } from './_exercise/enrich.ts'
-import { graphqlUserRequest } from './_exercise/hasura.ts'
+import { readUserIdFromAccessToken } from './_billing/auth.ts'
+import { consumePersistentRateLimit } from './_agent/rate-limit.ts'
+import { decideEnrichAccess } from './_exercise/enrich-access.ts'
+import { graphqlAdminRequest, updateExerciseContent } from './_exercise/hasura.ts'
 
 type FunctionRequest = {
   method: string
@@ -54,41 +57,67 @@ export default async (req: FunctionRequest, res: FunctionResponse) => {
     return
   }
 
+  // Audit sécurité M6 : jeton vérifié avant toute lecture ou écriture.
+  const userId = await readUserIdFromAccessToken(accessToken)
+  if (!userId) {
+    res.status(401).json({ error: 'Invalid or expired token.' })
+    return
+  }
+
   const exerciseId = readExerciseId(req.body)
   if (!exerciseId) {
     res.status(400).json({ error: 'Missing exerciseId.' })
     return
   }
 
+  let authorized = false
   try {
-    const owned = await graphqlUserRequest<{
-      exercises_by_pk: { id: string; created_by: string | null; is_public: boolean } | null
+    const data = await graphqlAdminRequest<{
+      exercises_by_pk: { id: string; created_by: string | null } | null
+      profiles_by_pk: { role: string | null } | null
     }>(
-      `query VerifyExerciseOwner($id: uuid!) {
+      `query VerifyEnrichAccess($id: uuid!, $userId: uuid!) {
         exercises_by_pk(id: $id) {
           id
           created_by
-          is_public
+        }
+        profiles_by_pk(id: $userId) {
+          role
         }
       }`,
-      accessToken,
-      { id: exerciseId },
+      { id: exerciseId, userId },
     )
 
-    const exercise = owned.exercises_by_pk
-    if (!exercise) {
-      res.status(404).json({ error: 'Exercise not found.' })
+    const access = decideEnrichAccess(
+      data.exercises_by_pk,
+      userId,
+      data.profiles_by_pk?.role === 'admin',
+    )
+    if (!access.ok) {
+      res.status(access.status).json({ error: access.error })
       return
     }
 
+    const rate = await consumePersistentRateLimit(`enrich-exercise-content:${userId}`, {
+      limit: 20,
+      windowMs: 60 * 60_000,
+    })
+    if (!rate.ok) {
+      res.status(429).json({ error: 'Trop de demandes, réessaie plus tard.' })
+      return
+    }
+
+    authorized = true
     const result = await enrichExerciseContent(exerciseId)
     res.status(200).json({ ok: true, exerciseId, ...result })
   } catch (error) {
-    try {
-      const { updateExerciseContent } = await import('./_exercise/hasura.ts')
-      await updateExerciseContent(exerciseId, { content_status: 'failed' })
-    } catch {
-      // Best effort status update.
+    // Statut « failed » seulement si l'appelant avait le droit d'enrichir cet exercice.
+    if (authorized) {
+      try {
+        await updateExerciseContent(exerciseId, { content_status: 'failed' })
+      } catch {
+        // Best effort status update.
+      }
     }
 
     res.status(500).json({

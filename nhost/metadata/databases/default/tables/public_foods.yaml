@@ -77,11 +77,18 @@ insert_permissions:
                   _eq: user
               - user_id:
                   _eq: X-Hasura-User-Id
+          # Mise en cache d'une fiche Open Food Facts choisie dans la recherche : toujours
+          # rattachée à un produit OFF (code-barres + identifiant). Audit sécurité M2 :
+          # la vérification complète (fiche relue côté serveur) reste à faire, voir le rapport.
           - _and:
               - source:
                   _eq: open_food_facts
               - user_id:
                   _is_null: true
+              - off_product_id:
+                  _is_null: false
+              - barcode:
+                  _is_null: false
       columns:
         - user_id
         - barcode

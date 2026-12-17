@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Sauvegarde Android (Android 11 et moins, android:fullBackupContent).
+  Audit sécurité M4 : la session Nhost (refresh token) ne doit jamais partir dans une
+  sauvegarde cloud ou adb. Elle vit dans les Preferences Capacitor et dans le stockage
+  du WebView (localStorage / IndexedDB) : les deux sont exclus. Après restauration sur un
+  autre appareil, l'utilisateur se reconnecte ; ses données restent sur le serveur.
+-->
+<full-backup-content>
+    <exclude domain="sharedpref" path="CapacitorStorage.xml" />
+    <exclude domain="root" path="app_webview/" />
+</full-backup-content>

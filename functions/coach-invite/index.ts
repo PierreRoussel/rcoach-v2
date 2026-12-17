@@ -9,6 +9,7 @@ import {
   readInviteEmailConfig,
   sendInviteEmail,
 } from '../_coach/invite-email.ts'
+import { consumePersistentRateLimit } from '../_agent/rate-limit.ts'
 import { graphqlAdminRequest } from '../_exercise/hasura.ts'
 import { applyFunctionCors, handleFunctionCorsPreflight } from '../_shared/cors.ts'
 
@@ -26,6 +27,8 @@ type FunctionResponse = {
   send?: (body?: string) => void
   end?: () => void
 }
+
+const COACH_INVITES_PER_DAY = 30
 
 const GET_INVITATION = `
   query CoachInviteRow($id: uuid!) {
@@ -109,6 +112,18 @@ export default async function coachInvite(req: FunctionRequest, res: FunctionRes
     res.status(503).json({
       error: "L'envoi d'email n'est pas configuré sur le serveur.",
       code: 'email_not_configured',
+    })
+    return
+  }
+
+  // Audit sécurité M5 : plafond d'emails d'invitation par compte, en plus du délai par ligne.
+  const quota = await consumePersistentRateLimit(`coach-invite:${userId}`, {
+    limit: COACH_INVITES_PER_DAY,
+    windowMs: 24 * 60 * 60_000,
+  })
+  if (!quota.ok) {
+    res.status(429).json({
+      error: `Limite de ${COACH_INVITES_PER_DAY} invitations par jour atteinte. Réessayez demain.`,
     })
     return
   }

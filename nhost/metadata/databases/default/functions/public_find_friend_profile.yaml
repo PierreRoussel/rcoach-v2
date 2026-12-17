@@ -1,0 +1,7 @@
+function:
+  name: find_friend_profile
+  schema: public
+configuration:
+  exposed_as: mutation
+permissions:
+  - role: user
