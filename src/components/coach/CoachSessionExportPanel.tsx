@@ -52,7 +52,7 @@ export function CoachSessionExportPanel({
         <FileDown className="size-4" />
         Exporter PDF
       </Button>
-      {error ? <FeedbackMessage tone="error">{error}</FeedbackMessage> : null}
+      {error ? <FeedbackMessage variant="error">{error}</FeedbackMessage> : null}
     </div>
   )
 }

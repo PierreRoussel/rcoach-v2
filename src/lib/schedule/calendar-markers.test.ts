@@ -31,7 +31,7 @@ describe('canStartPlannedOccurrence', () => {
 
   it('returns false for a past day', () => {
     expect(
-      canStartPlannedOccurrence(new Date(2026, 5, 24), undefined, now),
+      canStartPlannedOccurrence(new Date(2026, 5, 24), undefined, undefined, now),
     ).toBe(false)
   })
 
@@ -252,5 +252,28 @@ describe('calendarDayTimestamp', () => {
     expect(timestamp.getDate()).toBe(10)
     expect(timestamp.getHours()).toBe(12)
     expect(timestamp.getMinutes()).toBe(0)
+  })
+})
+
+describe('buildCalendarMarkers — plan coach (P1-04)', () => {
+  it('adds coach plan occurrences to the planned markers', () => {
+    const occurrence = {
+      date: '2026-06-26',
+      sessionId: 'coach:s1',
+      title: 'Séance coach',
+      workoutTemplateId: null,
+      workoutTemplateName: 'Séance coach',
+      timeLocal: null,
+    }
+    const markers = buildCalendarMarkers(
+      [],
+      [],
+      new Date(2026, 5, 1),
+      new Date(2026, 5, 30),
+      new Date(2026, 5, 25, 12),
+      [occurrence],
+    )
+    expect(markers.get('2026-06-26')?.planned).toEqual([occurrence])
+    expect(markers.get('2026-06-26')?.kinds.has('planned')).toBe(true)
   })
 })

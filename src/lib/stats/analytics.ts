@@ -73,7 +73,7 @@ export function computeMuscleVolumeStats(
     const musclesInSession = new Set<MuscleGroup>()
 
     for (const entry of workout.workout_exercises) {
-      const muscle = normalizeMuscleGroup(entry.exercise.muscle_group)
+      const muscle = normalizeMuscleGroup(entry.exercise?.muscle_group ?? null)
 
       for (const set of entry.sets) {
         if (!isWorkingSet(set)) {
@@ -132,16 +132,20 @@ export function computeTopExerciseByZone(
 
   for (const workout of workouts ?? []) {
     for (const entry of workout.workout_exercises) {
-      const muscle = normalizeMuscleGroup(entry.exercise.muscle_group)
+      const exercise = entry.exercise
+      if (!exercise) {
+        continue
+      }
+      const muscle = normalizeMuscleGroup(exercise.muscle_group)
       const exerciseMap = byMuscle.get(muscle) ?? new Map<string, ExerciseAccumulator>()
       // Top par instance : Squat barre et Squat haltères comptés séparément.
-      const equipment = normalizeInstanceEquipment(entry.equipment ?? entry.exercise.equipment)
-      const instanceKey = exerciseInstanceKey(entry.exercise.id, equipment)
+      const equipment = normalizeInstanceEquipment(entry.equipment ?? exercise.equipment)
+      const instanceKey = exerciseInstanceKey(exercise.id, equipment)
       const current = exerciseMap.get(instanceKey) ?? {
-        exerciseId: entry.exercise.id,
+        exerciseId: exercise.id,
         equipment,
-        name: entry.exercise.name,
-        nameFr: entry.exercise.name_fr ?? null,
+        name: exercise.name,
+        nameFr: exercise.name_fr ?? null,
         sets: 0,
         volume: 0,
         bestWeightKg: 0,

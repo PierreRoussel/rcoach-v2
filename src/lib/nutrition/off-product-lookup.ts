@@ -6,7 +6,6 @@ import {
   mapFoodToOffDraft,
   type OffFoodDraft,
 } from '@/lib/nutrition/open-food-facts'
-import type { Food } from '@/lib/nutrition/types'
 
 export async function resolveOffDraftFromBarcode(
   nhost: NhostClient | null | undefined,

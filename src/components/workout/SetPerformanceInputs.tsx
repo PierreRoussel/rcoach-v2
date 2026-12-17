@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { Input } from '@/components/ui/input'
 import { RepsSelect } from '@/components/workout/RepsSelect'
@@ -9,6 +9,7 @@ import {
   parseDurationInput,
 } from '@/lib/workout/parse-duration-input'
 import type { ExerciseKind } from '@/lib/workout/progressive-overload'
+import { boundDurationSeconds, parseWeightInput } from '@/lib/workout/set-input-bounds'
 
 export type SetPerformanceValues = {
   weightKg?: number | null
@@ -60,6 +61,20 @@ export function getSetPerformanceColumnLabels(kind: ExerciseKind): string[] {
   }
 }
 
+/** RS-P1-06 : message d'erreur inline, positionné sous le champ sans décaler la ligne. */
+function FieldError({ message, testId }: { message: string | null; testId: string }) {
+  if (!message) return null
+  return (
+    <span
+      role="alert"
+      className="pointer-events-none absolute inset-x-0 top-full z-10 mt-0.5 text-center text-[11px] font-semibold leading-tight text-destructive"
+      data-testid={testId}
+    >
+      {message}
+    </span>
+  )
+}
+
 export function SetPerformanceInputs({
   kind,
   values,
@@ -73,6 +88,10 @@ export function SetPerformanceInputs({
   hints,
 }: SetPerformanceInputsProps) {
   const isInline = variant === 'inline'
+  const [durationError, setDurationError] = useState<string | null>(null)
+  const [weightError, setWeightError] = useState<string | null>(null)
+  // Texte en cours de saisie (« 82, » / « 80. ») : la valeur enregistrée reste un nombre.
+  const [weightDraft, setWeightDraft] = useState<string | null>(null)
 
   /** Place la cible sous le champ sans décaler l'alignement vertical de la ligne. */
   function withHint(node: ReactNode, hint: string | null | undefined, testId: string) {
@@ -93,25 +112,31 @@ export function SetPerformanceInputs({
   }
 
   const durationInput = (
-    <Input
-      inputMode="numeric"
-      placeholder="30"
-      value={formatDurationInput(values.durationSeconds)}
-      disabled={disabled}
-      className={fieldClass(variant, rowState, className)}
-      onFocus={() => onFieldFocus?.('durationSeconds')}
-      onChange={(event) => {
-        const parsed = parseDurationInput(event.target.value)
-        onChange({ durationSeconds: parsed })
-      }}
-      onBlur={(event) => {
-        const parsed = parseDurationInput(event.target.value)
-        if (parsed != null) {
-          onChange({ durationSeconds: parsed })
-        }
-        onFieldBlur?.('durationSeconds', parsed)
-      }}
-    />
+    <div className={cn('relative flex min-w-0', !isInline && 'flex-1 basis-0')}>
+      <Input
+        inputMode="numeric"
+        placeholder="30"
+        value={formatDurationInput(values.durationSeconds)}
+        disabled={disabled}
+        aria-invalid={durationError ? true : undefined}
+        className={cn(fieldClass(variant, rowState, className), durationError && 'border-destructive')}
+        onFocus={() => onFieldFocus?.('durationSeconds')}
+        onChange={(event) => {
+          const bounded = boundDurationSeconds(parseDurationInput(event.target.value))
+          setDurationError(bounded.error)
+          if (!bounded.error) onChange({ durationSeconds: bounded.value })
+        }}
+        onBlur={(event) => {
+          const bounded = boundDurationSeconds(parseDurationInput(event.target.value))
+          if (bounded.value != null) {
+            onChange({ durationSeconds: bounded.value })
+          }
+          setDurationError(null)
+          onFieldBlur?.('durationSeconds', bounded.value ?? values.durationSeconds ?? null)
+        }}
+      />
+      <FieldError message={durationError} testId="set-duration-error" />
+    </div>
   )
 
   if (kind === 'timed' || kind === 'cardio') {
@@ -133,25 +158,30 @@ export function SetPerformanceInputs({
   }
 
   const weightInput = (
-    <Input
-      inputMode="decimal"
-      placeholder={isInline ? '—' : 'kg'}
-      value={values.weightKg ?? ''}
-      disabled={disabled}
-      className={fieldClass(variant, rowState, className)}
-      onFocus={() => onFieldFocus?.('weightKg')}
-      onChange={(event) =>
-        onChange({
-          weightKg: event.target.value ? Number(event.target.value) : null,
-        })
-      }
-      onBlur={(event) =>
-        onFieldBlur?.(
-          'weightKg',
-          event.target.value ? Number(event.target.value) : null,
-        )
-      }
-    />
+    <div className={cn('relative flex min-w-0', !isInline && 'flex-1 basis-0')}>
+      <Input
+        inputMode="decimal"
+        placeholder={isInline ? '—' : 'kg'}
+        value={weightDraft ?? values.weightKg ?? ''}
+        disabled={disabled}
+        aria-invalid={weightError ? true : undefined}
+        className={cn(fieldClass(variant, rowState, className), weightError && 'border-destructive')}
+        onFocus={() => onFieldFocus?.('weightKg')}
+        onChange={(event) => {
+          const parsed = parseWeightInput(event.target.value)
+          setWeightDraft(event.target.value)
+          setWeightError(parsed.error)
+          if (!parsed.error) onChange({ weightKg: parsed.value })
+        }}
+        onBlur={() => {
+          // Valeur invalide abandonnée : le champ réaffiche la valeur enregistrée.
+          setWeightDraft(null)
+          setWeightError(null)
+          onFieldBlur?.('weightKg', values.weightKg ?? null)
+        }}
+      />
+      <FieldError message={weightError} testId="set-weight-error" />
+    </div>
   )
 
   const fields =

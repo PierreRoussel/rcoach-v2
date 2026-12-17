@@ -15,10 +15,17 @@ import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equi
 import { useAuth } from '@/lib/nhost/AuthProvider'
 
 export const Route = createFileRoute('/coach/programs/new')({
-  validateSearch: (search: Record<string, unknown>): { editTemplate?: string } => {
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { editTemplate?: string; athlete?: string } => {
     const editTemplate =
       typeof search.editTemplate === 'string' ? search.editTemplate : undefined
-    return editTemplate ? { editTemplate } : {}
+    // Préassignation depuis la fiche client (audit P1-02).
+    const athlete = typeof search.athlete === 'string' ? search.athlete : undefined
+    return {
+      ...(editTemplate ? { editTemplate } : {}),
+      ...(athlete ? { athlete } : {}),
+    }
   },
   component: CoachProgramWizardPage,
 })
@@ -29,7 +36,7 @@ type LocalProgramSession = ProgramSessionRecord & {
 
 function CoachProgramWizardPage() {
   const navigate = useNavigate()
-  const { editTemplate } = Route.useSearch()
+  const { editTemplate, athlete } = Route.useSearch()
   const { nhost } = useAuth()
   const { data: catalogItems = [] } = useCatalogSessionTemplates()
   const importCatalog = useImportCatalogSessionTemplate()
@@ -144,6 +151,7 @@ function CoachProgramWizardPage() {
   return (
     <ProgramEditor
       mode="create"
+      initialValues={athlete ? { athleteId: athlete } : undefined}
       submitLabel="Publier le programme"
       submitPendingLabel="Publication…"
       submitPending={createProgram.isPending}
@@ -155,7 +163,10 @@ function CoachProgramWizardPage() {
         catalogItems,
         pickerReturnTo: {
           to: '/coach/programs/new',
-          search: editTemplate ? { editTemplate } : undefined,
+          search:
+            editTemplate || athlete
+              ? { ...(editTemplate ? { editTemplate } : {}), ...(athlete ? { athlete } : {}) }
+              : undefined,
         },
         initialEditTemplateId: editTemplate,
         catalogBusySlug,

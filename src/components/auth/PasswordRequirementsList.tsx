@@ -9,13 +9,13 @@ import { cn } from '@/lib/utils'
 
 type PasswordRequirementsListProps = {
   validation: PasswordValidationResult
-  password: string
+  /** Conservé pour compatibilité d'appel ; la validation suffit à l'affichage. */
+  password?: string
   compact?: boolean
 }
 
 export function PasswordRequirementsList({
   validation,
-  password,
   compact = false,
 }: PasswordRequirementsListProps) {
   return (

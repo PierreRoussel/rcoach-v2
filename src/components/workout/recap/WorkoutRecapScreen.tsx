@@ -157,6 +157,8 @@ type WorkoutRecapScreenProps = {
   onShare: () => void
   /** Absent → bouton « Voir le détail des séries » masqué (ex. déjà sur la page détail). */
   onViewDetails?: () => void
+  /** Séance mise en file hors ligne : bandeau d'information (RS-P1-05). */
+  pendingSync?: boolean
 }
 
 /** Écran plein « Récap Bento » (remplace l'ancienne modale WorkoutRecapDialog). */
@@ -168,6 +170,7 @@ export function WorkoutRecapScreen({
   onClose,
   onShare,
   onViewDetails,
+  pendingSync = false,
 }: WorkoutRecapScreenProps) {
   const [recordsOpen, setRecordsOpen] = useState(false)
 
@@ -181,6 +184,15 @@ export function WorkoutRecapScreen({
     <RecapScreenShell testId="workout-recap-screen" wear={wear}>
       <div className="rcp-ph">
         <RecapTopBar model={model} onClose={onClose} onShare={onShare} />
+        {pendingSync ? (
+          <p
+            role="status"
+            data-testid="recap-pending-sync"
+            className="mx-4 rounded-xl bg-surface2 px-3 py-2 text-sm text-text2"
+          >
+            Hors ligne : votre séance est enregistrée sur l’appareil et sera envoyée au retour du réseau.
+          </p>
+        ) : null}
         <RecapHeroRing
           model={model}
           sourceLabel={sourceLabel}

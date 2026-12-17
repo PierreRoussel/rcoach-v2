@@ -1,0 +1,74 @@
+table:
+  name: coach_profiles
+  schema: public
+# Onboarding coach : le propriétaire lit / écrit sa ligne. Les athlètes liés lisent
+# display_name_pro / business_name via la fonction coach-invite-respond (admin).
+object_relationships:
+  - name: profile
+    using:
+      foreign_key_constraint_on: user_id
+insert_permissions:
+  - role: user
+    permission:
+      check:
+        user_id:
+          _eq: X-Hasura-User-Id
+      set:
+        user_id: x-hasura-User-Id
+      columns:
+        - acquisition_channel
+        - acquisition_other
+        - business_name
+        - coach_type
+        - current_tools
+        - delivery_modes
+        - display_name_pro
+        - monthly_clients_range
+        - onboarding_completed_at
+        - onboarding_skipped_steps
+        - specialties
+        - specialty_other
+select_permissions:
+  - role: user
+    permission:
+      columns:
+        - acquisition_channel
+        - acquisition_other
+        - business_name
+        - coach_type
+        - created_at
+        - current_tools
+        - delivery_modes
+        - display_name_pro
+        - monthly_clients_range
+        - onboarding_completed_at
+        - onboarding_skipped_steps
+        - specialties
+        - specialty_other
+        - updated_at
+        - user_id
+      filter:
+        user_id:
+          _eq: X-Hasura-User-Id
+update_permissions:
+  - role: user
+    permission:
+      columns:
+        - acquisition_channel
+        - acquisition_other
+        - business_name
+        - coach_type
+        - current_tools
+        - delivery_modes
+        - display_name_pro
+        - monthly_clients_range
+        - onboarding_completed_at
+        - onboarding_skipped_steps
+        - specialties
+        - specialty_other
+      filter:
+        user_id:
+          _eq: X-Hasura-User-Id
+      check:
+        user_id:
+          _eq: X-Hasura-User-Id

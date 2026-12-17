@@ -25,7 +25,6 @@ import { lineKeyOf } from '@/lib/workout/line-key'
 import { Toaster } from 'sonner'
 import type { ReplaceExerciseSelection } from '@/lib/workout/replace-exercise'
 import { DeviationReasonDialog } from '@/components/workout/DeviationReasonDialog'
-import { findSkippedPrescribedExercises } from '@/lib/workout/prescription-deviation'
 import { UpdateTemplateFromWorkoutDialog } from '@/components/workout/UpdateTemplateFromWorkoutDialog'
 import { WorkoutRecapScreen } from '@/components/workout/recap/WorkoutRecapScreen'
 import { WorkoutShareDialog } from '@/components/workout/WorkoutShareDialog'
@@ -61,6 +60,8 @@ import { PageHeader, Pill } from '@/design-system'
 import { useLastTemplateSetHistory } from '@/hooks/useLastTemplateSetHistory'
 import { useExerciseLocale } from '@/hooks/useExerciseLocale'
 import { useMaxHeartRate } from '@/hooks/useHeartRateSettings'
+import { requestConfirm } from '@/lib/ui/confirm-store'
+import { lastCompletedSetAt, suggestedEndForLongWorkout } from '@/lib/workout/workout-end-time'
 import { useCurrentWeightKg } from '@/hooks/useWeightGoal'
 import { useMyProfile } from '@/hooks/useProfile'
 import { useSubscriptionSummary } from '@/hooks/useSubscription'
@@ -78,7 +79,7 @@ import {
   bestEstimatedOneRepMaxByExercise,
   buildPercent1rmPrefillPatches,
 } from '@/lib/workout/set-prescription'
-import { syncWorkoutDraft } from '@/lib/graphql/sync-queue'
+import { saveFinishedDraft } from '@/lib/workout/finished-draft-sync'
 import { useSyncMyBadges } from '@/hooks/useBadges'
 import type { BadgeDefinition } from '@/lib/gamification/badges'
 import { pushWorkoutSession } from '@/lib/health/push-workout-session'
@@ -327,9 +328,11 @@ function ActiveWorkoutPage() {
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
+  const saveInFlightRef = useRef(false)
   const [instanceEditIndex, setInstanceEditIndex] = useState<number | null>(null)
   const { data: exerciseCatalog = [] } = useAllExercises()
   const [recapOpen, setRecapOpen] = useState(false)
+  const [savedOffline, setSavedOffline] = useState(false)
   const [recapData, setRecapData] = useState<{
     model: RecapModel
     records: PersonalRecordHit[]
@@ -510,10 +513,17 @@ function ActiveWorkoutPage() {
   }, [hydrate])
 
   async function saveFinishedWorkout(updateTemplate: boolean) {
+    // Garde synchrone : `isSaving` n'est visible qu'au rendu suivant, un double appui
+    // relançait l'enregistrement.
+    if (saveInFlightRef.current) {
+      return
+    }
+    saveInFlightRef.current = true
     setTemplateUpdateOpen(false)
     setTemplateComparison(null)
     setIsSaving(true)
     setIsRecapFlow(true)
+    setSavedOffline(false)
     setError(null)
     setMessage(null)
 
@@ -522,8 +532,31 @@ function ActiveWorkoutPage() {
     const defaultRestSnapshot = storeSnapshot.defaultRestSeconds
     const templateIdSnapshot = storeSnapshot.sourceTemplateId
 
+    // RS-P2-02 : séance anormalement longue → proposer l'heure de la dernière série.
+    let endedAtOverride: string | undefined
+    if (storeSnapshot.startedAt) {
+      const suggestion = suggestedEndForLongWorkout(
+        storeSnapshot.startedAt,
+        new Date().toISOString(),
+        lastCompletedSetAt(exercisesSnapshot),
+      )
+      if (
+        suggestion &&
+        (await requestConfirm({
+          title: 'Séance très longue',
+          description: `Cette séance dure plus de 4 h. La terminer à l’heure de la dernière série (${new Date(
+            suggestion,
+          ).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}) ?`,
+          confirmLabel: 'Oui, à la dernière série',
+          cancelLabel: 'Non, maintenant',
+        }))
+      ) {
+        endedAtOverride = suggestion
+      }
+    }
+
     try {
-      const draft = await finishWorkout()
+      const draft = await finishWorkout({ endedAt: endedAtOverride })
       if (!draft) {
         setError('Séance introuvable.')
         return
@@ -536,51 +569,20 @@ function ActiveWorkoutPage() {
             buildEmomSlots(activeExercises),
           )
         : getValidatedExercisesForSync(draft.exercises)
-      const endedAt = new Date().toISOString()
+      const endedAt = draft.endedAt ?? new Date().toISOString()
 
       const heartRatePromise = readHeartRateSummary(draft.startedAt, endedAt)
       let savedWorkoutId: string | null = null
 
       try {
-        const workoutId = await syncWorkoutDraft(nhost, {
-          title: draft.title,
-          startedAt: draft.startedAt,
-          sessionMode: draft.sessionMode ?? 'circuit',
-          workoutTemplateId: draft.sourceTemplateId,
-          coachProgramId: draft.coachProgramId,
-          programSessionId: draft.programSessionId,
-          exercises: [
-            ...validatedExercises.map((exercise) => ({
-            exerciseId: exercise.exerciseId,
-            equipment: exercise.equipment,
-            trackingMode: exercise.trackingMode,
-            prescribedExerciseId: draft.programSessionId ? exercise.prescribedExerciseId ?? null : null,
-            deviationReason: draft.programSessionId ? exercise.deviationReason ?? null : null,
-            sets: exercise.sets.map((set) => ({
-              setIndex: set.setIndex,
-              setType: set.setType ?? 'normal',
-              weightKg: set.weightKg,
-              reps: set.reps,
-              rpe: set.rpe ?? null,
-              durationSeconds: set.durationSeconds ?? null,
-              completedAt: set.completedAt ?? null,
-            })),
-          })),
-            // Séance coach : exercices prévus non faits, gardés avec 0 série.
-            ...(draft.programSessionId
-              ? findSkippedPrescribedExercises(
-                  draft.sourceTemplateExerciseLineup ?? [],
-                  validatedExercises,
-                ).map((exerciseId) => ({
-                  exerciseId,
-                  skipped: true,
-                  sets: [],
-                }))
-              : []),
-          ],
-        })
-        setFinishedWorkoutId(workoutId)
-        savedWorkoutId = workoutId
+        const result = await saveFinishedDraft(nhost, draft, validatedExercises)
+        if (result.status === 'saved') {
+          setFinishedWorkoutId(result.workoutId)
+          savedWorkoutId = result.workoutId
+        } else {
+          // RS-P1-05 : hors ligne, la séance est en file ; le récap s'affiche quand même.
+          setSavedOffline(true)
+        }
       } catch (syncError) {
         void pushWorkoutSession(draft, endedAt).catch(() => undefined)
         throw syncError
@@ -666,13 +668,14 @@ function ActiveWorkoutPage() {
           zoneMinutes: model.heart.zoneMinutes,
           avgBpm: model.heart.avgBpm,
           maxBpm: model.heart.maxBpm,
+          referenceMaxBpm: maxHeartRate,
         })
       }
 
       const celebrations = buildWorkoutCelebrations({
         sessions: scheduledSessions,
         existingWorkouts: streakWorkouts,
-        workoutTemplateId: draft.sourceTemplateId,
+        workoutTemplateId: draft.sourceTemplateId ?? null,
         startedAt: draft.startedAt,
       })
 
@@ -698,6 +701,7 @@ function ActiveWorkoutPage() {
           : 'Impossible de terminer la séance.',
       )
     } finally {
+      saveInFlightRef.current = false
       setIsSaving(false)
     }
   }
@@ -785,6 +789,7 @@ function ActiveWorkoutPage() {
           open={recapOpen}
           model={recapData?.model ?? null}
           records={recapData?.records ?? []}
+          pendingSync={savedOffline}
           onClose={() => {
             setRecapOpen(false)
             setShareOpen(false)

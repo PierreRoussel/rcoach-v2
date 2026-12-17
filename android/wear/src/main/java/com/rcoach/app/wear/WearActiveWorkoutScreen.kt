@@ -67,11 +67,14 @@ private val WearBackground = Color.Black
 private val WearBlue = Color(0xFF3B82F6)
 private val WearBoxBackground = Color(0xFF1C1C1E)
 private val WearMuted = Color(0xFF8E8E93)
+// Consignes / RPE (définition perdue en #36 alors que la couleur restait utilisée).
+private val WearGold = Color(0xFFD4A84B)
 
 private enum class PickerMode {
     None,
     Weight,
     Reps,
+    Rpe,
 }
 
 private val WearRoundHorizontalPadding = 18.dp
@@ -95,6 +98,8 @@ fun WearActiveWorkoutScreen(
     state: WearUiState,
     onWeightChange: (Double) -> Unit,
     onRepsChange: (Int) -> Unit,
+    onRpeChange: (Double?) -> Unit,
+    onCycleSetType: () -> Unit,
     onLogSet: () -> Unit,
     onPrevStep: () -> Unit,
     onNextStep: () -> Unit,
@@ -124,10 +129,23 @@ fun WearActiveWorkoutScreen(
             )
         }
 
+        PickerMode.Rpe -> PickerFrame {
+            RpePickerOverlay(
+                currentRpe = state.rpe,
+                onConfirm = { rpe ->
+                    onRpeChange(rpe)
+                    pickerMode = PickerMode.None
+                },
+                onDismiss = { pickerMode = PickerMode.None },
+            )
+        }
+
         PickerMode.None -> ActiveWorkoutContent(
             state = state,
             onWeightTap = { pickerMode = PickerMode.Weight },
             onRepsTap = { pickerMode = PickerMode.Reps },
+            onRpeTap = { pickerMode = PickerMode.Rpe },
+            onCycleSetType = onCycleSetType,
             onLogSet = onLogSet,
             onPrevStep = onPrevStep,
             onNextStep = onNextStep,
@@ -156,6 +174,8 @@ private fun ActiveWorkoutContent(
     state: WearUiState,
     onWeightTap: () -> Unit,
     onRepsTap: () -> Unit,
+    onRpeTap: () -> Unit,
+    onCycleSetType: () -> Unit,
     onLogSet: () -> Unit,
     onPrevStep: () -> Unit,
     onNextStep: () -> Unit,
@@ -198,6 +218,8 @@ private fun ActiveWorkoutContent(
                     state = state,
                     onWeightTap = onWeightTap,
                     onRepsTap = onRepsTap,
+                    onRpeTap = onRpeTap,
+                    onCycleSetType = onCycleSetType,
                 )
             }
         }
@@ -261,6 +283,8 @@ private fun WorkoutStepPanel(
     state: WearUiState,
     onWeightTap: () -> Unit,
     onRepsTap: () -> Unit,
+    onRpeTap: () -> Unit,
+    onCycleSetType: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -322,9 +346,64 @@ private fun WorkoutStepPanel(
             )
         }
 
+        Spacer(modifier = Modifier.height(6.dp))
+
+        // P2-07 : RPE et type de série éditables au poignet.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            ValueBox(
+                label = stringResource(R.string.wear_label_rpe),
+                value = state.rpe?.let { formatRpe(it) } ?: stringResource(R.string.wear_rpe_none),
+                valueColor = WearGold,
+                onClick = onRpeTap,
+                modifier = Modifier.weight(1f),
+            )
+            SetTypeBox(
+                setType = state.setType,
+                onClick = onCycleSetType,
+                modifier = Modifier.weight(1f),
+            )
+        }
+
         Spacer(modifier = Modifier.height(4.dp))
 
         PreviousSetLine(previousSet = state.previousSet)
+    }
+}
+
+@Composable
+private fun SetTypeBox(
+    setType: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = when (setType) {
+        WearSetTypes.WARMUP -> stringResource(R.string.wear_set_type_warmup)
+        WearSetTypes.FAILURE -> stringResource(R.string.wear_set_type_failure)
+        else -> stringResource(R.string.wear_set_type_normal)
+    }
+    val changeLabel = stringResource(R.string.wear_set_type_change)
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(WearBoxBackground)
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = "$changeLabel : $label" }
+            .padding(vertical = 8.dp, horizontal = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = if (setType == WearSetTypes.NORMAL) Color.White else WearGold,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -555,6 +634,33 @@ private fun RepsPickerOverlay(
 }
 
 @Composable
+private fun RpePickerOverlay(
+    currentRpe: Double?,
+    onConfirm: (Double?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    // Index 0 = non renseigné, puis 1 à 10 par pas de 0,5.
+    val noneLabel = stringResource(R.string.wear_rpe_none)
+    val values: List<Double?> = remember { listOf<Double?>(null) + WearRpe.VALUES }
+    val initialIndex = remember(currentRpe) {
+        values.indexOf(currentRpe).takeIf { it >= 0 } ?: values.indexOf(8.0)
+    }
+    val listState = rememberScalingLazyListState(initialCenterItemIndex = initialIndex)
+
+    PickerOverlay(
+        title = stringResource(R.string.wear_label_rpe),
+        listState = listState,
+        itemCount = values.size,
+        itemLabel = { index -> values[index]?.let { formatRpe(it) } ?: noneLabel },
+        onConfirm = {
+            val index = listState.centerItemIndex.coerceIn(0, values.lastIndex)
+            onConfirm(values[index])
+        },
+        onDismiss = onDismiss,
+    )
+}
+
+@Composable
 private fun PickerOverlay(
     title: String,
     listState: androidx.wear.compose.foundation.lazy.ScalingLazyListState,
@@ -683,6 +789,10 @@ private fun formatWeight(weightKg: Double?): String {
     val symbols = DecimalFormatSymbols(Locale.FRANCE)
     val formatter = DecimalFormat("#0.0", symbols)
     return formatter.format(weightKg)
+}
+
+private fun formatRpe(rpe: Double): String {
+    return if (rpe == Math.floor(rpe)) rpe.toInt().toString() else rpe.toString().replace('.', ',')
 }
 
 private fun formatWeightCompact(weightKg: Double): String {

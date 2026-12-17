@@ -84,6 +84,8 @@ export type WorkoutSummary = {
       reps: number | null
       set_type: string
       rpe: number | null
+      duration_seconds?: number | null
+      distance_km?: number | null
     }>
   }>
 }
@@ -939,6 +941,14 @@ export const GET_LAST_TEMPLATE_WORKOUT = `
   }
 `
 
+export const FIND_MY_WORKOUT_BY_CLIENT_ID = `
+  query FindMyWorkoutByClientId($userId: uuid!, $clientId: uuid!) {
+    workouts(where: { user_id: { _eq: $userId }, client_id: { _eq: $clientId } }, limit: 1) {
+      id
+    }
+  }
+`
+
 export const INSERT_WORKOUT = `
   mutation InsertWorkout($object: workouts_insert_input!) {
     insert_workouts_one(object: $object) {
@@ -978,6 +988,11 @@ export type CoachClient = {
   birth_date?: string | null
   phone?: string | null
   contact_email?: string | null
+  /** P2-02 : code d'invitation à transmettre (autre adresse email). */
+  invite_code?: string | null
+  /** P2-02 : adresse du compte qui a saisi le code, à confirmer par le coach. */
+  claimed_email?: string | null
+  claimed_at?: string | null
   athlete: { id: string; display_name: string } | null
 }
 
@@ -1021,7 +1036,7 @@ export type Program = {
   start_date?: string | null
   status?: string | null
   athlete?: { id: string; display_name: string } | null
-  coach?: { id: string; display_name: string; avatar_url?: string | null } | null
+  coach?: { id: string; display_name: string | null; avatar_url?: string | null } | null
   program_days: ProgramDay[]
   program_sessions?: ProgramSession[]
 }
@@ -1061,6 +1076,9 @@ export const LIST_MY_COACH_CLIENTS = `
       birth_date
       phone
       contact_email
+      invite_code
+      claimed_email
+      claimed_at
       athlete {
         id
         display_name
@@ -1324,9 +1342,10 @@ export const DELETE_PROGRAM_EXERCISE = `
 `
 
 export const LIST_ASSIGNED_COACH_PROGRAMS = `
-  query ListAssignedCoachPrograms {
+  query ListAssignedCoachPrograms($athleteId: uuid!) {
     programs(
       where: {
+        athlete_id: { _eq: $athleteId }
         is_template: { _eq: false }
         status: { _in: ["draft", "active", "completed"] }
       }
@@ -1514,7 +1533,7 @@ export const LIST_COACH_PRESCRIPTIONS_FOR_COACH = `
 `
 
 export const LIST_MY_ASSIGNED_COACH_PRESCRIPTIONS = `
-  query ListMyAssignedCoachPrescriptions($limit: Int = 50) {
+  query ListMyAssignedCoachPrescriptions($athleteId: uuid!, $limit: Int = 50) {
     coach_prescriptions(
       where: { athlete_id: { _eq: $athleteId } }
       order_by: { updated_at: desc }
@@ -1572,6 +1591,24 @@ export const UPDATE_COACH_PRESCRIPTION_SET = `
     update_coach_prescription_sets_by_pk(pk_columns: { id: $id }, _set: $changes) {
       id
       target_rpe
+    }
+  }
+`
+
+/**
+ * P2-09 — dernière séance de chaque client actif (une ligne par athlète via
+ * distinct_on), indépendante du volume des autres clients.
+ */
+export const LIST_CLIENTS_LAST_WORKOUT = `
+  query ListClientsLastWorkout($athleteIds: [uuid!]!) {
+    workouts(
+      where: { user_id: { _in: $athleteIds } }
+      distinct_on: user_id
+      order_by: [{ user_id: asc }, { started_at: desc }]
+    ) {
+      id
+      started_at
+      user_id
     }
   }
 `
@@ -1715,6 +1752,7 @@ export const GET_SHARED_WORKOUT_STORY_EXTRAS = `
         zone_minutes
         avg_bpm
         max_bpm
+        reference_max_bpm
       }
     }
   }
@@ -4128,6 +4166,7 @@ export const GET_WORKOUT_RECAP_EXTRAS = `
         zone_minutes
         avg_bpm
         max_bpm
+        reference_max_bpm
       }
     }
   }
@@ -4142,6 +4181,7 @@ export const GET_RECENT_WORKOUT_HEART_RATES = `
     ) {
       workout_id
       per_minute
+      reference_max_bpm
       workout {
         started_at
       }
@@ -4152,6 +4192,8 @@ export const GET_RECENT_WORKOUT_HEART_RATES = `
 export type RecentWorkoutHeartRateRow = {
   workout_id: string
   per_minute: number[] | string | null
+  /** FC max de référence au moment de la séance (P1-08), null pour l'historique ancien. */
+  reference_max_bpm?: number | null
   workout: { started_at: string } | null
 }
 
@@ -4167,6 +4209,7 @@ export type WorkoutRecapExtras = {
     zone_minutes: number[] | string
     avg_bpm: number | null
     max_bpm: number | null
+    reference_max_bpm?: number | null
   } | null
 }
 
@@ -4176,7 +4219,7 @@ export const UPSERT_WORKOUT_HEART_RATE = `
       object: $object
       on_conflict: {
         constraint: workout_heart_rate_pkey
-        update_columns: [per_minute, zone_minutes, avg_bpm, max_bpm]
+        update_columns: [per_minute, zone_minutes, avg_bpm, max_bpm, reference_max_bpm]
       }
     ) {
       workout_id
@@ -4235,6 +4278,15 @@ const COACH_INSIGHT_WORKOUT_FIELDS = `
       started_at
       ended_at
       program_session_id
+      coach_prescription_id
+      coach_prescription {
+        id
+        title
+      }
+      heart_rate {
+        avg_bpm
+        max_bpm
+      }
       workout_exercises {
         exercise {
           name
@@ -4347,6 +4399,31 @@ ${COACH_INSIGHT_WORKOUT_FIELDS}
   }
 `
 
+/** P1-12 — préférence email du coach (pas de ligne = activé). */
+export const GET_COACH_NOTIFICATION_SETTINGS = `
+  query CoachNotificationSettings($coachId: uuid!) {
+    coach_notification_settings_by_pk(coach_id: $coachId) {
+      coach_id
+      email_enabled
+    }
+  }
+`
+
+export const UPSERT_COACH_NOTIFICATION_SETTINGS = `
+  mutation UpsertCoachNotificationSettings($emailEnabled: Boolean!, $at: timestamptz!) {
+    insert_coach_notification_settings_one(
+      object: { email_enabled: $emailEnabled, updated_at: $at }
+      on_conflict: {
+        constraint: coach_notification_settings_pkey
+        update_columns: [email_enabled, updated_at]
+      }
+    ) {
+      coach_id
+      email_enabled
+    }
+  }
+`
+
 /** Dernière séance réalisée de l'athlète sur un même modèle (préremplissage des charges). */
 export const GET_LAST_WORKOUT_FOR_TEMPLATE = `
   query GetLastWorkoutForTemplate($userId: uuid!, $templateId: uuid!) {
@@ -4403,6 +4480,69 @@ export const LIST_PRESCRIBED_WORKOUT_OUTCOMES = `
           set_type
         }
       }
+    }
+  }
+`
+
+/** Onboarding coach — profil pro (1–1 avec profiles). */
+const COACH_PROFILE_FIELDS = `
+  user_id
+  display_name_pro
+  business_name
+  specialties
+  specialty_other
+  coach_type
+  delivery_modes
+  monthly_clients_range
+  current_tools
+  acquisition_channel
+  acquisition_other
+  onboarding_completed_at
+  onboarding_skipped_steps
+  updated_at
+`
+
+export const GET_MY_COACH_PROFILE = `
+  query MyCoachProfile($userId: uuid!) {
+    coach_profiles_by_pk(user_id: $userId) {
+      ${COACH_PROFILE_FIELDS}
+    }
+  }
+`
+
+export const UPSERT_COACH_PROFILE = `
+  mutation UpsertCoachProfile($object: coach_profiles_insert_input!) {
+    insert_coach_profiles_one(
+      object: $object
+      on_conflict: {
+        constraint: coach_profiles_pkey
+        update_columns: [
+          display_name_pro
+          business_name
+          specialties
+          specialty_other
+          coach_type
+          delivery_modes
+          monthly_clients_range
+          current_tools
+          acquisition_channel
+          acquisition_other
+          onboarding_skipped_steps
+        ]
+      }
+    ) {
+      ${COACH_PROFILE_FIELDS}
+    }
+  }
+`
+
+export const COMPLETE_COACH_ONBOARDING = `
+  mutation CompleteCoachOnboarding($userId: uuid!, $at: timestamptz!) {
+    update_coach_profiles_by_pk(
+      pk_columns: { user_id: $userId }
+      _set: { onboarding_completed_at: $at }
+    ) {
+      ${COACH_PROFILE_FIELDS}
     }
   }
 `

@@ -3,7 +3,14 @@ import {
   readJsonBody,
   readUserIdFromAccessToken,
 } from '../_billing/auth.ts'
-import { invitationMatchesUser, parseInviteAction } from '../_coach/invite-response.ts'
+import { consumePersistentRateLimit } from '../_agent/rate-limit.ts'
+import {
+  claimDecision,
+  invitationMatchesUser,
+  mapMyCoachRow,
+  parseInviteAction,
+  type MyCoachRow,
+} from '../_coach/invite-response.ts'
 import { graphqlAdminRequest } from '../_exercise/hasura.ts'
 import { applyFunctionCors, handleFunctionCorsPreflight } from '../_shared/cors.ts'
 
@@ -65,7 +72,12 @@ const MY_COACHES = `
     ) {
       id
       created_at
-      coach { id display_name avatar_url }
+      first_name
+      last_name
+      birth_date
+      phone
+      contact_email
+      coach { id display_name avatar_url coach_profile { display_name_pro business_name } }
     }
   }
 `
@@ -73,6 +85,30 @@ const MY_COACHES = `
 const GET_LINK = `
   query CoachLinkForAthlete($id: uuid!) {
     coach_clients_by_pk(id: $id) { id athlete_id status }
+  }
+`
+
+const GET_BY_CODE = `
+  query CoachInviteByCode($code: String!) {
+    coach_clients(where: { invite_code: { _eq: $code } }, limit: 1) {
+      id
+      coach_id
+      status
+      claimed_by
+      coach { display_name }
+    }
+  }
+`
+
+const GET_CLAIM = `
+  query CoachInviteClaim($id: uuid!) {
+    coach_clients_by_pk(id: $id) { id coach_id status claimed_by }
+  }
+`
+
+const SET_CLAIM = `
+  mutation SetCoachInviteClaim($id: uuid!, $set: coach_clients_set_input!) {
+    update_coach_clients_by_pk(pk_columns: { id: $id }, _set: $set) { id }
   }
 `
 
@@ -89,6 +125,27 @@ type PendingInvite = {
   created_at: string
   coach: { id: string; display_name: string | null } | null
 }
+
+/** Relie l'athlète au coach (réactive une ancienne relation plutôt que dupliquer). */
+async function activateLink(rowId: string, coachId: string, athleteId: string) {
+  const existing = await graphqlAdminRequest<{ coach_clients: Array<{ id: string }> }>(
+    EXISTING_LINK,
+    { coachId, athleteId },
+  )
+  const other = existing.coach_clients.find((link) => link.id !== rowId)
+  if (other) {
+    // Already linked to this coach through another row: reactivate it, retire this invite.
+    await graphqlAdminRequest(SET_STATUS, { id: rowId, set: { status: 'archived' } })
+    await graphqlAdminRequest(SET_STATUS, { id: other.id, set: { status: 'active' } })
+  } else {
+    await graphqlAdminRequest(SET_STATUS, {
+      id: rowId,
+      set: { status: 'active', athlete_id: athleteId },
+    })
+  }
+}
+
+const CLEAR_CLAIM = { claimed_by: null, claimed_email: null, claimed_at: null }
 
 export default async function coachInviteRespond(req: FunctionRequest, res: FunctionResponse) {
   if (handleFunctionCorsPreflight(req, res)) return
@@ -114,21 +171,10 @@ export default async function coachInviteRespond(req: FunctionRequest, res: Func
 
   try {
     if (input.action === 'coaches') {
-      const data = await graphqlAdminRequest<{
-        coach_clients: Array<{
-          id: string
-          created_at: string
-          coach: { id: string; display_name: string | null; avatar_url: string | null } | null
-        }>
-      }>(MY_COACHES, { athleteId: userId })
-      res.status(200).json({
-        coaches: data.coach_clients.map((row) => ({
-          id: row.id,
-          coachName: row.coach?.display_name ?? 'Coach',
-          avatarUrl: row.coach?.avatar_url ?? null,
-          since: row.created_at,
-        })),
+      const data = await graphqlAdminRequest<{ coach_clients: MyCoachRow[] }>(MY_COACHES, {
+        athleteId: userId,
       })
+      res.status(200).json({ coaches: data.coach_clients.map(mapMyCoachRow) })
       return
     }
 
@@ -145,14 +191,71 @@ export default async function coachInviteRespond(req: FunctionRequest, res: Func
       return
     }
 
+    // P2-02 : le coach confirme (ou refuse) une réclamation par code.
+    if (input.action === 'confirm-claim' || input.action === 'reject-claim') {
+      const { coach_clients_by_pk: claim } = await graphqlAdminRequest<{
+        coach_clients_by_pk: { id: string; coach_id: string; status: string; claimed_by: string | null } | null
+      }>(GET_CLAIM, { id: input.clientId })
+      if (!claim || claim.coach_id !== userId || claim.status !== 'pending' || !claim.claimed_by) {
+        res.status(404).json({ error: 'Demande introuvable ou déjà traitée.' })
+        return
+      }
+      if (input.action === 'reject-claim') {
+        await graphqlAdminRequest(SET_CLAIM, { id: claim.id, set: CLEAR_CLAIM })
+        res.status(200).json({ ok: true, status: 'pending' })
+        return
+      }
+      await activateLink(claim.id, claim.coach_id, claim.claimed_by)
+      res.status(200).json({ ok: true, status: 'active' })
+      return
+    }
+
     const { user } = await graphqlAdminRequest<{
       user: { id: string; email: string | null; emailVerified: boolean } | null
     }>(GET_USER, { id: userId })
     if (!user?.email) {
+      if (input.action === 'claim') {
+        res.status(403).json({ error: 'Ajoutez et vérifiez une adresse email avant de rejoindre un coach.' })
+        return
+      }
       res.status(200).json({ invitations: [] })
       return
     }
     const email = user.email.trim().toLowerCase()
+
+    if (input.action === 'claim') {
+      // Anti force brute : 10 essais par heure et par compte, partagé entre instances.
+      const rate = await consumePersistentRateLimit(`coach-invite-claim:${userId}`, {
+        limit: 10,
+        windowMs: 60 * 60_000,
+      })
+      if (!rate.ok) {
+        res.status(429).json({ error: 'Trop de tentatives, réessayez plus tard.' })
+        return
+      }
+      const { coach_clients: matches } = await graphqlAdminRequest<{
+        coach_clients: Array<{
+          id: string
+          coach_id: string
+          status: string
+          claimed_by: string | null
+          coach: { display_name: string | null } | null
+        }>
+      }>(GET_BY_CODE, { code: input.code })
+      const invite = matches[0] ?? null
+      const decision = claimDecision(invite, { id: userId, emailVerified: user.emailVerified })
+      if (!decision.ok || !invite) {
+        const failure = decision.ok ? { status: 404, error: 'Code invalide.' } : decision
+        res.status(failure.status).json({ error: failure.error })
+        return
+      }
+      await graphqlAdminRequest(SET_CLAIM, {
+        id: invite.id,
+        set: { claimed_by: userId, claimed_email: email, claimed_at: new Date().toISOString() },
+      })
+      res.status(200).json({ ok: true, status: 'claimed', coachName: invite.coach?.display_name ?? 'Votre coach' })
+      return
+    }
 
     if (input.action === 'list') {
       if (!user.emailVerified) {
@@ -199,21 +302,7 @@ export default async function coachInviteRespond(req: FunctionRequest, res: Func
       return
     }
 
-    const existing = await graphqlAdminRequest<{ coach_clients: Array<{ id: string }> }>(
-      EXISTING_LINK,
-      { coachId: row.coach_id, athleteId: userId },
-    )
-    const other = existing.coach_clients.find((link) => link.id !== row.id)
-    if (other) {
-      // Already linked to this coach through another row: reactivate it, retire this invite.
-      await graphqlAdminRequest(SET_STATUS, { id: row.id, set: { status: 'archived' } })
-      await graphqlAdminRequest(SET_STATUS, { id: other.id, set: { status: 'active' } })
-    } else {
-      await graphqlAdminRequest(SET_STATUS, {
-        id: row.id,
-        set: { status: 'active', athlete_id: userId },
-      })
-    }
+    await activateLink(row.id, row.coach_id, userId)
     res.status(200).json({ ok: true, status: 'active' })
   } catch (error) {
     console.error('[coach-invite-respond] failed', error)

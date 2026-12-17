@@ -8,7 +8,9 @@
     "skipLibCheck": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@rcoach/capacitor-health-connect": ["./packages/capacitor-health-connect/src/index.ts"],
+      "@rcoach/capacitor-wear-bridge": ["./packages/capacitor-wear-bridge/src/index.ts"]
     },
 
     /* Bundler mode */

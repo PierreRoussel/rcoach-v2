@@ -11,12 +11,43 @@ export const COACH_LANDING_PATH = '/pour-les-coachs'
 export function coachSectionRedirect({
   hasSession,
   profile,
+  activate = false,
 }: {
   hasSession: boolean
   profile: Pick<Profile, 'role'> | null | undefined
-}): typeof COACH_LANDING_PATH | null {
+  /** Intention d'activation (`?activate=1`) : landing CTA, Réglages « Activer ». */
+  activate?: boolean
+}): typeof COACH_LANDING_PATH | typeof COACH_WELCOME_PATH | null {
   if (hasSession && isCoachProfile(profile)) return null
+  if (hasSession && activate && profile) return COACH_WELCOME_PATH
   return COACH_LANDING_PATH
+}
+
+/** Onboarding coach plein écran (hors layout ERP). */
+export const COACH_WELCOME_PATH = '/coach/bienvenue'
+/** Lien d'activation : `/coach` redirige un non-coach connecté vers l'onboarding. */
+export const COACH_ACTIVATION_PATH = '/coach?activate=1'
+
+export function hasActivationIntent(search: unknown): boolean {
+  if (!search || typeof search !== 'object') return false
+  const value = (search as Record<string, unknown>).activate
+  return value === 1 || value === '1' || value === true || value === 'true'
+}
+
+/**
+ * Garde de `/coach/bienvenue` (session déjà vérifiée) :
+ * coach dont l'onboarding est terminé → ERP ; sinon onboarding (athlète qui active,
+ * ou coach existant qui complète son profil depuis le bandeau).
+ */
+export function coachWelcomeRedirect({
+  profile,
+  onboardingCompletedAt,
+}: {
+  profile: Pick<Profile, 'role'> | null | undefined
+  onboardingCompletedAt: string | null | undefined
+}): '/coach' | null {
+  if (isCoachProfile(profile) && onboardingCompletedAt) return '/coach'
+  return null
 }
 
 /**
@@ -52,4 +83,34 @@ export function coachActivationRole(
 ): Exclude<ProfileRole, 'admin'> | null {
   if (current === 'admin' || current === 'coach' || current === 'both') return null
   return 'both'
+}
+
+/** P2-05 : refus serveur du passage coach → athlète avec clients actifs. */
+export const COACH_DOWNGRADE_BLOCKED_MESSAGE =
+  'Archivez vos clients actifs avant de quitter l’espace coach : leurs programmes en cours seront clôturés.'
+
+export function isCoachDowngradeBlockedError(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error ?? '')
+  return message.includes('coach_has_active_clients')
+}
+
+/** Garde-fou côté client avant de proposer le retour en athlète seul. */
+export function canLeaveCoachRole(activeClientCount: number) {
+  return activeClientCount === 0
+}
+
+/**
+ * P2-05 — état du bouton « Repasser en athlète seul » (paramètres du compte).
+ * `hidden` : pas coach (ou admin, rôle géré ailleurs) ; `loading` : clients pas
+ * encore chargés ; `blocked` : clients actifs (le trigger serveur refuserait).
+ */
+export type CoachLeaveState = 'hidden' | 'loading' | 'blocked' | 'allowed'
+
+export function coachLeaveState(
+  role: ProfileRole | null | undefined,
+  activeClientCount: number | null,
+): CoachLeaveState {
+  if (role !== 'coach' && role !== 'both') return 'hidden'
+  if (activeClientCount == null) return 'loading'
+  return canLeaveCoachRole(activeClientCount) ? 'allowed' : 'blocked'
 }

@@ -2,10 +2,16 @@ import { createFileRoute } from '@tanstack/react-router'
 
 import { GoalsPage } from '@/components/goals/GoalsPage'
 
+type GoalsSearch = {
+  previewWeightGoalReached?: boolean
+  previewWeightGoalSetup?: 'lose' | 'gain' | null
+  previewWeightMilestone?: number | null
+}
+
 export const Route = createFileRoute('/app/goals/')({
-  validateSearch: (search: Record<string, unknown>) => {
+  validateSearch: (search: Record<string, unknown>): GoalsSearch => {
     const previewWeightGoalSetupRaw = search.previewWeightGoalSetup
-    const previewWeightGoalSetup =
+    const previewWeightGoalSetup: 'lose' | 'gain' | null =
       previewWeightGoalSetupRaw === 'lose' || previewWeightGoalSetupRaw === 'gain'
         ? previewWeightGoalSetupRaw
         : null
@@ -46,9 +52,9 @@ function AppGoalsPage() {
   return (
     <div className="space-y-4">
       <GoalsPage
-        previewWeightGoalReached={previewWeightGoalReached}
-        previewWeightGoalSetup={previewWeightGoalSetup}
-        previewWeightMilestone={previewWeightMilestone}
+        previewWeightGoalReached={previewWeightGoalReached ?? false}
+        previewWeightGoalSetup={previewWeightGoalSetup ?? null}
+        previewWeightMilestone={previewWeightMilestone ?? null}
       />
     </div>
   )

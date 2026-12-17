@@ -45,6 +45,11 @@ vi.mock('@/lib/onboarding/ensure-user-profile', () => ({
   ensureUserProfile: ensureUserProfileMock,
 }))
 
+const { fetchMyCoachProfileMock } = vi.hoisted(() => ({ fetchMyCoachProfileMock: vi.fn() }))
+vi.mock('@/lib/coach/coach-profile-request', () => ({
+  fetchMyCoachProfile: fetchMyCoachProfileMock,
+}))
+
 vi.mock('@/lib/auth/auth-user-locale', () => ({
   bootstrapAuthUserLocaleIfNeeded: bootstrapAuthUserLocaleIfNeededMock,
 }))
@@ -54,7 +59,10 @@ import {
   isAppOnboardingComplete,
   requireAppOnboardingComplete,
   requireAuth,
+  requireAdmin,
   requireAuthenticatedUser,
+  requireCoachProfile,
+  requireCoachWelcome,
   resolveDefaultAuthenticatedPath,
   resolvePostAuthDestination,
 } from '@/lib/auth/guards'
@@ -256,5 +264,146 @@ describe('resolvePostAuthDestination', () => {
     await expect(resolvePostAuthDestination('/coach')).resolves.toBe('/coach')
     await expect(resolvePostAuthDestination('https://evil.example')).resolves.toBe('/app')
     await expect(resolvePostAuthDestination(undefined)).resolves.toBe('/app')
+  })
+})
+
+describe('requireCoachProfile (garde /coach)', () => {
+  beforeEach(() => {
+    resetAuthBootForTests()
+    markAuthBootReady()
+    getUserSessionMock.mockReset()
+    loadMyProfileCachedMock.mockReset()
+    hasEnsuredProfileForUserMock.mockReturnValue(true)
+    redirectMock.mockClear()
+  })
+
+  afterEach(() => {
+    resetAuthBootForTests()
+  })
+
+  it('renvoie un visiteur non connecté vers la landing coach (pas le login)', async () => {
+    getUserSessionMock.mockReturnValue(null)
+    await expect(requireCoachProfile()).rejects.toMatchObject({ to: '/pour-les-coachs' })
+  })
+
+  it.each(['athlete', null])('refuse un profil %s', async (role) => {
+    getUserSessionMock.mockReturnValue({ user: { id: 'u1' } })
+    loadMyProfileCachedMock.mockResolvedValue(role ? { id: 'u1', role } : null)
+    await expect(requireCoachProfile()).rejects.toMatchObject({ isRedirect: true })
+  })
+
+  it('échoue fermé si le profil est illisible (réseau)', async () => {
+    getUserSessionMock.mockReturnValue({ user: { id: 'u1' } })
+    loadMyProfileCachedMock.mockRejectedValue(new TypeError('Failed to fetch'))
+    await expect(requireCoachProfile()).rejects.toMatchObject({ isRedirect: true })
+  })
+
+  it.each(['coach', 'both'])('laisse passer un profil %s', async (role) => {
+    getUserSessionMock.mockReturnValue({ user: { id: 'u1' } })
+    loadMyProfileCachedMock.mockResolvedValue({ id: 'u1', role })
+    await expect(requireCoachProfile()).resolves.toBeUndefined()
+  })
+})
+
+describe('requireAdmin', () => {
+  beforeEach(() => {
+    resetAuthBootForTests()
+    markAuthBootReady()
+    getUserSessionMock.mockReset()
+    loadMyProfileCachedMock.mockReset()
+    redirectMock.mockClear()
+  })
+
+  afterEach(() => {
+    resetAuthBootForTests()
+  })
+
+  it('redirige un non connecté vers le login', async () => {
+    getUserSessionMock.mockReturnValue(null)
+    await expect(requireAdmin()).rejects.toMatchObject({ to: '/auth/login' })
+  })
+
+  it('redirige un coach non admin et échoue fermé sur erreur', async () => {
+    getUserSessionMock.mockReturnValue({ user: { id: 'u1' } })
+    loadMyProfileCachedMock.mockResolvedValueOnce({ id: 'u1', role: 'coach' })
+    await expect(requireAdmin()).rejects.toMatchObject({ to: '/coach' })
+    loadMyProfileCachedMock.mockRejectedValueOnce(new Error('500'))
+    await expect(requireAdmin()).rejects.toMatchObject({ to: '/coach' })
+  })
+})
+
+describe('activation coach (?activate=1) et garde /coach/bienvenue', () => {
+  beforeEach(() => {
+    resetAuthBootForTests()
+    markAuthBootReady()
+    getUserSessionMock.mockReset()
+    loadMyProfileCachedMock.mockReset()
+    fetchMyCoachProfileMock.mockReset()
+    hasEnsuredProfileForUserMock.mockReturnValue(true)
+    redirectMock.mockClear()
+  })
+
+  afterEach(() => {
+    resetAuthBootForTests()
+  })
+
+  it("envoie un athlète avec intention d'activation vers l'onboarding", async () => {
+    getUserSessionMock.mockReturnValue({ user: { id: 'u1' } })
+    loadMyProfileCachedMock.mockResolvedValue({ id: 'u1', role: 'athlete' })
+    await expect(requireCoachProfile({ search: { activate: '1' } })).rejects.toMatchObject({
+      to: '/coach/bienvenue',
+    })
+  })
+
+  it('sans intention, un athlète reste renvoyé vers la landing', async () => {
+    getUserSessionMock.mockReturnValue({ user: { id: 'u1' } })
+    loadMyProfileCachedMock.mockResolvedValue({ id: 'u1', role: 'athlete' })
+    await expect(requireCoachProfile({ search: {} })).rejects.toMatchObject({
+      to: '/pour-les-coachs',
+    })
+  })
+
+  it("un visiteur avec intention va sur la landing", async () => {
+    getUserSessionMock.mockReturnValue(null)
+    await expect(requireCoachProfile({ search: { activate: 1 } })).rejects.toMatchObject({
+      to: '/pour-les-coachs',
+    })
+  })
+
+  it("un coach avec intention atterrit sur /coach (URL nettoyée)", async () => {
+    getUserSessionMock.mockReturnValue({ user: { id: 'u1' } })
+    loadMyProfileCachedMock.mockResolvedValue({ id: 'u1', role: 'both' })
+    await expect(requireCoachProfile({ search: { activate: '1' } })).rejects.toMatchObject({
+      to: '/coach',
+    })
+  })
+
+  it('bienvenue : sans session → login avec retour', async () => {
+    getUserSessionMock.mockReturnValue(null)
+    await expect(requireCoachWelcome()).rejects.toMatchObject({
+      to: '/auth/login',
+      search: { returnTo: '/coach/bienvenue' },
+    })
+  })
+
+  it('bienvenue : athlète autorisé (rôle inchangé avant la fin)', async () => {
+    getUserSessionMock.mockReturnValue({ user: { id: 'u1' } })
+    loadMyProfileCachedMock.mockResolvedValue({ id: 'u1', role: 'athlete' })
+    await expect(requireCoachWelcome()).resolves.toBeUndefined()
+    expect(fetchMyCoachProfileMock).not.toHaveBeenCalled()
+  })
+
+  it('bienvenue : coach sans onboarding terminé autorisé', async () => {
+    getUserSessionMock.mockReturnValue({ user: { id: 'u1' } })
+    loadMyProfileCachedMock.mockResolvedValue({ id: 'u1', role: 'coach' })
+    fetchMyCoachProfileMock.mockResolvedValue({ onboarding_completed_at: null })
+    await expect(requireCoachWelcome()).resolves.toBeUndefined()
+  })
+
+  it('bienvenue : coach ayant terminé → /coach', async () => {
+    getUserSessionMock.mockReturnValue({ user: { id: 'u1' } })
+    loadMyProfileCachedMock.mockResolvedValue({ id: 'u1', role: 'both' })
+    fetchMyCoachProfileMock.mockResolvedValue({ onboarding_completed_at: '2026-12-17T10:00:00Z' })
+    await expect(requireCoachWelcome()).rejects.toMatchObject({ to: '/coach' })
   })
 })

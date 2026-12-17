@@ -13,9 +13,10 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 
+import { CoachBrowserShot, CoachFeatureShowcase } from '@/components/marketing/CoachFeatureShowcase'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Pill } from '@/design-system'
+import { Pill, useTheme } from '@/design-system'
 import {
   COACH_COMPARISON_COLUMNS,
   COACH_COMPARISON_ROWS,
@@ -27,13 +28,17 @@ import {
   COACH_PLANS,
   coachAnnualFreeMonths,
   coachAnnualMonthlyEquivalentCents,
+  coachShotSrc,
   formatCoachPrice,
   type CoachPlan,
   type ComparisonCell,
 } from '@/content/marketing/coach-landing'
-import { useMyProfile, useUpdateProfile } from '@/hooks/useProfile'
-import { COACH_COCKPIT_RETURN_TO } from '@/lib/auth/post-auth-redirect'
-import { coachActivationRole } from '@/lib/coach/coach-access'
+import { useMyProfile } from '@/hooks/useProfile'
+import {
+  COACH_ACTIVATION_PATH,
+  COACH_WELCOME_PATH,
+  coachActivationRole,
+} from '@/lib/coach/coach-access'
 import { isCoachProfile } from '@/lib/profile/roles'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { cn } from '@/lib/utils'
@@ -47,48 +52,45 @@ const FEATURE_ICONS: Record<string, React.ComponentType<{ className?: string }>>
   export: FileDown,
 }
 
+/** Déjà présentées avec capture dans la vitrine : pas de doublon dans la grille. */
+const SHOWCASED_FEATURE_IDS = new Set(['programs', 'dashboard'])
+
 type BillingPeriod = 'monthly' | 'annual'
 
 /**
  * Landing de conversion coach du site vitrine (`/pour-les-coachs`, rendue dans `MarketingShell`).
  * `/coach` y renvoie visiteurs et comptes non-coach.
  * - Visiteur : CTA → inscription, retour sur `/coach`.
- * - Athlète connecté : CTA → profil passé en `both`, puis ERP.
+ * - Athlète connecté : CTA → onboarding coach (`both` posé à la fin).
  * - Coach : CTA → ouvre l'ERP.
  */
 export function CoachConversionLanding() {
   const { isAuthenticated } = useAuth()
   const { data: profile } = useMyProfile()
-  const updateProfile = useUpdateProfile()
   const navigate = useNavigate()
   const [period, setPeriod] = useState<BillingPeriod>('annual')
 
   const nextRole = coachActivationRole(profile?.role)
 
+  // Le rôle `both` n'est posé qu'à la fin de l'onboarding coach.
   function activate() {
     if (!profile?.id || !nextRole) return
-    updateProfile.mutate(
-      { profileId: profile.id, changes: { role: nextRole } },
-      { onSuccess: () => void navigate({ to: '/coach' }) },
-    )
+    void navigate({ to: COACH_WELCOME_PATH })
   }
 
   const activation: Activation = {
     mode: !isAuthenticated ? 'register' : isCoachProfile(profile) ? 'open' : 'activate',
     onActivate: activate,
-    pending: updateProfile.isPending,
+    pending: false,
     disabled: !profile?.id || !nextRole,
   }
 
   return (
     <div className="text-foreground" data-testid="coach-conversion-landing">
       <Hero activation={activation} />
-      {updateProfile.isError ? (
-        <p role="alert" className="mx-auto max-w-6xl px-5 pb-4 text-sm text-destructive">
-          L’activation a échoué. Vérifiez votre connexion puis réessayez.
-        </p>
-      ) : null}
       <PainSection />
+      <CoachFeatureShowcase />
+      <MidCta activation={activation} />
       <FeaturesSection />
       <StepsSection />
       <ComparisonSection />
@@ -128,7 +130,7 @@ function ActivationCta({
   if (activation.mode === 'register') {
     return (
       <Button variant={variant} className={className} asChild>
-        <Link to="/auth/register" search={{ returnTo: COACH_COCKPIT_RETURN_TO }}>
+        <Link to="/auth/register" search={{ returnTo: COACH_ACTIVATION_PATH }}>
           {label}
           {arrow}
         </Link>
@@ -195,9 +197,9 @@ function Hero({ activation }: { activation: Activation }) {
           <span className="text-brand-accent">Vous, vous coachez.</span>
         </h1>
         <p className="mt-6 max-w-xl text-lg text-text2 text-pretty">
-          Fini Excel, WhatsApp et les PDF jamais ouverts. RCoach réunit programmes, séances
-          réalisées et nutrition de vos athlètes dans un seul cockpit — en français, et pour
-          moins cher qu’une séance de coaching par mois.
+          RCoach classe vos clients par risque de décrochage, à partir de leurs séances, de leur
+          diète et de leur assiduité. Vous savez qui relancer avant qu’il ne résilie. Programmes,
+          suivi et facturation tiennent dans un seul cockpit, en français.
         </p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
           <ActivationCta
@@ -223,61 +225,62 @@ function Hero({ activation }: { activation: Activation }) {
   )
 }
 
-/** Aperçu factice du dashboard — données d'illustration uniquement. */
-function HeroPreview() {
-  const rows = [
-    { name: 'Camille R.', last: 'Aujourd’hui', tone: 'ok' as const },
-    { name: 'Yanis B.', last: 'Hier', tone: 'ok' as const },
-    { name: 'Inès M.', last: 'Il y a 3 j', tone: 'ok' as const },
-    { name: 'Thomas L.', last: 'Il y a 9 j', tone: 'alert' as const },
-  ]
+const HERO_SHOT = {
+  image: 'dashboard',
+  alt: 'Dashboard coach : clients classés de « Décroche » à « Engagé » avec leur score',
+  width: 2296,
+  height: 1480,
+}
 
+const HERO_MOBILE_SHOT = {
+  image: 'mobile-dashboard',
+  alt: 'Dashboard coach sur mobile',
+}
+
+/** Capture réelle du dashboard (données de démonstration) + aperçu mobile superposé. */
+function HeroPreview() {
+  const { colorMode } = useTheme()
   return (
-    <div aria-hidden className="rounded-[28px] bg-surface p-5 md:p-6">
-      <div className="flex items-center justify-between">
-        <p className="text-sm font-bold">Dashboard coach</p>
-        <Pill tone="primary">Cette semaine</Pill>
-      </div>
-      <div className="mt-4 grid grid-cols-3 gap-2">
-        {[
-          { label: 'Clients actifs', value: '24' },
-          { label: 'Séances', value: '71' },
-          { label: 'Tonnage', value: '182 t' },
-        ].map((stat) => (
-          <div key={stat.label} className="rounded-2xl bg-surface2 p-3">
-            <p className="text-2xl font-bold tabular-nums">{stat.value}</p>
-            <p className="mt-1 text-xs text-text3">{stat.label}</p>
-          </div>
-        ))}
-      </div>
-      <ul className="mt-4 space-y-2">
-        {rows.map((row) => (
-          <li
-            key={row.name}
-            className="flex items-center justify-between rounded-2xl bg-surface2 px-4 py-3 text-sm"
-          >
-            <span className="font-semibold">{row.name}</span>
-            <span
-              className={cn(
-                'tabular-nums',
-                row.tone === 'alert' ? 'font-semibold text-flame' : 'text-text2',
-              )}
-            >
-              {row.tone === 'alert' ? `Inactif · ${row.last}` : row.last}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <div className="mt-4 rounded-2xl bg-surface2 p-4">
-        <div className="flex items-center justify-between text-xs text-text2">
-          <span>Prévu vs réalisé · Pectoraux</span>
-          <span className="font-semibold text-text tabular-nums">14 / 16 séries</span>
-        </div>
-        <div className="mt-2 h-2 rounded-full bg-bg">
-          <div className="h-2 w-[87%] rounded-full bg-sage" />
-        </div>
-      </div>
+    <div className="relative">
+      <CoachBrowserShot shot={HERO_SHOT} priority className="hidden md:block" />
+      <img
+        src={coachShotSrc(HERO_MOBILE_SHOT.image, colorMode)}
+        alt={HERO_MOBILE_SHOT.alt}
+        width={1179}
+        height={1980}
+        loading="eager"
+        decoding="async"
+        className="mx-auto block w-[78%] max-w-[320px] rounded-[28px] border-4 border-surface shadow-[0_24px_50px_-20px_rgba(0,0,0,0.45)] md:hidden"
+      />
+      <img
+        src={coachShotSrc(HERO_MOBILE_SHOT.image, colorMode)}
+        alt=""
+        aria-hidden
+        width={1179}
+        height={1980}
+        loading="eager"
+        decoding="async"
+        className="absolute -bottom-10 -left-10 hidden w-[24%] rounded-[22px] border-4 border-surface shadow-[0_24px_50px_-20px_rgba(0,0,0,0.45)] md:block"
+      />
     </div>
+  )
+}
+
+function MidCta({ activation }: { activation: Activation }) {
+  return (
+    <section className="px-5 pb-16 md:pb-24">
+      <div className="mx-auto flex max-w-4xl flex-col items-center gap-5 rounded-[28px] bg-surface px-6 py-10 text-center md:flex-row md:justify-between md:px-10 md:text-left">
+        <div>
+          <p className="text-xl font-bold text-balance">Essayez-le avec vos 3 premiers clients.</p>
+          <p className="mt-1 text-sm text-text2">Gratuit, sans carte bancaire, sans engagement.</p>
+        </div>
+        <ActivationCta
+          activation={activation}
+          label="Activer mon espace coach"
+          className="shrink-0 px-6 md:w-auto"
+        />
+      </div>
+    </section>
   )
 }
 
@@ -309,36 +312,38 @@ function FeaturesSection() {
     <section className="mx-auto max-w-6xl px-5 py-16 md:py-24" aria-labelledby="coach-features">
       <SectionHeading
         id="coach-features"
-        eyebrow="Fonctionnalités"
+        eyebrow="Et aussi"
         title="Tout ce qu’il faut pour suivre 3 ou 300 athlètes"
         description="Un ERP coach sur le web, une app athlète sur le téléphone. Les deux parlent la même langue : les données réelles de vos clients."
       />
-      <div className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {COACH_LANDING_FEATURES.map((feature) => {
-          const Icon = FEATURE_ICONS[feature.id] ?? Check
-          return (
-            <Card key={feature.id} className="rounded-[20px] border-0 p-6 shadow-none">
-              <div className="flex items-center gap-3">
-                <span className="flex size-11 items-center justify-center rounded-full bg-surface2 text-brand-accent">
-                  <Icon className="size-5" />
-                </span>
-                <span className="text-xs font-bold tracking-widest text-text3 uppercase">
-                  {feature.eyebrow}
-                </span>
-              </div>
-              <h3 className="mt-5 text-xl font-bold text-balance">{feature.title}</h3>
-              <p className="mt-3 text-sm text-text2">{feature.description}</p>
-              <ul className="mt-5 space-y-2 text-sm">
-                {feature.bullets.map((bullet) => (
-                  <li key={bullet} className="flex gap-2">
-                    <Check className="mt-0.5 size-4 shrink-0 text-sage" aria-hidden />
-                    <span>{bullet}</span>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )
-        })}
+      <div className="mt-12 grid gap-4 md:grid-cols-2">
+        {COACH_LANDING_FEATURES.filter((feature) => !SHOWCASED_FEATURE_IDS.has(feature.id)).map(
+          (feature) => {
+            const Icon = FEATURE_ICONS[feature.id] ?? Check
+            return (
+              <Card key={feature.id} className="rounded-[20px] border-0 p-6 shadow-none">
+                <div className="flex items-center gap-3">
+                  <span className="flex size-11 items-center justify-center rounded-full bg-surface2 text-brand-accent">
+                    <Icon className="size-5" />
+                  </span>
+                  <span className="text-xs font-bold tracking-widest text-text3 uppercase">
+                    {feature.eyebrow}
+                  </span>
+                </div>
+                <h3 className="mt-5 text-xl font-bold text-balance">{feature.title}</h3>
+                <p className="mt-3 text-sm text-text2">{feature.description}</p>
+                <ul className="mt-5 space-y-2 text-sm">
+                  {feature.bullets.map((bullet) => (
+                    <li key={bullet} className="flex gap-2">
+                      <Check className="mt-0.5 size-4 shrink-0 text-sage" aria-hidden />
+                      <span>{bullet}</span>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            )
+          },
+        )}
       </div>
     </section>
   )
@@ -390,7 +395,11 @@ function ComparisonMark({ value, strong }: { value: ComparisonCell; strong?: boo
       </span>
     )
   }
-  return <span className={cn('text-xs', strong ? 'font-semibold text-text' : 'text-text2')}>{value}</span>
+  return (
+    <span className={cn('text-xs', strong ? 'font-semibold text-text' : 'text-text2')}>
+      {value}
+    </span>
+  )
 }
 
 function ComparisonSection() {
@@ -421,7 +430,10 @@ function ComparisonSection() {
                 <th
                   key={column.key}
                   scope="col"
-                  className={cn('w-[22%] p-5 text-center', column.key === 'rcoach' && 'bg-surface2')}
+                  className={cn(
+                    'w-[22%] p-5 text-center',
+                    column.key === 'rcoach' && 'bg-surface2',
+                  )}
                 >
                   <span className="block text-base font-bold">{column.title}</span>
                   <span className="block text-xs font-normal text-text3">{column.subtitle}</span>
@@ -491,7 +503,11 @@ function PricingSection({
   const freeMonths = proPlan ? coachAnnualFreeMonths(proPlan) : 0
 
   return (
-    <section id="tarifs" className="scroll-mt-20 bg-surface py-16 md:py-24" aria-labelledby="coach-pricing">
+    <section
+      id="tarifs"
+      className="scroll-mt-20 bg-surface py-16 md:py-24"
+      aria-labelledby="coach-pricing"
+    >
       <div className="mx-auto max-w-6xl px-5">
         <SectionHeading
           id="coach-pricing"
@@ -501,11 +517,18 @@ function PricingSection({
         />
 
         <div className="mt-8 flex justify-center">
-          <div role="radiogroup" aria-label="Période de facturation" className="inline-flex rounded-full bg-bg p-1">
+          <div
+            role="radiogroup"
+            aria-label="Période de facturation"
+            className="inline-flex rounded-full bg-bg p-1"
+          >
             {(
               [
                 { id: 'monthly', label: 'Mensuel' },
-                { id: 'annual', label: freeMonths ? `Annuel · ${freeMonths} mois offerts` : 'Annuel' },
+                {
+                  id: 'annual',
+                  label: freeMonths ? `Annuel · ${freeMonths} mois offerts` : 'Annuel',
+                },
               ] as const
             ).map((option) => (
               <button
@@ -571,7 +594,9 @@ function PlanCard({
         <span className="text-5xl font-bold tracking-tight tabular-nums">
           {formatCoachPrice(displayedCents)}
         </span>
-        <span className={cn('text-sm font-semibold', plan.highlighted ? 'opacity-80' : 'text-text2')}>
+        <span
+          className={cn('text-sm font-semibold', plan.highlighted ? 'opacity-80' : 'text-text2')}
+        >
           HT / mois
         </span>
       </p>
@@ -615,7 +640,10 @@ function FaqSection() {
           <details key={item.question} className="group rounded-[20px] bg-surface p-5">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
               {item.question}
-              <ArrowRight className="size-4 shrink-0 transition-transform group-open:rotate-90" aria-hidden />
+              <ArrowRight
+                className="size-4 shrink-0 transition-transform group-open:rotate-90"
+                aria-hidden
+              />
             </summary>
             <p className="mt-3 text-sm text-text2">{item.answer}</p>
           </details>
@@ -637,7 +665,11 @@ function FinalCta({ activation }: { activation: Activation }) {
           passerez en Pro quand votre activité le demandera.
         </p>
         <div className="mx-auto mt-8 max-w-sm">
-          <ActivationCta activation={activation} label="Activer mon espace coach" className="px-6" />
+          <ActivationCta
+            activation={activation}
+            label="Activer mon espace coach"
+            className="px-6"
+          />
         </div>
       </div>
     </section>

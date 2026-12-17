@@ -1,0 +1,49 @@
+table:
+  name: coach_events
+  schema: public
+# Audit P1-12 : notifications in-app du coach, alimentées par triggers SQL.
+object_relationships:
+  - name: athlete
+    using:
+      foreign_key_constraint_on: athlete_id
+select_permissions:
+  - role: user
+    permission:
+      columns:
+        - id
+        - coach_id
+        - athlete_id
+        - kind
+        - workout_id
+        - created_at
+        - read_at
+      filter:
+        coach_id:
+          _eq: X-Hasura-User-Id
+update_permissions:
+  - role: user
+    permission:
+      columns:
+        - read_at
+      filter:
+        coach_id:
+          _eq: X-Hasura-User-Id
+      check:
+        coach_id:
+          _eq: X-Hasura-User-Id
+# P1-12 : email au coach (acceptation / départ). NHOST_FUNCTIONS_URL et
+# NHOST_WEBHOOK_SECRET sont fournis par Nhost à Hasura.
+event_triggers:
+  - name: coach_event_notify
+    definition:
+      enable_manual: false
+      insert:
+        columns: '*'
+    retry_conf:
+      interval_sec: 60
+      num_retries: 3
+      timeout_sec: 30
+    webhook: '{{NHOST_FUNCTIONS_URL}}/coach-event-notify'
+    headers:
+      - name: nhost-webhook-secret
+        value_from_env: NHOST_WEBHOOK_SECRET

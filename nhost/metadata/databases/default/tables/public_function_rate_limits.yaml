@@ -1,0 +1,4 @@
+table:
+  name: function_rate_limits
+  schema: public
+# Aucune permission de rôle : compteurs écrits uniquement par les fonctions Nhost (admin).

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  restoreInviteMessage,
+  formatInviteCode,
+  parseInviteCodeInput,
   countArchivedClients,
   filterClientsByArchive,
   findLiveClientByEmail,
@@ -39,5 +42,29 @@ describe('client invitations', () => {
       isDuplicateInviteError(new Error('Uniqueness violation. duplicate key value violates unique constraint "coach_clients_coach_email_live_uidx"')),
     ).toBe(true)
     expect(isDuplicateInviteError(new Error('network'))).toBe(false)
+  })
+})
+
+describe('restoreInviteMessage (P1-14)', () => {
+  it('confirme le renvoi', () => {
+    expect(restoreInviteMessage('a@b.fr', { sent: true })).toEqual({
+      variant: 'success',
+      text: 'Invitation restaurée et renvoyée à a@b.fr.',
+    })
+  })
+  it('invite à cliquer sur Renvoyer si l’email ne part pas (cooldown)', () => {
+    const message = restoreInviteMessage('a@b.fr', { sent: false, error: 'Patientez' })
+    expect(message.variant).toBe('error')
+    expect(message.text).toContain('« Renvoyer »')
+  })
+})
+
+describe('code d’invitation (P2-02)', () => {
+  it('formate et parse le code', () => {
+    expect(formatInviteCode('0a1b2c3d4e')).toBe('0A1B2-C3D4E')
+    expect(formatInviteCode(null)).toBeNull()
+    expect(parseInviteCodeInput('0a1b2-c3d4e')).toBe('0A1B2C3D4E')
+    expect(parseInviteCodeInput('0A1B2')).toBeNull()
+    expect(parseInviteCodeInput('ZZZZZZZZZZ')).toBeNull()
   })
 })

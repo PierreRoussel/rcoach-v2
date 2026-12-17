@@ -6,10 +6,19 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      // Plugins Capacitor locaux : tests sans `npm run build` préalable du package (dist/ ignoré).
+      '@rcoach/capacitor-health-connect': path.resolve(
+        __dirname,
+        './packages/capacitor-health-connect/src/index.ts',
+      ),
+      '@rcoach/capacitor-wear-bridge': path.resolve(
+        __dirname,
+        './packages/capacitor-wear-bridge/src/index.ts',
+      ),
     },
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts', 'functions/_billing/**/*.test.ts', 'functions/_session-import/**/*.test.ts', 'functions/_meal-text/**/*.test.ts', 'functions/_coach/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'functions/_billing/**/*.test.ts', 'functions/_session-import/**/*.test.ts', 'functions/_meal-text/**/*.test.ts', 'functions/_coach/**/*.test.ts', 'functions/_agent/**/*.test.ts'],
   },
 })

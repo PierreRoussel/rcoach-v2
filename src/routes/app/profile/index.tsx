@@ -29,6 +29,7 @@ import { LEGAL_PATHS } from '@/lib/legal/config'
 import { ProfileSubscriptionHighlightCard } from '@/components/profile/ProfileSubscriptionHighlightCard'
 import { UserMeasurementsSection } from '@/components/profile/UserMeasurementsSection'
 import { WearWatchSetupCard } from '@/components/wear/WearWatchSetupCard'
+import { ClaimCoachInviteCard } from '@/components/profile/ClaimCoachInviteCard'
 import { MyCoachCard } from '@/components/profile/MyCoachCard'
 import { FriendsSection } from '@/components/social/FriendsSection'
 import { ProfileIdentitySection } from '@/components/profile/ProfileIdentitySection'
@@ -38,6 +39,9 @@ import { useTheme } from '@/design-system/theme-provider'
 import { WorkoutCalendarPanel } from '@/components/schedule/CalendarDayDetail'
 import { useMyProfile, useUpdateProfile } from '@/hooks/useProfile'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+import { signOutAndClearLocalData } from '@/lib/auth/sign-out'
+import { confirmSignOutWithActiveWorkout } from '@/lib/workout/replace-active-workout'
+import { queryClient } from '@/lib/query-client'
 export const Route = createFileRoute('/app/profile/')({
   component: ProfilePage,
 })
@@ -96,10 +100,8 @@ function LogoutSection() {
   const { nhost } = useAuth()
 
   async function handleSignOut() {
-    const session = nhost.getUserSession()
-    if (session?.refreshTokenId) {
-      await nhost.auth.signOut({ refreshToken: session.refreshTokenId })
-    }
+    if (!(await confirmSignOutWithActiveWorkout())) return
+    await signOutAndClearLocalData({ nhost, queryClient })
     window.location.href = '/auth/login'
   }
 
@@ -150,6 +152,7 @@ function ProfilePage() {
       <ProfileIdentitySection />
 
       <MyCoachCard />
+      <ClaimCoachInviteCard />
 
       <FriendsSection />
 

@@ -85,6 +85,52 @@ import { ThemeProvider, useTheme, PageHeader, Pill } from '@/design-system'
 - Programmes templates (`/coach/programs`) : jours + exercices cibles
 - Analytics (`/coach/analytics`) : volume par client, seances recentes
 
+## Fonctionnalités actuelles (au-delà des phases 0–2)
+
+### Coach v2
+
+- Invitation par email avec consentement de l'athlète (`coach-invite`, `coach-invite-respond`) ;
+  « Restaurer » renvoie l'email ; bannière d'invitation sur l'accueil et pendant l'onboarding.
+- Fiche client (`/coach/clients/$athleteId`) : séances, FC, prescriptions, programmes, actions.
+- Programmes assignés (`programs`, `program_sessions`) et prescriptions (`coach_prescriptions`),
+  visibles côté athlète dans le planning, l'accueil et le calendrier.
+- Notifications in-app du coach (`coach_events` : acceptation, départ, séance faite).
+- Fin de relation : programmes actifs clôturés, l'athlète garde ses séances
+  (migrations `coach_relation_end_cleanup`, `account_deletion_coach_relations`).
+- Matrice de permissions testée depuis la metadata Hasura (`src/lib/permissions`).
+
+### Import IA de séances
+
+- Photo, texte ou tableau → `functions/session-import` (Claude), quota atomique
+  (gratuit : 1 à vie, Premium : 30/mois) via `reserve_session_import`.
+- Corpus d'évaluation : `npm run eval:session-import` (nécessite `ANTHROPIC_API_KEY`).
+- Saisie de repas assistée IA : `functions/analyze-meal-text` (3/jour, `reserve_ai_usage_event`).
+
+### Montre (Wear OS)
+
+- Application `android/wear`, synchronisation par snapshots / commandes
+  (`src/lib/wear/workout-sync-protocol.ts`), commandes ciblées par séance et exercice.
+- Voir `docs/wear-os-testing.md`.
+
+### Billing
+
+- Premium via Stripe (web) et Google Play (Android) : `functions/_billing`, essai gratuit,
+  `apply_billing_subscription`.
+- Conformité Play Store / Data safety : `docs/play-store-compliance.md`.
+
+### Séance hors ligne
+
+- File Dexie (`src/lib/graphql/sync-queue.ts`) avec `client_id` idempotent, bannière
+  « en attente d'envoi » et écran de récupération (réessayer / exporter / supprimer).
+
+## Tests
+
+```bash
+npm test                 # vitest (src + functions/_*)
+npx tsc -b               # 0 erreur attendue (CI : .github/workflows/ci.yml)
+node scripts/seed-e2e-coach.mjs  # comptes e2e coach/athlète locaux (voir e2e/README.md)
+```
+
 ## Verification
 
 ```bash

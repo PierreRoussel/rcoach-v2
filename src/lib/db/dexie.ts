@@ -15,6 +15,12 @@ export type SyncQueueItem = {
   payload: string
   createdAt: string
   attempts: number
+  /** Propriétaire de l'entrée (absent sur les entrées antérieures). */
+  userId?: string | null
+  /** RS-P1-03 : dernière erreur d'envoi (message court). */
+  lastError?: string | null
+  /** RS-P1-03 : erreur permanente ou trop d'échecs → plus de rejeu automatique. */
+  failed?: boolean
 }
 
 export type NutritionDayCache = {
@@ -88,7 +94,15 @@ export type ActiveEmomDraft = {
 }
 
 export type ActiveWorkoutDraft = {
-  id: 'current'
+  /** `current` : séance en cours ; `saving` : séance terminée en attente d'enregistrement. */
+  id: 'current' | 'saving'
+  status?: 'active' | 'saving'
+  /** Fin de séance figée au moment de « Terminer » (brouillon `saving`). */
+  endedAt?: string
+  /** Identifiant client de la séance, envoyé comme `workouts.client_id` (idempotence). */
+  clientId?: string
+  /** Utilisateur propriétaire du brouillon (RS-P1-01). */
+  userId?: string
   title: string
   startedAt: string
   sessionMode?: SessionMode

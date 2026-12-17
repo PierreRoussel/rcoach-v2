@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  buildE2eProgram,
+  buildE2eSnapshot,
+  mondayOf,
+  nhostServiceUrl,
+  programDayOfWeek,
+} from '../../../scripts/lib/e2e-coach-seed.mjs'
+import { parseProgramTemplateSnapshot } from '@/lib/coach/program-snapshot'
+import { scheduledDateForSession } from '@/lib/coach/program-builder'
+
+describe('e2e coach seed helpers (P0-08)', () => {
+  it('schedules the seeded session today', () => {
+    const today = new Date(2026, 11, 16, 9) // mercredi
+    const program = buildE2eProgram({
+      coachId: 'c',
+      athleteId: 'a',
+      today,
+      snapshot: {},
+    })
+    expect(program.start_date).toBe(mondayOf(today))
+    const session = program.program_sessions.data[0]!
+    const date = scheduledDateForSession(program.start_date, session.week_index, session.day_of_week)
+    expect(date?.toDateString()).toBe(today.toDateString())
+    expect(programDayOfWeek(today)).toBe(2)
+  })
+
+  it('builds a snapshot the app can parse', () => {
+    const snapshot = buildE2eSnapshot({
+      templateId: 'tpl',
+      exercise: { id: 'ex', name: 'Squat' },
+      capturedAt: '2026-12-16T00:00:00.000Z',
+    })
+    expect(parseProgramTemplateSnapshot(snapshot)).not.toBeNull()
+  })
+
+  it('builds Nhost service URLs', () => {
+    expect(nhostServiceUrl('graphql', 'abc', 'eu-central-1')).toBe(
+      'https://abc.graphql.eu-central-1.nhost.run/v1',
+    )
+  })
+})

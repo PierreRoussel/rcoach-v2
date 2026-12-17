@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 
+import { useCoachPlanOccurrences } from '@/hooks/useCoachPlanOccurrences'
 import { useNutritionCalendarMonth } from '@/hooks/useNutritionStreak'
 import { useScheduledSessions } from '@/hooks/useScheduledSessions'
 import { useMyWorkoutsInRange, useWorkoutStreakDates } from '@/hooks/useWorkouts'
@@ -56,6 +57,7 @@ export function useCalendarData(options?: CalendarDataOptions) {
   )
 
   const sessions = sessionsResult?.sessions ?? []
+  const coachOccurrences = useCoachPlanOccurrences(monthRange.start, monthRange.end)
   const scheduleDeployed = sessionsResult?.deployed ?? true
 
   const markers: CalendarMarkers = useMemo(
@@ -66,8 +68,9 @@ export function useCalendarData(options?: CalendarDataOptions) {
         monthRange.start,
         monthRange.end,
         now,
+        coachOccurrences,
       ),
-    [monthWorkouts, sessions, monthRange.start, monthRange.end, now],
+    [monthWorkouts, sessions, monthRange.start, monthRange.end, now, coachOccurrences],
   )
 
   const weeklyStreak = useMemo(
@@ -76,8 +79,8 @@ export function useCalendarData(options?: CalendarDataOptions) {
   )
 
   const todayReminders = useMemo(
-    () => getTodayReminders(sessions as ScheduledSession[], now),
-    [sessions, now],
+    () => getTodayReminders(sessions as ScheduledSession[], now, [], coachOccurrences),
+    [sessions, now, coachOccurrences],
   )
 
   const emptyNutritionDays = useMemo(

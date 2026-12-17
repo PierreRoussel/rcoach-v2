@@ -2,13 +2,14 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { ArrowLeft } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import {
   AdherenceTile,
   DietTile,
   FrequencyTile,
   HabitsTile,
+  HeartRateTile,
   MusclesTile,
   ProgramCalendarTile,
   RecentSessionsTile,
@@ -18,6 +19,8 @@ import {
   WeeklyAttendanceTile,
   WeightTile,
 } from '@/components/coach/insights/ClientInsightTiles'
+import { ClientPrescriptionsCard } from '@/components/coach/ClientPrescriptionsCard'
+import { CoachClientActions } from '@/components/coach/CoachClientActions'
 import { BodyMetricsDialog, MaintenanceTile, type BodyView } from '@/components/coach/insights/BodyMetricsDialog'
 import { PrescriptionOutcomesTile } from '@/components/coach/insights/PrescriptionOutcomesTile'
 import { ClientBillingTile } from '@/components/coach/client-record/ClientBillingTile'
@@ -26,6 +29,7 @@ import { Button } from '@/components/ui/button'
 import { PageHeader, Pill } from '@/design-system'
 import { useCoachClients } from '@/hooks/useCoach'
 import { useCoachClientInsights } from '@/hooks/useCoachClientInsights'
+import { useCoachEvents, useMarkCoachEventsRead } from '@/hooks/useCoachEvents'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import {
   RISK_LABELS,
@@ -72,6 +76,14 @@ function CoachClientDetailPage() {
     [clients, athleteId, isSelf],
   )
   const clientSince = relation?.created_at ?? null
+  const clientLink = relation?.status === 'active' ? relation : null
+  // P1-12 : ouvrir la fiche marque les notifications de cet athlète comme lues.
+  const { byAthlete: coachEvents } = useCoachEvents()
+  const hasUnread = (coachEvents.get(athleteId)?.unread ?? 0) > 0
+  const { mutate: markRead } = useMarkCoachEventsRead()
+  useEffect(() => {
+    if (hasUnread) markRead(athleteId)
+  }, [athleteId, hasUnread, markRead])
   const [bodyView, setBodyView] = useState<BodyView | null>(null)
 
   const insights = useMemo(() => {
@@ -155,6 +167,10 @@ function CoachClientDetailPage() {
           {error instanceof Error ? error.message : 'Erreur de chargement'}
         </p>
       ) : null}
+      {data?.profile && !isSelf ? (
+        <CoachClientActions athleteId={athleteId} clientLinkId={clientLink?.id ?? null} clientName={name} />
+      ) : null}
+
       {data && !data.profile && !isSelf ? (
         <p className="text-sm text-text2">Ce client n&apos;est pas (ou plus) rattaché à votre compte coach.</p>
       ) : null}
@@ -174,6 +190,7 @@ function CoachClientDetailPage() {
             {isSelf ? null : <RiskTile risk={insights.risk} />}
             <AdherenceTile adherence={insights.adherence} />
             <FrequencyTile risk={insights.risk} lastWorkoutAt={insights.lastWorkoutAt} />
+            <HeartRateTile workouts={data.workouts} />
 
             <ProgramCalendarTile
               programName={insights.program?.name ?? null}
@@ -193,7 +210,12 @@ function CoachClientDetailPage() {
             <WeightTile weight={insights.weight} onOpen={() => setBodyView('weight')} />
             <MusclesTile muscles={insights.muscles} />
             <MaintenanceTile estimate={insights.maintenance} bmr={insights.bmr} />
-            <RecentSessionsTile workouts={data.workouts} />
+            <RecentSessionsTile workouts={data.workouts} athleteId={athleteId} />
+          </div>
+          <div className="mt-4">
+            <ClientPrescriptionsCard athleteId={athleteId} workouts={data.workouts} />
+          </div>
+          <div className="mt-4">
             <PrescriptionOutcomesTile athleteId={athleteId} />
           </div>
           <BodyMetricsDialog

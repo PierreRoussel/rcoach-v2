@@ -42,9 +42,9 @@ describe('post-auth-redirect', () => {
 
 describe('resolveAuthEntryReturnTo', () => {
   it('maps the coach landing to the coach ERP', () => {
-    expect(resolveAuthEntryReturnTo('/pour-les-coachs')).toBe('/coach')
-    expect(resolveAuthEntryReturnTo('/pour-les-coachs?ref=ads#tarifs')).toBe('/coach')
-    expect(authEntrySearch('/pour-les-coachs')).toEqual({ returnTo: '/coach' })
+    expect(resolveAuthEntryReturnTo('/pour-les-coachs')).toBe('/coach?activate=1')
+    expect(resolveAuthEntryReturnTo('/pour-les-coachs?ref=ads#tarifs')).toBe('/coach?activate=1')
+    expect(authEntrySearch('/pour-les-coachs')).toEqual({ returnTo: '/coach?activate=1' })
   })
 
   it('maps product landings to their app section', () => {

@@ -21,7 +21,7 @@ export async function graphqlRequest<T>(
   options?: RequestInit,
 ): Promise<T> {
   try {
-    const response = await nhost.graphql.request<GraphQLResponse<T>>(
+    const response = await nhost.graphql.request<T>(
       {
         query,
         variables,

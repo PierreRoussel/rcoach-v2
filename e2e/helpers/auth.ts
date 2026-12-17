@@ -12,10 +12,23 @@ export type LocalCoachTestAccount = LocalTestAccount
 
 const ACCOUNT_RELATIVE = path.join('.local', 'test-account.md')
 
-/** Parse `.local/test-account.md` (table Email / Mot de passe). Returns null if missing. */
+/** Compte e2e via variables d'environnement (CI / sessions cloud) ; null si incomplet. */
+export function readEnvTestAccount(env: NodeJS.ProcessEnv = process.env): LocalTestAccount | null {
+  const email = env.RCOACH_E2E_EMAIL?.trim()
+  const password = env.RCOACH_E2E_PASSWORD?.trim()
+  if (!email || !password) return null
+  return { email, password }
+}
+
+/**
+ * Compte athlète e2e : `RCOACH_E2E_EMAIL` / `RCOACH_E2E_PASSWORD` d'abord, sinon
+ * `.local/test-account.md` (table Email / Mot de passe). Null si aucun des deux.
+ */
 export function readLocalTestAccount(
   cwd = process.cwd(),
 ): LocalTestAccount | null {
+  const fromEnv = readEnvTestAccount()
+  if (fromEnv) return fromEnv
   const filePath = path.join(cwd, ACCOUNT_RELATIVE)
   if (!fs.existsSync(filePath)) return null
 
@@ -82,4 +95,28 @@ export async function loginWithLocalCoachAccount(
   await page.locator('#email').fill(account.email)
   await page.locator('#password').fill(account.password)
   await page.getByRole('button', { name: 'Se connecter' }).click()
+}
+
+/**
+ * Paire coach ↔ athlète réelle (seed `scripts/seed-e2e-coach.mjs`, audit P0-08).
+ * Lignes attendues dans `.local/test-account.md` :
+ * `Email coach`, `Mot de passe coach`, `Email athlète coaché`, `Mot de passe athlète coaché`.
+ */
+export function readLocalCoachPair(
+  cwd = process.cwd(),
+): { coach: LocalTestAccount; athlete: LocalTestAccount } | null {
+  const filePath = path.join(cwd, ACCOUNT_RELATIVE)
+  if (!fs.existsSync(filePath)) return null
+  const text = fs.readFileSync(filePath, 'utf8')
+  const cell = (label: string) =>
+    matchTableCell(text, new RegExp(`${label}\\s*\\|\\s*\`?([^\`|\\n]+)\`?`, 'i'))
+  const coachEmail = cell('Email coach')
+  const coachPassword = cell('Mot de passe coach')
+  const athleteEmail = cell('Email athlète coaché')
+  const athletePassword = cell('Mot de passe athlète coaché')
+  if (!coachEmail || !coachPassword || !athleteEmail || !athletePassword) return null
+  return {
+    coach: { email: coachEmail, password: coachPassword },
+    athlete: { email: athleteEmail, password: athletePassword },
+  }
 }

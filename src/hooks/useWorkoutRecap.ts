@@ -97,6 +97,8 @@ export async function saveWorkoutHeartRate(
     zoneMinutes: number[]
     avgBpm: number
     maxBpm: number
+    /** FC max de référence utilisée pour l'Effort de cette séance (P1-08). */
+    referenceMaxBpm?: number
   },
 ) {
   try {
@@ -107,6 +109,7 @@ export async function saveWorkoutHeartRate(
         zone_minutes: toPgIntArray(input.zoneMinutes),
         avg_bpm: Math.round(input.avgBpm),
         max_bpm: Math.round(input.maxBpm),
+        ...(input.referenceMaxBpm ? { reference_max_bpm: Math.round(input.referenceMaxBpm) } : {}),
       },
     })
   } catch {
@@ -174,7 +177,8 @@ export function buildRecapFromStoredWorkout(input: {
       avgHeartRateBpm: heartRate?.avgBpm,
     }),
     heartRate,
-    maxHeartRate: input.maxHeartRate,
+    // P1-08 : la FC max figée à la séance prime sur la FC max actuelle.
+    maxHeartRate: heartRow?.reference_max_bpm ?? input.maxHeartRate,
     heartRateHistory: input.heartRateHistory,
   })
 

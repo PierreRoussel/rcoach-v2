@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   ageFromBirthDate,
   clientFullName,
+  heldIdentityLines,
   identityCompleteness,
   identityToForm,
   validateIdentityForm,
@@ -63,5 +64,20 @@ describe('helpers identité', () => {
   it('préremplit l’email avec celui de l’invitation', () => {
     expect(identityToForm({ contact_email: null }, 'a@b.fr').email).toBe('a@b.fr')
     expect(identityCompleteness({ first_name: 'A', phone: '0600000000' })).toBe(2)
+  })
+})
+
+describe('heldIdentityLines', () => {
+  it("liste l'identité détenue par le coach, sans lignes vides", () => {
+    expect(
+      heldIdentityLines({
+        firstName: 'Ana',
+        lastName: null,
+        birthDate: '1990-05-02',
+        phone: null,
+        contactEmail: 'ana@example.test',
+      }),
+    ).toEqual(['Nom : Ana', 'Naissance : 2 mai 1990', 'Email de contact : ana@example.test'])
+    expect(heldIdentityLines(undefined)).toEqual([])
   })
 })

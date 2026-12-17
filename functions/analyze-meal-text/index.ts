@@ -9,7 +9,7 @@ import type Anthropic from '@anthropic-ai/sdk'
 
 import { readBearerToken, readUserIdFromAccessToken } from '../_billing/auth.ts'
 import { graphqlAdminRequest } from '../_exercise/hasura.ts'
-import { consumeRateLimit } from '../_agent/rate-limit.ts'
+import { consumePersistentRateLimit, rateLimitKey } from '../_agent/rate-limit.ts'
 import {
   AI_FUNCTIONS_MODEL,
   isAnthropicUnavailableError,
@@ -51,8 +51,19 @@ async function readUserId(headers: FunctionRequest['headers']) {
   return token ? readUserIdFromAccessToken(token) : null
 }
 
-async function countUsageSince(userId: string, since: string) {
-  const data = await graphqlAdminRequest<{
+/** Réservation atomique côté SQL (verrou par utilisateur) : voir reserve_ai_usage_event. */
+async function reserveUsage(userId: string, since: string, limit: number) {
+  const data = await graphqlAdminRequest<{ reserve_ai_usage_event: { id: string }[] }>(
+    `mutation ReserveAiMealUsage($userId: uuid!, $feature: String!, $since: timestamptz!, $limit: Int!) {
+      reserve_ai_usage_event(
+        args: { p_user_id: $userId, p_feature: $feature, p_since: $since, p_limit: $limit }
+      ) { id }
+    }`,
+    { userId, feature: AI_MEAL_TEXT_FEATURE, since, limit },
+  )
+  const reserved = data.reserve_ai_usage_event[0]
+  if (!reserved) return null
+  const countData = await graphqlAdminRequest<{
     ai_usage_events_aggregate: { aggregate: { count: number } | null }
   }>(
     `query AiMealTextUsage($userId: uuid!, $feature: String!, $since: timestamptz!) {
@@ -62,15 +73,14 @@ async function countUsageSince(userId: string, since: string) {
     }`,
     { userId, feature: AI_MEAL_TEXT_FEATURE, since },
   )
-  return data.ai_usage_events_aggregate.aggregate?.count ?? 0
+  const total = countData.ai_usage_events_aggregate.aggregate?.count ?? 1
+  return { id: reserved.id, used: Math.max(0, total - 1) }
 }
 
-async function recordUsage(userId: string) {
+async function releaseUsage(reservationId: string) {
   await graphqlAdminRequest(
-    `mutation RecordAiUsage($object: ai_usage_events_insert_input!) {
-      insert_ai_usage_events_one(object: $object) { id }
-    }`,
-    { object: { user_id: userId, feature: AI_MEAL_TEXT_FEATURE } },
+    `mutation ReleaseAiUsage($id: uuid!) { delete_ai_usage_events_by_pk(id: $id) { id } }`,
+    { id: reservationId },
   )
 }
 
@@ -118,12 +128,15 @@ export default async function analyzeMealText(req: FunctionRequest, res: Functio
   }
 
   const token = readBearerToken(req.headers)
-  const rate = consumeRateLimit(`analyze-meal-text:${token ?? 'anonymous'}`, { limit: 10, windowMs: 60_000 })
+  const rate = await consumePersistentRateLimit(
+    await rateLimitKey('analyze-meal-text', token ?? 'anonymous'),
+    { limit: 10, windowMs: 60_000 },
+  )
   if (!rate.ok) {
     res.status(429).json({ error: 'Trop de demandes, réessaie dans une minute.' })
     return
   }
 
-  const result = await handleMealText({ readUserId, countUsageSince, recordUsage, analyze }, req)
+  const result = await handleMealText({ readUserId, reserveUsage, releaseUsage, analyze }, req)
   res.status(result.status).json(result.body)
 }

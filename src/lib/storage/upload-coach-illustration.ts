@@ -45,11 +45,11 @@ export async function uploadCoachIllustration(
   })
 
   const response = await nhost.storage.uploadFiles({
-    bucketId: EXERCISE_DEMO_BUCKET_ID,
-    files: [{ file: uploadFile }],
+    'bucket-id': EXERCISE_DEMO_BUCKET_ID,
+    'file[]': [uploadFile],
   })
 
-  const fileId = response.data?.processedFiles?.[0]?.id
+  const fileId = response.body.processedFiles?.[0]?.id
   if (!fileId) {
     throw new Error('Échec de l’envoi de l’illustration coach.')
   }

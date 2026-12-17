@@ -104,3 +104,30 @@ export function identityCompleteness(identity: Partial<ClientIdentity> | null | 
     (k) => Boolean(identity[k]),
   ).length
 }
+
+export type HeldIdentity = {
+  firstName: string | null
+  lastName: string | null
+  birthDate: string | null
+  phone: string | null
+  contactEmail: string | null
+}
+
+/** Côté athlète : lignes lisibles de l'identité que son coach détient (accès RGPD). */
+export function heldIdentityLines(identity: HeldIdentity | null | undefined): string[] {
+  if (!identity) return []
+  const name = [identity.firstName, identity.lastName].filter(Boolean).join(' ')
+  const birth = identity.birthDate
+    ? new Date(`${identity.birthDate.slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      })
+    : null
+  return [
+    name ? `Nom : ${name}` : null,
+    birth ? `Naissance : ${birth}` : null,
+    identity.phone ? `Téléphone : ${identity.phone}` : null,
+    identity.contactEmail ? `Email de contact : ${identity.contactEmail}` : null,
+  ].filter((line): line is string => line !== null)
+}

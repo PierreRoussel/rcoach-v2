@@ -3,7 +3,7 @@ import { hasRequiredScopes } from '../scopes.ts'
 import { getTool, listToolDescriptors } from '../tools/registry.ts'
 import { mintUserJwt } from '../jwt.ts'
 import { writeAuditLog } from '../audit.ts'
-import { consumeRateLimit } from '../rate-limit.ts'
+import { consumePersistentRateLimit } from '../rate-limit.ts'
 import { BoundsError } from '../bounds.ts'
 import {
   getIdempotentResponse,
@@ -143,7 +143,7 @@ async function callTool(
     throw new BoundsError(404, `Tool inconnu: ${toolName}`)
   }
 
-  const rate = consumeRateLimit(`mcp:${auth.tokenId}`)
+  const rate = await consumePersistentRateLimit(`mcp:${auth.tokenId}`)
   if (!rate.ok) {
     throw new BoundsError(429, 'Trop de requêtes.')
   }

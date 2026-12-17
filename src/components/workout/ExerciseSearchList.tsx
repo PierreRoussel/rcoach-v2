@@ -81,7 +81,6 @@ function FamilySearchRow({
   onToggle,
   onSelect,
   onQuickAdd,
-  quickAddState,
   pendingQuickAdd: _pendingQuickAdd,
   onPendingQuickAdd,
   onClearPendingQuickAdd: _onClearPendingQuickAdd,
