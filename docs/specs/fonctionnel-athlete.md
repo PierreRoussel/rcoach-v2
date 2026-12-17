@@ -158,10 +158,10 @@ La partie A récapitule l'existant de façon synthétique : une exigence par dom
 
 ### SPEC-ATH-012 — Export de mes données
 
-- **Priorité** : P1 | **Statut** : à faire. Aujourd'hui l'export se demande par email (`src/routes/help.tsx`).
-- **Description et critères** : voir SPEC-RGPD-004.
+- **Priorité** : P1 | **Statut** : existant. Profil → Compte et sécurité → Aide & légal → « Exporter mes données » (`src/components/profile/AccountDataExportSection.tsx`).
+- **Description et critères** : voir SPEC-RGPD-004 (restes : horodatages de consentement serveur, photos).
 - **Critère d'acceptation supplémentaire** :
-  - [ ] Export CSV des séances au format compatible Hevy / Strong (date, exercice, série, charge, répétitions, RPE), pour faciliter la réversibilité.
+  - [x] Export CSV des séances au format compatible Hevy / Strong (date, exercice, série, charge, répétitions, RPE), pour faciliter la réversibilité. `seances-series.csv` se réimporte avec l'import Hevy de RCoach (test `build-export.test.ts`).
 
 ### SPEC-ATH-013 — Rappels intelligents
 
