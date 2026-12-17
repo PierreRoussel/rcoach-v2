@@ -88,6 +88,8 @@ export default defineConfig(({ mode }) => {
         ],
       },
       workbox: {
+        // woff2 : police auto-hébergée, disponible hors ligne dès l'installation du SW.
+        globPatterns: ['**/*.{js,css,html,woff2}'],
         // Modules lourds réservés à des usages ponctuels (export PDF coach, détecteur
         // de code-barres de repli, import Excel) : hors précache, mis en cache à la
         // première utilisation par la règle `lazy-assets` ci-dessous.
