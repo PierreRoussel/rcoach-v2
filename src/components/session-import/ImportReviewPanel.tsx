@@ -74,7 +74,7 @@ export function ImportReviewPanel({
                   type="button"
                   className={
                     alert.level === 'blocking'
-                      ? 'text-left text-sm font-semibold text-accent-ui underline-offset-2 hover:underline'
+                      ? 'text-left text-sm font-semibold text-brand-accent underline-offset-2 hover:underline'
                       : 'text-left text-sm text-text2 underline-offset-2 hover:underline'
                   }
                   onClick={() => scrollTo(alert.itemKey)}

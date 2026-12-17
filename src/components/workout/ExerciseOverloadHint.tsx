@@ -368,7 +368,7 @@ export function ExerciseOverloadHint({
         >
           <p className="text-xs leading-relaxed text-foreground">{suggestion.message}</p>
           {!isInfoOnly ? (
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Appliqué aux séries de travail uniquement.
             </p>
           ) : null}
@@ -421,7 +421,7 @@ export function ExerciseOverloadHint({
           )}
         </div>
         {!isInfoOnly ? (
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Appliqué aux séries de travail uniquement.
           </p>
         ) : null}

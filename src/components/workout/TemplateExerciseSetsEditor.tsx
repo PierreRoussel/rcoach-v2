@@ -423,7 +423,7 @@ export function TemplateExerciseSetsEditor({
                   }}
                   className={cn(
                     'h-9 min-w-0 flex-1 basis-0 px-2 text-center text-sm font-data',
-                    set.usesGlobalRest && 'text-muted-foreground opacity-60',
+                    set.usesGlobalRest && 'text-text3',
                   )}
                 />
               </div>

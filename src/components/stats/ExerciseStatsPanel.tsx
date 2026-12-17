@@ -237,7 +237,7 @@ export function ExerciseStatsPanel({
                           {session.topSetLabel ?? '—'}
                         </p>
                         {session.maxRpe != null ? (
-                          <p className="text-[10px] text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             RPE max {session.maxRpe}
                           </p>
                         ) : null}

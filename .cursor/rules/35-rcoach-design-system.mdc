@@ -56,6 +56,7 @@ Règles UX détaillées → `36-rcoach-ui-ux-maquettes.mdc` (source `design-hand
 
 - **Oui** : jetons `bg`/`surface`/`surface2`/`line`/`text`/`text2`/`text3`/`cta`/`cta-fg`/`brand-accent`/`accent-ui`/`sage`/`carb`/`prot`/`fat`/`flame` (+ alias shadcn `background`/`foreground`/`muted`…)
 - **Non** : hex `#…` dans routes/components ; `bg-gradient-*` ; `shadow-*` décoratifs
+- **Contraste texte (AA 4,5:1)** : `accent-ui` jamais pour du texte (3,3–3,9:1 en clair ; réservé aux pictos, anneaux, bordures) → `brand-accent`. Pas d'opacité sur du texte (`text2/60`, `opacity-50`…) → `text3`. Taille mini 12 px (`text-xs`).
 - Police unique : Hanken Grotesk (`font-body` / `font-display` = même famille) ; `tabular-nums`
 - Titres page : `PageHeader` ou `h1` 28/700 selon maquette
 
