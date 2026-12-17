@@ -73,27 +73,8 @@ export const MARKETING_NAV = [
   { label: 'Blog', to: '/blog' },
 ] as const
 
-export const MARKETING_STATIC_PATHS = [
-  '/',
-  '/fonctionnalites',
-  '/outils',
-  '/outils/bmr',
-  '/outils/dej',
-  '/outils/img',
-  '/exercices',
-  '/modeles-seance',
-  '/application-musculation',
-  '/application-nutrition',
-  '/pour-les-coachs',
-  '/tarifs',
-  '/blog',
-  '/help',
-  '/about',
-  '/legal/privacy',
-  '/legal/terms',
-  '/legal/cgv',
-  '/legal/mentions-legales',
-] as const
+// Liste des pages publiques prérendues (prérendu, sitemap, _routes.json) :
+// source unique dans scripts/lib/public-routes.mjs (`MARKETING_STATIC_PATHS`).
 
 export function absoluteUrl(path: string): string {
   const normalized = path.startsWith('/') ? path : `/${path}`

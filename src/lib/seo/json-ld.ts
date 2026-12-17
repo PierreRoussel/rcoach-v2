@@ -70,8 +70,9 @@ export function softwareApplicationJsonLd() {
     alternateName: ['rCoach', 'R Coach'],
     applicationCategory: 'HealthApplication',
     applicationSubCategory: 'FitnessApplication',
-    operatingSystem: 'Web, Android',
-    inLanguage: ['fr', 'en'],
+    operatingSystem: 'Web, Android, Wear OS',
+    // Interface uniquement en français (pas d'i18n).
+    inLanguage: 'fr',
     installUrl: PLAY_STORE_URL,
     downloadUrl: PLAY_STORE_URL,
     url: SITE_URL,
