@@ -31,6 +31,27 @@ async function writeActiveDraft(page: Page, draft: unknown | null) {
   }, draft)
 }
 
+function exerciseLine(lineKey: string, name: string, setCount: number) {
+  return {
+    lineKey,
+    exerciseId: `00000000-0000-4000-8000-0000000000${lineKey.slice(-2)}`,
+    exerciseName: name,
+    exerciseNameFr: name,
+    muscleGroup: 'chest',
+    equipment: 'barbell',
+    trackingMode: 'auto',
+    defaultRestSeconds: 60,
+    sets: Array.from({ length: setCount }, (_, setIndex) => ({
+      setIndex,
+      setType: 'normal',
+      weightKg: 20,
+      reps: 10,
+      restSeconds: 60,
+      completedAt: null,
+    })),
+  }
+}
+
 test.describe('séance active : écran allumé et fin de séance', () => {
   test.skip(!account, 'Pas de .local/test-account.md — skip séance active')
   test.use({ viewport: { width: 390, height: 844 } })
@@ -122,6 +143,43 @@ test.describe('séance active : écran allumé et fin de séance', () => {
     await expect
       .poll(() => page.evaluate(() => (window as unknown as { __wakeLock: { releases: number } }).__wakeLock.releases))
       .toBeGreaterThan(0)
+
+    await writeActiveDraft(page, null)
+  })
+
+  test('conseil de réordonnancement : affiché une fois, masqué après « Compris »', async ({
+    page,
+  }) => {
+    await loginWithLocalAccount(page, account!)
+    await dismissAccountDialogs(page)
+    await writeActiveDraft(page, {
+      id: 'current',
+      title: 'E2E conseil',
+      startedAt: new Date(Date.now() - 60_000).toISOString(),
+      sessionMode: 'circuit',
+      defaultRestSeconds: 60,
+      activeStepIndex: 0,
+      lastCompletedStep: null,
+      sourceTemplateId: null,
+      exercises: [
+        exerciseLine('e2e-tip-a1', 'Développé couché', 1),
+        exerciseLine('e2e-tip-b2', 'Rowing barre', 1),
+      ],
+    })
+
+    await page.goto('/app/workout/active')
+    await prepareStablePage(page)
+    await dismissAccountDialogs(page)
+
+    const tip = page.getByTestId('tip-workout-reorder')
+    await expect(tip).toBeVisible()
+    await tip.getByRole('button', { name: 'Compris' }).click()
+    await expect(tip).toHaveCount(0)
+
+    await page.reload()
+    await prepareStablePage(page)
+    await expect(page.getByRole('button', { name: 'Terminer la séance' }).first()).toBeVisible()
+    await expect(page.getByTestId('tip-workout-reorder')).toHaveCount(0)
 
     await writeActiveDraft(page, null)
   })

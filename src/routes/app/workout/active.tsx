@@ -58,7 +58,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { FormMessage } from '@/components/ui/form'
-import { PageHeader, Pill } from '@/design-system'
+import { PageHeader, Pill, TipCard } from '@/design-system'
 import { useLastTemplateSetHistory } from '@/hooks/useLastTemplateSetHistory'
 import { useExerciseLocale } from '@/hooks/useExerciseLocale'
 import { useMaxHeartRate } from '@/hooks/useHeartRateSettings'
@@ -124,6 +124,7 @@ import { buildExerciseSetHistoryFromWorkouts } from '@/lib/workout/template-set-
 import { activeExercisesHaveCoachTargetRpe } from '@/lib/coach/prescription-overlay'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 import { useScreenWakeLock } from '@/hooks/useScreenWakeLock'
+import { useDismissibleTip } from '@/hooks/useDismissibleTip'
 import { describeFinishConfirmation } from '@/lib/workout/finish-confirmation'
 import {
   buildWorkoutCelebrations,
@@ -322,6 +323,7 @@ function ActiveWorkoutPage() {
   const isHolding = useActiveWorkoutStore((state) => state.isHolding)
   // Écran allumé pendant la séance (repos compris) : pas de déverrouillage entre deux séries.
   useScreenWakeLock(Boolean(startedAt))
+  const reorderTip = useDismissibleTip('workout-reorder-set-options')
 
   const exerciseLocale = useExerciseLocale()
 
@@ -999,6 +1001,13 @@ function ActiveWorkoutPage() {
             />
           </button>
         </div>
+
+        {activeExercises.length > 1 && reorderTip.visible ? (
+          <TipCard onDismiss={reorderTip.dismiss} data-testid="tip-workout-reorder">
+            Astuce : faites glisser la poignée d&apos;un exercice pour changer l&apos;ordre, et
+            touchez le numéro d&apos;une série pour ses options.
+          </TipCard>
+        ) : null}
 
         {activeExercises.length === 0 ? (
           <div className="flex flex-col items-center rounded-[20px] bg-surface px-4 py-10 text-center">

@@ -47,3 +47,4 @@ export { SegmentedProgress } from '@/design-system/components/segmented-progress
 export { DrawCheck } from '@/design-system/components/draw-check'
 export { ListSkeleton } from '@/design-system/components/list-skeleton'
 export { QueryErrorState } from '@/design-system/components/query-error-state'
+export { TipCard } from '@/design-system/components/tip-card'
