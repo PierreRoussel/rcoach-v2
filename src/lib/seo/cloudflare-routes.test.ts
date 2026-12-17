@@ -13,6 +13,7 @@ import {
   buildLlmsTxt,
   buildSitemapXml,
   checkPrerenderedHtml,
+  isNoIndexHtml,
   prerenderOutputRelativePath,
   removeSitemapPaths,
   isCoveredByPrerenderWildcard,
@@ -188,6 +189,14 @@ describe('checkPrerenderedHtml', () => {
       'expected exactly 1 <title>, found 2',
       'expected exactly 1 meta description, found 2',
     ])
+  })
+})
+
+describe('isNoIndexHtml', () => {
+  it('detects a robots noindex meta in <head> only', () => {
+    expect(isNoIndexHtml('<html><head><meta name="robots" content="noindex, follow"></head></html>')).toBe(true)
+    expect(isNoIndexHtml('<html><head><meta name="robots" content="index"></head></html>')).toBe(false)
+    expect(isNoIndexHtml('<html><head></head><body>noindex</body></html>')).toBe(false)
   })
 })
 

@@ -119,21 +119,22 @@ export async function fetchPublicExerciseCatalogForGroupSlug(
   return fetchPublicExerciseCatalog({ muscleGroup })
 }
 
-export async function resolvePublicExerciseDetail(
+/** Fiche demandée + les fiches de son groupe (maillage « autres exercices »), en une requête. */
+export async function resolvePublicExerciseDetailWithGroup(
   groupSlug: string,
   exerciseSlug: string,
-): Promise<PublicExerciseCatalogItem | null> {
+): Promise<{ exercise: PublicExerciseCatalogItem | null; group: PublicExerciseCatalogItem[] }> {
   const muscleGroup = muscleGroupFromSlug(groupSlug)
   if (!muscleGroup) {
-    return null
+    return { exercise: null, group: [] }
   }
 
   const inGroup = await fetchPublicExerciseCatalog({ muscleGroup })
-  return (
+  const exercise =
     inGroup.find((item) => item.catalogSlug === exerciseSlug) ??
     inGroup.find((item) => legacyExerciseSlugs(item).includes(exerciseSlug)) ??
     null
-  )
+  return { exercise, group: inGroup }
 }
 
 /**

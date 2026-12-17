@@ -157,6 +157,14 @@ export function checkPrerenderedHtml(routePath, html) {
   return problems
 }
 
+/** Page marquée `noindex` (meta robots) : servie, mais hors sitemap. */
+export function isNoIndexHtml(html) {
+  const head = /<head[\s>][\s\S]*?<\/head>/.exec(html)?.[0] ?? html
+  return [...head.matchAll(/<meta\b[^>]*\bname="robots"[^>]*>/g)].some((match) =>
+    /\bcontent="[^"]*\bnoindex\b/i.test(match[0]),
+  )
+}
+
 /** Retire du sitemap les URL qui n’ont pas pu être prérendues (page absente côté app). */
 export function removeSitemapPaths(sitemapXml, siteUrl, paths) {
   const baseUrl = siteUrl.replace(/\/$/, '')

@@ -13,8 +13,13 @@ import {
   muscleGroupLabelFromSlug,
 } from '@/lib/seo/muscle-group-slugs'
 import {
+  buildExerciseSeoMeta,
+  exerciseCanonicalSlug,
+  pickRelatedExercises,
+} from '@/lib/seo/exercise-seo'
+import {
   publicExerciseDisplayName,
-  resolvePublicExerciseDetail,
+  resolvePublicExerciseDetailWithGroup,
 } from '@/lib/seo/public-exercise-catalog'
 import { getPublicExerciseDemoFileUrl } from '@/lib/storage/exercise-demo'
 import { MUSCLE_GROUP_LABELS } from '@/lib/stats/muscle-groups'
@@ -27,12 +32,12 @@ import { Pill } from '@/design-system'
 import { SITE_DEFAULT_OG_IMAGE } from '@/lib/seo/site'
 
 export const Route = createFileRoute('/_marketing/exercices/$group/$slug')({
-  loader: ({ params }) => resolvePublicExerciseDetail(params.group, params.slug),
+  loader: ({ params }) => resolvePublicExerciseDetailWithGroup(params.group, params.slug),
   component: ExerciseDetailPage,
 })
 
 function ExerciseDetailPage() {
-  const exercise = Route.useLoaderData()
+  const { exercise, group: groupExercises } = Route.useLoaderData()
   const { group, slug } = Route.useParams()
 
   if (!exercise || muscleGroupFromSlug(group) !== exercise.muscleGroup) {
@@ -42,13 +47,20 @@ function ExerciseDetailPage() {
   const titleFr = publicExerciseDisplayName(exercise)
   const groupLabel =
     muscleGroupLabelFromSlug(group) ?? MUSCLE_GROUP_LABELS[exercise.muscleGroup]
-  // Slug actuel (une ancienne URL résolue pointe sa canonique vers la nouvelle).
-  const path = `/exercices/${group}/${exercise.catalogSlug ?? slug}`
+  // Slug actuel (une ancienne URL résolue pointe sa canonique vers la nouvelle) ;
+  // un homonyme suffixé pointe vers la fiche de base.
+  const path = `/exercices/${group}/${exerciseCanonicalSlug(exercise, slug)}`
   const equipmentLabel = formatEquipmentLabel(exercise.equipment)
-  const description =
-    exercise.descriptionFr?.trim() ||
-    `Fiche exercice ${titleFr} (${groupLabel.toLowerCase()}) — équipement : ${equipmentLabel}.`
   const coaching = parseExerciseCoachingCues(exercise.coachingCues)
+  const seo = buildExerciseSeoMeta({
+    name: titleFr,
+    groupLabel,
+    equipmentLabel,
+    descriptionFr: exercise.descriptionFr,
+    coaching,
+  })
+  const description = seo.description
+  const related = pickRelatedExercises(exercise, groupExercises)
   const posterUrl =
     getPublicExerciseDemoFileUrl(exercise.demoPosterFileId) ?? SITE_DEFAULT_OG_IMAGE
 
@@ -57,10 +69,12 @@ function ExerciseDetailPage() {
   return (
     <>
       <PageMeta
-        title={titleFr}
+        title={seo.title}
         description={description}
         path={path}
         ogImage={posterUrl.startsWith('http') ? posterUrl : undefined}
+        noIndex={!seo.indexable}
+        followLinks
       />
       <JsonLdScript
         data={breadcrumbJsonLd([
@@ -141,6 +155,44 @@ function ExerciseDetailPage() {
             <BulletBlock title="Repères" items={coaching?.cues} />
             <BulletBlock title="Erreurs fréquentes" items={coaching?.mistakes} />
           </section>
+        ) : null}
+
+        <section className="rounded-[20px] bg-surface p-5" data-testid="exercise-catalog-facts">
+          <h2 className="text-base font-bold">Fiche technique</h2>
+          <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-text3">Groupe musculaire</dt>
+              <dd className="font-semibold text-text">{groupLabel}</dd>
+            </div>
+            <div>
+              <dt className="text-text3">Équipement</dt>
+              <dd className="font-semibold text-text">{equipmentLabel}</dd>
+            </div>
+          </dl>
+        </section>
+
+        {related.length > 0 ? (
+          <nav aria-labelledby="exercise-related-title" data-testid="exercise-catalog-related">
+            <h2 id="exercise-related-title" className="text-base font-bold">
+              Autres exercices — {groupLabel}
+            </h2>
+            <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+              {related.map((item) => (
+                <li key={item.id}>
+                  <Link
+                    to="/exercices/$group/$slug"
+                    params={{ group, slug: item.catalogSlug ?? '' }}
+                    className="flex items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3 text-sm font-semibold text-text hover:bg-surface2"
+                  >
+                    <span>{publicExerciseDisplayName(item)}</span>
+                    <span className="text-xs font-normal text-text3">
+                      {formatEquipmentLabel(item.equipment)}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         ) : null}
       </article>
     </>
