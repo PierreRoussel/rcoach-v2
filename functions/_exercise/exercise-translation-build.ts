@@ -1,3 +1,5 @@
+import { CATALOG_NAME_FR } from './exercise-name-fr-catalog.ts'
+
 /** null en base = anglicisme conservé en UI FR (name affiché tel quel). */
 
 const ENGLISH_EQUIPMENT_SUFFIXES = [
@@ -67,6 +69,7 @@ const ANGLICISM_PATTERNS = [
  * ou rattache la traduction d'un autre exercice. Prioritaire sur wger.
  */
 export const EXERCISE_NAME_FR_OVERRIDES: ReadonlyMap<string, string> = new Map([
+  ...CATALOG_NAME_FR,
   ['Squat', 'Squat'],
   ['Calf Raise (Machine)', 'Extension des mollets (Machine)'],
   ['Chest Fly (Dumbbell)', 'Écarté (Haltères)'],
