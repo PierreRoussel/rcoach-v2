@@ -16,6 +16,17 @@ export const SITE_DEFAULT_DESCRIPTION =
 export const SITE_DEFAULT_OG_IMAGE = '/og-share-default.png'
 
 /**
+ * Dimensions des images de partage connues (image par défaut et couvertures de
+ * blog générées en 1200×630) ; `null` pour une image externe (poster d'exercice…).
+ */
+export function knownOgImageSize(src: string): { width: number; height: number } | null {
+  if (src === SITE_DEFAULT_OG_IMAGE || src.startsWith('/blog/covers/')) {
+    return { width: 1200, height: 630 }
+  }
+  return null
+}
+
+/**
  * Captures produit (kit Play Store) servies depuis public/marketing.
  * `src` = Obsidienne (sombre, utilisée aussi pour SEO/OG), `srcLight` = Crème.
  * Régénérer : `node assets/play-store/source/generate.mjs [--light]`.

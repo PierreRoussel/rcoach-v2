@@ -50,6 +50,11 @@ test.describe('marketing landing', () => {
         /\.(png|webp|jpe?g)$/,
       )
       await expect(page.locator('head meta[property="og:locale:alternate"]')).toHaveCount(0)
+      await expect(page.locator('head meta[property="og:image:alt"]')).toHaveCount(1)
+      await expect(page.locator('head meta[property="og:image:width"]')).toHaveAttribute(
+        'content',
+        '1200',
+      )
     })
   }
 

@@ -1,12 +1,14 @@
 import { Helmet } from 'react-helmet-async'
 
-import { SITE_DEFAULT_OG_IMAGE, SITE_NAME, absoluteUrl } from '@/lib/seo/site'
+import { SITE_DEFAULT_OG_IMAGE, SITE_NAME, absoluteUrl, knownOgImageSize } from '@/lib/seo/site'
 
 type PageMetaProps = {
   title: string
   description: string
   path: string
   ogImage?: string
+  /** Texte alternatif de l'image de partage (défaut : titre de la page). */
+  ogImageAlt?: string
   ogType?: 'website' | 'article'
   noIndex?: boolean
   /** Avec `noIndex` : laisser les robots suivre les liens (`noindex, follow`). */
@@ -23,6 +25,7 @@ export function PageMeta({
   description,
   path,
   ogImage = SITE_DEFAULT_OG_IMAGE,
+  ogImageAlt,
   ogType = 'website',
   noIndex = false,
   followLinks = false,
@@ -33,6 +36,8 @@ export function PageMeta({
   const canonical = absoluteUrl(path)
   const fullTitle = title.includes(SITE_NAME) ? title : `${title} — ${SITE_NAME}`
   const imageUrl = ogImage.startsWith('http') ? ogImage : absoluteUrl(ogImage)
+  const imageSize = knownOgImageSize(ogImage)
+  const imageAlt = ogImageAlt ?? fullTitle
 
   return (
     <Helmet>
@@ -52,6 +57,9 @@ export function PageMeta({
       <meta property="og:description" content={description} />
       <meta property="og:url" content={canonical} />
       <meta property="og:image" content={imageUrl} />
+      <meta property="og:image:alt" content={imageAlt} />
+      {imageSize ? <meta property="og:image:width" content={String(imageSize.width)} /> : null}
+      {imageSize ? <meta property="og:image:height" content={String(imageSize.height)} /> : null}
       {ogType === 'article' && publishedTime ? (
         <meta property="article:published_time" content={publishedTime} />
       ) : null}
@@ -62,6 +70,7 @@ export function PageMeta({
       <meta name="twitter:title" content={fullTitle} />
       <meta name="twitter:description" content={description} />
       <meta name="twitter:image" content={imageUrl} />
+      <meta name="twitter:image:alt" content={imageAlt} />
     </Helmet>
   )
 }
