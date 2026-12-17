@@ -22,7 +22,7 @@ import {
   resolveCatalogExerciseForEquipment,
 } from '@/lib/workout/exercise-instance-key'
 import { lineKeyOf } from '@/lib/workout/line-key'
-import { Toaster } from 'sonner'
+import { toast, Toaster } from 'sonner'
 import type { ReplaceExerciseSelection } from '@/lib/workout/replace-exercise'
 import { DeviationReasonDialog } from '@/components/workout/DeviationReasonDialog'
 import { UpdateTemplateFromWorkoutDialog } from '@/components/workout/UpdateTemplateFromWorkoutDialog'
@@ -111,6 +111,7 @@ import {
   applyOverloadToWorkingSets,
   isWorkingSet,
 } from '@/lib/workout/progressive-overload'
+import { WARMUP_RESULT_MESSAGES } from '@/lib/workout/warmup-sets'
 import {
   getFreeOverloadAdviceState,
   markFreeOverloadAdviceUsed,
@@ -208,6 +209,7 @@ function ActiveWorkoutPage() {
     removeFromSuperset,
     updatePlannedSet,
     addPlannedSet,
+    generateWarmupForExercise,
     removePlannedSet,
     reorderPlannedSets,
     completeStep,
@@ -238,6 +240,7 @@ function ActiveWorkoutPage() {
       removeFromSuperset: state.removeFromSuperset,
       updatePlannedSet: state.updatePlannedSet,
       addPlannedSet: state.addPlannedSet,
+      generateWarmupForExercise: state.generateWarmupForExercise,
       removePlannedSet: state.removePlannedSet,
       reorderPlannedSets: state.reorderPlannedSets,
       completeStep: state.completeStep,
@@ -1027,6 +1030,15 @@ function ActiveWorkoutPage() {
           void uncompleteStep(exerciseIndex, setIndex)
         }
         onAddPlannedSet={(exerciseIndex) => void addPlannedSet(exerciseIndex)}
+        onGenerateWarmup={(exerciseIndex) => {
+          void generateWarmupForExercise(exerciseIndex).then((status) => {
+            if (status === 'ok') {
+              toast.success('Échauffement ajouté avant vos séries de travail.')
+            } else if (status !== 'unavailable') {
+              toast.error(WARMUP_RESULT_MESSAGES[status])
+            }
+          })
+        }}
         onDeleteSet={(exerciseIndex, setIndex) =>
           void removePlannedSet(exerciseIndex, setIndex)
         }

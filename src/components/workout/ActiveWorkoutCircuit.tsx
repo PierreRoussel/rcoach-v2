@@ -1,4 +1,4 @@
-import { Calculator, Check } from 'lucide-react'
+import { Calculator, Check, Flame } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { ActiveSetOptionsDrawer } from '@/components/workout/ActiveSetOptionsDrawer'
@@ -49,6 +49,9 @@ import type { RpeValue } from '@/lib/workout/rpe-values'
 import { exerciseInstanceKey } from '@/lib/workout/exercise-instance-key'
 import { lineKeyOf } from '@/lib/workout/line-key'
 import { isPlateCalculatorEligible } from '@/lib/workout/plate-calculator'
+import { isWarmupGeneratorEligible } from '@/lib/workout/warmup-sets'
+import { isWorkingSet } from '@/lib/workout/progressive-overload'
+import { Button } from '@/components/ui/button'
 
 type ActiveWorkoutCircuitProps = {
   exercises: ActiveExerciseEntry[]
@@ -86,6 +89,8 @@ type ActiveWorkoutCircuitProps = {
   onStartHold: (exerciseIndex: number, setIndex: number) => void
   onUncompleteStep: (exerciseIndex: number, setIndex: number) => void
   onAddPlannedSet: (exerciseIndex: number) => void
+  /** Spec workout-warmup-generator : génère les échauffements de l'exercice. */
+  onGenerateWarmup?: (exerciseIndex: number) => void
   onDeleteSet: (exerciseIndex: number, setIndex: number) => void
   onReorderSets: (exerciseIndex: number, fromIndex: number, toIndex: number) => void
   onApplyOverloadSuggestion?: (
@@ -143,6 +148,7 @@ export function ActiveWorkoutCircuit({
   onStartHold,
   onUncompleteStep,
   onAddPlannedSet,
+  onGenerateWarmup,
   onDeleteSet,
   onReorderSets,
   onApplyOverloadSuggestion,
@@ -537,6 +543,15 @@ export function ActiveWorkoutCircuit({
           const columnLabels = getSetPerformanceColumnLabels(trackingKind)
           const performanceColumnCount = columnLabels.length
           const plateSetIndex = plateCalculatorSetIndex(index)
+          const canGenerateWarmup =
+            onGenerateWarmup != null &&
+            isWarmupGeneratorEligible({
+              name: exercise.exerciseName,
+              equipment: exercise.equipment ?? null,
+              tracking_mode: exercise.trackingMode,
+            }) &&
+            exercise.sets.some((set) => isWorkingSet(set)) &&
+            !exercise.sets.some((set) => isWorkingSet(set) && set.completedAt)
 
           return (
             <div className="flex w-full flex-col gap-3">
@@ -592,6 +607,19 @@ export function ActiveWorkoutCircuit({
                     : undefined
                 }
               />
+              {canGenerateWarmup ? (
+                <Button
+                  type="button"
+                  variant="soft"
+                  size="sm"
+                  className="self-start"
+                  data-testid="generate-warmup"
+                  onClick={() => onGenerateWarmup?.(index)}
+                >
+                  <Flame className="size-4 text-flame" aria-hidden />
+                  Générer l&apos;échauffement
+                </Button>
+              ) : null}
               <div
                 className="grid w-full gap-1.5 text-center text-xs font-semibold text-text3"
                 style={{

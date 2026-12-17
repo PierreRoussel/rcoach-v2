@@ -68,6 +68,11 @@ import {
   snapshotExerciseLineup,
   type TemplateExerciseLineSnapshot,
 } from '@/lib/workout/template-lineup'
+import {
+  insertGeneratedWarmups,
+  isWarmupGeneratorEligible,
+  type WarmupInsertResult,
+} from '@/lib/workout/warmup-sets'
 
 export type ActiveSet = ActiveSetDraft
 export type ActiveExerciseEntry = ActiveExerciseDraft
@@ -282,6 +287,8 @@ type ActiveWorkoutState = {
     patch: Partial<ActiveSet>,
   ) => Promise<void>
   addPlannedSet: (exerciseIndex: number) => Promise<void>
+  /** Spec workout-warmup-generator : séries d'échauffement avant la 1re série de travail. */
+  generateWarmupForExercise: (exerciseIndex: number) => Promise<WarmupInsertResult['status'] | 'unavailable'>
   removePlannedSet: (exerciseIndex: number, setIndex: number) => Promise<void>
   reorderPlannedSets: (
     exerciseIndex: number,
@@ -1293,6 +1300,35 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       activeStepIndex: get().activeStepIndex,
       lastCompletedStep: get().lastCompletedStep,
     })
+  },
+
+  generateWarmupForExercise: async (exerciseIndex) => {
+    if (get().sessionMode === 'emom') {
+      return 'unavailable'
+    }
+
+    const exercise = get().exercises[exerciseIndex]
+    if (
+      !exercise ||
+      !isWarmupGeneratorEligible({
+        name: exercise.exerciseName,
+        equipment: exercise.equipment ?? null,
+        tracking_mode: exercise.trackingMode,
+      })
+    ) {
+      return 'unavailable'
+    }
+
+    const result = insertGeneratedWarmups(exercise.sets, {
+      equipment: exercise.equipment ?? null,
+      restSeconds: exercise.defaultRestSeconds ?? get().defaultRestSeconds,
+    })
+    if (result.status !== 'ok') {
+      return result.status
+    }
+
+    await applyExerciseSetsChange(get, set, exerciseIndex, result.sets)
+    return 'ok'
   },
 
   removePlannedSet: async (exerciseIndex, setIndex) => {
