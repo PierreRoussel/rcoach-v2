@@ -15,6 +15,7 @@ export const PAGE_META_HEAD_SELECTOR = [
   'meta[name="robots"]',
   'meta[name^="twitter:"]',
   'meta[property^="og:"]',
+  'meta[property^="article:"]',
   'link[rel="canonical"]',
   'link[rel="alternate"][type="text/plain"]',
 ].join(', ')

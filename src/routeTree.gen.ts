@@ -12,7 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as SuppressionCompteRouteImport } from './routes/suppression-compte'
 import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
 import { Route as CguRouteImport } from './routes/cgu'
-import { Route as AboutRouteImport } from './routes/about'
+import { Route as HelpRouteRouteImport } from './routes/help/route'
 import { Route as CoachRouteRouteImport } from './routes/coach/route'
 import { Route as AppRouteRouteImport } from './routes/app/route'
 import { Route as MarketingRouteRouteImport } from './routes/_marketing/route'
@@ -40,6 +40,7 @@ import { Route as MarketingGenerateurEntrainementRouteImport } from './routes/_m
 import { Route as MarketingFonctionnalitesRouteImport } from './routes/_marketing/fonctionnalites'
 import { Route as MarketingApplicationNutritionRouteImport } from './routes/_marketing/application-nutrition'
 import { Route as MarketingApplicationMusculationRouteImport } from './routes/_marketing/application-musculation'
+import { Route as MarketingAboutRouteImport } from './routes/_marketing/about'
 import { Route as AppProfileRouteRouteImport } from './routes/app/profile/route'
 import { Route as AppDietRouteRouteImport } from './routes/app/diet/route'
 import { Route as HelpCoachIndexRouteImport } from './routes/help/coach/index'
@@ -113,9 +114,9 @@ const CguRoute = CguRouteImport.update({
   path: '/cgu',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AboutRoute = AboutRouteImport.update({
-  id: '/about',
-  path: '/about',
+const HelpRouteRoute = HelpRouteRouteImport.update({
+  id: '/help',
+  path: '/help',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CoachRouteRoute = CoachRouteRouteImport.update({
@@ -133,9 +134,9 @@ const MarketingRouteRoute = MarketingRouteRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const HelpIndexRoute = HelpIndexRouteImport.update({
-  id: '/help/',
-  path: '/help/',
-  getParentRoute: () => rootRouteImport,
+  id: '/',
+  path: '/',
+  getParentRoute: () => HelpRouteRoute,
 } as any)
 const CoachIndexRoute = CoachIndexRouteImport.update({
   id: '/',
@@ -256,6 +257,11 @@ const MarketingApplicationMusculationRoute =
     path: '/application-musculation',
     getParentRoute: () => MarketingRouteRoute,
   } as any)
+const MarketingAboutRoute = MarketingAboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => MarketingRouteRoute,
+} as any)
 const AppProfileRouteRoute = AppProfileRouteRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -267,9 +273,9 @@ const AppDietRouteRoute = AppDietRouteRouteImport.update({
   getParentRoute: () => AppRouteRoute,
 } as any)
 const HelpCoachIndexRoute = HelpCoachIndexRouteImport.update({
-  id: '/help/coach/',
-  path: '/help/coach/',
-  getParentRoute: () => rootRouteImport,
+  id: '/coach/',
+  path: '/coach/',
+  getParentRoute: () => HelpRouteRoute,
 } as any)
 const CoachValidateProductRenamesIndexRoute =
   CoachValidateProductRenamesIndexRouteImport.update({
@@ -384,9 +390,9 @@ const OauthAgentAuthorizeRoute = OauthAgentAuthorizeRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const HelpCoachSlugRoute = HelpCoachSlugRouteImport.update({
-  id: '/help/coach/$slug',
-  path: '/help/coach/$slug',
-  getParentRoute: () => rootRouteImport,
+  id: '/coach/$slug',
+  path: '/coach/$slug',
+  getParentRoute: () => HelpRouteRoute,
 } as any)
 const CoachProgramsNewRoute = CoachProgramsNewRouteImport.update({
   id: '/programs/new',
@@ -556,12 +562,13 @@ export interface FileRoutesByFullPath {
   '/': typeof MarketingIndexRoute
   '/app': typeof AppRouteRouteWithChildren
   '/coach': typeof CoachRouteRouteWithChildren
-  '/about': typeof AboutRoute
+  '/help': typeof HelpRouteRouteWithChildren
   '/cgu': typeof CguRoute
   '/confidentialite': typeof ConfidentialiteRoute
   '/suppression-compte': typeof SuppressionCompteRoute
   '/app/diet': typeof AppDietRouteRouteWithChildren
   '/app/profile': typeof AppProfileRouteRouteWithChildren
+  '/about': typeof MarketingAboutRoute
   '/application-musculation': typeof MarketingApplicationMusculationRoute
   '/application-nutrition': typeof MarketingApplicationNutritionRoute
   '/fonctionnalites': typeof MarketingFonctionnalitesRoute
@@ -642,10 +649,10 @@ export interface FileRoutesByFullPath {
   '/coach/clients/$athleteId/workouts/$workoutId': typeof CoachClientsAthleteIdWorkoutsWorkoutIdRoute
 }
 export interface FileRoutesByTo {
-  '/about': typeof AboutRoute
   '/cgu': typeof CguRoute
   '/confidentialite': typeof ConfidentialiteRoute
   '/suppression-compte': typeof SuppressionCompteRoute
+  '/about': typeof MarketingAboutRoute
   '/application-musculation': typeof MarketingApplicationMusculationRoute
   '/application-nutrition': typeof MarketingApplicationNutritionRoute
   '/fonctionnalites': typeof MarketingFonctionnalitesRoute
@@ -731,12 +738,13 @@ export interface FileRoutesById {
   '/_marketing': typeof MarketingRouteRouteWithChildren
   '/app': typeof AppRouteRouteWithChildren
   '/coach': typeof CoachRouteRouteWithChildren
-  '/about': typeof AboutRoute
+  '/help': typeof HelpRouteRouteWithChildren
   '/cgu': typeof CguRoute
   '/confidentialite': typeof ConfidentialiteRoute
   '/suppression-compte': typeof SuppressionCompteRoute
   '/app/diet': typeof AppDietRouteRouteWithChildren
   '/app/profile': typeof AppProfileRouteRouteWithChildren
+  '/_marketing/about': typeof MarketingAboutRoute
   '/_marketing/application-musculation': typeof MarketingApplicationMusculationRoute
   '/_marketing/application-nutrition': typeof MarketingApplicationNutritionRoute
   '/_marketing/fonctionnalites': typeof MarketingFonctionnalitesRoute
@@ -823,12 +831,13 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/coach'
-    | '/about'
+    | '/help'
     | '/cgu'
     | '/confidentialite'
     | '/suppression-compte'
     | '/app/diet'
     | '/app/profile'
+    | '/about'
     | '/application-musculation'
     | '/application-nutrition'
     | '/fonctionnalites'
@@ -909,10 +918,10 @@ export interface FileRouteTypes {
     | '/coach/clients/$athleteId/workouts/$workoutId'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/about'
     | '/cgu'
     | '/confidentialite'
     | '/suppression-compte'
+    | '/about'
     | '/application-musculation'
     | '/application-nutrition'
     | '/fonctionnalites'
@@ -997,12 +1006,13 @@ export interface FileRouteTypes {
     | '/_marketing'
     | '/app'
     | '/coach'
-    | '/about'
+    | '/help'
     | '/cgu'
     | '/confidentialite'
     | '/suppression-compte'
     | '/app/diet'
     | '/app/profile'
+    | '/_marketing/about'
     | '/_marketing/application-musculation'
     | '/_marketing/application-nutrition'
     | '/_marketing/fonctionnalites'
@@ -1088,7 +1098,7 @@ export interface RootRouteChildren {
   MarketingRouteRoute: typeof MarketingRouteRouteWithChildren
   AppRouteRoute: typeof AppRouteRouteWithChildren
   CoachRouteRoute: typeof CoachRouteRouteWithChildren
-  AboutRoute: typeof AboutRoute
+  HelpRouteRoute: typeof HelpRouteRouteWithChildren
   CguRoute: typeof CguRoute
   ConfidentialiteRoute: typeof ConfidentialiteRoute
   SuppressionCompteRoute: typeof SuppressionCompteRoute
@@ -1103,12 +1113,9 @@ export interface RootRouteChildren {
   LegalPrivacyRoute: typeof LegalPrivacyRoute
   LegalSuppressionCompteRoute: typeof LegalSuppressionCompteRoute
   LegalTermsRoute: typeof LegalTermsRoute
-  HelpIndexRoute: typeof HelpIndexRoute
-  HelpCoachSlugRoute: typeof HelpCoachSlugRoute
   OauthAgentAuthorizeRoute: typeof OauthAgentAuthorizeRoute
   ShareTemplateShareTokenRoute: typeof ShareTemplateShareTokenRoute
   ShareWorkoutShareTokenRoute: typeof ShareWorkoutShareTokenRoute
-  HelpCoachIndexRoute: typeof HelpCoachIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1134,11 +1141,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CguRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/about': {
-      id: '/about'
-      path: '/about'
-      fullPath: '/about'
-      preLoaderRoute: typeof AboutRouteImport
+    '/help': {
+      id: '/help'
+      path: '/help'
+      fullPath: '/help'
+      preLoaderRoute: typeof HelpRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/coach': {
@@ -1164,10 +1171,10 @@ declare module '@tanstack/react-router' {
     }
     '/help/': {
       id: '/help/'
-      path: '/help'
+      path: '/'
       fullPath: '/help/'
       preLoaderRoute: typeof HelpIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof HelpRouteRoute
     }
     '/coach/': {
       id: '/coach/'
@@ -1330,6 +1337,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MarketingApplicationMusculationRouteImport
       parentRoute: typeof MarketingRouteRoute
     }
+    '/_marketing/about': {
+      id: '/_marketing/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof MarketingAboutRouteImport
+      parentRoute: typeof MarketingRouteRoute
+    }
     '/app/profile': {
       id: '/app/profile'
       path: '/profile'
@@ -1346,10 +1360,10 @@ declare module '@tanstack/react-router' {
     }
     '/help/coach/': {
       id: '/help/coach/'
-      path: '/help/coach'
+      path: '/coach'
       fullPath: '/help/coach/'
       preLoaderRoute: typeof HelpCoachIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof HelpRouteRoute
     }
     '/coach/validate-product-renames/': {
       id: '/coach/validate-product-renames/'
@@ -1507,10 +1521,10 @@ declare module '@tanstack/react-router' {
     }
     '/help/coach/$slug': {
       id: '/help/coach/$slug'
-      path: '/help/coach/$slug'
+      path: '/coach/$slug'
       fullPath: '/help/coach/$slug'
       preLoaderRoute: typeof HelpCoachSlugRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof HelpRouteRoute
     }
     '/coach/programs/new': {
       id: '/coach/programs/new'
@@ -1733,6 +1747,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface MarketingRouteRouteChildren {
+  MarketingAboutRoute: typeof MarketingAboutRoute
   MarketingApplicationMusculationRoute: typeof MarketingApplicationMusculationRoute
   MarketingApplicationNutritionRoute: typeof MarketingApplicationNutritionRoute
   MarketingFonctionnalitesRoute: typeof MarketingFonctionnalitesRoute
@@ -1754,6 +1769,7 @@ interface MarketingRouteRouteChildren {
 }
 
 const MarketingRouteRouteChildren: MarketingRouteRouteChildren = {
+  MarketingAboutRoute: MarketingAboutRoute,
   MarketingApplicationMusculationRoute: MarketingApplicationMusculationRoute,
   MarketingApplicationNutritionRoute: MarketingApplicationNutritionRoute,
   MarketingFonctionnalitesRoute: MarketingFonctionnalitesRoute,
@@ -1921,11 +1937,27 @@ const CoachRouteRouteWithChildren = CoachRouteRoute._addFileChildren(
   CoachRouteRouteChildren,
 )
 
+interface HelpRouteRouteChildren {
+  HelpIndexRoute: typeof HelpIndexRoute
+  HelpCoachSlugRoute: typeof HelpCoachSlugRoute
+  HelpCoachIndexRoute: typeof HelpCoachIndexRoute
+}
+
+const HelpRouteRouteChildren: HelpRouteRouteChildren = {
+  HelpIndexRoute: HelpIndexRoute,
+  HelpCoachSlugRoute: HelpCoachSlugRoute,
+  HelpCoachIndexRoute: HelpCoachIndexRoute,
+}
+
+const HelpRouteRouteWithChildren = HelpRouteRoute._addFileChildren(
+  HelpRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   MarketingRouteRoute: MarketingRouteRouteWithChildren,
   AppRouteRoute: AppRouteRouteWithChildren,
   CoachRouteRoute: CoachRouteRouteWithChildren,
-  AboutRoute: AboutRoute,
+  HelpRouteRoute: HelpRouteRouteWithChildren,
   CguRoute: CguRoute,
   ConfidentialiteRoute: ConfidentialiteRoute,
   SuppressionCompteRoute: SuppressionCompteRoute,
@@ -1940,12 +1972,9 @@ const rootRouteChildren: RootRouteChildren = {
   LegalPrivacyRoute: LegalPrivacyRoute,
   LegalSuppressionCompteRoute: LegalSuppressionCompteRoute,
   LegalTermsRoute: LegalTermsRoute,
-  HelpIndexRoute: HelpIndexRoute,
-  HelpCoachSlugRoute: HelpCoachSlugRoute,
   OauthAgentAuthorizeRoute: OauthAgentAuthorizeRoute,
   ShareTemplateShareTokenRoute: ShareTemplateShareTokenRoute,
   ShareWorkoutShareTokenRoute: ShareWorkoutShareTokenRoute,
-  HelpCoachIndexRoute: HelpCoachIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

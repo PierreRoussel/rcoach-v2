@@ -1,6 +1,6 @@
 # RCoach
 
-> French strength-training + nutrition app (Android & web). Free to start: workout log, macro diary, weight goal. Premium optional.
+> French strength-training + nutrition app (Android, Wear OS & web). Free to start: workout log, macro diary, weight goal. Premium optional.
 
 ## Product (FR)
 
@@ -19,6 +19,20 @@ Free limits: 4-week history, 6 workout templates, 1 active program, 1 daily load
 Premium (7-day free trial): unlimited history, advanced stats, unlimited templates/programs, weight-goal projection, anti-plateau coach, nutrition tips.
 Not a medical device. No invented competitor rankings in this file.
 
+## Pricing
+
+- Athletes: free plan (no time limit). Premium: 9,99 € per month or 49,99 € per year.
+- Coaches (web coach workspace): Starter free, up to 3 active clients. Pro: 29 € per month or 290 € per year, unlimited clients, no per-client fee.
+- Athletes coached through RCoach use the regular RCoach app; they do not need a paid plan.
+- Details: https://rcoach.fr/tarifs and https://rcoach.fr/pour-les-coachs
+
+## For coaches
+
+- Web workspace to program multi-week plans, prescribe sessions with target RPE and comments, and compare planned vs completed sessions.
+- Client dashboard ranked by drop-off risk, client file with billing follow-up, session PDF export (Pro).
+- Athletes log workouts and food in the RCoach app on Android, Wear OS or the web, even offline at the gym.
+- Landing page: https://rcoach.fr/pour-les-coachs
+
 ## Install
 
 - Android (Google Play): https://play.google.com/store/apps/details?id=com.rcoach.app
@@ -35,6 +49,12 @@ Not a medical device. No invented competitor rankings in this file.
 
 - Home: https://rcoach.fr/
 - Free calculators (BMR, TDEE, body fat): https://rcoach.fr/outils
+- BMR calculator (Mifflin-St Jeor): https://rcoach.fr/outils/bmr
+- TDEE calculator: https://rcoach.fr/outils/dej
+- Body fat calculator: https://rcoach.fr/outils/img
+- Exercise library (French): https://rcoach.fr/exercices
+- Ready-made workout templates: https://rcoach.fr/modeles-seance
+- Workout generator: https://rcoach.fr/generateur-entrainement
 - Features: https://rcoach.fr/fonctionnalites
 - Strength training: https://rcoach.fr/application-musculation
 - Nutrition / macros: https://rcoach.fr/application-nutrition
@@ -47,6 +67,7 @@ Not a medical device. No invented competitor rankings in this file.
 - Terms: https://rcoach.fr/legal/terms
 - Account deletion: https://rcoach.fr/legal/suppression-compte
 - Sitemap: https://rcoach.fr/sitemap.xml
+- Full text of the blog for answer engines: https://rcoach.fr/llms-full.txt
 
 ## Contact
 
@@ -54,18 +75,20 @@ Not a medical device. No invented competitor rankings in this file.
 
 ## Blog articles
 
+- Combien de protéines par jour en musculation ?: https://rcoach.fr/blog/proteines-par-jour-musculation — Besoins en protéines en musculation : grammes par kilo selon l’objectif (prise de masse, sèche, maintien), répartition sur la journée, exemples d’aliments et calcul.
+- Surcharge progressive : la méthode pour progresser chaque semaine: https://rcoach.fr/blog/surcharge-progressive-musculation — Surcharge progressive en musculation : définition, les 4 leviers, la double progression pas à pas, quand faire une décharge et comment l’appliquer dans RCoach.
 - Catalogue de séances de musculation prêtes à l’emploi: https://rcoach.fr/blog/catalogue-seances-musculation — Séances de musculation, HIIT et mobilité classées par catégorie, filtrables par durée, niveau et matériel : comment choisir et lancer la bonne séance avec RCoach.
-- Coaching en ligne : suivre l’écart entre séance prévue et réalisée: https://rcoach.fr/blog/seances-coach-prevu-fait — Remplacer ou sauter un exercice prescrit en indiquant pourquoi, et voir côté coach ce qui était prévu et ce qui a été fait : le suivi prévu / fait de RCoach.
 - Maintien calorique : l’estimer avec ses repas et son poids réels: https://rcoach.fr/blog/maintien-calorique-estimation — Comment calculer son maintien calorique réel (TDEE) à partir des apports saisis et de la tendance de poids sur 6 semaines, avec fourchette et niveau de confiance.
-- Comment suivre ses macros au quotidien: https://rcoach.fr/blog/comment-suivre-ses-macros — Guide pratique pour calculer et suivre vos macros (protéines, glucides, lipides) en musculation et en sèche.
+- Coaching en ligne : suivre l’écart entre séance prévue et réalisée: https://rcoach.fr/blog/seances-coach-prevu-fait — Remplacer ou sauter un exercice prescrit en indiquant pourquoi, et voir côté coach ce qui était prévu et ce qui a été fait : le suivi prévu / fait de RCoach.
 - Espace coach : mieux suivre ses athlètes: https://rcoach.fr/blog/espace-coach-suivi-clients — Comment un coach sportif peut centraliser le suivi clients, programmes et analytics avec un outil pensé pour la musculation et la nutrition.
-- Journal alimentaire sportif : méthode simple: https://rcoach.fr/blog/journal-alimentaire-sportif — Comment tenir un journal alimentaire efficace quand on fait de la musculation : structure, fréquence et erreurs à éviter.
-- Macros et sèche : garder la performance: https://rcoach.fr/blog/macros-seche-performance — Réussir une sèche en musculation sans s’effondrer à l’entraînement : protéines, déficit modéré et suivi des macros.
 - Nutrition et prise de masse musculaire: https://rcoach.fr/blog/conseils-nutrition-prise-de-masse — Conseils nutrition pour une prise de masse maîtrisée : surplus calorique, protéines, timing des repas et suivi des macros.
-- Objectif poids : méthode progressive: https://rcoach.fr/blog/objectif-poids-methode-progressive — Définir et suivre un objectif de poids en sport : perte de gras ou prise de masse avec indicateurs et régularité.
-- Programme musculation débutant : par où commencer: https://rcoach.fr/blog/programme-musculation-debutant — Structurez un programme musculation débutant efficace : fréquence, exercices fondamentaux, progression et récupération.
-- Records personnels en musculation: https://rcoach.fr/blog/records-personnels-musculation — Comprendre et utiliser vos records personnels (PR) pour mesurer la progression en force et en hypertrophie.
-- Scan code-barres : gagner du temps en nutrition: https://rcoach.fr/blog/scan-code-barres-nutrition — Utiliser le scan code-barres pour suivre son alimentation sportive plus vite, avec une base de données fiable et des aliments personnalisés.
 - Streak d’entraînement : rester motivé: https://rcoach.fr/blog/streak-entrainement-motivation — Utiliser les streaks et la accountability pour maintenir une routine sportive durable en musculation et nutrition.
-- Suivre ses séries en musculation: https://rcoach.fr/blog/suivre-ses-series-musculation — Pourquoi et comment noter charges, répétitions et repos pour progresser en musculation sans stagner.
 - Volume d’entraînement : combien pour progresser: https://rcoach.fr/blog/volume-entrainement-musculation — Volume musculation, séries effectives et récupération : comment trouver le bon équilibre pour progresser sans surentraînement.
+- Records personnels en musculation: https://rcoach.fr/blog/records-personnels-musculation — Comprendre et utiliser vos records personnels (PR) pour mesurer la progression en force et en hypertrophie.
+- Suivre ses séries en musculation: https://rcoach.fr/blog/suivre-ses-series-musculation — Pourquoi et comment noter charges, répétitions et repos pour progresser en musculation sans stagner.
+- Programme musculation débutant : par où commencer: https://rcoach.fr/blog/programme-musculation-debutant — Structurez un programme musculation débutant efficace : fréquence, exercices fondamentaux, progression et récupération.
+- Scan code-barres : gagner du temps en nutrition: https://rcoach.fr/blog/scan-code-barres-nutrition — Utiliser le scan code-barres pour suivre son alimentation sportive plus vite, avec une base de données fiable et des aliments personnalisés.
+- Journal alimentaire sportif : méthode simple: https://rcoach.fr/blog/journal-alimentaire-sportif — Comment tenir un journal alimentaire efficace quand on fait de la musculation : structure, fréquence et erreurs à éviter.
+- Comment suivre ses macros au quotidien: https://rcoach.fr/blog/comment-suivre-ses-macros — Guide pratique pour calculer et suivre vos macros (protéines, glucides, lipides) en musculation et en sèche.
+- Macros et sèche : garder la performance: https://rcoach.fr/blog/macros-seche-performance — Réussir une sèche en musculation sans s’effondrer à l’entraînement : protéines, déficit modéré et suivi des macros.
+- Objectif poids : méthode progressive: https://rcoach.fr/blog/objectif-poids-methode-progressive — Définir et suivre un objectif de poids en sport : perte de gras ou prise de masse avec indicateurs et régularité.

@@ -10,6 +10,7 @@ const STATIC_ASSET_EXCLUDES = [
   '/sitemap.xml',
   '/robots.txt',
   '/llms.txt',
+  '/llms-full.txt',
   '/favicon-16x16.png',
   '/favicon-32x32.png',
   '/apple-touch-icon.png',
@@ -42,6 +43,20 @@ export const PRERENDER_DIR_WILDCARDS = [
   '/legal/*',
   '/help/*',
 ]
+
+/**
+ * Fichier HTML prérendu d'une route, relatif à `dist/`.
+ *
+ * `/tarifs` → `tarifs.html` (et non `tarifs/index.html`) : Cloudflare Pages sert
+ * `X.html` à l'adresse `/X` en 200 et redirige `/X/` vers `/X`, alors qu'avec
+ * `X/index.html` il redirige `/X` vers `/X/` (308). Canonical, sitemap, og:url et
+ * liens internes visent `/X` : l'URL servie doit être celle-là, sans redirection.
+ * Un hub et ses enfants cohabitent (`blog.html` + `blog/<slug>.html`).
+ */
+export function prerenderOutputRelativePath(routePath) {
+  const normalized = routePath.replace(/^\/+/, '').replace(/\/+$/, '')
+  return normalized === '' ? 'index.html' : `${normalized}.html`
+}
 
 function xmlEscape(value) {
   return value
@@ -95,8 +110,8 @@ ${urls.join('\n')}
 }
 
 /**
- * Garde-fou du prérendu : une page publique sans H1, ou dont le canonical ne
- * pointe pas sur elle-même, est invisible ou dédupliquée par les moteurs.
+ * Garde-fou du prérendu : une page publique sans H1 unique, ou dont le canonical ne
+ * pointe pas sur elle-même, est mal comprise ou dédupliquée par les moteurs.
  * Retourne la liste des problèmes (vide = OK).
  */
 export function checkPrerenderedHtml(routePath, html) {
@@ -117,11 +132,23 @@ export function checkPrerenderedHtml(routePath, html) {
     const normalize = (value) => (value.length > 1 ? value.replace(/\/$/, '') : value)
     if (normalize(pathname) !== normalize(routePath)) {
       problems.push(`canonical points to "${canonicals[0]}"`)
+    } else if (pathname.length > 1 && pathname.endsWith('/')) {
+      // `/x/` est redirigé vers `/x` (page servie depuis `x.html`).
+      problems.push(`canonical "${canonicals[0]}" has a trailing slash`)
     }
   }
 
-  if (!/<h1[\s>]/.test(html)) {
+  const h1Count = (html.match(/<h1[\s>]/g) ?? []).length
+  if (h1Count === 0) {
     problems.push('no <h1>')
+  } else if (h1Count > 1) {
+    problems.push(`expected exactly 1 <h1>, found ${h1Count}`)
+  }
+
+  const head = /<head[\s>][\s\S]*?<\/head>/.exec(html)?.[0] ?? ''
+  const titles = head.match(/<title[\s>]/g) ?? []
+  if (titles.length !== 1) {
+    problems.push(`expected exactly 1 <title>, found ${titles.length}`)
   }
 
   const descriptions = html.match(/<meta\b[^>]*\bname="description"[^>]*>/g) ?? []
@@ -130,6 +157,14 @@ export function checkPrerenderedHtml(routePath, html) {
   }
 
   return problems
+}
+
+/** Page marquée `noindex` (meta robots) : servie, mais hors sitemap. */
+export function isNoIndexHtml(html) {
+  const head = /<head[\s>][\s\S]*?<\/head>/.exec(html)?.[0] ?? html
+  return [...head.matchAll(/<meta\b[^>]*\bname="robots"[^>]*>/g)].some((match) =>
+    /\bcontent="[^"]*\bnoindex\b/i.test(match[0]),
+  )
 }
 
 /** Retire du sitemap les URL qui n’ont pas pu être prérendues (page absente côté app). */
@@ -163,6 +198,65 @@ export function buildLlmsTxt(baseText, siteUrl, posts) {
   const nextHeading = normalized.indexOf('\n## ', start + LLMS_BLOG_HEADING.length)
   const tail = nextHeading === -1 ? '' : `\n${normalized.slice(nextHeading + 1)}`
   return `${normalized.slice(0, start)}${section}${tail}`
+}
+
+/** Tableau JSX d'un MDX (`<tr><th>…</th></tr>`) → tableau Markdown. */
+function htmlTableToMarkdown(table) {
+  const rows = [...table.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((row) =>
+    [...row[1].matchAll(/<t[hd]>([\s\S]*?)<\/t[hd]>/g)].map((cell) =>
+      cell[1].replace(/<[^>]+>/g, '').replace(/\|/g, '\\|').trim(),
+    ),
+  )
+  if (rows.length === 0) {
+    return ''
+  }
+  const line = (cells) => `| ${cells.join(' | ')} |`
+  return [line(rows[0]), line(rows[0].map(() => '---')), ...rows.slice(1).map(line)].join('\n')
+}
+
+/**
+ * Corps d'un MDX en Markdown lisible hors du site : sans le bloc `meta`, sans
+ * imports/exports ni composants JSX (captures d'écran).
+ */
+export function mdxBodyToMarkdown(mdxSource) {
+  const withoutMeta = mdxSource
+    .replace(/\r\n/g, '\n')
+    .replace(/^export const meta = \{[\s\S]*?\n\}\s*/m, '')
+    .replace(/<table>[\s\S]*?<\/table>/g, htmlTableToMarkdown)
+  return withoutMeta
+    .split('\n')
+    .filter((line) => !/^\s*(import|export)\s/.test(line) && !/^\s*<[A-Za-z/][^>]*>\s*$/.test(line))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
+/**
+ * `llms-full.txt` : le résumé `llms.txt` suivi du texte intégral des articles
+ * (Markdown) et de leurs FAQ, pour les moteurs génératifs qui le lisent.
+ */
+export function buildLlmsFullTxt(llmsText, siteUrl, posts) {
+  const baseUrl = siteUrl.replace(/\/$/, '')
+  const articles = [...posts]
+    .sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)) || a.slug.localeCompare(b.slug))
+    .map((post) => {
+      const header = [
+        `## ${post.title}`,
+        '',
+        `URL: ${baseUrl}/blog/${post.slug}`,
+        `Published: ${post.publishedAt}${post.updatedAt ? ` · Updated: ${post.updatedAt}` : ''}`,
+        '',
+        `> ${post.description}`,
+      ].join('\n')
+      const faq = (post.faq ?? []).length
+        ? `\n\n### FAQ\n\n${post.faq.map((item) => `**${item.question}**\n${item.answer}`).join('\n\n')}`
+        : ''
+      // Titres du corps décalés d'un niveau : chaque article reste une section `##`.
+      const body = post.body.trim().replace(/^(#{1,5})\s/gm, '#$1 ')
+      return `${header}\n\n${body}${faq}`
+    })
+
+  return `${llmsText.trimEnd()}\n\n# Full text of blog articles (French)\n\n${articles.join('\n\n---\n\n')}\n`
 }
 
 const LLMS_HELP_HEADING = '## Coach help center'

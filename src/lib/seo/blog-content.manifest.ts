@@ -221,6 +221,39 @@ export const blogContentManifest: Record<string, BlogContentManifestEntry> = {
       }
     ]
   },
+  "proteines-par-jour-musculation": {
+    "readingMinutes": 6,
+    "headings": [
+      {
+        "id": "combien-de-proteines-selon-votre-objectif",
+        "title": "Combien de protéines selon votre objectif"
+      },
+      {
+        "id": "calculer-son-objectif-en-3-etapes",
+        "title": "Calculer son objectif en 3 étapes"
+      },
+      {
+        "id": "repartir-les-proteines-sur-la-journee",
+        "title": "Répartir les protéines sur la journée"
+      },
+      {
+        "id": "ou-trouver-30-g-de-proteines",
+        "title": "Où trouver 30 g de protéines"
+      },
+      {
+        "id": "les-erreurs-frequentes",
+        "title": "Les erreurs fréquentes"
+      },
+      {
+        "id": "suivre-ses-proteines-avec-rcoach",
+        "title": "Suivre ses protéines avec RCoach"
+      },
+      {
+        "id": "pour-aller-plus-loin",
+        "title": "Pour aller plus loin"
+      }
+    ]
+  },
   "records-personnels-musculation": {
     "readingMinutes": 1,
     "headings": [
@@ -327,6 +360,35 @@ export const blogContentManifest: Record<string, BlogContentManifestEntry> = {
       {
         "id": "exploiter-l-historique",
         "title": "Exploiter l’historique"
+      },
+      {
+        "id": "pour-aller-plus-loin",
+        "title": "Pour aller plus loin"
+      }
+    ]
+  },
+  "surcharge-progressive-musculation": {
+    "readingMinutes": 7,
+    "headings": [
+      {
+        "id": "les-4-leviers-de-la-surcharge-progressive",
+        "title": "Les 4 leviers de la surcharge progressive"
+      },
+      {
+        "id": "la-double-progression-pas-a-pas",
+        "title": "La double progression, pas à pas"
+      },
+      {
+        "id": "regler-l-effort-rpe-et-repetitions-en-reserve",
+        "title": "Régler l’effort : RPE et répétitions en réserve"
+      },
+      {
+        "id": "stagnation-et-semaine-de-decharge",
+        "title": "Stagnation et semaine de décharge"
+      },
+      {
+        "id": "appliquer-la-surcharge-progressive-dans-rcoach",
+        "title": "Appliquer la surcharge progressive dans RCoach"
       },
       {
         "id": "pour-aller-plus-loin",

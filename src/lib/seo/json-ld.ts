@@ -1,15 +1,38 @@
 import type { AeoHowTo } from '@/content/marketing/aeo'
 import {
+  LEGAL_FOUNDED_AT,
+  LEGAL_PUBLISHER_ADDRESS,
+  SUPPORT_EMAIL,
+} from '@/lib/legal/config'
+import {
   PREMIUM_ANNUAL_PRICE_CENTS,
   PREMIUM_MONTHLY_PRICE_CENTS,
 } from '@/lib/admin/subscription-mrr-cents'
 import {
   PLAY_STORE_URL,
   SITE_DEFAULT_DESCRIPTION,
+  SITE_DEFAULT_OG_IMAGE,
   SITE_NAME,
   SITE_URL,
   absoluteUrl,
 } from '@/lib/seo/site'
+
+const FRENCH_MONTHS = [
+  'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
+  'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre',
+]
+
+/** « 27 juillet 2022 » → « 2022-07-27 » (null si le format change). */
+export function frenchDateToIso(value: string): string | null {
+  const match = /^(\d{1,2})\s+(\S+)\s+(\d{4})$/.exec(value.trim())
+  const month = match ? FRENCH_MONTHS.indexOf(match[2]!.toLowerCase()) + 1 : 0
+  if (!match || month === 0) {
+    return null
+  }
+  return `${match[3]}-${String(month).padStart(2, '0')}-${match[1]!.padStart(2, '0')}`
+}
+
+const LEGAL_FOUNDED_AT_ISO = frenchDateToIso(LEGAL_FOUNDED_AT)
 
 const SOFTWARE_FEATURE_LIST = [
   'Carnet de musculation (séries, charges, repos)',
@@ -47,8 +70,9 @@ export function softwareApplicationJsonLd() {
     alternateName: ['rCoach', 'R Coach'],
     applicationCategory: 'HealthApplication',
     applicationSubCategory: 'FitnessApplication',
-    operatingSystem: 'Web, Android',
-    inLanguage: ['fr', 'en'],
+    operatingSystem: 'Web, Android, Wear OS',
+    // Interface uniquement en français (pas d'i18n).
+    inLanguage: 'fr',
     installUrl: PLAY_STORE_URL,
     downloadUrl: PLAY_STORE_URL,
     url: SITE_URL,
@@ -80,6 +104,37 @@ export function organizationJsonLd() {
     logo: absoluteUrl('/logo.png'),
     sameAs: [PLAY_STORE_URL],
     description: SITE_DEFAULT_DESCRIPTION,
+  }
+}
+
+/**
+ * Page « À propos » : AboutPage dont l'entité principale est l'organisation,
+ * avec les informations légales publiques (adresse, contact, création).
+ */
+export function aboutPageJsonLd(input: { description: string }) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'AboutPage',
+    url: absoluteUrl('/about'),
+    name: `À propos de ${SITE_NAME}`,
+    description: input.description,
+    inLanguage: 'fr',
+    mainEntity: {
+      ...organizationJsonLd(),
+      '@context': undefined,
+      ...(LEGAL_FOUNDED_AT_ISO ? { foundingDate: LEGAL_FOUNDED_AT_ISO } : {}),
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: LEGAL_PUBLISHER_ADDRESS,
+        addressCountry: 'FR',
+      },
+      contactPoint: {
+        '@type': 'ContactPoint',
+        contactType: 'customer support',
+        email: SUPPORT_EMAIL,
+        availableLanguage: 'fr',
+      },
+    },
   }
 }
 
@@ -119,21 +174,31 @@ export function blogPostingJsonLd(input: {
   description: string
   slug: string
   publishedAt: string
+  updatedAt?: string
   coverImage?: string
   tags?: string[]
 }) {
+  const url = absoluteUrl(`/blog/${input.slug}`)
+  // Couverture WebP + image matricielle PNG par défaut (jamais le SVG, refusé par Google).
+  const images = [
+    ...(input.coverImage ? [absoluteUrl(input.coverImage)] : []),
+    absoluteUrl(SITE_DEFAULT_OG_IMAGE),
+  ]
   return {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
     headline: input.title,
     description: input.description,
+    url,
     datePublished: input.publishedAt,
+    dateModified: input.updatedAt ?? input.publishedAt,
     inLanguage: 'fr',
     ...(input.tags && input.tags.length > 0 ? { keywords: input.tags.join(', ') } : {}),
-    image: input.coverImage ? absoluteUrl(input.coverImage) : absoluteUrl('/og-share-default.svg'),
+    image: images,
     author: {
       '@type': 'Organization',
       name: SITE_NAME,
+      url: absoluteUrl('/about'),
     },
     publisher: {
       '@type': 'Organization',
@@ -143,7 +208,7 @@ export function blogPostingJsonLd(input: {
         url: absoluteUrl('/logo.png'),
       },
     },
-    mainEntityOfPage: absoluteUrl(`/blog/${input.slug}`),
+    mainEntityOfPage: url,
   }
 }
 

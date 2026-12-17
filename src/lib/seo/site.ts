@@ -16,6 +16,17 @@ export const SITE_DEFAULT_DESCRIPTION =
 export const SITE_DEFAULT_OG_IMAGE = '/og-share-default.png'
 
 /**
+ * Dimensions des images de partage connues (image par défaut et couvertures de
+ * blog générées en 1200×630) ; `null` pour une image externe (poster d'exercice…).
+ */
+export function knownOgImageSize(src: string): { width: number; height: number } | null {
+  if (src === SITE_DEFAULT_OG_IMAGE || src.startsWith('/blog/covers/')) {
+    return { width: 1200, height: 630 }
+  }
+  return null
+}
+
+/**
  * Captures produit (kit Play Store) servies depuis public/marketing.
  * `src` = Obsidienne (sombre, utilisée aussi pour SEO/OG), `srcLight` = Crème.
  * Régénérer : `node assets/play-store/source/generate.mjs [--light]`.
@@ -64,6 +75,8 @@ export const MARKETING_NAV = [
   { label: 'Fonctionnalités', to: '/fonctionnalites' },
   { label: 'Outils', to: '/outils' },
   { label: 'Exercices', to: '/exercices' },
+  { label: 'Modèles de séance', to: '/modeles-seance' },
+  { label: 'Générateur de séance', to: '/generateur-entrainement' },
   { label: 'Musculation', to: '/application-musculation' },
   { label: 'Nutrition', to: '/application-nutrition' },
   { label: 'Coachs', to: '/pour-les-coachs' },
@@ -71,28 +84,8 @@ export const MARKETING_NAV = [
   { label: 'Blog', to: '/blog' },
 ] as const
 
-export const MARKETING_STATIC_PATHS = [
-  '/',
-  '/fonctionnalites',
-  '/outils',
-  '/outils/bmr',
-  '/outils/dej',
-  '/outils/img',
-  '/exercices',
-  '/modeles-seance',
-  '/application-musculation',
-  '/application-nutrition',
-  '/pour-les-coachs',
-  '/tarifs',
-  '/blog',
-  '/help',
-  '/about',
-  '/legal/privacy',
-  '/legal/terms',
-  '/legal/cgv',
-  '/legal/mentions-legales',
-  '/legal/suppression-compte',
-] as const
+// Liste des pages publiques prérendues (prérendu, sitemap, _routes.json) :
+// source unique dans scripts/lib/public-routes.mjs (`MARKETING_STATIC_PATHS`).
 
 export function absoluteUrl(path: string): string {
   const normalized = path.startsWith('/') ? path : `/${path}`

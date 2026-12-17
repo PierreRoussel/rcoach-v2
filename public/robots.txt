@@ -1,7 +1,14 @@
 User-agent: *
 Allow: /
+# Espaces connectés et pages de partage privées : rien à indexer.
+Disallow: /app/
+Disallow: /auth/
+Disallow: /coach/
+Disallow: /share/
+Disallow: /oauth/
 
 # Machine-readable product summary for answer engines
 # https://rcoach.fr/llms.txt
+# https://rcoach.fr/llms-full.txt
 
 Sitemap: https://rcoach.fr/sitemap.xml

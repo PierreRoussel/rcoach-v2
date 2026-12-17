@@ -13,6 +13,7 @@ import {
   MARKETING_PHONE_SHOTS,
   SITE_NAME,
   absoluteUrl,
+  knownOgImageSize,
   marketingPhoneShotSrc,
 } from './site'
 import { PREMIUM_PLAN } from '@/lib/subscription/plans'
@@ -105,5 +106,13 @@ describe('marketing phone shots', () => {
         expect(existsSync(path.join(process.cwd(), 'public', src)), src).toBe(true)
       }
     }
+  })
+})
+
+describe('knownOgImageSize', () => {
+  it('declares 1200×630 for the default image and blog covers only', () => {
+    expect(knownOgImageSize(SITE_DEFAULT_OG_IMAGE)).toEqual({ width: 1200, height: 630 })
+    expect(knownOgImageSize('/blog/covers/x.webp')).toEqual({ width: 1200, height: 630 })
+    expect(knownOgImageSize('https://cdn.example/poster.jpg')).toBeNull()
   })
 })

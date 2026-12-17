@@ -9,7 +9,6 @@ import {
 import { privacyPolicyDocument } from '@/content/legal/privacy'
 import { LEGAL_PATHS, SUPPORT_EMAIL } from '@/lib/legal/config'
 import { isStandaloneDocumentPath } from '@/lib/legal/standalone-documents'
-import { MARKETING_STATIC_PATHS } from '@/lib/seo/site'
 import { MARKETING_STATIC_PATHS as PRERENDER_STATIC_PATHS } from '../../../scripts/lib/public-routes.mjs'
 
 function section(id: string) {
@@ -21,7 +20,6 @@ function section(id: string) {
 describe('page publique de suppression de compte (Google Play)', () => {
   it('est publiée, prérendue et dans le sitemap', () => {
     expect(LEGAL_PATHS.accountDeletion).toBe('/legal/suppression-compte')
-    expect(MARKETING_STATIC_PATHS).toContain(LEGAL_PATHS.accountDeletion)
     expect(PRERENDER_STATIC_PATHS).toContain(LEGAL_PATHS.accountDeletion)
     expect(isStandaloneDocumentPath(LEGAL_PATHS.accountDeletion)).toBe(true)
   })

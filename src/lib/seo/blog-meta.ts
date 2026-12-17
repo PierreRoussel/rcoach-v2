@@ -8,6 +8,8 @@ export const blogPostMetaSchema = z.object({
   title: z.string().min(1),
   description: z.string().min(1),
   publishedAt: z.string().min(1),
+  /** Date de dernière mise à jour éditoriale (AAAA-MM-JJ) : dateModified, sitemap lastmod. */
+  updatedAt: z.string().min(1).optional(),
   category: blogCategorySchema,
   tags: z.array(z.string()),
   coverImage: z.string().min(1).optional(),

@@ -34,7 +34,7 @@ test.describe('marketing landing', () => {
     })
   })
 
-  for (const route of ['/', '/tarifs', '/help', '/legal/privacy']) {
+  for (const route of ['/', '/tarifs', '/help', '/about', '/legal/privacy']) {
     test(`seo head is unique and self-canonical on ${route}`, async ({ page }) => {
       await page.goto(route)
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
@@ -50,8 +50,32 @@ test.describe('marketing landing', () => {
         /\.(png|webp|jpe?g)$/,
       )
       await expect(page.locator('head meta[property="og:locale:alternate"]')).toHaveCount(0)
+      await expect(page.locator('head meta[property="og:image:alt"]')).toHaveCount(1)
+      await expect(page.locator('head meta[property="og:image:width"]')).toHaveAttribute(
+        'content',
+        '1200',
+      )
     })
   }
+
+  test('about page lives in the marketing shell with facts and footer links', async ({ page }) => {
+    await page.goto('/about')
+    await prepareStablePage(page)
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+    await expect(page.getByTestId('about-page').getByText('Plateformes')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Pour les coachs' })).toBeVisible()
+
+    const footer = page.locator('footer')
+    await expect(footer.getByRole('link', { name: 'Modèles de séance' })).toHaveAttribute(
+      'href',
+      '/modeles-seance',
+    )
+    await expect(footer.getByRole('link', { name: 'Générateur de séance' })).toHaveAttribute(
+      'href',
+      '/generateur-entrainement',
+    )
+  })
 
   test('serves llms.txt for answer engines', async ({ request }) => {
     const response = await request.get('/llms.txt')

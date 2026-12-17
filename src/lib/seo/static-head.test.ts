@@ -3,7 +3,7 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { STATIC_HEAD_ATTRIBUTE, removeStaticHeadDefaults } from './static-head'
+import { PAGE_META_HEAD_SELECTOR, STATIC_HEAD_ATTRIBUTE, removeStaticHeadDefaults } from './static-head'
 
 describe('removeStaticHeadDefaults', () => {
   it('removes every element carrying the static-head marker', () => {
@@ -40,5 +40,18 @@ describe('index.html SEO defaults', () => {
     expect(html).not.toMatch(/rel="canonical"/)
     expect(html).not.toMatch(/og:locale:alternate/)
     expect(html).not.toMatch(/og-share-default\.svg/)
+  })
+})
+
+describe('prerender mirror of the PageMeta selector', () => {
+  it('marks the same tags as the app (scripts/prerender-public-routes.mjs)', () => {
+    const script = readFileSync(
+      path.join(process.cwd(), 'scripts/prerender-public-routes.mjs'),
+      'utf8',
+    )
+    const block = /const PAGE_META_HEAD_SELECTOR = \[([\s\S]*?)\]\.join/.exec(script)?.[1] ?? ''
+    const selectors = [...block.matchAll(/'([^']+)'/g)].map((match) => match[1])
+
+    expect(selectors.join(', ')).toBe(PAGE_META_HEAD_SELECTOR)
   })
 })

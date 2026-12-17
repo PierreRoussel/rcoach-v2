@@ -42,7 +42,7 @@ const faqItems = [
 
 function HelpPage() {
   return (
-    <div className="mx-auto min-h-svh max-w-2xl bg-background px-4 py-8">
+    <div className="mx-auto max-w-2xl bg-background px-4 py-8">
       <PageMeta
         title="Aide et support"
         description="Aide RCoach : supprimer son compte, exporter ses données, gérer son abonnement Premium et contacter le support."

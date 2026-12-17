@@ -84,3 +84,82 @@ test.describe('exercise catalog SEO', () => {
     )
   })
 })
+
+const MOCK_CATALOG_WITH_HOMONYM = {
+  list_public_exercises: {
+    value: [
+      ...MOCK_CATALOG.list_public_exercises.value,
+      {
+        id: 'bbbbbbbb-bbbb-cccc-dddd-eeeeeeeeeeee',
+        name: 'Incline Bench Press',
+        nameFr: 'Développé incliné',
+        muscleGroup: 'chest',
+        equipment: 'barbell',
+        descriptionFr: null,
+        coachingCues: { summary: 'Cible le haut des pectoraux.', execution: 'Banc à 30°.' },
+        demoFileId: null,
+        demoPosterFileId: null,
+        contentStatus: 'partial',
+      },
+      {
+        // Homonyme : reçoit le slug suffixé `developpe-couche-cccccccc`.
+        id: 'cccccccc-bbbb-cccc-dddd-eeeeeeeeeeee',
+        name: 'Bench Press',
+        nameFr: 'Développé couché',
+        muscleGroup: 'chest',
+        equipment: 'dumbbell',
+        descriptionFr: null,
+        coachingCues: { execution: 'Haltères au-dessus de la poitrine.' },
+        demoFileId: null,
+        demoPosterFileId: null,
+        contentStatus: 'partial',
+      },
+    ],
+  },
+}
+
+test.describe('exercise sheet enrichment', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route('**/*graphql*/v1', async (route) => {
+      const body = route.request().postDataJSON() as { query?: string }
+      if (body.query?.includes('list_public_exercises')) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: MOCK_CATALOG_WITH_HOMONYM }),
+        })
+        return
+      }
+
+      await route.continue()
+    })
+  })
+
+  test('shows its facts and links other exercises of the group', async ({ page }) => {
+    await page.goto('/exercices/pectoraux/developpe-couche')
+    await prepareStablePage(page)
+
+    await expect(page).toHaveTitle(/Développé couché : bien l’exécuter/i)
+    const facts = page.getByTestId('exercise-catalog-facts')
+    await expect(facts.getByText('Groupe musculaire')).toBeVisible()
+    await expect(facts.getByText('Équipement')).toBeVisible()
+
+    const related = page.getByTestId('exercise-catalog-related')
+    await expect(related.getByRole('link', { name: /Développé incliné/i })).toBeVisible()
+    // L'homonyme n'est pas proposé comme « autre exercice ».
+    await expect(related.getByRole('link', { name: /Développé couché/i })).toHaveCount(0)
+
+    await related.getByRole('link', { name: /Développé incliné/i }).click()
+    await expect(page.getByRole('heading', { level: 1, name: /Développé incliné/i })).toBeVisible()
+  })
+
+  test('suffixed homonym points its canonical to the base sheet', async ({ page }) => {
+    await page.goto('/exercices/pectoraux/developpe-couche-cccccccc')
+    await prepareStablePage(page)
+
+    await expect(page.getByRole('heading', { level: 1, name: /Développé couché/i })).toBeVisible()
+    await expect(page.getByText(/Haltères au-dessus de la poitrine/i)).toBeVisible()
+    const canonical = page.locator('link[rel="canonical"][href*="exercices"]')
+    await expect(canonical).toHaveAttribute('href', /exercices\/pectoraux\/developpe-couche$/)
+  })
+})

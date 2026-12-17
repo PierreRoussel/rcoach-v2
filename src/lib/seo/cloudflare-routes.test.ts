@@ -10,12 +10,16 @@ import {
   CLOUDFLARE_ROUTES_MAX_RULES,
   PRERENDER_DIR_WILDCARDS,
   buildCloudflareRoutesJson,
+  buildLlmsFullTxt,
   buildLlmsTxt,
   buildSitemapXml,
   checkPrerenderedHtml,
+  isNoIndexHtml,
+  prerenderOutputRelativePath,
   removeSitemapPaths,
   isCoveredByPrerenderWildcard,
   isPrerenderWildcardHub,
+  mdxBodyToMarkdown,
 } from '../../../scripts/lib/seo-deploy.mjs'
 
 describe('buildCloudflareRoutesJson', () => {
@@ -139,7 +143,7 @@ describe('buildLlmsTxt', () => {
 describe('checkPrerenderedHtml', () => {
   const page = (head: string, body = '<h1>Titre</h1>') =>
     `<html><head>${head}</head><body>${body}</body></html>`
-  const description = '<meta name="description" content="x">'
+  const description = '<title>Tarifs — RCoach</title><meta name="description" content="x">'
 
   it('accepts a page whose canonical points to itself', () => {
     const html = page(`${description}<link rel="canonical" href="https://rcoach.fr/tarifs">`)
@@ -147,6 +151,33 @@ describe('checkPrerenderedHtml', () => {
     expect(
       checkPrerenderedHtml('/', page(`${description}<link rel="canonical" href="https://rcoach.fr/">`)),
     ).toEqual([])
+  })
+
+  it('requires exactly one <title> in <head>', () => {
+    const canonical = '<link rel="canonical" href="https://rcoach.fr/tarifs">'
+    expect(
+      checkPrerenderedHtml(
+        '/tarifs',
+        page(`${description}${canonical}<title data-default-title>RCoach — défaut</title>`),
+      ),
+    ).toEqual(['expected exactly 1 <title>, found 2'])
+    expect(
+      checkPrerenderedHtml('/tarifs', page(`<meta name="description" content="x">${canonical}`)),
+    ).toEqual(['expected exactly 1 <title>, found 0'])
+  })
+
+  it('requires exactly one <h1>', () => {
+    const head = `${description}<link rel="canonical" href="https://rcoach.fr/blog/x">`
+    expect(checkPrerenderedHtml('/blog/x', page(head, '<h1>Titre</h1><h1 class="a">Doublon</h1>'))).toEqual([
+      'expected exactly 1 <h1>, found 2',
+    ])
+  })
+
+  it('flags a canonical with a trailing slash (redirected URL)', () => {
+    const html = page(`${description}<link rel="canonical" href="https://rcoach.fr/tarifs/">`)
+    expect(checkPrerenderedHtml('/tarifs', html)).toEqual([
+      'canonical "https://rcoach.fr/tarifs/" has a trailing slash',
+    ])
   })
 
   it('flags a canonical to another page, duplicates and a missing h1', () => {
@@ -157,8 +188,41 @@ describe('checkPrerenderedHtml', () => {
     ).toEqual([
       'expected exactly 1 canonical, found 2',
       'no <h1>',
+      'expected exactly 1 <title>, found 2',
       'expected exactly 1 meta description, found 2',
     ])
+  })
+})
+
+describe('isNoIndexHtml', () => {
+  it('detects a robots noindex meta in <head> only', () => {
+    expect(isNoIndexHtml('<html><head><meta name="robots" content="noindex, follow"></head></html>')).toBe(true)
+    expect(isNoIndexHtml('<html><head><meta name="robots" content="index"></head></html>')).toBe(false)
+    expect(isNoIndexHtml('<html><head></head><body>noindex</body></html>')).toBe(false)
+  })
+})
+
+describe('prerenderOutputRelativePath', () => {
+  it('writes route.html so Cloudflare Pages serves /route without a trailing-slash redirect', () => {
+    expect(prerenderOutputRelativePath('/')).toBe('index.html')
+    expect(prerenderOutputRelativePath('/tarifs')).toBe('tarifs.html')
+    expect(prerenderOutputRelativePath('/tarifs/')).toBe('tarifs.html')
+    expect(prerenderOutputRelativePath('/blog')).toBe('blog.html')
+    expect(prerenderOutputRelativePath('/blog/volume-entrainement-musculation')).toBe(
+      'blog/volume-entrainement-musculation.html',
+    )
+    expect(prerenderOutputRelativePath('/exercices/dos/tirage-vertical')).toBe(
+      'exercices/dos/tirage-vertical.html',
+    )
+  })
+
+  it('never produces a directory index that would trigger the /x → /x/ redirect', () => {
+    for (const routePath of listPublicPrerenderPaths()) {
+      const file = prerenderOutputRelativePath(routePath)
+      if (routePath !== '/') {
+        expect(file, routePath).not.toMatch(/(^|\/)index\.html$/)
+      }
+    }
   })
 })
 
@@ -171,5 +235,85 @@ describe('removeSitemapPaths', () => {
     expect(out).toContain('<loc>https://rcoach.fr/exercices/dos/b</loc>')
     expect(out).toContain('<loc>https://rcoach.fr</loc>')
     expect(out.match(/<url>/g)).toHaveLength(2)
+  })
+})
+
+describe('llms-full.txt', () => {
+  it('turns an MDX article into plain Markdown without meta nor JSX', () => {
+    const source = `export const meta = {
+  title: 'T',
+}
+
+**En bref :** texte.
+
+<AppScreenshot shot={3} alt="x" />
+
+## Section
+`
+    expect(mdxBodyToMarkdown(source)).toBe('**En bref :** texte.\n\n## Section')
+  })
+
+  it('turns JSX tables into Markdown tables', () => {
+    const source = `<div className="overflow-x-auto">
+<table>
+  <thead>
+    <tr><th>Levier</th><th>Exemple</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Charge</td><td>60 kg | 62,5 kg</td></tr>
+  </tbody>
+</table>
+</div>`
+    expect(mdxBodyToMarkdown(source)).toBe(
+      '| Levier | Exemple |\n| --- | --- |\n| Charge | 60 kg \\| 62,5 kg |',
+    )
+  })
+
+  it('appends every article with its URL, FAQ and nested headings', () => {
+    const out = buildLlmsFullTxt('# RCoach\n', 'https://rcoach.fr/', [
+      {
+        slug: 'a',
+        title: 'Article A',
+        description: 'Desc.',
+        publishedAt: '2026-01-01',
+        body: '## Partie\n\nTexte.',
+        faq: [{ question: 'Q ?', answer: 'R.' }],
+      },
+    ])
+    expect(out).toContain('## Article A\n\nURL: https://rcoach.fr/blog/a')
+    expect(out).toContain('### Partie')
+    expect(out).toContain('### FAQ\n\n**Q ?**\nR.')
+  })
+
+  it('covers the whole MDX corpus', () => {
+    const posts = listBlogPosts()
+    const out = buildLlmsFullTxt(
+      '# RCoach\n',
+      'https://rcoach.fr',
+      posts.map((post) => ({ ...post, body: mdxBodyToMarkdown(post.source) })),
+    )
+    for (const post of posts) {
+      expect(out).toContain(`URL: https://rcoach.fr/blog/${post.slug}`)
+    }
+    expect(out).not.toMatch(/<AppScreenshot|export const meta/)
+  })
+})
+
+describe('public/llms.txt', () => {
+  it('states the current prices (billing constants)', async () => {
+    const fs = await import('node:fs')
+    const path = await import('node:path')
+    const { PREMIUM_ANNUAL_PRICE_CENTS, PREMIUM_MONTHLY_PRICE_CENTS } = await import(
+      '@/lib/admin/subscription-mrr-cents'
+    )
+    const { COACH_PLANS } = await import('@/content/marketing/coach-landing')
+    const llms = fs.readFileSync(path.resolve(__dirname, '../../../public/llms.txt'), 'utf8')
+    const euros = (cents: number) =>
+      Number.isInteger(cents / 100) ? `${cents / 100} €` : `${(cents / 100).toFixed(2).replace('.', ',')} €`
+    const pro = COACH_PLANS.find((plan) => plan.id === 'pro')!
+
+    expect(llms).toContain(`Premium: ${euros(PREMIUM_MONTHLY_PRICE_CENTS)} per month or ${euros(PREMIUM_ANNUAL_PRICE_CENTS)} per year`)
+    expect(llms).toContain(`Pro: ${euros(pro.monthlyPriceCents)} per month or ${euros(pro.annualPriceCents)} per year`)
+    expect(llms).toContain('https://rcoach.fr/llms-full.txt')
   })
 })

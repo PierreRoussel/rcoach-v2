@@ -6,8 +6,18 @@ import { fileURLToPath } from 'node:url'
 
 import { chromium } from 'playwright'
 
-import { listPublicPrerenderPathsAsync, listSitemapLastmodByPath } from './lib/public-routes.mjs'
-import { buildSitemapXml, checkPrerenderedHtml } from './lib/seo-deploy.mjs'
+import {
+  MARKETING_STATIC_PATHS,
+  listPublicPrerenderPathsAsync,
+  listSitemapLastmodByPath,
+} from './lib/public-routes.mjs'
+import { listStaticPageLastmodByPath } from './lib/static-lastmod.mjs'
+import {
+  buildSitemapXml,
+  checkPrerenderedHtml,
+  isNoIndexHtml,
+  prerenderOutputRelativePath,
+} from './lib/seo-deploy.mjs'
 
 // Miroir de src/lib/seo/static-head.ts (script Node sans alias TS).
 const STATIC_HEAD_ATTRIBUTE = 'data-static-head'
@@ -18,6 +28,7 @@ const PAGE_META_HEAD_SELECTOR = [
   'meta[name="robots"]',
   'meta[name^="twitter:"]',
   'meta[property^="og:"]',
+  'meta[property^="article:"]',
   'link[rel="canonical"]',
   'link[rel="alternate"][type="text/plain"]',
 ].join(', ')
@@ -96,12 +107,7 @@ function stopPreview(child) {
 }
 
 function routeToOutputFile(routePath) {
-  if (routePath === '/') {
-    return path.join(distDir, 'index.html')
-  }
-
-  const normalized = routePath.replace(/^\//, '').replace(/\/$/, '')
-  return path.join(distDir, normalized, 'index.html')
+  return path.join(distDir, prerenderOutputRelativePath(routePath))
 }
 
 /**
@@ -130,8 +136,10 @@ async function prerenderRoute(context, routePath) {
     return { rendered: false }
   }
 
-  // Slug de fiche en double : l'app peut résoudre l'URL (ancien slug) mais
-  // désigner une autre URL comme canonique. On rend la canonique à la place.
+  // Fiche en double (homonyme suffixé, ancien slug) : l'app résout l'URL mais
+  // désigne une autre fiche comme canonique. On fige la page telle quelle (son
+  // canonical pointe vers l'autre fiche), hors sitemap, et on rend la canonique.
+  let expectedCanonicalPath = routePath
   if (isCatalogDetailPath(routePath)) {
     const canonicalPath = await page.evaluate(() => {
       const links = document.head.querySelectorAll('link[rel="canonical"]')
@@ -139,9 +147,8 @@ async function prerenderRoute(context, routePath) {
       return href ? new URL(href, location.href).pathname.replace(/(.)\/$/, '$1') : null
     })
     if (canonicalPath && canonicalPath !== routePath && isCatalogDetailPath(canonicalPath)) {
-      await page.close()
-      console.warn(`Skipped ${routePath}: its canonical page is ${canonicalPath}`)
-      return { rendered: false, canonicalPath }
+      console.warn(`Unlisted ${routePath}: its canonical page is ${canonicalPath}`)
+      expectedCanonicalPath = canonicalPath
     }
   }
 
@@ -152,12 +159,22 @@ async function prerenderRoute(context, routePath) {
       for (const element of document.head.querySelectorAll(selector)) {
         element.setAttribute(attribute, '')
       }
+      // Un seul <title> dans le HTML figé : le titre de la page remplace le texte
+      // du titre par défaut de index.html. Celui-ci garde `data-default-title`
+      // (non retiré au démarrage), il reste le repli des routes sans PageMeta.
+      const defaultTitle = document.head.querySelector('title[data-default-title]')
+      const pageTitles = [...document.head.querySelectorAll('title:not([data-default-title])')]
+      const pageTitle = pageTitles[pageTitles.length - 1]
+      if (defaultTitle && pageTitle) {
+        defaultTitle.textContent = pageTitle.textContent
+        for (const title of pageTitles) title.remove()
+      }
     },
     { selector: PAGE_META_HEAD_SELECTOR, attribute: STATIC_HEAD_ATTRIBUTE },
   )
 
   const html = await page.content()
-  const problems = checkPrerenderedHtml(routePath, html)
+  const problems = checkPrerenderedHtml(expectedCanonicalPath, html)
   if (problems.length > 0) {
     throw new Error(`Prerender check failed for ${routePath}: ${problems.join('; ')}`)
   }
@@ -167,7 +184,14 @@ async function prerenderRoute(context, routePath) {
   await page.close()
 
   console.log(`Prerendered ${routePath} -> ${path.relative(distDir, outputFile)}`)
-  return { rendered: true }
+  // Une page noindex (fiche sans contenu) ou non canonique reste servie mais
+  // ne figure pas dans le sitemap.
+  const inSitemap = expectedCanonicalPath === routePath && !isNoIndexHtml(html)
+  return {
+    rendered: true,
+    inSitemap,
+    ...(expectedCanonicalPath !== routePath ? { canonicalPath: expectedCanonicalPath } : {}),
+  }
 }
 
 async function main() {
@@ -181,6 +205,7 @@ async function main() {
   let preview = null
   let startedPreview = false
   const skipped = []
+  const unlisted = []
 
   try {
     await waitForServer(`${previewOrigin}/`)
@@ -214,6 +239,8 @@ async function main() {
           const result = await prerenderRoute(context, routePath)
           if (!result.rendered) {
             skipped.push(routePath)
+          } else if (!result.inSitemap) {
+            unlisted.push(routePath)
           }
           if (result.canonicalPath && !queued.has(result.canonicalPath)) {
             queued.add(result.canonicalPath)
@@ -231,19 +258,25 @@ async function main() {
     }
 
     const added = routes.filter((routePath) => !initialRoutes.has(routePath) && !skipped.includes(routePath))
-    if (skipped.length > 0 || added.length > 0) {
+    if (skipped.length > 0 || added.length > 0 || unlisted.length > 0) {
       const sitemapFile = path.join(distDir, 'sitemap.xml')
       if (fs.existsSync(sitemapFile)) {
         const siteUrl = (process.env.VITE_LEGAL_BASE_URL ?? 'https://rcoach.fr').replace(/\/$/, '')
-        const kept = routes.filter((routePath) => !skipped.includes(routePath))
+        const kept = routes.filter(
+          (routePath) => !skipped.includes(routePath) && !unlisted.includes(routePath),
+        )
         fs.writeFileSync(
           sitemapFile,
-          buildSitemapXml(siteUrl, kept, listSitemapLastmodByPath()),
+          buildSitemapXml(siteUrl, kept, {
+            ...listStaticPageLastmodByPath(MARKETING_STATIC_PATHS),
+            ...listSitemapLastmodByPath(),
+          }),
           'utf8',
         )
       }
       console.warn(
-        `Skipped ${skipped.length} catalog pages the app does not resolve or that duplicate a canonical page; ` +
+        `Skipped ${skipped.length} catalog pages the app does not resolve; ` +
+          `${unlisted.length} pages kept out of the sitemap (noindex or duplicate of a canonical page); ` +
           `added ${added.length} canonical pages (sitemap rebuilt).`,
       )
     }
