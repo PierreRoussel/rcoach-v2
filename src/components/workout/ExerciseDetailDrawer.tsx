@@ -21,6 +21,8 @@ import {
   resolveExerciseCoaching,
   type ExerciseContentStatus,
 } from '@/lib/workout/exercise-coaching'
+import { useAuth } from '@/lib/nhost/AuthProvider'
+import { getExerciseDemoFileUrl } from '@/lib/storage/exercise-demo'
 import { formatEquipmentLabel } from '@/lib/workout/exercise-labels'
 
 export type ExerciseDetailDrawerTarget = Pick<
@@ -72,6 +74,11 @@ export function ExerciseDetailDrawer({
   )
   const { data: content, isLoading } = useExerciseContent(exercise?.exerciseId, open)
   const muscleGroup = content?.muscle_group ?? exercise?.muscleGroup
+  const { nhost } = useAuth()
+  const illustrationUrl = useMemo(
+    () => getExerciseDemoFileUrl(nhost, content?.demo_poster_file_id),
+    [content?.demo_poster_file_id, nhost],
+  )
 
   const muscleLabel = useMemo(() => {
     if (!muscleGroup) {
@@ -150,6 +157,12 @@ export function ExerciseDetailDrawer({
                 muscleGroup={muscleGroup}
                 contentStatus={contentStatus}
                 exerciseName={displayExerciseName || exercise.exerciseName}
+              />
+            ) : illustrationUrl ? (
+              <img
+                src={illustrationUrl}
+                alt={`Illustration ${displayExerciseName || exercise.exerciseName}`}
+                className="aspect-[4/3] w-full rounded-2xl bg-muted object-cover ring-1 ring-black/8"
               />
             ) : null}
 

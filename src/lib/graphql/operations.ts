@@ -792,6 +792,8 @@ export const LIST_ALL_EXERCISES = `
       equipment_options
       is_public
       tracking_mode
+      description_fr
+      demo_poster_file_id
       created_by
       forked_from_id
       fork_status
@@ -833,6 +835,8 @@ export const INSERT_EXERCISE = `
       equipment_options
       is_public
       tracking_mode
+      description_fr
+      demo_poster_file_id
       content_status
     }
   }
@@ -4869,6 +4873,8 @@ const EXERCISE_FORK_FIELDS_FRAGMENT = `
       equipment_options
       is_public
       tracking_mode
+      description_fr
+      demo_poster_file_id
       created_by
       forked_from_id
       fork_status
@@ -4910,6 +4916,8 @@ ${EXERCISE_FORK_FIELDS_FRAGMENT}
         secondary_muscle_groups
         equipment
         tracking_mode
+        description_fr
+        demo_poster_file_id
       }
     }
   }

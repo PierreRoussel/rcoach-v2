@@ -81,7 +81,10 @@ export function useSaveExerciseEdit() {
       return data.insert_exercises_one
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['exercises'] })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['exercises'] }),
+        queryClient.invalidateQueries({ queryKey: ['exercise-content'] }),
+      ])
     },
   })
 }

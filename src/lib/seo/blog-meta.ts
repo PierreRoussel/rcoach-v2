@@ -11,6 +11,9 @@ export const blogPostMetaSchema = z.object({
   coverImage: z.string().min(1).optional(),
   readingMinutes: z.number().int().positive().optional(),
   relatedSlugs: z.array(z.string().min(1)).optional(),
+  faq: z
+    .array(z.object({ question: z.string().min(1), answer: z.string().min(1) }))
+    .optional(),
   featuredAppScreens: z.array(z.number().int().min(0).max(3)).optional(),
 })
 

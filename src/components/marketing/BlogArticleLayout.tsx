@@ -8,7 +8,7 @@ import { Pill } from '@/design-system'
 import { PageMeta } from '@/lib/seo/PageMeta'
 import type { BlogPost } from '@/lib/seo/blog'
 import { formatBlogDate, formatBlogReadingTime, getBlogCategoryLabel } from '@/lib/seo/blog'
-import { blogPostingJsonLd, breadcrumbJsonLd } from '@/lib/seo/json-ld'
+import { blogPostingJsonLd, breadcrumbJsonLd, faqPageJsonLd } from '@/lib/seo/json-ld'
 
 type BlogArticleLayoutProps = {
   post: BlogPost
@@ -35,6 +35,7 @@ export function BlogArticleLayout({ post, Content }: BlogArticleLayoutProps) {
             { name: 'Blog', path: '/blog' },
             { name: post.title, path: `/blog/${slug}` },
           ]),
+          ...(post.faq && post.faq.length > 0 ? [faqPageJsonLd(post.faq)] : []),
         ]}
       />
 

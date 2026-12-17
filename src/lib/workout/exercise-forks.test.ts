@@ -81,3 +81,22 @@ describe('buildExerciseChangeSql', () => {
     expect(sql).toContain("WHERE id = 'base';")
   })
 })
+
+describe('description et illustration', () => {
+  it('sont comparées comme les autres champs', () => {
+    const diff = diffExerciseFork(
+      { name: 'Squat', description_fr: 'Ancienne', demo_poster_file_id: null },
+      { name: 'Squat', description_fr: '  Nouvelle  ', demo_poster_file_id: 'f1' },
+    )
+    expect(diff.map((entry) => [entry.field, entry.after])).toEqual([
+      ['description_fr', 'Nouvelle'],
+      ['demo_poster_file_id', 'Image personnalisée'],
+    ])
+  })
+
+  it('figurent dans le SQL rejouable', () => {
+    const sql = buildExerciseChangeSql('base', { name: 'Squat', description_fr: "Dos droit, l'œil devant", demo_poster_file_id: 'f1' })
+    expect(sql).toContain("description_fr = 'Dos droit, l''œil devant',")
+    expect(sql).toContain("demo_poster_file_id = 'f1'::uuid,")
+  })
+})

@@ -147,7 +147,18 @@ export function useCreateExercise() {
       equipment: string
       is_public?: boolean
       tracking_mode?: string
+      description_fr?: string | null
+      demo_poster_file_id?: string | null
     }) => {
+      // Contenu fourni par l'utilisateur : pas d'enrichissement automatique qui l'écraserait.
+      const customContent = Boolean(input.description_fr?.trim() || input.demo_poster_file_id)
+      const contentFields = customContent
+        ? {
+            description_fr: input.description_fr?.trim() || null,
+            demo_poster_file_id: input.demo_poster_file_id ?? null,
+            content_status: 'partial',
+          }
+        : { content_status: 'pending' }
       try {
         const data = await graphqlRequest<{ insert_exercises_one: Exercise | null }>(
           nhost,
@@ -159,7 +170,7 @@ export function useCreateExercise() {
               equipment: input.equipment,
               is_public: input.is_public ?? false,
               tracking_mode: input.tracking_mode ?? 'auto',
-              content_status: 'pending',
+              ...contentFields,
             },
           },
         )
@@ -183,7 +194,7 @@ export function useCreateExercise() {
               equipment: input.equipment,
               is_public: input.is_public ?? false,
               tracking_mode: input.tracking_mode ?? 'auto',
-              content_status: 'pending',
+              ...contentFields,
             },
           },
         )
@@ -192,7 +203,9 @@ export function useCreateExercise() {
     },
     onSuccess: (exercise) => {
       if (exercise) {
-        void requestExerciseContentEnrichment(nhost, exercise.id)
+        if (exercise.content_status === 'pending') {
+          void requestExerciseContentEnrichment(nhost, exercise.id)
+        }
         queryClient.setQueryData<Exercise[]>(['exercises', 'all'], (current) => {
           if (!current) {
             return [exercise]
