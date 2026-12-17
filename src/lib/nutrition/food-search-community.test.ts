@@ -227,3 +227,30 @@ describe('searchFoodsInDatabase — synonymes', () => {
     expect(results[0]?.id).toBe('fillet')
   })
 })
+
+describe('searchFoodsInDatabase — une seule vague réseau', () => {
+  beforeEach(() => {
+    graphqlRequest.mockReset()
+  })
+
+  it('lance mes aliments, communauté, CIQUAL et OFF base ensemble', async () => {
+    let inFlight = 0
+    let maxInFlight = 0
+    graphqlRequest.mockImplementation(async () => {
+      inFlight += 1
+      maxInFlight = Math.max(maxInFlight, inFlight)
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      inFlight -= 1
+      return {
+        foods: [food({ id: 'x', name: 'Poulet rôti', source: 'user', user_id: ME })],
+        prefixMatches: [],
+        containsMatches: [],
+      }
+    })
+
+    await searchFoodsInDatabase(nhost, 'poulet', { userId: ME })
+
+    expect(graphqlRequest).toHaveBeenCalledTimes(4)
+    expect(maxInFlight).toBe(4)
+  })
+})

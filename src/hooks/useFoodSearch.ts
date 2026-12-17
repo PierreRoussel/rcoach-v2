@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
-import { cacheFood, searchCachedFoods } from '@/lib/nutrition/offline-food'
+import { cacheFood, cacheFoods, searchCachedFoods } from '@/lib/nutrition/offline-food'
 import { findFoodByBarcodeInDatabase } from '@/lib/nutrition/barcode-lookup'
 import { resolveOffDraftFromBarcode } from '@/lib/nutrition/off-product-lookup'
 import {
@@ -52,7 +52,8 @@ export function mapOffDraftToFoodSearchResult(draft: OffFoodDraft): FoodSearchRe
   }
 }
 
-const SEARCH_DEBOUNCE_MS = 700
+/** Assez court pour paraître instantané, assez long pour ne pas requêter à chaque lettre. */
+const SEARCH_DEBOUNCE_MS = 300
 const DB_SEARCH_STALE_MS = 60_000
 
 function isBarcodeQuery(query: string) {
@@ -84,9 +85,8 @@ export function useFoodSearch(
           userId: user?.id,
         })
 
-        for (const food of foods) {
-          await cacheFood(food)
-        }
+        // Cache best effort : un échec IndexedDB ne doit pas masquer les résultats.
+        await cacheFoods(foods).catch(() => undefined)
 
         return foods
       } catch {
@@ -107,13 +107,18 @@ export function useFoodSearch(
         shouldSearchOffLive(dbQuery.data ?? [], trimmed)))
 
   const barcodeQuery = useQuery({
-    queryKey: ['food-search-barcode', trimmed],
-    enabled: enabled && isBarcode && isOnline,
+    queryKey: ['food-search-barcode', trimmed, isOnline],
+    // Hors ligne : findFoodByBarcodeInDatabase retombe sur le cache Dexie.
+    enabled: enabled && isBarcode,
     queryFn: async () => {
-      const food = await findFoodByBarcodeInDatabase(nhost, trimmed)
+      const food = await findFoodByBarcodeInDatabase(isOnline ? nhost : null, trimmed)
       if (food) {
-        await cacheFood(food)
+        await cacheFood(food).catch(() => undefined)
         return [mapFoodToSearchResult(food, undefined, user?.id)]
+      }
+
+      if (!isOnline) {
+        return []
       }
 
       const draft = await resolveOffDraftFromBarcode(nhost, trimmed)

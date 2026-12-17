@@ -3009,27 +3009,16 @@ export const GET_FOOD_BY_OFF_ID = `
   }
 `
 
-export const GET_FOOD_BY_BARCODE = `
-  query GetFoodByBarcode($barcode: String!) {
-    foods(where: { barcode: { _eq: $barcode } }, limit: 1) {
-      id
-      user_id
-      barcode
-      name
-      brand
-      calories
-      carbs_g
-      protein_g
-      fat_g
-      salt_g
-      sugar_g
-      saturated_fat_g
-      serving_size_g
-      serving_label
-      source
-      off_product_id
-      created_at
-      updated_at
+/** Code-barres : toutes les variantes EAN (avec / sans 0) en une requête. */
+export const GET_FOODS_BY_BARCODE_VARIANTS = `
+  query GetFoodsByBarcodeVariants($variants: [String!]!) {
+    foods(
+      where: {
+        _or: [{ barcode: { _in: $variants } }, { off_product_id: { _in: $variants } }]
+      }
+      limit: 10
+    ) {
+${FOOD_SEARCH_FIELDS}
     }
   }
 `

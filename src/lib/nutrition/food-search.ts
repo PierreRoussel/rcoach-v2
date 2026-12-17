@@ -415,21 +415,6 @@ async function searchOffCatalogFoods(
   return rankOffCatalogFoods(candidates, query, tokens).slice(0, limit)
 }
 
-async function searchCatalogFoods(
-  nhost: NhostClient,
-  query: string,
-  containsPattern: string,
-  ciqualLimit: number,
-  offLimit: number,
-) {
-  const [ciqualFoods, offFoods] = await Promise.all([
-    searchCiqualFoods(nhost, query, containsPattern, ciqualLimit),
-    searchOffCatalogFoods(nhost, query, containsPattern, offLimit),
-  ])
-
-  return { ciqualFoods, offFoods }
-}
-
 export async function searchFoodsInDatabase(
   nhost: NhostClient,
   query: string,
@@ -463,48 +448,46 @@ export async function searchFoodsInDatabase(
     () => ({ ciqualFoods: [] as Food[], offFoods: [] as Food[] }),
   )
 
-  const [userFoods, communityFoods] = await Promise.all([
-    userId
-      ? graphqlRequest<{ foods: Food[] }>(nhost, SEARCH_USER_FOODS, {
-          userId,
-          ...patternVariables(pattern),
-          limit: userLimit,
-        }).then((response) => response.foods)
-      : Promise.resolve([]),
-    searchCommunityFoods(nhost, userId, pattern, communityLimit),
-  ])
+  const searchCatalog = trimmed.length >= OFF_CATALOG_DB_MIN_LENGTH
+  const containsPattern = buildFoodSearchContainsPattern(trimmed)
 
-  let ciqualFoods: Food[] = []
-  let offFoods: Food[] = []
+  // Une seule vague réseau : mes aliments, communauté, CIQUAL, OFF base et synonymes.
+  // CIQUAL (~3 000 lignes) est toujours cherché en préfixe + contient ; OFF base (gros
+  // volume) suit le mode du motif, avec repli « contient » seulement si nécessaire.
+  const [userFoods, communityFoods, ciqualFoods, initialOffFoods, synonymFoods] =
+    await Promise.all([
+      userId
+        ? graphqlRequest<{ foods: Food[] }>(nhost, SEARCH_USER_FOODS, {
+            userId,
+            ...patternVariables(pattern),
+            limit: userLimit,
+          }).then((response) => response.foods)
+        : Promise.resolve([]),
+      searchCommunityFoods(nhost, userId, pattern, communityLimit),
+      searchCatalog
+        ? searchCiqualFoods(nhost, trimmed, containsPattern, ciqualLimit)
+        : Promise.resolve([]),
+      searchCatalog
+        ? searchOffCatalogFoods(nhost, trimmed, pattern, offCatalogLimit)
+        : Promise.resolve([]),
+      synonymPromise,
+    ])
 
-  if (trimmed.length >= OFF_CATALOG_DB_MIN_LENGTH) {
-    const catalog = await searchCatalogFoods(
+  let offFoods = initialOffFoods
+
+  if (
+    searchCatalog &&
+    mode === 'prefix' &&
+    ciqualFoods.length + offFoods.length < OFF_CATALOG_FALLBACK_MIN_RESULTS
+  ) {
+    const fallback = await searchOffCatalogFoods(
       nhost,
       trimmed,
-      pattern,
-      ciqualLimit,
+      containsPattern,
       offCatalogLimit,
     )
-    ciqualFoods = catalog.ciqualFoods
-    offFoods = catalog.offFoods
-
-    if (
-      mode === 'prefix' &&
-      ciqualFoods.length + offFoods.length < OFF_CATALOG_FALLBACK_MIN_RESULTS
-    ) {
-      const fallback = await searchCatalogFoods(
-        nhost,
-        trimmed,
-        buildFoodSearchContainsPattern(trimmed),
-        ciqualLimit,
-        offCatalogLimit,
-      )
-      ciqualFoods = mergeFoodSearchLayers([ciqualFoods, fallback.ciqualFoods], ciqualLimit)
-      offFoods = mergeFoodSearchLayers([offFoods, fallback.offFoods], offCatalogLimit)
-    }
+    offFoods = mergeFoodSearchLayers([offFoods, fallback], offCatalogLimit)
   }
-
-  const synonymFoods = await synonymPromise
 
   // Couches : mes aliments → CIQUAL (+ synonymes) → communauté → OFF base (+ synonymes).
   // OFF live : useFoodSearch.
@@ -524,7 +507,7 @@ export async function searchFoodsInDatabase(
     const tokenLayers = await Promise.all([
       searchFoodsByTokens(nhost, tokens, 'user', userLimit, userId),
       trimmed.length >= OFF_CATALOG_DB_MIN_LENGTH
-        ? searchFoodsByTokens(nhost, tokens, 'ciqual', ciqualLimit).then((foods) =>
+        ? searchFoodsByTokens(nhost, tokens, 'ciqual', CIQUAL_CANDIDATE_LIMIT).then((foods) =>
             rankCiqualFoodSearchResults(foods, trimmed, tokens).slice(0, ciqualLimit),
           )
         : Promise.resolve([]),

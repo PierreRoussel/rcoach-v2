@@ -1,7 +1,7 @@
 import type { NhostClient } from '@nhost/nhost-js'
 
 import { db } from '@/lib/db/dexie'
-import { GET_FOOD_BY_BARCODE, GET_FOOD_BY_OFF_ID } from '@/lib/graphql/operations'
+import { GET_FOODS_BY_BARCODE_VARIANTS } from '@/lib/graphql/operations'
 import { graphqlRequest } from '@/lib/graphql/request'
 import type { Food } from '@/lib/nutrition/types'
 
@@ -40,21 +40,35 @@ export function buildBarcodeLookupVariants(barcode: string) {
   return [...variants]
 }
 
-function matchesBarcodeVariant(food: Food, variant: string) {
-  return food.barcode === variant || food.off_product_id === variant
-}
-
-async function findFoodByBarcodeVariantsInCache(variants: string[]) {
-  const foods = await db.foodsCache.toArray()
+/**
+ * Meilleure correspondance en respectant l'ordre des variantes, puis `barcode` avant
+ * `off_product_id` (même priorité que l'ancienne boucle variante par variante).
+ */
+export function pickBarcodeMatch(foods: Food[], variants: string[]): Food | null {
+  for (const variant of variants) {
+    const match = foods.find((food) => food.barcode === variant)
+    if (match) {
+      return match
+    }
+  }
 
   for (const variant of variants) {
-    const match = foods.find((food) => matchesBarcodeVariant(food, variant))
+    const match = foods.find((food) => food.off_product_id === variant)
     if (match) {
       return match
     }
   }
 
   return null
+}
+
+async function findFoodByBarcodeVariantsInCache(variants: string[]) {
+  const [byBarcode, byOffId] = await Promise.all([
+    db.foodsCache.where('barcode').anyOf(variants).toArray(),
+    db.foodsCache.where('off_product_id').anyOf(variants).toArray(),
+  ])
+
+  return pickBarcodeMatch([...byBarcode, ...byOffId], variants)
 }
 
 export async function findFoodByBarcodeInDatabase(
@@ -68,27 +82,17 @@ export async function findFoodByBarcodeInDatabase(
 
   if (nhost) {
     try {
-      for (const variant of variants) {
-        const data = await graphqlRequest<{ foods: Food[] }>(nhost, GET_FOOD_BY_BARCODE, {
-          barcode: variant,
-        })
-
-        if (data.foods[0]) {
-          return data.foods[0]
-        }
-      }
-
-      for (const variant of variants) {
-        const data = await graphqlRequest<{ foods: Food[] }>(nhost, GET_FOOD_BY_OFF_ID, {
-          offProductId: variant,
-        })
-
-        if (data.foods[0]) {
-          return data.foods[0]
-        }
+      const data = await graphqlRequest<{ foods: Food[] }>(
+        nhost,
+        GET_FOODS_BY_BARCODE_VARIANTS,
+        { variants },
+      )
+      const match = pickBarcodeMatch(data.foods, variants)
+      if (match) {
+        return match
       }
     } catch {
-      // Fall back to Dexie cache below.
+      // Hors ligne / erreur réseau : cache Dexie ci-dessous.
     }
   }
 
