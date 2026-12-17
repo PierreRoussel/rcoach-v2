@@ -9,7 +9,7 @@ import {
   scoreCiqualFoodMatch,
   scoreFoodSearchMatch,
   singularizeFoodSearchWord,
-  sortFoodSearchResultsGrouped,
+  sortFoodSearchResults,
 } from '@/lib/nutrition/food-search-tokens'
 
 describe('extractFoodSearchTokens', () => {
@@ -64,8 +64,8 @@ describe('scoreCiqualFoodMatch', () => {
   })
 })
 
-describe('sortFoodSearchResultsGrouped', () => {
-  it('keeps CIQUAL foods first and sorts each group by relevance', () => {
+describe('sortFoodSearchResults', () => {
+  it('sorts all sources together: a name starting with the query beats a CIQUAL sauce', () => {
     const items = [
       { source: 'open_food_facts', name: 'Tomate cerise bio', brand: null, barcode: null },
       { source: 'ciqual', name: 'Sauce tomate, préemballée', brand: null, barcode: null },
@@ -73,17 +73,17 @@ describe('sortFoodSearchResultsGrouped', () => {
       { source: 'user', name: 'Ma tomate maison', brand: null, barcode: null },
     ]
 
-    const sorted = sortFoodSearchResultsGrouped(items, 'tomate', ['tomate'], (item) => item)
+    const sorted = sortFoodSearchResults(items, 'tomate', ['tomate'], (item) => item)
 
     expect(sorted.map((item) => item.name)).toEqual([
       'Tomate ronde, crue',
-      'Sauce tomate, préemballée',
-      'Ma tomate maison',
       'Tomate cerise bio',
+      'Ma tomate maison',
+      'Sauce tomate, préemballée',
     ])
   })
 
-  it('breaks score ties with layer order: mine → community → OFF base → OFF live', () => {
+  it('breaks score ties with source order: CIQUAL → mine → community → OFF base → OFF live', () => {
     const items = [
       { source: 'open_food_facts_live', name: 'Riz basmati', brand: null, barcode: null },
       { source: 'open_food_facts', name: 'Riz basmati', brand: null, barcode: null },
@@ -91,7 +91,7 @@ describe('sortFoodSearchResultsGrouped', () => {
       { source: 'user', name: 'Riz basmati', brand: null, barcode: null },
     ]
 
-    const sorted = sortFoodSearchResultsGrouped(items, 'riz', ['riz'], (item) => item)
+    const sorted = sortFoodSearchResults(items, 'riz', ['riz'], (item) => item)
 
     expect(sorted.map((item) => item.source)).toEqual([
       'user',
@@ -197,5 +197,62 @@ describe('état de cuisson tapé dans la requête', () => {
     const raw = scoreCiqualFoodMatch('Tomate, crue', 'tomate cuite', tokens)
     const cooked = scoreCiqualFoodMatch('Tomate, cuite', 'tomate cuite', tokens)
     expect(cooked).toBeGreaterThan(raw)
+  })
+})
+
+describe('tri unique toutes sources (P13)', () => {
+  function rank(query: string, items: Array<{ source: string; name: string; brand?: string | null }>) {
+    return sortFoodSearchResults(items, query, extractFoodSearchTokens(query), (item) => item).map(
+      (item) => `${item.source}:${item.name}`,
+    )
+  }
+
+  it('« flocons d’avoine » : CIQUAL et mes « Flocon d’avoine » devant les produits OFF', () => {
+    const ranked = rank('flocons d’avoine', [
+      { source: 'open_food_facts', name: "Flocons d'avoine", brand: 'Bjorg' },
+      { source: 'open_food_facts', name: "Flocons d'avoine complète", brand: 'Quaker' },
+      { source: 'open_food_facts', name: "Crackers bio graines de chia et flocons avoine" },
+      { source: 'user', name: "Flocon d'avoine" },
+      { source: 'ciqual', name: "Flocon d'avoine" },
+    ])
+    expect(ranked.slice(0, 2)).toEqual(["ciqual:Flocon d'avoine", "user:Flocon d'avoine"])
+    expect(ranked.at(-1)).toBe('open_food_facts:Crackers bio graines de chia et flocons avoine')
+  })
+
+  it('« poulet » : le filet CIQUAL devant les plats OFF', () => {
+    const ranked = rank('poulet', [
+      { source: 'open_food_facts', name: 'Aiguillettes de poulet panées' },
+      { source: 'open_food_facts', name: 'Poulet rôti label rouge' },
+      { source: 'ciqual', name: 'Poulet, filet sans peau cru' },
+      { source: 'ciqual', name: 'Blanquette de poulet, préemballée' },
+    ])
+    expect(ranked[0]).toBe('ciqual:Poulet, filet sans peau cru')
+    expect(ranked.indexOf('open_food_facts:Poulet rôti label rouge')).toBeLessThan(
+      ranked.indexOf('open_food_facts:Aiguillettes de poulet panées'),
+    )
+  })
+
+  it('« riz » : le riz cuit CIQUAL en tête, un produit OFF « Riz … » devant un plat CIQUAL', () => {
+    const ranked = rank('riz', [
+      { source: 'ciqual', name: 'Salade de riz, préemballée' },
+      { source: 'open_food_facts', name: 'Riz basmati', brand: 'Taureau Ailé' },
+      { source: 'ciqual', name: 'Riz blanc cuit' },
+      { source: 'user', name: 'Gâteau de riz maison' },
+    ])
+    expect(ranked[0]).toBe('ciqual:Riz blanc cuit')
+    expect(ranked.indexOf('open_food_facts:Riz basmati')).toBeLessThan(
+      ranked.indexOf('ciqual:Salade de riz, préemballée'),
+    )
+  })
+
+  it('« œuf » : « Oeuf cru » CIQUAL devant les pâtes aux œufs OFF', () => {
+    const ranked = rank('œuf', [
+      { source: 'open_food_facts', name: 'Pâtes aux œufs frais' },
+      { source: 'open_food_facts', name: 'Oeufs plein air x6' },
+      { source: 'ciqual', name: 'Oeuf cru' },
+      { source: 'ciqual', name: "Oeuf, blanc (blanc d'oeuf), cru" },
+    ])
+    expect(ranked[0]).toBe('ciqual:Oeuf cru')
+    expect(ranked.at(-1)).toBe('open_food_facts:Pâtes aux œufs frais')
   })
 })

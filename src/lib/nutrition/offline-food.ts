@@ -4,7 +4,7 @@ import {
   extractFoodSearchTokens,
   matchesAllFoodSearchTokens,
   normalizeFoodSearchQuery,
-  sortFoodSearchResultsGrouped,
+  sortFoodSearchResults,
 } from '@/lib/nutrition/food-search-tokens'
 import type { Food } from '@/lib/nutrition/types'
 
@@ -59,7 +59,7 @@ export async function searchCachedFoods(query: string, limit = 20) {
   })
 
   // Même ordre qu'en ligne (CIQUAL pertinent d'abord) avant de couper.
-  return sortFoodSearchResultsGrouped(matches, query, tokens, (food) => ({
+  return sortFoodSearchResults(matches, query, tokens, (food) => ({
     source: food.source,
     name: food.name,
     brand: food.brand,
