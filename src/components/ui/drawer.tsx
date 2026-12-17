@@ -4,7 +4,7 @@ import * as React from "react";
 import { Drawer as DrawerPrimitive } from "vaul";
 
 import { useOverlayBackClose } from "@/hooks/useOverlayBackClose";
-import { handleOverlayCloseAutoFocus } from "@/lib/ui/restore-pointer-interaction";
+import { useOverlayReturnFocus } from "@/hooks/useOverlayReturnFocus";
 import { cn } from "@/lib/utils";
 
 function Drawer({
@@ -69,14 +69,18 @@ function DrawerOverlay({
 function DrawerContent({
   className,
   children,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Content>) {
+  const returnFocus = useOverlayReturnFocus({ onOpenAutoFocus, onCloseAutoFocus });
   return (
     <DrawerPortal data-slot="drawer-portal">
       <DrawerOverlay />
       <DrawerPrimitive.Content
         data-slot="drawer-content"
-        onCloseAutoFocus={handleOverlayCloseAutoFocus}
+        onOpenAutoFocus={returnFocus.onOpenAutoFocus}
+        onCloseAutoFocus={returnFocus.onCloseAutoFocus}
         className={cn(
           "group/drawer-content bg-background fixed z-50 flex h-auto flex-col",
           "data-[vaul-drawer-direction=top]:inset-x-0 data-[vaul-drawer-direction=top]:top-0 data-[vaul-drawer-direction=top]:mb-24 data-[vaul-drawer-direction=top]:max-h-[80vh] data-[vaul-drawer-direction=top]:rounded-b-lg data-[vaul-drawer-direction=top]:border-b",
