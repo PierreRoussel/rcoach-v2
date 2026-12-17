@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { buildCiqualInsertQuery, mapCiqualFoodToRow } from './lib/ciqual-import.mjs'
-import { parseAlimBlock, parseCompoBlock } from './lib/ciqual-xml.mjs'
+import { decodeXmlEntities, parseAlimBlock, parseCompoBlock } from './lib/ciqual-xml.mjs'
 
 const alimBlock = `<ALIM>
   <alim_code> 13000 </alim_code>
@@ -17,6 +17,17 @@ const compoBlock = `<COMPO>
 const alim = parseAlimBlock(alimBlock)
 if (!alim || alim.alimCode !== '13000' || alim.name !== 'Tomate, crue') {
   throw new Error('Unexpected alim parse')
+}
+
+const escapedAlim = parseAlimBlock(`<ALIM>
+  <alim_code>22004</alim_code>
+  <alim_nom_fr>Oeuf d&apos;oie, cru &amp; entier &#39;bio&#x27; &lt;test&gt; &quot;x&quot;</alim_nom_fr>
+</ALIM>`)
+if (escapedAlim?.name !== `Oeuf d'oie, cru & entier 'bio' <test> "x"`) {
+  throw new Error(`Unexpected entity decoding: ${escapedAlim?.name}`)
+}
+if (decodeXmlEntities('d&amp;apos;oie') !== 'd&apos;oie' || decodeXmlEntities('&#0; &foo;') !== '&#0; &foo;') {
+  throw new Error('Entity decoding must be single-pass and keep unknown entities')
 }
 
 const compo = parseCompoBlock(compoBlock)

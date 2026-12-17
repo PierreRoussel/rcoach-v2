@@ -18,6 +18,25 @@ const REQUIRED_NUTRIENT_CODES = new Set([
   CIQUAL_NUTRIENT_CODES.fat,
 ])
 
+const NAMED_XML_ENTITIES = { apos: "'", quot: '"', lt: '<', gt: '>', amp: '&' }
+
+/**
+ * Décode les entités XML (nommées et numériques) d'une valeur texte. Un seul passage :
+ * « &amp;apos; » donne « &apos; », comme un parseur XML.
+ */
+export function decodeXmlEntities(value) {
+  return value.replace(/&(#x[0-9a-f]+|#\d+|apos|quot|lt|gt|amp);/gi, (entity, body) => {
+    if (body[0] === '#') {
+      const codePoint =
+        body[1] === 'x' || body[1] === 'X' ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10)
+      return Number.isFinite(codePoint) && codePoint > 0 && codePoint <= 0x10ffff
+        ? String.fromCodePoint(codePoint)
+        : entity
+    }
+    return NAMED_XML_ENTITIES[body.toLowerCase()] ?? entity
+  })
+}
+
 export function parseXmlTagValue(block, tagName) {
   if (new RegExp(`<${tagName}\\s+missing`).test(block)) {
     return null
@@ -28,7 +47,7 @@ export function parseXmlTagValue(block, tagName) {
     return null
   }
 
-  const value = match[1].trim()
+  const value = decodeXmlEntities(match[1].trim())
   return value.length > 0 ? value : null
 }
 
