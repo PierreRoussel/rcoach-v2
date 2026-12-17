@@ -312,11 +312,15 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
     ]
   },
   "coach/tableau-de-bord": {
-    "readingMinutes": 5,
+    "readingMinutes": 7,
     "headings": [
       {
         "id": "les-quatre-cartes-du-haut",
         "title": "Les quatre cartes du haut"
+      },
+      {
+        "id": "qui-a-besoin-de-vous",
+        "title": "Qui a besoin de vous"
       },
       {
         "id": "le-score-de-decrochage",
