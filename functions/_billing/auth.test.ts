@@ -1,7 +1,7 @@
 import { createHmac, generateKeyPairSync, sign } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { readUserIdFromAccessToken } from './auth.ts'
+import { readUserIdFromAccessToken, unwrapHs256SecretKey } from './auth.ts'
 
 const SECRET_KEY = 'test-billing-jwt-secret'
 
@@ -79,6 +79,35 @@ describe('readUserIdFromAccessToken', () => {
     await expect(readUserIdFromAccessToken(expired)).resolves.toBeNull()
   })
 
+  it('rejects HS256 tokens signed with an RS256 public key (algorithm confusion, H3)', async () => {
+    const { publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
+    const pem = publicKey.export({ type: 'spki', format: 'pem' }).toString()
+    process.env.NHOST_JWT_SECRET = JSON.stringify({ type: 'RS256', key: pem })
+    const forged = mintHs256(
+      {
+        sub: 'victim',
+        exp: Math.floor(Date.now() / 1000) + 60,
+        'https://hasura.io/jwt/claims': { 'x-hasura-user-id': 'victim' },
+      },
+      pem,
+    )
+
+    await expect(readUserIdFromAccessToken(forged)).resolves.toBeNull()
+  })
+
+  it('accepts the raw and nested secret formats already in use', async () => {
+    const payload = {
+      sub: 'user-2',
+      exp: Math.floor(Date.now() / 1000) + 60,
+      'https://hasura.io/jwt/claims': { 'x-hasura-user-id': 'user-2' },
+    }
+    process.env.NHOST_JWT_SECRET = SECRET_KEY
+    await expect(readUserIdFromAccessToken(mintHs256(payload))).resolves.toBe('user-2')
+
+    process.env.NHOST_JWT_SECRET = JSON.stringify(JSON.stringify({ type: 'hs256', key: SECRET_KEY }))
+    await expect(readUserIdFromAccessToken(mintHs256(payload))).resolves.toBe('user-2')
+  })
+
   it('verifies RS256 tokens via JWKS', async () => {
     const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
     const jwk = publicKey.export({ format: 'jwk' }) as {
@@ -110,5 +139,25 @@ describe('readUserIdFromAccessToken', () => {
     )
 
     await expect(readUserIdFromAccessToken(token)).resolves.toBe('user-rs')
+  })
+})
+
+describe('unwrapHs256SecretKey', () => {
+  it('ne renvoie une clé HMAC que pour un secret HS256', () => {
+    expect(unwrapHs256SecretKey(JSON.stringify({ type: 'HS256', key: 'abc' }))).toBe('abc')
+    expect(unwrapHs256SecretKey(JSON.stringify({ key: 'abc' }))).toBe('abc')
+    expect(unwrapHs256SecretKey('raw-secret')).toBe('raw-secret')
+    expect(unwrapHs256SecretKey(JSON.stringify({ type: 'HS512', key: 'abc' }))).toBeNull()
+    expect(unwrapHs256SecretKey(JSON.stringify({ type: 'RS256', key: 'abc' }))).toBeNull()
+    expect(unwrapHs256SecretKey(JSON.stringify({ type: 'Ed25519', key: 'abc' }))).toBeNull()
+    expect(unwrapHs256SecretKey(JSON.stringify({ type: 'HS256' }))).toBeNull()
+    expect(unwrapHs256SecretKey('   ')).toBeNull()
+  })
+
+  it('refuse une clé PEM même sans type ou avec un type HS256 erroné', () => {
+    const pem = '-----BEGIN PUBLIC KEY-----\nMIIB\n-----END PUBLIC KEY-----'
+    expect(unwrapHs256SecretKey(pem)).toBeNull()
+    expect(unwrapHs256SecretKey(JSON.stringify({ key: pem }))).toBeNull()
+    expect(unwrapHs256SecretKey(JSON.stringify({ type: 'HS256', key: pem }))).toBeNull()
   })
 })
