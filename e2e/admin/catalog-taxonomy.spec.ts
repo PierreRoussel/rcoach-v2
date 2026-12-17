@@ -41,6 +41,11 @@ test.describe('admin catalogue : catégories et collections', () => {
     await dismissAccountDialogs(page)
     await prepareStablePage(page)
 
+    // Mobile : les onglets passent à la ligne au lieu d'élargir la page (sinon le
+    // viewport de mise en page s'élargit et les modales débordent de l'écran).
+    await expect(page.getByRole('tab', { name: 'Catégories' })).toBeVisible()
+    expect(await page.evaluate(() => window.innerWidth)).toBe(page.viewportSize()!.width)
+
     await page.getByRole('tab', { name: 'Catégories' }).click()
     await page.getByRole('button', { name: 'Nouvelle catégorie' }).click()
     await page.getByLabel('Nom').fill('Yoga')
