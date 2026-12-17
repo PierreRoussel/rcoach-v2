@@ -21,6 +21,7 @@ import {
   sortFoodSearchResultsGrouped,
 } from '@/lib/nutrition/food-search-tokens'
 import { resolveFoodSearchSource } from '@/lib/nutrition/food-search-result'
+import { expandFoodSearchSynonyms } from '@/lib/nutrition/food-search-synonyms'
 import type { Food } from '@/lib/nutrition/types'
 
 export const USER_FOOD_SEARCH_MIN_LENGTH = 2
@@ -229,6 +230,46 @@ function rankCiqualFoodSearchResults(foods: Food[], query: string, tokens: strin
   )
 }
 
+/**
+ * Couche synonymes : « blanc de poulet » → « poulet filet » (CIQUAL « Poulet, filet, … »).
+ * Recherche par tokens (ordre des mots libre) en CIQUAL et OFF base, en plus de la requête.
+ */
+async function searchSynonymLayers(
+  nhost: NhostClient,
+  query: string,
+  ciqualLimit: number,
+  offLimit: number,
+) {
+  const synonyms = expandFoodSearchSynonyms(normalizeFoodSearchQuery(query))
+  if (synonyms.length === 0) {
+    return { ciqualFoods: [] as Food[], offFoods: [] as Food[] }
+  }
+
+  const layers = await Promise.all(
+    synonyms.map(async (synonym) => {
+      const tokens = extractFoodSearchTokens(synonym)
+      const [ciqualFoods, offFoods] = await Promise.all([
+        searchFoodsByTokens(nhost, tokens, 'ciqual', CIQUAL_CANDIDATE_LIMIT).then((foods) =>
+          rankCiqualFoodSearchResults(foods, synonym, tokens).slice(0, ciqualLimit),
+        ),
+        searchFoodsByTokens(nhost, tokens, 'off', offLimit),
+      ])
+      return { ciqualFoods, offFoods }
+    }),
+  )
+
+  return {
+    ciqualFoods: mergeFoodSearchLayers(
+      layers.map((layer) => layer.ciqualFoods),
+      ciqualLimit,
+    ),
+    offFoods: mergeFoodSearchLayers(
+      layers.map((layer) => layer.offFoods),
+      offLimit,
+    ),
+  }
+}
+
 function rankFoodSearchResults(
   foods: Food[],
   query: string,
@@ -417,6 +458,10 @@ export async function searchFoodsInDatabase(
   }
 
   const { pattern, mode } = buildFoodSearchPattern(trimmed)
+  // Best effort, lancé tôt (« pb » → « beurre de cacahuete » dès 2 caractères).
+  const synonymPromise = searchSynonymLayers(nhost, trimmed, ciqualLimit, offCatalogLimit).catch(
+    () => ({ ciqualFoods: [] as Food[], offFoods: [] as Food[] }),
+  )
 
   const [userFoods, communityFoods] = await Promise.all([
     userId
@@ -459,9 +504,19 @@ export async function searchFoodsInDatabase(
     }
   }
 
-  // Couches : mes aliments → CIQUAL → communauté → OFF base (OFF live : useFoodSearch).
+  const synonymFoods = await synonymPromise
+
+  // Couches : mes aliments → CIQUAL (+ synonymes) → communauté → OFF base (+ synonymes).
+  // OFF live : useFoodSearch.
   let results = mergeFoodSearchLayers(
-    [userFoods, ciqualFoods, communityFoods, offFoods],
+    [
+      userFoods,
+      ciqualFoods,
+      synonymFoods.ciqualFoods,
+      communityFoods,
+      offFoods,
+      synonymFoods.offFoods,
+    ],
     totalLimit,
   )
 

@@ -194,3 +194,36 @@ describe('searchFoodsInDatabase — catalogue CIQUAL classé avant la coupe', ()
     expect(userCall?.[2]).toMatchObject({ pattern: 'oeuf%', patternAlt: 'œuf%' })
   })
 })
+
+describe('searchFoodsInDatabase — synonymes', () => {
+  beforeEach(() => {
+    graphqlRequest.mockReset()
+  })
+
+  it('« blanc de poulet » ajoute la couche CIQUAL « poulet filet »', async () => {
+    const fillet = food({
+      id: 'fillet',
+      name: 'Poulet, filet, sans peau, cru',
+      source: 'ciqual',
+      ciqual_code: '36018',
+    })
+
+    graphqlRequest.mockImplementation(
+      async (_client: unknown, query: string, variables: Record<string, unknown>) => {
+        if (
+          query.includes('SearchFoodsByTokens') &&
+          query.includes('ciqual') &&
+          variables.token0 === 'poulet%' &&
+          variables.token1 === '%filet%'
+        ) {
+          return { foods: [fillet] }
+        }
+        return { foods: [], prefixMatches: [], containsMatches: [] }
+      },
+    )
+
+    const results = await searchFoodsInDatabase(nhost, 'blanc de poulet', { userId: ME })
+
+    expect(results[0]?.id).toBe('fillet')
+  })
+})

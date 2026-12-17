@@ -1,3 +1,5 @@
+import { expandFoodSearchSynonyms } from '@/lib/nutrition/food-search-synonyms'
+
 const FOOD_SEARCH_STOP_WORDS = new Set([
   'a',
   'au',
@@ -271,7 +273,10 @@ export type FoodSearchSortInput = {
   barcode?: string | null
 }
 
-export function scoreFoodSearchItem(
+/** Un résultat trouvé via synonyme passe après un résultat qui matche la requête tapée. */
+const FOOD_SEARCH_SYNONYM_PENALTY = 10
+
+function scoreFoodSearchItemForQuery(
   item: FoodSearchSortInput,
   query: string,
   tokens: string[],
@@ -281,6 +286,24 @@ export function scoreFoodSearchItem(
   return item.source === 'ciqual'
     ? scoreCiqualFoodMatch(item.name, query, tokens)
     : scoreFoodSearchMatch(haystack, query, tokens)
+}
+
+export function scoreFoodSearchItem(
+  item: FoodSearchSortInput,
+  query: string,
+  tokens: string[],
+) {
+  let score = scoreFoodSearchItemForQuery(item, query, tokens)
+
+  for (const synonym of expandFoodSearchSynonyms(normalizeFoodSearchQuery(query))) {
+    score = Math.max(
+      score,
+      scoreFoodSearchItemForQuery(item, synonym, extractFoodSearchTokens(synonym)) -
+        FOOD_SEARCH_SYNONYM_PENALTY,
+    )
+  }
+
+  return score
 }
 
 /** Départage à score égal : mes aliments → communauté → OFF base → OFF live. */
