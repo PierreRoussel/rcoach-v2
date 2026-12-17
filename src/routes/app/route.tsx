@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, useRouterState } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 
 import { CatalogImportToastEffect } from '@/components/app/CatalogImportToastEffect'
 import { GoalCoachingProvider } from '@/components/goals/GoalCoachingProvider'
@@ -11,7 +11,7 @@ import { AppWelcomeHeader } from '@/components/app/AppWelcomeHeader'
 import { ActiveWorkoutProgressBar } from '@/components/workout/ActiveWorkoutProgressBar'
 import { ActiveWorkoutResumeFab } from '@/components/workout/ActiveWorkoutResumeFab'
 import { Button } from '@/components/ui/button'
-import { AppBottomNav } from '@/design-system'
+import { AppBottomNav, SkipLink } from '@/design-system'
 import {
   requireAppOnboardingComplete,
   requireAuthenticatedUser,
@@ -26,6 +26,7 @@ import { useAuth } from '@/lib/nhost/AuthProvider'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 import { useExerciseMergeRemap } from '@/hooks/useExerciseMergeRemap'
 import { useMyProfile } from '@/hooks/useProfile'
+import { useFocusMainOnNavigation } from '@/hooks/useFocusMainOnNavigation'
 import { useNutritionSync } from '@/hooks/useNutritionSync'
 import { useSocialNavBadgeCount, useRefreshFriendMotivationsOnAppResume } from '@/hooks/useFriends'
 import { createSectionNotFoundRedirect } from '@/lib/router/section-not-found-redirect'
@@ -44,6 +45,8 @@ export const Route = createFileRoute('/app')({
   component: AppLayout,
   notFoundComponent: createSectionNotFoundRedirect('/app'),
 })
+
+const APP_MAIN_ID = 'app-main'
 
 function AppLayout() {
   const { nhost, user } = useAuth()
@@ -73,6 +76,8 @@ function AppLayout() {
     isCatalogue ||
     isActiveWorkout
   const hideBottomNav = isActiveWorkout || isCatalogueDetail
+  const mainRef = useRef<HTMLElement>(null)
+  useFocusMainOnNavigation(mainRef)
 
   useNutritionSync()
   useExerciseMergeRemap()
@@ -104,6 +109,7 @@ function AppLayout() {
       <GoalCoachingProvider>
         <NutritionStreakGamificationProvider>
           <div className="mx-auto flex min-h-svh max-w-lg flex-col bg-bg">
+            <SkipLink targetId={APP_MAIN_ID} />
             {!hideChromeHeader ? (
               <header className="sticky top-0 z-30 bg-bg pt-safe-header">
                 <div className="flex items-center justify-between gap-3 px-5 pb-2.5">
@@ -127,6 +133,9 @@ function AppLayout() {
             )}
 
             <main
+              ref={mainRef}
+              id={APP_MAIN_ID}
+              tabIndex={-1}
               className={cn(
                 'flex-1 px-5 pb-[100px] pt-5',
                 isActiveWorkout && 'pb-6',

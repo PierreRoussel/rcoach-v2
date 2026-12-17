@@ -1,8 +1,9 @@
-import { useEffect, type CSSProperties } from 'react'
+import { type CSSProperties } from 'react'
 
 import { BadgeArt } from '@/components/gamification/BadgeArt'
 import { BadgeUnlockStat } from '@/components/gamification/BadgeUnlockStat'
 import { Button } from '@/components/ui/button'
+import { useOverlayFocus } from '@/hooks/useOverlayFocus'
 import type { BadgeDefinition } from '@/lib/gamification/badges'
 import { cn } from '@/lib/utils'
 
@@ -78,20 +79,7 @@ function Twinkle({
 }
 
 export function BadgeUnlockOverlay({ badges, open, onClose }: BadgeUnlockOverlayProps) {
-  useEffect(() => {
-    if (!open) {
-      return
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        onClose()
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [open, onClose])
+  const overlayRef = useOverlayFocus<HTMLDivElement>(open, { onEscape: onClose })
 
   if (!open || badges.length === 0) {
     return null
@@ -106,6 +94,8 @@ export function BadgeUnlockOverlay({ badges, open, onClose }: BadgeUnlockOverlay
   return (
     <div
       className="fixed inset-0 z-[80] bg-bg text-foreground"
+      ref={overlayRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-labelledby="badge-unlock-title"

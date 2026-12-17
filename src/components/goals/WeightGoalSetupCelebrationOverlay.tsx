@@ -6,6 +6,7 @@ import { Sparkles, Target, TrendingDown, TrendingUp } from 'lucide-react'
 
 import { WeightGoalProjectionMiniChart } from '@/components/goals/WeightGoalProjectionMiniChart'
 import { Button } from '@/components/ui/button'
+import { useOverlayFocus } from '@/hooks/useOverlayFocus'
 import {
   Carousel,
   CarouselContent,
@@ -103,20 +104,10 @@ export function WeightGoalSetupCelebrationOverlay({
     onClose()
   }, [onClose])
 
-  useEffect(() => {
-    if (!open) {
-      return
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && selectedIndex === STEP_COUNT - 1) {
-        dismiss()
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [dismiss, open, selectedIndex])
+  // Échap ne ferme qu'à la dernière étape du carrousel.
+  const overlayRef = useOverlayFocus<HTMLDivElement>(open, {
+    onEscape: selectedIndex === STEP_COUNT - 1 ? dismiss : undefined,
+  })
 
   if (!open) {
     return null
@@ -132,6 +123,8 @@ export function WeightGoalSetupCelebrationOverlay({
         copy.backgroundClass,
         'animate-workout-celebration-enter',
       )}
+      ref={overlayRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={copy.title}

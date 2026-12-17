@@ -270,7 +270,10 @@ export function CalendarDayDetail({
               const occurrenceContent = (
                 <>
                   <div className="min-w-0">
-                    <p className="truncate font-bold">{occurrence.title}</p>
+                    <p className={cn('truncate font-bold', isMissed && 'text-text2')}>
+                      {occurrence.title}
+                      {isMissed ? <span className="sr-only"> (non réalisée)</span> : null}
+                    </p>
                     {occurrence.workoutTemplateName ? (
                       <p className="text-xs text-text2">
                         {occurrence.workoutTemplateName}
@@ -295,7 +298,7 @@ export function CalendarDayDetail({
                     <CalendarClock
                       className={cn(
                         'size-4 shrink-0',
-                        isMissed ? 'text-text2 opacity-50' : 'text-brand-accent',
+                        isMissed ? 'text-text3' : 'text-brand-accent',
                       )}
                     />
                   )}
@@ -304,7 +307,6 @@ export function CalendarDayDetail({
 
               const rowClassName = cn(
                 'flex items-center justify-between gap-3 rounded-[12px] bg-surface2 px-3 py-2.5',
-                isMissed && !isFulfilled && 'opacity-70',
               )
 
               return (

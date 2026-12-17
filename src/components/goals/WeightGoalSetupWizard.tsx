@@ -19,6 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { FeedbackMessage } from '@/components/ui/feedback-message'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useInsertWeightEntry } from '@/hooks/useWeightEntries'
@@ -645,7 +646,7 @@ export function WeightGoalSetupWizard({
             </div>
           ) : null}
 
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          <FeedbackMessage>{error}</FeedbackMessage>
 
           <DialogFooter className="gap-2 sm:justify-between">
             <div className="flex gap-2">

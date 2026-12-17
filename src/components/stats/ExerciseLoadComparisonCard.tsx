@@ -44,7 +44,7 @@ export function ExerciseLoadComparisonCard({
     <div className="rounded-[20px] bg-surface p-5">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
         <div className="space-y-1 text-center">
-          <p className="font-data text-[10px] font-semibold uppercase tracking-[0.12em] text-text2">
+          <p className="font-data text-xs font-semibold uppercase tracking-[0.12em] text-text2">
             {comparison.baselinePeriodLabel}
           </p>
           <p className="font-display text-3xl font-black leading-none text-foreground/80">
@@ -84,7 +84,7 @@ export function ExerciseLoadComparisonCard({
         </div>
 
         <div className="space-y-1 text-center">
-          <p className="font-data text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-accent">
+          <p className="font-data text-xs font-semibold uppercase tracking-[0.12em] text-brand-accent">
             {comparison.currentPeriodLabel}
           </p>
           <p className="font-display text-3xl font-black leading-none text-foreground">

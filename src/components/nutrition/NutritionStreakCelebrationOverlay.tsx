@@ -1,7 +1,8 @@
 import { Check } from 'lucide-react'
-import { useEffect, useMemo, type CSSProperties } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { useOverlayFocus } from '@/hooks/useOverlayFocus'
 import { addDays, parseDateKey, toDateKey } from '@/lib/nutrition/dates'
 import { cn } from '@/lib/utils'
 
@@ -141,20 +142,7 @@ export function NutritionStreakCelebrationOverlay({
   const todayKey = toDateKey(new Date())
   const weekDays = useMemo(() => buildWeekDayStates(streak, todayKey), [streak, todayKey])
 
-  useEffect(() => {
-    if (!open) {
-      return
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        onClose()
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [open, onClose])
+  const overlayRef = useOverlayFocus<HTMLDivElement>(open, { onEscape: onClose })
 
   if (!open) {
     return null
@@ -168,6 +156,8 @@ export function NutritionStreakCelebrationOverlay({
   return (
     <div
       className="fixed inset-0 z-[60] bg-bg text-foreground"
+      ref={overlayRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-labelledby="nutrition-streak-celebration-title"

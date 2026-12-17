@@ -187,7 +187,7 @@ export function WorkoutRecapScreen({
   const wear = model.hasWear
 
   return (
-    <RecapScreenShell testId="workout-recap-screen" wear={wear}>
+    <RecapScreenShell testId="workout-recap-screen" wear={wear} onClose={onClose}>
       <div className="rcp-ph">
         <RecapTopBar model={model} onClose={onClose} onShare={onShare} />
         {pendingSync ? (

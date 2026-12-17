@@ -71,6 +71,7 @@ export function RestTimerBar({
               'border border-line-strong bg-surface2 font-semibold text-foreground',
             )}
             onClick={() => onAdjust(-15)}
+            aria-label="Retirer 15 secondes"
           >
             −15 s
           </button>
@@ -81,6 +82,7 @@ export function RestTimerBar({
               'border border-line-strong bg-surface2 font-semibold text-foreground',
             )}
             onClick={() => onAdjust(15)}
+            aria-label="Ajouter 15 secondes"
           >
             +15 s
           </button>
@@ -88,6 +90,7 @@ export function RestTimerBar({
             type="button"
             className={cn(dockButtonClass, 'bg-cta font-bold text-cta-fg')}
             onClick={onSkip}
+            aria-label="Passer le repos"
           >
             Passer
           </button>

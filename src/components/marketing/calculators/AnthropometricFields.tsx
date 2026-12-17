@@ -1,5 +1,6 @@
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
+import { FieldError } from '@/components/ui/field-error'
 import {
   Select,
   SelectContent,
@@ -9,6 +10,7 @@ import {
 } from '@/components/ui/select'
 import { SEX_LABELS_FR } from '@/lib/marketing/calculators'
 import type { NutritionSex } from '@/lib/nutrition/types'
+import { fieldErrorProps } from '@/lib/ui/field-error'
 
 export type AnthropometricFieldValues = {
   sex: NutritionSex
@@ -35,7 +37,11 @@ export function AnthropometricFields({
       <div className="space-y-2 sm:col-span-2">
         <Label htmlFor={`${idPrefix}-sex`}>Sexe</Label>
         <Select value={values.sex} onValueChange={(value) => onChange({ sex: value as NutritionSex })}>
-          <SelectTrigger id={`${idPrefix}-sex`} className="h-[52px] w-full">
+          <SelectTrigger
+            id={`${idPrefix}-sex`}
+            className="h-[52px] w-full"
+            {...fieldErrorProps(`${idPrefix}-sex`, errors.sex)}
+          >
             <SelectValue placeholder="Choisir" />
           </SelectTrigger>
           <SelectContent>
@@ -43,7 +49,7 @@ export function AnthropometricFields({
             <SelectItem value="female">{SEX_LABELS_FR.female}</SelectItem>
           </SelectContent>
         </Select>
-        {errors.sex ? <p className="text-sm text-destructive">{errors.sex}</p> : null}
+        <FieldError fieldId={`${idPrefix}-sex`}>{errors.sex}</FieldError>
       </div>
 
       <div className="space-y-2">
@@ -55,9 +61,9 @@ export function AnthropometricFields({
           value={values.age}
           onChange={(event) => onChange({ age: event.target.value })}
           className="h-[52px]"
-          aria-invalid={Boolean(errors.age)}
+          {...fieldErrorProps(`${idPrefix}-age`, errors.age)}
         />
-        {errors.age ? <p className="text-sm text-destructive">{errors.age}</p> : null}
+        <FieldError fieldId={`${idPrefix}-age`}>{errors.age}</FieldError>
       </div>
 
       <div className="space-y-2">
@@ -69,9 +75,9 @@ export function AnthropometricFields({
           value={values.heightCm}
           onChange={(event) => onChange({ heightCm: event.target.value })}
           className="h-[52px]"
-          aria-invalid={Boolean(errors.heightCm)}
+          {...fieldErrorProps(`${idPrefix}-height`, errors.heightCm)}
         />
-        {errors.heightCm ? <p className="text-sm text-destructive">{errors.heightCm}</p> : null}
+        <FieldError fieldId={`${idPrefix}-height`}>{errors.heightCm}</FieldError>
       </div>
 
       <div className="space-y-2 sm:col-span-2">
@@ -83,9 +89,9 @@ export function AnthropometricFields({
           value={values.weightKg}
           onChange={(event) => onChange({ weightKg: event.target.value })}
           className="h-[52px]"
-          aria-invalid={Boolean(errors.weightKg)}
+          {...fieldErrorProps(`${idPrefix}-weight`, errors.weightKg)}
         />
-        {errors.weightKg ? <p className="text-sm text-destructive">{errors.weightKg}</p> : null}
+        <FieldError fieldId={`${idPrefix}-weight`}>{errors.weightKg}</FieldError>
       </div>
     </div>
   )

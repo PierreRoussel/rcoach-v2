@@ -4,8 +4,10 @@ import { useId, useRef, useState } from 'react'
 import { CatalogCover } from '@/components/catalog/CatalogCover'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { FieldError } from '@/components/ui/field-error'
 import { uploadCatalogMedia, type CatalogMediaKind } from '@/lib/catalog/catalog-media'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+import { fieldErrorProps } from '@/lib/ui/field-error'
 
 /** Champ image du catalogue : aperçu au bon ratio (avec dégradé de repli), envoi, retrait. */
 export function CatalogImageField({
@@ -65,6 +67,7 @@ export function CatalogImageField({
           type="file"
           accept="image/jpeg,image/png,image/webp"
           className="sr-only"
+          {...fieldErrorProps(inputId, error)}
           onChange={(event) => void handleFile(event.target.files?.[0])}
         />
         <Button type="button" variant="outline" size="sm" disabled={uploading} onClick={() => inputRef.current?.click()}>
@@ -79,7 +82,9 @@ export function CatalogImageField({
         ) : null}
       </div>
       <p className="text-xs text-muted-foreground">{hint}</p>
-      {error ? <p className="text-xs text-destructive">{error}</p> : null}
+      <FieldError fieldId={inputId} role="alert" className="text-xs">
+        {error}
+      </FieldError>
     </div>
   )
 }

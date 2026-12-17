@@ -6,6 +6,7 @@ import { useCoachClients } from '@/hooks/useCoach'
 import { useMyProfile } from '@/hooks/useProfile'
 import { getClientLabel } from '@/lib/coach/client-dashboard'
 import { buildPortfolioRows } from '@/lib/coach/client-portfolio'
+import { buildCoachWatchlist } from '@/lib/coach/coach-watchlist'
 import {
   dateKey,
   type InsightMeal,
@@ -142,9 +143,26 @@ export function useCoachPortfolio() {
     }))
   }, [activeClients, portfolioQuery.data])
 
+  // « Qui a besoin de vous » : mêmes données, aucune requête supplémentaire.
+  const watchlist = useMemo(
+    () =>
+      buildCoachWatchlist({
+        relations: (clientsQuery.data ?? []).map((client) => ({ ...client, label: getClientLabel(client) })),
+        workouts: portfolioQuery.data?.workouts ?? [],
+        programs: portfolioQuery.data?.programs ?? [],
+        selfId,
+      }),
+    [clientsQuery.data, portfolioQuery.data, selfId],
+  )
+
   return {
     clients: clientsQuery.data ?? [],
     recentWorkouts,
+    watchlist,
+    refetch: () => {
+      void clientsQuery.refetch()
+      void portfolioQuery.refetch()
+    },
     pendingCount: (clientsQuery.data ?? []).filter((c) => c.status === 'pending').length,
     rows,
     selfId,

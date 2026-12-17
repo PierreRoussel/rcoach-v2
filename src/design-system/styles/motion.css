@@ -1236,11 +1236,15 @@ html:active-view-transition-type(fade)::view-transition-new(root) {
 
 @media (prefers-reduced-motion: reduce) {
   *,
+  *::before,
+  *::after,
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
 
   .bg-gradient-hero-animated {

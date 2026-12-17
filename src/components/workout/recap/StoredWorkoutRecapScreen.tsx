@@ -37,7 +37,7 @@ export function StoredWorkoutRecapScreen({
 
   if (recap.status !== 'ready') {
     return (
-      <RecapScreenShell testId="workout-recap-screen-status">
+      <RecapScreenShell testId="workout-recap-screen-status" onClose={onClose}>
         <div className="rcp-ph">
           <div className="rcp-topb">
             <button type="button" className="rcp-rb" aria-label="Fermer" onClick={onClose}>

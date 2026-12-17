@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Activity, AlertTriangle, Eye, LayoutDashboard, Users } from 'lucide-react'
 
 import { CoachClientPortfolio } from '@/components/coach/insights/CoachClientPortfolio'
+import { CoachWatchlist } from '@/components/coach/insights/CoachWatchlist'
 import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
 import { CoachPageSkeleton } from '@/components/coach/CoachPageSkeleton'
 import { CoachPostComposer } from '@/components/coach/CoachPostComposer'
@@ -29,7 +30,7 @@ export const Route = createFileRoute('/coach/')({
 function CoachHomePage() {
   const { data: profile } = useMyProfile()
   const isAdmin = isAdminProfile(profile)
-  const { rows, recentWorkouts, pendingCount, isLoading, error } = useCoachPortfolio()
+  const { rows, recentWorkouts, pendingCount, watchlist, refetch, isLoading, error } = useCoachPortfolio()
   const summary = summarizePortfolio(rows)
   const [filter, setFilter] = useState<RiskLevel | null>(null)
   const toggle = (level: RiskLevel | null) => setFilter((current) => (current === level ? null : level))
@@ -93,6 +94,10 @@ function CoachHomePage() {
           onClick={scrollToSessions}
         />
       </div>
+
+      {isLoading || error || summary.total + pendingCount > 0 ? (
+        <CoachWatchlist items={watchlist} isLoading={isLoading} error={error} onRetry={refetch} />
+      ) : null}
 
       {pendingCount > 0 ? (
         <Card className="rounded-[20px] border-0">

@@ -78,7 +78,7 @@ export function ExerciseCatalogList({
                     {entry.currentPerformance ?? '—'}
                   </p>
                 )}
-                <p className="text-[10px] text-muted-foreground">dernière perf.</p>
+                <p className="text-xs text-muted-foreground">dernière perf.</p>
               </div>
               <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
             </button>
