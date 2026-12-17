@@ -53,9 +53,9 @@ Not a medical device. No invented competitor rankings in this file.
 
 ## Blog articles
 
-- Catalogue de séances de musculation prêtes à l’emploi: https://rcoach.fr/blog/catalogue-seances-musculation — Séances de musculation, HIIT et mobilité classées par catégorie, filtrables par durée, niveau et matériel.
-- Coaching en ligne : suivre l’écart entre séance prévue et réalisée: https://rcoach.fr/blog/seances-coach-prevu-fait — Remplacer ou sauter un exercice prescrit en indiquant pourquoi, et voir côté coach ce qui était prévu et ce qui a été fait.
-- Maintien calorique : l’estimer avec ses repas et son poids réels: https://rcoach.fr/blog/maintien-calorique-estimation — Calculer son maintien calorique réel (TDEE) à partir des apports saisis et de la tendance de poids sur 6 semaines.
+- Catalogue de séances de musculation prêtes à l’emploi: https://rcoach.fr/blog/catalogue-seances-musculation — Séances de musculation, HIIT et mobilité classées par catégorie, filtrables par durée, niveau et matériel : comment choisir et lancer la bonne séance avec RCoach.
+- Coaching en ligne : suivre l’écart entre séance prévue et réalisée: https://rcoach.fr/blog/seances-coach-prevu-fait — Remplacer ou sauter un exercice prescrit en indiquant pourquoi, et voir côté coach ce qui était prévu et ce qui a été fait : le suivi prévu / fait de RCoach.
+- Maintien calorique : l’estimer avec ses repas et son poids réels: https://rcoach.fr/blog/maintien-calorique-estimation — Comment calculer son maintien calorique réel (TDEE) à partir des apports saisis et de la tendance de poids sur 6 semaines, avec fourchette et niveau de confiance.
 - Comment suivre ses macros au quotidien: https://rcoach.fr/blog/comment-suivre-ses-macros — Guide pratique pour calculer et suivre vos macros (protéines, glucides, lipides) en musculation et en sèche.
 - Espace coach : mieux suivre ses athlètes: https://rcoach.fr/blog/espace-coach-suivi-clients — Comment un coach sportif peut centraliser le suivi clients, programmes et analytics avec un outil pensé pour la musculation et la nutrition.
 - Journal alimentaire sportif : méthode simple: https://rcoach.fr/blog/journal-alimentaire-sportif — Comment tenir un journal alimentaire efficace quand on fait de la musculation : structure, fréquence et erreurs à éviter.
