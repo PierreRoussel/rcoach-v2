@@ -1,0 +1,33 @@
+table:
+  name: catalog_favorites
+  schema: public
+object_relationships:
+  - name: template
+    using:
+      foreign_key_constraint_on: template_slug
+select_permissions:
+  - role: user
+    permission:
+      columns:
+        - user_id
+        - template_slug
+        - created_at
+      filter:
+        user_id:
+          _eq: X-Hasura-User-Id
+insert_permissions:
+  - role: user
+    permission:
+      check:
+        user_id:
+          _eq: X-Hasura-User-Id
+      set:
+        user_id: x-hasura-User-Id
+      columns:
+        - template_slug
+delete_permissions:
+  - role: user
+    permission:
+      filter:
+        user_id:
+          _eq: X-Hasura-User-Id

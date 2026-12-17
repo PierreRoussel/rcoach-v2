@@ -5,6 +5,17 @@ object_relationships:
   - name: source_workout_template
     using:
       foreign_key_constraint_on: source_workout_template_id
+  - name: category
+    using:
+      foreign_key_constraint_on: category_slug
+array_relationships:
+  - name: collection_items
+    using:
+      foreign_key_constraint_on:
+        column: template_slug
+        table:
+          name: catalog_collection_items
+          schema: public
 select_permissions:
   - role: public
     permission:
@@ -19,6 +30,13 @@ select_permissions:
         - sort_order
         - source_workout_template_id
         - is_published
+        - category_slug
+        - tagline_fr
+        - equipment
+        - focus_area
+        - cover_file_id
+        - is_featured
+        - published_at
       filter:
         is_published:
           _eq: true
@@ -36,6 +54,13 @@ select_permissions:
         - source_workout_template_id
         - is_published
         - updated_at
+        - category_slug
+        - tagline_fr
+        - equipment
+        - focus_area
+        - cover_file_id
+        - is_featured
+        - published_at
       filter:
         # Admins also see unpublished entries (dashboard admin, onglet Catalogue).
         _or:
@@ -50,3 +75,34 @@ select_permissions:
                   _eq: X-Hasura-User-Id
                 role:
                   _eq: admin
+# Admin : métadonnées de présentation (catégorie, visuel, facettes). Contenu et slug via admin_save_catalog_template.
+update_permissions:
+  - role: user
+    permission:
+      columns:
+        - category_slug
+        - tagline_fr
+        - equipment
+        - focus_area
+        - cover_file_id
+        - is_featured
+      filter:
+        _exists:
+          _table:
+            name: profiles
+            schema: public
+          _where:
+            id:
+              _eq: X-Hasura-User-Id
+            role:
+              _eq: admin
+      check:
+        _exists:
+          _table:
+            name: profiles
+            schema: public
+          _where:
+            id:
+              _eq: X-Hasura-User-Id
+            role:
+              _eq: admin

@@ -56,8 +56,22 @@ insert_permissions:
   - role: user
     permission:
       check:
-        bucket_id:
-          _eq: avatars
+        _or:
+          - bucket_id:
+              _eq: avatars
+          # Visuels du catalogue : réservé aux admins.
+          - _and:
+              - bucket_id:
+                  _eq: catalog-media
+              - _exists:
+                  _table:
+                    name: profiles
+                    schema: public
+                  _where:
+                    id:
+                      _eq: X-Hasura-User-Id
+                    role:
+                      _eq: admin
       set:
         uploaded_by_user_id: x-hasura-User-Id
       columns:
@@ -84,7 +98,9 @@ select_permissions:
         - uploaded_by_user_id
       filter:
         bucket_id:
-          _eq: avatars
+          _in:
+            - avatars
+            - catalog-media
   - role: public
     permission:
       columns:
@@ -101,7 +117,9 @@ select_permissions:
         - uploaded_by_user_id
       filter:
         bucket_id:
-          _eq: avatars
+          _in:
+            - avatars
+            - catalog-media
 update_permissions:
   - role: user
     permission:
@@ -132,6 +150,8 @@ delete_permissions:
       filter:
         _and:
           - bucket_id:
-              _eq: avatars
+              _in:
+                - avatars
+                - catalog-media
           - uploaded_by_user_id:
               _eq: X-Hasura-User-Id

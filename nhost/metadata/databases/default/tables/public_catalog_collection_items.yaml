@@ -1,0 +1,80 @@
+table:
+  name: catalog_collection_items
+  schema: public
+object_relationships:
+  - name: collection
+    using:
+      foreign_key_constraint_on: collection_slug
+  - name: template
+    using:
+      foreign_key_constraint_on: template_slug
+select_permissions:
+  - role: public
+    permission:
+      columns:
+        - collection_slug
+        - template_slug
+        - sort_order
+      filter: {}
+  - role: user
+    permission:
+      columns:
+        - collection_slug
+        - template_slug
+        - sort_order
+      filter: {}
+insert_permissions:
+  - role: user
+    permission:
+      check:
+        _exists:
+          _table:
+            name: profiles
+            schema: public
+          _where:
+            id:
+              _eq: X-Hasura-User-Id
+            role:
+              _eq: admin
+      columns:
+        - collection_slug
+        - template_slug
+        - sort_order
+update_permissions:
+  - role: user
+    permission:
+      columns:
+        - sort_order
+      filter:
+        _exists:
+          _table:
+            name: profiles
+            schema: public
+          _where:
+            id:
+              _eq: X-Hasura-User-Id
+            role:
+              _eq: admin
+      check:
+        _exists:
+          _table:
+            name: profiles
+            schema: public
+          _where:
+            id:
+              _eq: X-Hasura-User-Id
+            role:
+              _eq: admin
+delete_permissions:
+  - role: user
+    permission:
+      filter:
+        _exists:
+          _table:
+            name: profiles
+            schema: public
+          _where:
+            id:
+              _eq: X-Hasura-User-Id
+            role:
+              _eq: admin
