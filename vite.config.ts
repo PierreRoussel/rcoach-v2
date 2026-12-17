@@ -88,12 +88,35 @@ export default defineConfig(({ mode }) => {
         ],
       },
       workbox: {
-        // Main bundle (~3.2 MB) exceeds Workbox default precache limit (2 MiB) ;
-        // il doit rester précaché pour l'usage hors ligne. Marge jusqu'au code-splitting.
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        // Modules lourds réservés à des usages ponctuels (export PDF coach, détecteur
+        // de code-barres de repli, import Excel) : hors précache, mis en cache à la
+        // première utilisation par la règle `lazy-assets` ci-dessous.
+        globIgnores: [
+          '**/node_modules/**/*',
+          '**/session-pdf-*.js',
+          '**/ponyfill-*.js',
+          '**/universal-*.js',
+        ],
+        // Garde-fou : tout fichier précaché au-delà de cette taille est ignoré par
+        // Workbox (avertissement au build). Le chunk d'entrée doit rester en dessous.
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/sitemap\.xml$/, /^\/robots\.txt$/, /^\/llms\.txt$/],
         runtimeCaching: [
+          {
+            // Fichiers hachés (immuables) non précachés : servis depuis le cache
+            // après le premier chargement, y compris hors ligne.
+            urlPattern: ({ sameOrigin, url }) =>
+              sameOrigin && url.pathname.startsWith('/assets/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'lazy-assets',
+              expiration: {
+                maxEntries: 120,
+                maxAgeSeconds: 60 * 60 * 24 * 60,
+              },
+            },
+          },
           {
             urlPattern: /^https:\/\/.*\.graphql\..*\.nhost\.run\/v1$/,
             handler: 'NetworkFirst',
