@@ -911,3 +911,17 @@ FROM (VALUES
 WHERE e.name = v.name
   AND e.name_fr = v.old_name_fr
   AND e.forked_from_id IS NULL;
+
+
+-- Lignes parasites saisies par erreur dans le catalogue public : on les retire du
+-- catalogue (is_public = false). Les séances qui les utilisent les voient toujours.
+UPDATE public.exercises
+SET is_public = false
+WHERE forked_from_id IS NULL
+  AND is_public = true
+  AND (id, name) IN (
+    ('a566848d-be5b-4b22-b70f-65230116758a'::uuid, 'bicep'),
+    ('87b21606-87bf-48ae-8fb3-79c2165c6adf'::uuid, 'cabel'),
+    ('5826f106-b226-4f4d-ba83-06fa359e1e9d'::uuid, 'hpquvw'),
+    ('be921792-68a8-4fd3-98e8-07f8f4f07eef'::uuid, 'support@rcoach.fr')
+  );
