@@ -78,7 +78,7 @@ export function MealEntryRow({
             type="button"
             variant="ghost"
             size="icon"
-            className="size-8 rounded-lg"
+            className="rounded-lg"
             onClick={onEdit}
             aria-label="Modifier la portion"
           >
@@ -90,7 +90,7 @@ export function MealEntryRow({
             type="button"
             variant="ghost"
             size="icon"
-            className="size-8 rounded-lg text-muted-foreground hover:text-destructive"
+            className="rounded-lg text-muted-foreground hover:text-destructive"
             onClick={onDelete}
             aria-label="Supprimer l'aliment"
           >

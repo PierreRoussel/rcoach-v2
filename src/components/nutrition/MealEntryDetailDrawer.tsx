@@ -70,7 +70,7 @@ export function MealEntryDetailDrawer({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="size-8 rounded-full"
+                  className="rounded-full"
                   aria-label="Fermer"
                 >
                   <X className="size-4" />

@@ -126,7 +126,7 @@ export function NutritionCalendar({
             <button
               type="button"
               className={navButtonClass}
-              aria-label="Mois precedent"
+              aria-label="Mois précédent"
               onClick={() => setDisplayMonth((month) => subMonths(month, 1))}
             >
               <ChevronLeft className="size-4" />

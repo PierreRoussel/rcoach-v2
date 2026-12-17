@@ -44,6 +44,10 @@ type ExerciseOverloadHintProps = {
   overloadGate?: OverloadGateState
 }
 
+/** Croix compacte (28 px visibles) avec zone tactile étendue à 44 px. */
+const DISMISS_BUTTON_CLASS =
+  "relative size-7 shrink-0 rounded-full text-muted-foreground hover:text-foreground before:absolute before:-inset-2 before:rounded-full before:content-['']"
+
 function parseOptionalNumber(value: string): number | null {
   const trimmed = value.trim()
   if (!trimmed) {
@@ -170,8 +174,8 @@ function OverloadHintActions({
         type="button"
         variant="ghost"
         size="icon"
-        className="size-7 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
-        aria-label="Masquer le hint"
+        className={DISMISS_BUTTON_CLASS}
+        aria-label="Masquer le conseil"
         onClick={onDismiss}
       >
         <X className="size-3.5" />
@@ -187,8 +191,8 @@ function DismissOnlyAction({ onDismiss }: { onDismiss: () => void }) {
         type="button"
         variant="ghost"
         size="icon"
-        className="size-7 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
-        aria-label="Masquer le hint"
+        className={DISMISS_BUTTON_CLASS}
+        aria-label="Masquer le conseil"
         onClick={onDismiss}
       >
         <X className="size-3.5" />
@@ -224,8 +228,8 @@ function AdaptedLoadHint({
         type="button"
         variant="ghost"
         size="icon"
-        className="size-7 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
-        aria-label="Masquer le hint"
+        className={DISMISS_BUTTON_CLASS}
+        aria-label="Masquer le conseil"
         onClick={onDismiss}
       >
         <X className="size-3.5" />

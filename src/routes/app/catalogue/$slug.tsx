@@ -2,6 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowLeft, BookmarkPlus, Lock, Play } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
+import { ListSkeleton } from '@/design-system'
 import { CatalogCover } from '@/components/catalog/CatalogCover'
 import { CatalogFavoriteButton } from '@/components/catalog/CatalogFavoriteButton'
 import { CatalogPremiumBadge } from '@/components/catalog/CatalogTemplateCard'
@@ -108,7 +109,7 @@ function CatalogTemplatePage() {
             {actions.error}
           </p>
         ) : null}
-        {isLoading ? <p className="text-sm text-text2">Chargement…</p> : null}
+        {isLoading ? <ListSkeleton rows={3} label="Chargement de la séance" /> : null}
         {error ? <p className="text-sm text-destructive">{error instanceof Error ? error.message : 'Erreur'}</p> : null}
         {premiumLocked ? (
           <section data-testid="catalog-premium-lock" className="!mt-6 flex items-start gap-4 rounded-[16px] bg-surface p-5">

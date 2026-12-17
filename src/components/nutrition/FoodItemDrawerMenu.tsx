@@ -41,7 +41,7 @@ export function FoodItemDrawerMenu({ food }: FoodItemDrawerMenuProps) {
             type="button"
             variant="ghost"
             size="icon"
-            className="size-8 rounded-full"
+            className="rounded-full"
             aria-label="Actions sur l’aliment"
           >
             <MoreVertical className="size-4" />

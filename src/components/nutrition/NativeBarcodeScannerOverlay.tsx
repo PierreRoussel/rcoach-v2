@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 
 import { BarcodeScannerShell } from '@/components/nutrition/BarcodeScannerShell'
 import { FOOD_BARCODE_FORMATS } from '@/lib/nutrition/barcode-formats'
+import { CAMERA_PERMISSION_DENIED_MESSAGE } from '@/lib/nutrition/pwa-barcode-scanner'
+import { vibrateSoftTick } from '@/lib/workout/timer-haptics'
 
 type NativeBarcodeScannerOverlayProps = {
   open: boolean
@@ -37,6 +39,7 @@ export function NativeBarcodeScannerOverlay({
   const handledRef = useRef(false)
   const [status, setStatus] = useState<'idle' | 'starting' | 'scanning' | 'error'>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     if (!open) {
@@ -63,7 +66,7 @@ export function NativeBarcodeScannerOverlay({
         if (permission.camera !== 'granted') {
           const requested = await BarcodeScanner.requestPermissions()
           if (requested.camera !== 'granted') {
-            throw new Error('Permission camera refusee.')
+            throw new Error(CAMERA_PERMISSION_DENIED_MESSAGE)
           }
         }
 
@@ -85,6 +88,7 @@ export function NativeBarcodeScannerOverlay({
           }
 
           handledRef.current = true
+          vibrateSoftTick()
           void stopNativeScannerSession().finally(() => onDetected(barcode))
         })
 
@@ -115,7 +119,7 @@ export function NativeBarcodeScannerOverlay({
       void listenerRef.current?.remove()
       listenerRef.current = null
     }
-  }, [onDetected, open])
+  }, [onDetected, open, attempt])
 
   async function handleClose() {
     await stopNativeScannerSession()
@@ -128,6 +132,7 @@ export function NativeBarcodeScannerOverlay({
       onClose={() => void handleClose()}
       status={status}
       errorMessage={errorMessage}
+      onRetry={() => setAttempt((value) => value + 1)}
       frameTransparent
     />
   )

@@ -106,20 +106,30 @@ export async function startPwaBarcodeScan(
   }
 }
 
+/** Message affiché quand l'accès à la caméra est refusé (web et natif). */
+export const CAMERA_PERMISSION_DENIED_MESSAGE =
+  "Accès à la caméra refusé. Autorisez l'appareil photo dans les réglages, puis réessayez."
+
 export function mapPwaCameraError(error: unknown) {
-  if (error instanceof DOMException) {
-    if (error.name === 'NotAllowedError') {
-      return 'Permission camera refusee.'
-    }
+  // DOMException n'hérite pas toujours d'Error (WebView anciennes) : on lit le nom.
+  const name =
+    error && typeof error === 'object' && 'name' in error
+      ? String((error as { name: unknown }).name)
+      : null
 
-    if (error.name === 'NotFoundError') {
-      return 'Aucune camera disponible sur cet appareil.'
-    }
-
-    if (error.name === 'NotReadableError') {
-      return 'La camera est deja utilisee par une autre application.'
-    }
+  if (name === 'NotAllowedError' || name === 'SecurityError') {
+    return CAMERA_PERMISSION_DENIED_MESSAGE
   }
 
-  return error instanceof Error ? error.message : "Impossible d'ouvrir la camera."
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+    return 'Aucune caméra disponible sur cet appareil.'
+  }
+
+  if (name === 'NotReadableError' || name === 'AbortError') {
+    return 'La caméra est déjà utilisée par une autre application.'
+  }
+
+  return error instanceof Error && error.message
+    ? error.message
+    : "Impossible d'ouvrir la caméra."
 }

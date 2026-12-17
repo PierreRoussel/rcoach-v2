@@ -1,13 +1,13 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { ArrowLeft, Search, SlidersHorizontal, X } from 'lucide-react'
-import { useDeferredValue, useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useRef, useState } from 'react'
 
 import { CatalogBannerCarousel } from '@/components/catalog/CatalogBannerCarousel'
 import { CatalogCover } from '@/components/catalog/CatalogCover'
 import { CatalogChip, CatalogFiltersSheet } from '@/components/catalog/CatalogFiltersSheet'
 import { CatalogTemplateCard } from '@/components/catalog/CatalogTemplateCard'
 import { Button } from '@/components/ui/button'
-import { PageHeader } from '@/design-system'
+import { ListSkeleton, PageHeader, QueryErrorState } from '@/design-system'
 import { useCatalogBrowse, useCatalogFavorites } from '@/hooks/useCatalogBrowse'
 import {
   EMPTY_CATALOG_FILTERS,
@@ -37,9 +37,10 @@ export const Route = createFileRoute('/app/catalogue/')({
 function CatalogPage() {
   const search = Route.useSearch()
   const navigate = useNavigate({ from: '/app/catalogue/' })
-  const { data, isLoading, error } = useCatalogBrowse()
+  const { data, isLoading, error, refetch } = useCatalogBrowse()
   const { data: favoriteSlugs = [] } = useCatalogFavorites()
   const [facets, setFacets] = useState<CatalogFilters>(EMPTY_CATALOG_FILTERS)
+  const searchInputRef = useRef<HTMLInputElement | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const query = useDeferredValue(facets.query)
 
@@ -101,16 +102,28 @@ function CatalogPage() {
         <Search className="size-4 shrink-0" aria-hidden />
         <span className="sr-only">Rechercher une séance</span>
         <input
+          ref={searchInputRef}
           type="search"
+          enterKeyHint="search"
           value={facets.query}
           onChange={(event) => setFacets((current) => ({ ...current, query: event.target.value }))}
           placeholder="Rechercher une séance, un exercice, un muscle…"
           className="min-w-0 flex-1 bg-transparent text-[15px] text-text outline-none placeholder:text-text3"
         />
         {facets.query ? (
-          <button type="button" aria-label="Effacer la recherche" onClick={() => setFacets((c) => ({ ...c, query: '' }))}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="-my-2.5 -mr-2 shrink-0 rounded-full text-text2"
+            aria-label="Effacer la recherche"
+            onClick={() => {
+              setFacets((c) => ({ ...c, query: '' }))
+              searchInputRef.current?.focus()
+            }}
+          >
             <X className="size-4" />
-          </button>
+          </Button>
         ) : null}
       </label>
 
@@ -130,11 +143,13 @@ function CatalogPage() {
         </CatalogChip>
       </div>
 
-      {isLoading ? <p className="text-sm text-text2">Chargement du catalogue…</p> : null}
+      {isLoading ? <ListSkeleton rows={4} label="Chargement du catalogue" /> : null}
       {error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {error instanceof Error ? error.message : 'Erreur de chargement'}
-        </p>
+        <QueryErrorState
+          error={error}
+          fallbackMessage="Impossible de charger le catalogue."
+          onRetry={() => void refetch()}
+        />
       ) : null}
 
       {data && browsing ? (

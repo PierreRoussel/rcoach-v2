@@ -212,3 +212,15 @@ export function readLocalCoachPair(
     athlete: { email: athleteEmail, password: athletePassword },
   }
 }
+
+/** Identifiant Hasura de l'utilisateur connecté, lu dans le JWT de la requête. */
+export function userIdFromAuthorization(header: string | undefined): string | null {
+  const token = header?.replace(/^Bearer\s+/i, '')
+  const payload = token?.split('.')[1]
+  if (!payload) return null
+  const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+    sub?: string
+    'https://hasura.io/jwt/claims'?: { 'x-hasura-user-id'?: string }
+  }
+  return claims['https://hasura.io/jwt/claims']?.['x-hasura-user-id'] ?? claims.sub ?? null
+}
