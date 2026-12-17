@@ -57,6 +57,8 @@ export type ActiveExerciseDraft = {
   exerciseName: string
   exerciseNameFr?: string | null
   muscleGroup?: string | null
+  /** Muscles secondaires (optionnel : brouillons antérieurs). */
+  secondaryMuscleGroups?: string[] | null
   equipment?: string | null
   trackingMode?: string | null
   supersetId?: number | null

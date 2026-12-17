@@ -28,6 +28,7 @@ select_permissions:
         - name
         - name_fr
         - muscle_group
+        - secondary_muscle_groups
         - equipment
         - created_by
         - is_public
@@ -65,6 +66,7 @@ select_permissions:
         - name
         - name_fr
         - muscle_group
+        - secondary_muscle_groups
         - equipment
         - equipment_options
         - description_fr
@@ -94,6 +96,7 @@ insert_permissions:
         - name
         - name_fr
         - muscle_group
+        - secondary_muscle_groups
         - equipment
         - is_public
         - tracking_mode
@@ -105,6 +108,7 @@ update_permissions:
         - name
         - name_fr
         - muscle_group
+        - secondary_muscle_groups
         - equipment
         - is_public
         - tracking_mode

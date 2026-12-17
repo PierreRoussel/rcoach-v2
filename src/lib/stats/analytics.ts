@@ -5,6 +5,7 @@ import {
   normalizeMuscleGroup,
   RADAR_MUSCLE_GROUPS,
 } from '@/lib/stats/muscle-groups'
+import { getWeightedMuscles, readExerciseMuscles } from '@/lib/stats/muscle-weights'
 import {
   getStrengthPercentile,
   type StrengthPercentileResult,
@@ -73,18 +74,21 @@ export function computeMuscleVolumeStats(
     const musclesInSession = new Set<MuscleGroup>()
 
     for (const entry of workout.workout_exercises) {
-      const muscle = normalizeMuscleGroup(entry.exercise?.muscle_group ?? null)
+      const muscles = getWeightedMuscles(readExerciseMuscles(entry.exercise))
 
       for (const set of entry.sets) {
         if (!isWorkingSet(set)) {
           continue
         }
 
-        const current = totals.get(muscle) ?? { volume: 0, sets: 0, sessions: new Set() }
-        current.volume += scoreSet(set.weight_kg, set.reps)
-        current.sets += 1
-        musclesInSession.add(muscle)
-        totals.set(muscle, current)
+        // Principal = 1 série, secondaire = poids relatif (MUSCLE_ROLE_WEIGHTS).
+        for (const { muscle, weight } of muscles) {
+          const current = totals.get(muscle) ?? { volume: 0, sets: 0, sessions: new Set() }
+          current.volume += scoreSet(set.weight_kg, set.reps) * weight
+          current.sets += weight
+          musclesInSession.add(muscle)
+          totals.set(muscle, current)
+        }
       }
     }
 

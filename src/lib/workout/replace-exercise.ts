@@ -7,6 +7,7 @@ export type ReplaceExerciseSelection = {
   name: string
   name_fr?: string | null
   muscle_group?: string | null
+  secondary_muscle_groups?: string[] | null
   equipment?: string | null
   tracking_mode?: string | null
 }
@@ -40,6 +41,7 @@ export function replaceTemplateExercise(
     exerciseName: exercise.name,
     exerciseNameFr: exercise.name_fr ?? null,
     muscleGroup: exercise.muscle_group ?? null,
+    secondaryMuscleGroups: exercise.secondary_muscle_groups ?? [],
     equipment: exercise.equipment ?? null,
     trackingMode: exercise.tracking_mode ?? null,
   }
@@ -103,6 +105,7 @@ export function setTemplateExerciseEquipment(
       exerciseName: catalog.name,
       exerciseNameFr: catalog.name_fr ?? null,
       muscleGroup: catalog.muscle_group ?? null,
+      secondaryMuscleGroups: catalog.secondary_muscle_groups ?? [],
       equipment: normalized,
       trackingMode: current.trackingMode ?? catalog.tracking_mode ?? null,
     }

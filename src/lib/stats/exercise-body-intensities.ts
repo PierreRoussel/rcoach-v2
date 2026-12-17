@@ -1,5 +1,6 @@
 import { normalizeMuscleGroup } from '@/lib/stats/muscle-groups'
 import type { MuscleGroup } from '@/lib/workout/exercise-meta'
+import { getWeightedMuscles } from '@/lib/stats/muscle-weights'
 
 const EMPTY_BODY_INTENSITIES: Record<string, number> = {
   chest: 0,
@@ -16,6 +17,7 @@ const EMPTY_BODY_INTENSITIES: Record<string, number> = {
 
 export type WorkoutExerciseForBodyIntensities = {
   muscleGroup?: string | null
+  secondaryMuscleGroups?: readonly string[] | null
   sets: Array<{
     setType?: string | null
     weightKg?: number | null
@@ -57,7 +59,10 @@ export function computeWorkoutBodyIntensities(
       continue
     }
 
-    const partial = getExerciseBodyIntensities(exercise.muscleGroup)
+    const partial = getExerciseBodyIntensities(
+      exercise.muscleGroup,
+      exercise.secondaryMuscleGroups,
+    )
     for (const key of Object.keys(merged)) {
       merged[key] += (partial[key] ?? 0) * score
     }
@@ -75,8 +80,8 @@ export function computeWorkoutBodyIntensities(
 
 export function getExerciseBodyIntensities(
   muscleGroup: string | null | undefined,
+  secondaryMuscleGroups?: readonly string[] | null,
 ): Record<string, number> {
-  const muscle = normalizeMuscleGroup(muscleGroup)
 
   const intensities: Record<string, number> = {
     chest: 0,
@@ -91,7 +96,17 @@ export function getExerciseBodyIntensities(
     calves: 0,
   }
 
-  applyPrimaryMuscle(intensities, muscle)
+  // Principal = 1, secondaires = poids relatif (voir MUSCLE_ROLE_WEIGHTS) ; max par zone.
+  for (const { muscle, weight } of getWeightedMuscles({
+    muscleGroup: normalizeMuscleGroup(muscleGroup),
+    secondaryMuscleGroups,
+  })) {
+    const partial = { ...EMPTY_BODY_INTENSITIES }
+    applyPrimaryMuscle(partial, muscle)
+    for (const key of Object.keys(intensities)) {
+      intensities[key] = Math.max(intensities[key], (partial[key] ?? 0) * weight)
+    }
+  }
 
   return intensities
 }

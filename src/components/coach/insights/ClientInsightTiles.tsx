@@ -514,7 +514,7 @@ export function MusclesTile({ muscles }: { muscles: Array<{ muscle: string; sets
             <span style={{ height: 8, borderRadius: 4, background: RC.inset }}>
               <span style={{ display: 'block', height: 8, borderRadius: 4, width: `${m.pct}%`, background: muscleColor(m.pct) }} />
             </span>
-            <span style={{ color: RC.text3, textAlign: 'right' }}>{m.sets}</span>
+            <span style={{ color: RC.text3, textAlign: 'right' }}>{m.sets.toLocaleString('fr-FR')}</span>
           </div>
         ))}
       </div>

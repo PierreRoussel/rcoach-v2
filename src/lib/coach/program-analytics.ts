@@ -1,4 +1,4 @@
-import { normalizeMuscleGroup } from '@/lib/stats/muscle-groups'
+import { getWeightedMuscles } from '@/lib/stats/muscle-weights'
 import type { MuscleGroup } from '@/lib/workout/exercise-meta'
 import type { ProgramTemplateSnapshot } from '@/lib/coach/program-snapshot'
 import { parseProgramTemplateSnapshot } from '@/lib/coach/program-snapshot'
@@ -8,7 +8,7 @@ export type RealizedWorkoutForAnalytics = {
   program_session_id: string | null
   started_at: string
   workout_exercises: Array<{
-    exercise: { muscle_group: string | null }
+    exercise: { muscle_group: string | null; secondary_muscle_groups?: string[] | null }
     sets: Array<{
       weight_kg: number | null
       reps: number | null
@@ -59,14 +59,18 @@ export function muscleVolumeFromSnapshot(
   const volume = emptyMuscleVolume()
 
   for (const line of snapshot.exercises) {
-    const group = normalizeMuscleGroup(line.muscleGroup)
     let lineSets = 0
     for (const set of line.sets) {
       if (isWorkingSet(set.setType)) {
         lineSets += 1
       }
     }
-    volume[group] += lineSets
+    for (const { muscle, weight } of getWeightedMuscles({
+      muscleGroup: line.muscleGroup,
+      secondaryMuscleGroups: line.secondaryMuscleGroups,
+    })) {
+      volume[muscle] += lineSets * weight
+    }
   }
 
   return volume

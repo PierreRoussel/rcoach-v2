@@ -149,6 +149,7 @@ query GetFriendProfileSummary(
           name
           name_fr
           muscle_group
+          secondary_muscle_groups
           equipment
         }
         sets(order_by: { set_index: asc }) {
@@ -200,6 +201,7 @@ query GetFriendProfile(
           name
           name_fr
           muscle_group
+          secondary_muscle_groups
           equipment
         }
         sets(order_by: { set_index: asc }) {

@@ -6,6 +6,7 @@ import {
   computeTemplateBodyIntensities,
   summarizeTemplateMuscles,
 } from '@/lib/stats/template-muscle-summary'
+import { MUSCLE_ROLE_WEIGHTS } from '@/lib/stats/muscle-weights'
 
 /** Schéma corporel du modèle : muscles colorés selon les exercices et leurs séries. */
 export function TemplateMuscleMapAside({
@@ -15,7 +16,12 @@ export function TemplateMuscleMapAside({
 }) {
   const intensities = useMemo(() => computeTemplateBodyIntensities(exercises), [exercises])
   const summary = useMemo(() => summarizeTemplateMuscles(exercises), [exercises])
-  const totalSets = summary.reduce((sum, row) => sum + row.workingSets, 0)
+  // Séries réelles (non pondérées) : chaque série n'est comptée qu'une fois ici.
+  const totalSets = exercises.reduce(
+    (sum, exercise) =>
+      sum + Math.max(1, exercise.sets.filter((set) => set.setType !== 'warmup').length),
+    0,
+  )
 
   return (
     <aside
@@ -32,6 +38,12 @@ export function TemplateMuscleMapAside({
             ? 'Ajoutez des exercices pour voir les zones travaillées.'
             : `${exercises.length} exercice(s) · ${totalSets} série(s) de travail`}
         </p>
+        {exercises.length > 0 ? (
+          <p className="mt-1 text-xs text-text3">
+            Pondération : muscle principal ×{MUSCLE_ROLE_WEIGHTS.primary}, secondaire ×
+            {MUSCLE_ROLE_WEIGHTS.secondary}.
+          </p>
+        ) : null}
       </div>
 
       <HumanBodyHeatmap intensities={intensities} legendVariant="exercise" />
@@ -43,7 +55,7 @@ export function TemplateMuscleMapAside({
               <div className="flex items-baseline justify-between gap-2 text-sm">
                 <span className="font-semibold text-text">{row.label}</span>
                 <span className="text-xs tabular-nums text-text2">
-                  {row.workingSets} série(s) · {Math.round(row.share * 100)} %
+                  {row.workingSets.toLocaleString('fr-FR')} série(s) · {Math.round(row.share * 100)} %
                 </span>
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-surface2">
