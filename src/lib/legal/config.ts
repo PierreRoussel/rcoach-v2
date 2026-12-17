@@ -27,6 +27,62 @@ export const LEGAL_FOUNDED_AT =
 
 export const LEGAL_HOSTING = 'Nhost Cloud (EU) · Cloudflare Pages'
 
+/** Variable d'environnement optionnelle : `null` si absente ou vide (rendu conditionnel). */
+export function optionalLegalEnv(value: string | undefined): string | null {
+  const trimmed = value?.trim()
+  return trimmed ? trimmed : null
+}
+
+/** Directeur de la publication (LCEN art. 6-III). Non affiché tant qu'il n'est pas renseigné. */
+export const LEGAL_PUBLICATION_DIRECTOR = optionalLegalEnv(
+  import.meta.env.VITE_LEGAL_PUBLICATION_DIRECTOR,
+)
+
+export type LegalHost = {
+  name: string
+  service: string
+  address: string | null
+  phone: string | null
+}
+
+/**
+ * Hébergeurs (LCEN art. 6-III). Adresse Cloudflare : siège social public de
+ * Cloudflare, Inc. Nhost : coordonnées à renseigner par variable.
+ */
+export const LEGAL_HOSTS: LegalHost[] = [
+  {
+    name: 'Cloudflare, Inc.',
+    service: 'hébergement du site et de l’application web (Cloudflare Pages)',
+    address: '101 Townsend St, San Francisco, CA 94107, États-Unis',
+    phone: optionalLegalEnv(import.meta.env.VITE_LEGAL_HOST_CLOUDFLARE_PHONE),
+  },
+  {
+    name: optionalLegalEnv(import.meta.env.VITE_LEGAL_HOST_NHOST_NAME) ?? 'Nhost',
+    service: 'base de données, authentification, stockage et fonctions (Nhost Cloud, région UE)',
+    address: optionalLegalEnv(import.meta.env.VITE_LEGAL_HOST_NHOST_ADDRESS),
+    phone: optionalLegalEnv(import.meta.env.VITE_LEGAL_HOST_NHOST_PHONE),
+  },
+]
+
+export type LegalMediator = {
+  name: string
+  url: string | null
+  address: string | null
+}
+
+/** Médiateur de la consommation (C. conso. L612-1). Section CGV masquée tant qu'il n'est pas désigné. */
+export const LEGAL_MEDIATOR: LegalMediator | null = (() => {
+  const name = optionalLegalEnv(import.meta.env.VITE_LEGAL_MEDIATOR_NAME)
+  if (!name) {
+    return null
+  }
+  return {
+    name,
+    url: optionalLegalEnv(import.meta.env.VITE_LEGAL_MEDIATOR_URL),
+    address: optionalLegalEnv(import.meta.env.VITE_LEGAL_MEDIATOR_ADDRESS),
+  }
+})()
+
 export const SUPPORT_EMAIL =
   import.meta.env.VITE_SUPPORT_EMAIL ?? 'support@rcoach.fr'
 

@@ -1,6 +1,12 @@
-import { publisherLines } from '@/content/legal/shared'
-import type { LegalDocument } from '@/content/legal/types'
-import { LEGAL_PUBLISHER_NAME, SUPPORT_EMAIL } from '@/lib/legal/config'
+import { buildMediatorLines, publisherLines } from '@/content/legal/shared'
+import type { LegalDocument, LegalSection } from '@/content/legal/types'
+import { LEGAL_MEDIATOR, LEGAL_PUBLISHER_NAME, SUPPORT_EMAIL } from '@/lib/legal/config'
+
+const mediatorLines = buildMediatorLines(LEGAL_MEDIATOR)
+/** Médiation : affichée seulement quand `VITE_LEGAL_MEDIATOR_NAME` est renseigné. */
+const mediationSections: LegalSection[] = mediatorLines.length
+  ? [{ id: 'mediation', title: '6. Médiation de la consommation', paragraphs: mediatorLines }]
+  : []
 
 export const cgvDocument: LegalDocument = {
   title: 'Conditions générales de vente — Premium',
@@ -48,9 +54,10 @@ export const cgvDocument: LegalDocument = {
         `Pour toute réclamation : ${SUPPORT_EMAIL}.`,
       ],
     },
+    ...mediationSections,
     {
       id: 'editeur',
-      title: '6. Éditeur',
+      title: `${mediationSections.length ? 7 : 6}. Éditeur`,
       paragraphs: [...publisherLines, `${LEGAL_PUBLISHER_NAME} — CGV Premium`],
     },
   ],
