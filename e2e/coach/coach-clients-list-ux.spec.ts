@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { loginWithLocalCoachAccount, readLocalCoachTestAccount } from '../helpers/auth'
+import { NHOST_GRAPHQL_URL } from '../helpers/stable'
 
 const coachAccount = readLocalCoachTestAccount()
 
@@ -70,5 +71,54 @@ test.describe('liste clients coach — UX', () => {
     await expect(
       page.getByTestId('coach-client-row').filter({ hasText: name }).getByRole('button', { name: 'Archiver' }),
     ).toBeVisible()
+  })
+
+  test('recherche dans la liste à partir de quelques clients', async ({ page }) => {
+    // Liste simulée (7 invitations) : le compte de test n'a pas forcément assez de clients.
+    await page.route(NHOST_GRAPHQL_URL, async (route) => {
+      if (!route.request().postData()?.includes('ListMyCoachClients')) {
+        await route.fallback()
+        return
+      }
+      const now = new Date().toISOString()
+      // La liste ne garde que les relations du coach connecté (sujet du JWT).
+      const token = (route.request().headers().authorization ?? '').replace(/^Bearer /, '')
+      const coachId = (
+        JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8') || '{}') as {
+          sub?: string
+        }
+      ).sub
+      await route.fulfill({
+        json: {
+          data: {
+            coach_clients: Array.from({ length: 7 }, (_, index) => ({
+              id: `00000000-0000-4000-8000-0000000001${String(index).padStart(2, '0')}`,
+              coach_id: coachId,
+              athlete_id: null,
+              invited_email: index === 3 ? 'lea.martin@exemple.fr' : `client${index}@exemple.fr`,
+              status: 'pending',
+              created_at: now,
+              last_invited_at: now,
+              invite_code: null,
+              claimed_email: null,
+              athlete: null,
+            })),
+          },
+        },
+      })
+    })
+    await loginWithLocalCoachAccount(page, coachAccount!)
+    await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
+    await page.goto('/coach/clients')
+
+    const search = page.getByRole('searchbox', { name: 'Rechercher un client' })
+    await expect(search).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByTestId('coach-client-row')).toHaveCount(7)
+    await search.fill('LEA.MARTIN')
+    await expect(page.getByTestId('coach-client-row')).toHaveCount(1)
+    await expect(page.getByTestId('coach-client-row')).toContainText('lea.martin@exemple.fr')
+    await search.fill('zzz-aucun-client-e2e')
+    await expect(page.getByText('Aucun client ne correspond à « zzz-aucun-client-e2e ».')).toBeVisible()
+    await expect(page.getByTestId('coach-client-row')).toHaveCount(0)
   })
 })

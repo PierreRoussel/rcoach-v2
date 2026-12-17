@@ -4,6 +4,7 @@ import {
   Archive,
   ArchiveRestore,
   Mail,
+  Search,
   Send,
   Trash2,
   X,
@@ -43,9 +44,11 @@ import {
   useUpdateCoachClientStatus,
 } from '@/hooks/useCoach'
 import {
+  CLIENT_SEARCH_MIN_COUNT,
   COACH_CLIENT_STATUS_LABELS,
   countArchivedClients,
   filterClientsByArchive,
+  filterClientsByQuery,
   findLiveClientByEmail,
   isDuplicateInviteError,
   isValidInviteEmail,
@@ -107,6 +110,7 @@ export function CoachClientsPage() {
   const deleteClient = useDeleteCoachClient()
   const [email, setEmail] = useState('')
   const [showArchived, setShowArchived] = useState(false)
+  const [clientQuery, setClientQuery] = useState('')
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [listMessage, setListMessage] = useState<{
@@ -116,10 +120,15 @@ export function CoachClientsPage() {
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null)
 
   const allClients = useMemo(() => clients ?? [], [clients])
-  const visibleClients = useMemo(
+  const archiveFiltered = useMemo(
     () => filterClientsByArchive(allClients, showArchived),
     [allClients, showArchived],
   )
+  const visibleClients = useMemo(
+    () => filterClientsByQuery(archiveFiltered, clientQuery),
+    [archiveFiltered, clientQuery],
+  )
+  const showClientSearch = allClients.length >= CLIENT_SEARCH_MIN_COUNT
   const archivedCount = countArchivedClients(allClients)
   const duplicate = email.trim() ? findLiveClientByEmail(allClients, email) : null
 
@@ -261,7 +270,7 @@ export function CoachClientsPage() {
         description="Invitez des athlètes et suivez le statut de la relation coach-client."
       />
 
-      <Card className="rounded-2xl border-border">
+      <Card className="rounded-2xl border-0">
         <CardHeader>
           <CardTitle className="font-display font-black">
             Inviter un client
@@ -333,7 +342,7 @@ export function CoachClientsPage() {
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl border-border">
+      <Card className="rounded-2xl border-0">
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
           <div className="space-y-1.5">
             <CardTitle className="font-display font-black">Liste</CardTitle>
@@ -357,6 +366,22 @@ export function CoachClientsPage() {
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
+          {showClientSearch ? (
+            <label className="relative block sm:max-w-sm">
+              <span className="sr-only">Rechercher un client</span>
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-text3"
+                aria-hidden
+              />
+              <Input
+                type="search"
+                value={clientQuery}
+                onChange={(event) => setClientQuery(event.target.value)}
+                placeholder="Nom ou email…"
+                className="h-11 pl-10"
+              />
+            </label>
+          ) : null}
           {listMessage ? (
             <FeedbackMessage variant={listMessage.variant}>
               {listMessage.text}
@@ -370,7 +395,12 @@ export function CoachClientsPage() {
               {error instanceof Error ? error.message : 'Impossible de charger vos clients.'}
             </p>
           ) : null}
-          {!isLoading && !error && visibleClients.length === 0 ? (
+          {!isLoading && !error && clientQuery.trim() && archiveFiltered.length > 0 && visibleClients.length === 0 ? (
+            <p className="text-sm text-text2">
+              Aucun client ne correspond à « {clientQuery.trim()} ».
+            </p>
+          ) : null}
+          {!isLoading && !error && archiveFiltered.length === 0 ? (
             <ClientsEmptyState
               allArchived={!showArchived && archivedCount > 0}
               onShowArchived={() => setShowArchived(true)}
@@ -385,7 +415,7 @@ export function CoachClientsPage() {
               <div
                 key={client.id}
                 data-testid="coach-client-row"
-                className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3 ${
+                className={`flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface2 p-3 ${
                   client.status === 'archived' ? 'opacity-60' : ''
                 }`}
               >
