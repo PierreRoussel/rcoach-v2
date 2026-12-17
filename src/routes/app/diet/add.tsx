@@ -25,6 +25,8 @@ import { useDietAddBackNavigation } from '@/hooks/useDietMealBackNavigation'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useOverlayBackClose } from '@/hooks/useOverlayBackClose'
 import { useBarcodeScanner } from '@/hooks/useBarcodeScanner'
+import { TipCard } from '@/design-system'
+import { useDismissibleTip } from '@/hooks/useDismissibleTip'
 import { findFoodByBarcodeInDatabase } from '@/lib/nutrition/barcode-lookup'
 import { cacheFood } from '@/lib/nutrition/offline-food'
 import { resolveOffDraftFromBarcode } from '@/lib/nutrition/off-product-lookup'
@@ -133,6 +135,7 @@ function AddFoodPage() {
   const { ensureOffFood } = useFoodMutations()
   const { addEntry } = useMealLogMutations()
   const { requestScan, scanner } = useBarcodeScanner()
+  const quickAddTip = useDismissibleTip('diet-quick-add')
   const { nhost, user } = useAuth()
   const userId = user?.id ?? 'offline'
 
@@ -554,6 +557,12 @@ function AddFoodPage() {
           <p className="text-sm font-semibold text-foreground">
             Résultats pour « {trimmedQuery} »
           </p>
+          {searchResults.length > 0 && quickAddTip.visible ? (
+            <TipCard onDismiss={quickAddTip.dismiss} data-testid="tip-diet-quick-add">
+              Astuce : touchez « + » pour ajouter la portion habituelle en un geste, ou
+              l&apos;aliment pour choisir la quantité.
+            </TipCard>
+          ) : null}
           <FoodSearchList
             results={searchResults}
             favoriteFoodIds={favoriteFoodIds}
