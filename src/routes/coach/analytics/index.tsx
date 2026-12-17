@@ -20,7 +20,7 @@ import {
 import { CoachRecentSessions } from '@/components/coach/CoachRecentSessions'
 import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
 import { useIsMobile } from '@/components/ui/use-mobile'
-import { PageHeader, Pill, StatCard } from '@/design-system'
+import { ChartFigure, PageHeader, Pill, StatCard } from '@/design-system'
 import {
   computeWeeklyVolumeByClient,
   useClientsLastWorkout,
@@ -29,6 +29,7 @@ import {
 } from '@/hooks/useCoach'
 import { CLIENT_INACTIVITY_DAYS, clientsNeedingAttention } from '@/lib/coach/client-attention'
 import { CoachHelpLink } from '@/components/help/CoachHelpLink'
+import { summarizeDistribution } from '@/lib/ui/chart-summary'
 
 export const Route = createFileRoute('/coach/analytics/')({
   component: CoachAnalyticsPage,
@@ -124,7 +125,7 @@ function CoachAnalyticsPage() {
             Somme poids × reps sur les séances visibles (hors échauffement).
           </CardDescription>
         </CardHeader>
-        <CardContent className="h-72">
+        <CardContent>
           {isLoading ? (
             <p className="text-sm text-muted-foreground">Chargement…</p>
           ) : null}
@@ -139,26 +140,40 @@ function CoachAnalyticsPage() {
             </p>
           ) : null}
           {volumeByClient.length > 0 ? (
-            <ResponsiveContainer width="100%" height="100%">
-              {isMobile ? (
-                // Mobile : barres horizontales, les noms ne se chevauchent plus sous 400 px.
-                <BarChart data={volumeByClient} layout="vertical" margin={{ left: 0, right: 8 }}>
-                  <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                  <XAxis type="number" tick={{ fontSize: 12 }} tickFormatter={formatVolume} />
-                  <YAxis type="category" dataKey="name" width={96} tick={{ fontSize: 12 }} />
-                  <Tooltip formatter={volumeTooltip} />
-                  <Bar dataKey="volume" name="Volume" fill="var(--primary)" radius={[0, 8, 8, 0]} />
-                </BarChart>
-              ) : (
-                <BarChart data={volumeByClient}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                  <YAxis tick={{ fontSize: 12 }} tickFormatter={formatVolume} />
-                  <Tooltip formatter={volumeTooltip} />
-                  <Bar dataKey="volume" name="Volume" fill="var(--primary)" radius={[8, 8, 0, 0]} />
-                </BarChart>
-              )}
-            </ResponsiveContainer>
+            <ChartFigure
+              summary={summarizeDistribution({
+                title: 'Volume par client',
+                unit: 'kg·reps',
+                items: volumeByClient.map((row) => ({ label: row.name, value: Math.round(row.volume) })),
+              })}
+              table={{
+                headers: ['Client', 'Volume (kg·reps)'],
+                rows: volumeByClient.map((row) => [row.name, formatVolume(row.volume)]),
+              }}
+            >
+              <div className="h-72">
+                <ResponsiveContainer width="100%" height="100%">
+                  {isMobile ? (
+                    // Mobile : barres horizontales, les noms ne se chevauchent plus sous 400 px.
+                    <BarChart data={volumeByClient} layout="vertical" margin={{ left: 0, right: 8 }}>
+                      <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                      <XAxis type="number" tick={{ fontSize: 12 }} tickFormatter={formatVolume} />
+                      <YAxis type="category" dataKey="name" width={96} tick={{ fontSize: 12 }} />
+                      <Tooltip formatter={volumeTooltip} />
+                      <Bar dataKey="volume" name="Volume" fill="var(--primary)" radius={[0, 8, 8, 0]} />
+                    </BarChart>
+                  ) : (
+                    <BarChart data={volumeByClient}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                      <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                      <YAxis tick={{ fontSize: 12 }} tickFormatter={formatVolume} />
+                      <Tooltip formatter={volumeTooltip} />
+                      <Bar dataKey="volume" name="Volume" fill="var(--primary)" radius={[8, 8, 0, 0]} />
+                    </BarChart>
+                  )}
+                </ResponsiveContainer>
+              </div>
+            </ChartFigure>
           ) : null}
         </CardContent>
       </Card>

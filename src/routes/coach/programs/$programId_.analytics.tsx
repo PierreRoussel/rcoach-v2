@@ -16,7 +16,7 @@ import {
 import { CoachDeadEnd } from '@/components/coach/CoachDeadEnd'
 import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
 import { Button } from '@/components/ui/button'
-import { PageHeader } from '@/design-system'
+import { ChartFigure, PageHeader } from '@/design-system'
 import { useProgram } from '@/hooks/useCoach'
 import { PrescriptionOutcomesTile } from '@/components/coach/insights/PrescriptionOutcomesTile'
 import { useProgramWorkouts } from '@/hooks/useCoachPrograms'
@@ -26,6 +26,7 @@ import {
   computeWeeklyMuscleGroups,
 } from '@/lib/coach/program-analytics'
 import { MUSCLE_GROUP_LABELS, RADAR_MUSCLE_GROUPS } from '@/lib/stats/muscle-groups'
+import { summarizeDistribution, summarizeTrend } from '@/lib/ui/chart-summary'
 
 export const Route = createFileRoute('/coach/programs/$programId_/analytics')({
   component: ProgramAnalyticsPage,
@@ -127,26 +128,40 @@ function ProgramAnalyticsPage() {
           <section className="rounded-[20px] bg-surface p-5">
             <h2 className="text-base font-bold">Groupes musculaires / semaine</h2>
             <p className="mb-3 text-sm text-text2">Séries de travail prescrites par semaine.</p>
-            <div className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={muscleChartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
-                  <XAxis dataKey="week" tick={{ fontSize: 12 }} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                  <Tooltip />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
-                  {RADAR_MUSCLE_GROUPS.map((group, index) => (
-                    <Bar
-                      key={group}
-                      dataKey={group}
-                      name={MUSCLE_GROUP_LABELS[group]}
-                      stackId="muscles"
-                      fill={MUSCLE_GROUP_FILLS[index % MUSCLE_GROUP_FILLS.length]}
-                    />
-                  ))}
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            <ChartFigure
+              summary={summarizeDistribution({
+                title: 'Séries prescrites par groupe musculaire, toutes semaines',
+                items: RADAR_MUSCLE_GROUPS.map((group) => ({
+                  label: MUSCLE_GROUP_LABELS[group],
+                  value: muscleRows.reduce((sum, row) => sum + row[group], 0),
+                })),
+              })}
+              table={{
+                headers: ['Semaine', ...RADAR_MUSCLE_GROUPS.map((group) => MUSCLE_GROUP_LABELS[group])],
+                rows: muscleRows.map((row) => [row.week, ...RADAR_MUSCLE_GROUPS.map((group) => row[group])]),
+              }}
+            >
+              <div className="h-72">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={muscleChartData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
+                    <XAxis dataKey="week" tick={{ fontSize: 12 }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                    <Tooltip />
+                    <Legend wrapperStyle={{ fontSize: 12 }} />
+                    {RADAR_MUSCLE_GROUPS.map((group, index) => (
+                      <Bar
+                        key={group}
+                        dataKey={group}
+                        name={MUSCLE_GROUP_LABELS[group]}
+                        stackId="muscles"
+                        fill={MUSCLE_GROUP_FILLS[index % MUSCLE_GROUP_FILLS.length]}
+                      />
+                    ))}
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </ChartFigure>
           </section>
 
           <section className="rounded-[20px] bg-surface p-5">
@@ -154,19 +169,27 @@ function ProgramAnalyticsPage() {
             {workouts.length === 0 ? (
               <p className="mb-3 text-sm text-text2">{REALIZED_PENDING_HINT}</p>
             ) : null}
-            <div className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={fortnightRows}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
-                  <XAxis dataKey="period" tick={{ fontSize: 12 }} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                  <Tooltip />
-                  <Legend />
-                  <Bar dataKey="plannedSets" name="Prévu" fill="var(--sage)" />
-                  <Bar dataKey="realizedSets" name="Réalisé" fill="var(--brand-accent)" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            <ChartFigure
+              summary={`Séries sur ${fortnightRows.length} périodes de 2 semaines : ${fortnightRows.reduce((sum, row) => sum + row.plannedSets, 0)} prévues, ${fortnightRows.reduce((sum, row) => sum + row.realizedSets, 0)} réalisées.`}
+              table={{
+                headers: ['Période', 'Prévu', 'Réalisé'],
+                rows: fortnightRows.map((row) => [row.period, row.plannedSets, row.realizedSets]),
+              }}
+            >
+              <div className="h-72">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={fortnightRows}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
+                    <XAxis dataKey="period" tick={{ fontSize: 12 }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                    <Tooltip />
+                    <Legend />
+                    <Bar dataKey="plannedSets" name="Prévu" fill="var(--sage)" />
+                    <Bar dataKey="realizedSets" name="Réalisé" fill="var(--brand-accent)" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </ChartFigure>
           </section>
 
           <section className="rounded-[20px] bg-surface p-5">
@@ -174,33 +197,52 @@ function ProgramAnalyticsPage() {
             {workouts.length === 0 ? (
               <p className="mb-3 text-sm text-text2">{REALIZED_PENDING_HINT}</p>
             ) : null}
-            <div className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={tonnageRows}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
-                  <XAxis dataKey="week" tick={{ fontSize: 12 }} />
-                  <YAxis tick={{ fontSize: 12 }} />
-                  <Tooltip />
-                  <Legend />
-                  <Line
-                    type="monotone"
-                    dataKey="plannedTonnage"
-                    name="Prévu (kg·reps)"
-                    stroke="var(--sage)"
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="realizedTonnage"
-                    name="Réalisé"
-                    stroke="var(--brand-accent)"
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
+            <ChartFigure
+              summary={[
+                summarizeTrend({
+                  title: 'Tonnage prévu',
+                  unit: 'kg·reps',
+                  points: tonnageRows.map((row) => ({ label: row.week, value: row.plannedTonnage })),
+                }),
+                summarizeTrend({
+                  title: 'Tonnage réalisé',
+                  unit: 'kg·reps',
+                  points: tonnageRows.map((row) => ({ label: row.week, value: row.realizedTonnage })),
+                }),
+              ].join(' ')}
+              table={{
+                headers: ['Semaine', 'Prévu (kg·reps)', 'Réalisé (kg·reps)'],
+                rows: tonnageRows.map((row) => [row.week, row.plannedTonnage, row.realizedTonnage]),
+              }}
+            >
+              <div className="h-72">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={tonnageRows}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
+                    <XAxis dataKey="week" tick={{ fontSize: 12 }} />
+                    <YAxis tick={{ fontSize: 12 }} />
+                    <Tooltip />
+                    <Legend />
+                    <Line
+                      type="monotone"
+                      dataKey="plannedTonnage"
+                      name="Prévu (kg·reps)"
+                      stroke="var(--sage)"
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="realizedTonnage"
+                      name="Réalisé"
+                      stroke="var(--brand-accent)"
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </ChartFigure>
           </section>
         </>
       )}
