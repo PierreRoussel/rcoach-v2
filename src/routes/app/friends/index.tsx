@@ -149,6 +149,26 @@ function FriendsPage() {
     }
   }
 
+  async function handleCancelInvitation(friendshipId: string, label: string) {
+    const confirmed = await requestConfirm({
+      title: 'Annuler l’invitation ?',
+      description: `${label} ne pourra plus l’accepter. Vous pourrez l’inviter à nouveau plus tard.`,
+      confirmLabel: 'Annuler l’invitation',
+      cancelLabel: 'Garder',
+      destructive: true,
+    })
+    if (!confirmed) {
+      return
+    }
+
+    try {
+      await removeFriend.mutateAsync(friendshipId)
+      toast('Invitation annulée.')
+    } catch {
+      toast.error('Impossible d’annuler l’invitation. Réessayez.')
+    }
+  }
+
   function selectTab(value: SocialTab) {
     void navigate({
       search: value === 'cercle' ? { tab: 'cercle' } : {},
@@ -405,9 +425,21 @@ function FriendsPage() {
                   return (
                     <div
                       key={friendship.id}
-                      className="rounded-xl bg-surface2 px-3 py-2 text-sm text-muted-foreground"
+                      className="flex items-center justify-between gap-2 rounded-xl bg-surface2 py-1 pl-3 pr-1 text-sm text-muted-foreground"
+                      data-testid="pending-invitation"
                     >
-                      {label} — en attente d’acceptation
+                      <span className="min-w-0 truncate">
+                        {label} — en attente d’acceptation
+                      </span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="h-11 shrink-0 px-3 text-sm font-semibold text-foreground"
+                        disabled={removeFriend.isPending}
+                        onClick={() => void handleCancelInvitation(friendship.id, label)}
+                      >
+                        Annuler
+                      </Button>
                     </div>
                   )
                 })}

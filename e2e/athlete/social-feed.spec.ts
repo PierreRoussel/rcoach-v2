@@ -1,6 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { loginWithLocalAccount, readLocalTestAccount } from '../helpers/auth'
+import {
+  loginWithLocalAccount,
+  readLocalTestAccount,
+  userIdFromAuthorization,
+} from '../helpers/auth'
 import { NHOST_GRAPHQL_URL, prepareStablePage } from '../helpers/stable'
 
 const account = readLocalTestAccount()
@@ -56,18 +60,6 @@ type FeedMock = {
   posts: unknown[]
   inserts: Array<Record<string, unknown>>
   deletes: string[]
-}
-
-/** Identifiant Hasura de l'utilisateur connecté, lu dans le JWT de la requête. */
-function userIdFromAuthorization(header: string | undefined): string | null {
-  const token = header?.replace(/^Bearer\s+/i, '')
-  const payload = token?.split('.')[1]
-  if (!payload) return null
-  const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
-    sub?: string
-    'https://hasura.io/jwt/claims'?: { 'x-hasura-user-id'?: string }
-  }
-  return claims['https://hasura.io/jwt/claims']?.['x-hasura-user-id'] ?? claims.sub ?? null
 }
 
 /** Le fil est simulé : les autres requêtes GraphQL partent vers le vrai backend. */
