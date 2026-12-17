@@ -4,7 +4,9 @@ import {
   assignUniqueExerciseSlugs,
   exerciseCatalogPath,
   exerciseDisplayNameFr,
+  shortExerciseIdSuffix,
 } from '@/lib/seo/exercise-slugs'
+import { slugifyFr } from '@/lib/seo/slugify-fr'
 import { muscleGroupFromSlug } from '@/lib/seo/muscle-group-slugs'
 import { isGraphqlMissingFieldError } from '@/lib/graphql/schema-errors'
 import type { MuscleGroup } from '@/lib/workout/exercise-meta'
@@ -127,7 +129,26 @@ export async function resolvePublicExerciseDetail(
   }
 
   const inGroup = await fetchPublicExerciseCatalog({ muscleGroup })
-  return inGroup.find((item) => item.catalogSlug === exerciseSlug) ?? null
+  return (
+    inGroup.find((item) => item.catalogSlug === exerciseSlug) ??
+    inGroup.find((item) => legacyExerciseSlugs(item).includes(exerciseSlug)) ??
+    null
+  )
+}
+
+/**
+ * Anciennes URL : avant l'ajout de son nom FR, une fiche avait pour slug son nom
+ * anglais (avec ou sans suffixe d'id). On continue de les résoudre.
+ */
+export function legacyExerciseSlugs(
+  item: Pick<PublicExerciseCatalogItem, 'id' | 'name'>,
+): string[] {
+  const base = slugifyFr(item.name)
+  if (!base) {
+    return []
+  }
+
+  return [base, `${base}-${shortExerciseIdSuffix(item.id)}`]
 }
 
 export function publicExerciseCatalogPaths(

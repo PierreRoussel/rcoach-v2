@@ -42,7 +42,8 @@ function ExerciseDetailPage() {
   const titleFr = publicExerciseDisplayName(exercise)
   const groupLabel =
     muscleGroupLabelFromSlug(group) ?? MUSCLE_GROUP_LABELS[exercise.muscleGroup]
-  const path = `/exercices/${group}/${slug}`
+  // Slug actuel (une ancienne URL résolue pointe sa canonique vers la nouvelle).
+  const path = `/exercices/${group}/${exercise.catalogSlug ?? slug}`
   const equipmentLabel = formatEquipmentLabel(exercise.equipment)
   const description =
     exercise.descriptionFr?.trim() ||
