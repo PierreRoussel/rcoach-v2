@@ -9,7 +9,9 @@ import {
   buildSitemapXml,
   mdxBodyToMarkdown,
 } from './lib/seo-deploy.mjs'
+import { listStaticPageLastmodByPath } from './lib/static-lastmod.mjs'
 import {
+  MARKETING_STATIC_PATHS,
   listBlogPosts,
   listPublicSitemapPathsAsync,
   listSitemapLastmodByPath,
@@ -24,7 +26,11 @@ fs.mkdirSync(distDir, { recursive: true })
 const publicPaths = await listPublicSitemapPathsAsync()
 
 const blogPosts = listBlogPosts()
-const sitemap = buildSitemapXml(siteUrl, publicPaths, listSitemapLastmodByPath(blogPosts))
+const lastmodByPath = {
+  ...listStaticPageLastmodByPath(MARKETING_STATIC_PATHS),
+  ...listSitemapLastmodByPath(blogPosts),
+}
+const sitemap = buildSitemapXml(siteUrl, publicPaths, lastmodByPath)
 fs.writeFileSync(path.join(distDir, 'sitemap.xml'), sitemap, 'utf8')
 
 const routesJson = buildCloudflareRoutesJson(publicPaths)

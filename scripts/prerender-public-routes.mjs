@@ -6,7 +6,12 @@ import { fileURLToPath } from 'node:url'
 
 import { chromium } from 'playwright'
 
-import { listPublicPrerenderPathsAsync, listSitemapLastmodByPath } from './lib/public-routes.mjs'
+import {
+  MARKETING_STATIC_PATHS,
+  listPublicPrerenderPathsAsync,
+  listSitemapLastmodByPath,
+} from './lib/public-routes.mjs'
+import { listStaticPageLastmodByPath } from './lib/static-lastmod.mjs'
 import {
   buildSitemapXml,
   checkPrerenderedHtml,
@@ -262,7 +267,10 @@ async function main() {
         )
         fs.writeFileSync(
           sitemapFile,
-          buildSitemapXml(siteUrl, kept, listSitemapLastmodByPath()),
+          buildSitemapXml(siteUrl, kept, {
+            ...listStaticPageLastmodByPath(MARKETING_STATIC_PATHS),
+            ...listSitemapLastmodByPath(),
+          }),
           'utf8',
         )
       }
