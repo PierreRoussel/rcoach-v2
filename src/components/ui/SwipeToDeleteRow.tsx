@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import {
   resolveFullSwipeOffset,
   shouldTriggerFullSwipeDelete,
@@ -7,9 +8,16 @@ import {
 } from '@/lib/ui/swipe-delete'
 import { cn } from '@/lib/utils'
 
+/** Durée de fermeture de la ligne (hauteur → 0) avant `onDelete`. */
+const COLLAPSE_MS = 180
+
 type SwipeToDeleteRowProps = {
   children: ReactNode
-  onDelete: () => void
+  /**
+   * Suppression. Si elle renvoie une promesse, la ligne reste refermée jusqu'à sa fin
+   * (puis réapparaît si l'élément est toujours là, ex. en cas d'erreur).
+   */
+  onDelete: () => void | Promise<unknown>
   disabled?: boolean
   className?: string
 }
@@ -24,6 +32,8 @@ export function SwipeToDeleteRow({
 }: SwipeToDeleteRowProps) {
   const [offset, setOffset] = useState(0)
   const [isAnimating, setIsAnimating] = useState(false)
+  const [collapsing, setCollapsing] = useState(false)
+  const reducedMotion = usePrefersReducedMotion()
   const containerRef = useRef<HTMLDivElement>(null)
   const startX = useRef(0)
   const startY = useRef(0)
@@ -120,9 +130,20 @@ export function SwipeToDeleteRow({
     if (shouldDelete && rowWidth.current > 0) {
       setIsAnimating(true)
       setOffset(-rowWidth.current)
+      const runDelete = () => {
+        void Promise.resolve(onDelete()).finally(() => {
+          setCollapsing(false)
+          resetDrag()
+        })
+      }
       window.setTimeout(() => {
-        onDelete()
-        resetDrag()
+        // La ligne se referme (la liste glisse) au lieu de disparaître d'un coup.
+        if (reducedMotion) {
+          runDelete()
+          return
+        }
+        setCollapsing(true)
+        window.setTimeout(runDelete, COLLAPSE_MS)
       }, 140)
       return
     }
@@ -162,21 +183,29 @@ export function SwipeToDeleteRow({
   }
 
   return (
-    <div ref={containerRef} className={cn('overflow-hidden', className)}>
-      <div
-        className={cn(
-          'relative bg-card touch-pan-y',
-          isAnimating ? 'transition-transform duration-150 ease-out' : 'transition-none',
-        )}
-        style={{ transform: `translateX(${offset}px)` }}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerEnd}
-        onPointerCancel={handlePointerEnd}
-        onLostPointerCapture={handleLostPointerCapture}
-        onClickCapture={handleClickCapture}
-      >
-        {children}
+    <div
+      className={cn(
+        'grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none',
+        collapsing ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr]',
+      )}
+      data-collapsing={collapsing ? 'true' : undefined}
+    >
+      <div ref={containerRef} className={cn('min-h-0 overflow-hidden', className)}>
+        <div
+          className={cn(
+            'relative bg-card touch-pan-y',
+            isAnimating ? 'transition-transform duration-150 ease-out' : 'transition-none',
+          )}
+          style={{ transform: `translateX(${offset}px)` }}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerEnd}
+          onPointerCancel={handlePointerEnd}
+          onLostPointerCapture={handleLostPointerCapture}
+          onClickCapture={handleClickCapture}
+        >
+          {children}
+        </div>
       </div>
     </div>
   )
