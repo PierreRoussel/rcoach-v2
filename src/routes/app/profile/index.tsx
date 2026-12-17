@@ -26,6 +26,7 @@ import { Switch } from '@/components/ui/switch'
 import { FeedbackMessage } from '@/components/ui/feedback-message'
 import { HealthConnectProfileCard } from '@/components/health/HealthConnectProfileCard'
 import { StandaloneDocumentLink } from '@/components/legal/StandaloneDocumentLink'
+import { ATHLETE_HELP_PATH } from '@/lib/help/help-meta'
 import { LEGAL_PATHS } from '@/lib/legal/config'
 import { ProfileSubscriptionHighlightCard } from '@/components/profile/ProfileSubscriptionHighlightCard'
 import { UserMeasurementsSection } from '@/components/profile/UserMeasurementsSection'
@@ -262,9 +263,16 @@ function ProfilePage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Aide & support</CardTitle>
-            <CardDescription className="text-sm">Questions, légal et contact.</CardDescription>
+            <CardDescription className="text-sm">
+              Guides pas à pas, questions, légal et contact.
+            </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-wrap gap-2">
+            <Button variant="soft" asChild>
+              <StandaloneDocumentLink path={ATHLETE_HELP_PATH} data-testid="profile-athlete-help-link">
+                Guides de l&apos;application
+              </StandaloneDocumentLink>
+            </Button>
             <Button variant="soft" asChild>
               <StandaloneDocumentLink path={LEGAL_PATHS.help}>
                 Ouvrir le centre d&apos;aide
