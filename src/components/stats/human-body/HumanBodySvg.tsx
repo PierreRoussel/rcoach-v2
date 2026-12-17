@@ -1,4 +1,4 @@
-import type { Ref } from 'react'
+import { memo, type Ref } from 'react'
 
 import { cn } from '@/lib/utils'
 
@@ -17,7 +17,8 @@ export type HumanBodySvgProps = {
   fit?: 'meet' | 'slice'
 }
 
-export function HumanBodySvg({
+/** Mémoïsé : 248 nœuds SVG à réconcilier, inutile tant que les props ne changent pas. */
+export const HumanBodySvg = memo(function HumanBodySvg({
   svgRef,
   className,
   side = 'both',
@@ -1092,4 +1093,4 @@ export function HumanBodySvg({
       </g>
     </svg>
   );
-}
+})
