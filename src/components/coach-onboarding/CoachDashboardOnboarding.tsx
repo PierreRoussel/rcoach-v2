@@ -52,7 +52,7 @@ export function CoachProfileBanner() {
           <ArrowRight className="size-4" aria-hidden />
         </Link>
       </Button>
-      <Button variant="ghost" size="icon" className="size-9 shrink-0 bg-transparent" onClick={dismiss} aria-label="Masquer">
+      <Button variant="ghost" size="icon" className="size-11 shrink-0 bg-transparent md:size-9" onClick={dismiss} aria-label="Masquer">
         <X className="size-4" aria-hidden />
       </Button>
     </Card>
