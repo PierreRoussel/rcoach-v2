@@ -1,6 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { Archive, ClipboardList, FilePlus2 } from 'lucide-react'
-import { useState } from 'react'
+import { Archive, ClipboardList, FilePlus2, Plus, Search } from 'lucide-react'
+import { useMemo, useState } from 'react'
 
 import {
   AlertDialog,
@@ -20,9 +20,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
 import { useUpdateCoachClientStatus } from '@/hooks/useCoach'
 import { useCreateCoachPrescriptionFromTemplate } from '@/hooks/useCoachPrescription'
 import { useWorkoutTemplates } from '@/hooks/useWorkoutTemplates'
+import { filterCoachTemplatesByQuery } from '@/lib/coach/coach-session-templates'
 
 type CoachClientActionsProps = {
   athleteId: string
@@ -40,6 +42,11 @@ export function CoachClientActions({ athleteId, clientLinkId, clientName }: Coac
   const { data: templates = [], isLoading: templatesLoading } = useWorkoutTemplates({ scope: 'coach' })
   const createPrescription = useCreateCoachPrescriptionFromTemplate()
   const updateStatus = useUpdateCoachClientStatus()
+  const [templateQuery, setTemplateQuery] = useState('')
+  const visibleTemplates = useMemo(
+    () => filterCoachTemplatesByQuery(templates, templateQuery),
+    [templates, templateQuery],
+  )
 
   async function createFromTemplate(templateId: string) {
     const template = templates.find((item) => item.id === templateId)
@@ -92,7 +99,13 @@ export function CoachClientActions({ athleteId, clientLinkId, clientName }: Coac
       ) : null}
       {error ? <p className="w-full text-sm text-destructive">{error}</p> : null}
 
-      <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
+      <Dialog
+        open={pickerOpen}
+        onOpenChange={(open) => {
+          setPickerOpen(open)
+          if (!open) setTemplateQuery('')
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Nouvelle prescription pour {clientName}</DialogTitle>
@@ -102,16 +115,41 @@ export function CoachClientActions({ athleteId, clientLinkId, clientName }: Coac
           </DialogHeader>
           {templatesLoading ? <p className="text-sm text-text2">Chargement…</p> : null}
           {!templatesLoading && templates.length === 0 ? (
+            <div className="space-y-3" data-testid="prescription-picker-empty">
+              <p className="text-sm text-text2">
+                Aucun modèle coach pour l’instant : créez-en un, puis revenez prescrire.
+              </p>
+              <Button variant="tonal" size="sm" asChild>
+                <Link to="/coach/programs" search={{ tab: 'modeles' }}>
+                  <Plus className="size-4" />
+                  Créer un modèle
+                </Link>
+              </Button>
+            </div>
+          ) : null}
+          {templates.length > 0 ? (
+            <label className="relative block">
+              <span className="sr-only">Rechercher un modèle</span>
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-text3"
+                aria-hidden
+              />
+              <Input
+                type="search"
+                value={templateQuery}
+                onChange={(event) => setTemplateQuery(event.target.value)}
+                placeholder="Nom, exercice…"
+                className="h-11 pl-10"
+              />
+            </label>
+          ) : null}
+          {templates.length > 0 && visibleTemplates.length === 0 ? (
             <p className="text-sm text-text2">
-              Aucun modèle coach. Créez-en un depuis{' '}
-              <Link to="/coach/programs" className="underline">
-                Programmes
-              </Link>
-              .
+              Aucun modèle ne correspond à « {templateQuery.trim()} ».
             </p>
           ) : null}
-          <ul className="max-h-[50vh] space-y-2 overflow-y-auto">
-            {templates.map((template) => (
+          <ul className="max-h-[50dvh] space-y-2 overflow-y-auto">
+            {visibleTemplates.map((template) => (
               <li key={template.id}>
                 <Button
                   type="button"
