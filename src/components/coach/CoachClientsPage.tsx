@@ -53,6 +53,7 @@ import {
 import type { CoachClient } from '@/lib/graphql/operations'
 import { useCoachEvents } from '@/hooks/useCoachEvents'
 import { coachEventBadgeLabel } from '@/lib/coach/coach-events'
+import { CoachHelpLink } from '@/components/help/CoachHelpLink'
 
 type PendingAction = {
   kind: 'cancel' | 'delete'
@@ -214,6 +215,7 @@ export function CoachClientsPage() {
       <PageHeader
         eyebrow="Coach"
         title="Clients"
+        titleAction={<CoachHelpLink slug="inviter-clients" label="inviter et gérer ses clients" />}
         description="Invitez des athlètes et suivez le statut de la relation coach-client."
       />
 

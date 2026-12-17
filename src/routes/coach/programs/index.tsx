@@ -22,6 +22,7 @@ import { useWorkoutTemplates } from '@/hooks/useWorkoutTemplates'
 import { countTemplateProgramUsage } from '@/lib/coach/coach-session-templates'
 import { buildProgramOverview } from '@/lib/coach/program-overview'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+import { CoachHelpLink } from '@/components/help/CoachHelpLink'
 
 type CoachProgramsTab = 'programmes' | 'modeles'
 
@@ -90,6 +91,7 @@ function CoachProgramsPage() {
         <PageHeader
           eyebrow="Coach"
           title="Programmes"
+          titleAction={<CoachHelpLink slug="programmes" label="construire un programme" />}
           description="Suivez les programmes de vos clients et préparez vos séances types."
         />
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
