@@ -97,6 +97,7 @@ import { computeWorkoutBodyIntensities } from '@/lib/stats/exercise-body-intensi
 import {
   buildCircuitSteps,
   countCompletedSets,
+  countPlannedSets,
   findNextStepIndexAfter,
   getStepExerciseDisplayName,
   getValidatedExercisesForSync,
@@ -122,6 +123,8 @@ import {
 import { buildExerciseSetHistoryFromWorkouts } from '@/lib/workout/template-set-history'
 import { activeExercisesHaveCoachTargetRpe } from '@/lib/coach/prescription-overlay'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
+import { useScreenWakeLock } from '@/hooks/useScreenWakeLock'
+import { describeFinishConfirmation } from '@/lib/workout/finish-confirmation'
 import {
   buildWorkoutCelebrations,
   type WorkoutCelebrationItem,
@@ -317,6 +320,8 @@ function ActiveWorkoutPage() {
   const startHold = useActiveWorkoutStore((state) => state.startHold)
   const isResting = useActiveWorkoutStore((state) => state.isResting)
   const isHolding = useActiveWorkoutStore((state) => state.isHolding)
+  // Écran allumé pendant la séance (repos compris) : pas de déverrouillage entre deux séries.
+  useScreenWakeLock(Boolean(startedAt))
 
   const exerciseLocale = useExerciseLocale()
 
@@ -459,6 +464,10 @@ function ActiveWorkoutPage() {
 
   const steps = buildCircuitSteps(activeExercises)
   const completedCount = countCompletedSets(activeExercises)
+  const finishConfirmation = describeFinishConfirmation(
+    completedCount,
+    countPlannedSets(activeExercises),
+  )
   const currentCelebration = celebrationQueue[0] ?? null
 
   useEffect(() => {
@@ -1162,8 +1171,16 @@ function ActiveWorkoutPage() {
             <AlertDialogDescription>
               {isEmomSession
                 ? 'Votre séance EMOM sera enregistrée avec le temps écoulé et les minutes loguées.'
-                : `Votre séance sera enregistrée avec les séries validées (${completedCount} série${completedCount > 1 ? 's' : ''}).`}
+                : finishConfirmation.saved}
             </AlertDialogDescription>
+            {!isEmomSession && finishConfirmation.warning ? (
+              <p
+                className="text-sm font-semibold text-flame"
+                data-testid="finish-remaining-sets"
+              >
+                {finishConfirmation.warning}
+              </p>
+            ) : null}
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Continuer la séance</AlertDialogCancel>
