@@ -79,7 +79,7 @@ export const ABOUT_SECTIONS: AboutSection[] = [
     id: 'principes',
     title: 'Nos principes',
     paragraphs: [
-      'Vos données vous appartiennent : vous pouvez en demander l’export et supprimer votre compte depuis l’application. Les données sont hébergées dans l’Union européenne (Nhost Cloud, région UE).',
+      'Vos données vous appartiennent : vous pouvez les exporter (JSON et CSV) et supprimer votre compte depuis l’application. Les données sont hébergées dans l’Union européenne (Nhost Cloud, région UE).',
       'RCoach n’est pas un dispositif médical. Les estimations (calories, macros, charges) sont des repères d’entraînement, pas un avis médical ou diététique.',
     ],
   },

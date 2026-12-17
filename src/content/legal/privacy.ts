@@ -1,4 +1,5 @@
 import { publisherLines, privacyContactLine } from '@/content/legal/shared'
+import { DATA_EXPORT_IN_APP_STEPS } from '@/content/legal/account-deletion'
 import type { LegalDocument } from '@/content/legal/types'
 import { LEGAL_PUBLISHER_NAME, SUPPORT_EMAIL } from '@/lib/legal/config'
 
@@ -72,7 +73,8 @@ export const privacyPolicyDocument: LegalDocument = {
       paragraphs: [
         `Vous disposez des droits d’accès, de rectification, d’effacement, de limitation, d’opposition et de portabilité.`,
         `Vous pouvez supprimer votre compte depuis les paramètres de l’application.`,
-        `Pour une demande d’export de données, contactez ${SUPPORT_EMAIL}.`,
+        `Vous pouvez télécharger une copie de vos données depuis l’application (${DATA_EXPORT_IN_APP_STEPS.join(' → ')}) : archive ZIP contenant un fichier JSON complet et des fichiers CSV (séances et séries, journal alimentaire, poids et mesures). L’archive est générée sur votre appareil.`,
+        `Pour toute autre demande d’accès ou de portabilité, contactez ${SUPPORT_EMAIL}.`,
         privacyContactLine,
         `Vous pouvez introduire une réclamation auprès de la CNIL (www.cnil.fr).`,
       ],

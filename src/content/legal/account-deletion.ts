@@ -15,6 +15,14 @@ export const ACCOUNT_DELETION_IN_APP_STEPS = [
 /** Délai de traitement d’une demande envoyée par email (aligné sur /help). */
 export const ACCOUNT_DELETION_EMAIL_DELAY_DAYS = 30
 
+/** Chemin du bouton d'export des données (RGPD art. 15 et 20), à côté de la suppression. */
+export const DATA_EXPORT_IN_APP_STEPS = [
+  'Profil',
+  'Compte et sécurité',
+  'Aide & légal',
+  'Exporter mes données',
+] as const
+
 export const ACCOUNT_DELETION_EMAIL_SUBJECT = 'Suppression de mon compte RCoach'
 
 /**
@@ -32,6 +40,7 @@ export const accountDeletionDocument: LegalDocument = {
       id: 'dans-l-application',
       title: '1. Depuis l’application (Android ou web)',
       paragraphs: [
+        `Avant de supprimer votre compte, vous pouvez télécharger vos données : ${DATA_EXPORT_IN_APP_STEPS.join(' → ')}. Vous obtenez une archive ZIP (JSON complet et CSV des séances, du journal alimentaire et des pesées).`,
         `Ouvrez ${ACCOUNT_DELETION_IN_APP_STEPS.join(' → ')}, puis confirmez.`,
         `La suppression est immédiate : vous êtes déconnecté et ne pouvez plus vous reconnecter avec ce compte.`,
         `Abonnement Premium payé par carte (web, Stripe) : il est résilié automatiquement lors de la suppression.`,

@@ -4,7 +4,10 @@ import { ChevronRight } from 'lucide-react'
 import { AppReturnNav } from '@/components/legal/AppReturnNav'
 import { JsonLdScript } from '@/components/marketing/JsonLdScript'
 import { LegalLinksRow } from '@/components/legal/LegalLinksRow'
-import { ACCOUNT_DELETION_IN_APP_STEPS } from '@/content/legal/account-deletion'
+import {
+  ACCOUNT_DELETION_IN_APP_STEPS,
+  DATA_EXPORT_IN_APP_STEPS,
+} from '@/content/legal/account-deletion'
 import { BrandLogo } from '@/design-system'
 import {
   LEGAL_PATHS,
@@ -26,7 +29,7 @@ const faqItems = [
   },
   {
     question: 'Comment exporter mes données ?',
-    answer: `Envoyez une demande à ${SUPPORT_EMAIL} depuis l’adresse email de votre compte. Nous vous répondrons sous 30 jours.`,
+    answer: `Ouvrez ${DATA_EXPORT_IN_APP_STEPS.join(' → ')} : vous téléchargez une archive ZIP avec toutes vos données (JSON) et des CSV de vos séances, de votre journal alimentaire et de vos pesées. Le fichier des séances suit le format Hevy / Strong. Sans accès à l’application, écrivez à ${SUPPORT_EMAIL} depuis l’adresse email de votre compte : réponse sous 30 jours.`,
   },
   {
     question: 'Comment gérer mon abonnement Premium ?',

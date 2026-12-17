@@ -91,7 +91,7 @@ export const LEGAL_BASE_URL =
 
 export const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '0.1.0'
 
-export const LEGAL_LAST_UPDATED = '16 décembre 2026'
+export const LEGAL_LAST_UPDATED = '18 décembre 2026'
 
 export const LEGAL_PATHS = {
   privacy: '/legal/privacy',
