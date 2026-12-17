@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/card'
 import { CoachRecentSessions } from '@/components/coach/CoachRecentSessions'
 import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
+import { useIsMobile } from '@/components/ui/use-mobile'
 import { PageHeader, Pill, StatCard } from '@/design-system'
 import {
   computeWeeklyVolumeByClient,
@@ -32,9 +33,18 @@ export const Route = createFileRoute('/coach/analytics/')({
   component: CoachAnalyticsPage,
 })
 
+function formatVolume(value: number): string {
+  return Math.round(value).toLocaleString('fr-FR')
+}
+
+function volumeTooltip(value: unknown): [string, string] {
+  return [`${formatVolume(Number(value))} kg·reps`, 'Volume']
+}
+
 function CoachAnalyticsPage() {
   const { data: clients } = useCoachClients()
   const { data: workouts, isLoading, error } = useClientWorkouts(100)
+  const isMobile = useIsMobile()
 
   const activeClients =
     clients?.filter((client) => client.status === 'active').length ?? 0
@@ -71,9 +81,7 @@ function CoachAnalyticsPage() {
         <StatCard
           icon={<Dumbbell className="size-4" />}
           label="Volume total (kg·reps)"
-          value={String(
-            Math.round(volumeByClient.reduce((sum, row) => sum + row.volume, 0)),
-          )}
+          value={formatVolume(volumeByClient.reduce((sum, row) => sum + row.volume, 0))}
           tone="accent"
         />
       </div>
@@ -111,7 +119,7 @@ function CoachAnalyticsPage() {
             Volume par client
           </CardTitle>
           <CardDescription>
-            Somme poids x reps sur les séances visibles (hors échauffement).
+            Somme poids × reps sur les séances visibles (hors échauffement).
           </CardDescription>
         </CardHeader>
         <CardContent className="h-72">
@@ -130,13 +138,24 @@ function CoachAnalyticsPage() {
           ) : null}
           {volumeByClient.length > 0 ? (
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={volumeByClient}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                <YAxis tick={{ fontSize: 12 }} />
-                <Tooltip />
-                <Bar dataKey="volume" fill="var(--primary)" radius={[8, 8, 0, 0]} />
-              </BarChart>
+              {isMobile ? (
+                // Mobile : barres horizontales, les noms ne se chevauchent plus sous 400 px.
+                <BarChart data={volumeByClient} layout="vertical" margin={{ left: 0, right: 8 }}>
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                  <XAxis type="number" tick={{ fontSize: 12 }} tickFormatter={formatVolume} />
+                  <YAxis type="category" dataKey="name" width={96} tick={{ fontSize: 12 }} />
+                  <Tooltip formatter={volumeTooltip} />
+                  <Bar dataKey="volume" name="Volume" fill="var(--primary)" radius={[0, 8, 8, 0]} />
+                </BarChart>
+              ) : (
+                <BarChart data={volumeByClient}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                  <YAxis tick={{ fontSize: 12 }} tickFormatter={formatVolume} />
+                  <Tooltip formatter={volumeTooltip} />
+                  <Bar dataKey="volume" name="Volume" fill="var(--primary)" radius={[8, 8, 0, 0]} />
+                </BarChart>
+              )}
             </ResponsiveContainer>
           ) : null}
         </CardContent>

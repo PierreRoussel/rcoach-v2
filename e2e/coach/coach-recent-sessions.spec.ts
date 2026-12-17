@@ -28,7 +28,15 @@ test.describe('séances récentes des clients', () => {
                 started_at: '2026-12-17T17:42:07.000Z',
                 ended_at: '2026-12-17T18:40:00.000Z',
                 user: { id: ATHLETE_ID, display_name: 'Athlète E2E' },
-                workout_exercises: [],
+                workout_exercises: [
+                  {
+                    exercise: { name: 'Développé couché', muscle_group: 'chest' },
+                    sets: [
+                      { set_type: 'normal', weight_kg: 100, reps: 12 },
+                      { set_type: 'warmup', weight_kg: 40, reps: 10 },
+                    ],
+                  },
+                ],
               },
             ],
           },
@@ -44,7 +52,9 @@ test.describe('séances récentes des clients', () => {
     const link = card.getByTestId('coach-recent-session-link').filter({ hasText: 'Haut du corps E2E' })
     await expect(link).toBeVisible({ timeout: 30_000 })
     await expect(link).toContainText('Athlète E2E')
-    await expect(link).toContainText('0 exercice')
+    await expect(link).toContainText('1 exercice')
+    // Volume formaté en français (100 × 12, échauffement exclu).
+    await expect(page.getByText('1 200', { exact: true }).first()).toBeVisible()
     // Plus d'horodatage brut avec secondes.
     await expect(link).not.toContainText(/\d{2}:\d{2}:\d{2}/)
     await expect(card).not.toContainText('exo(s)')
