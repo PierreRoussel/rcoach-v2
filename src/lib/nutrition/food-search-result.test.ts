@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   formatFoodDisplayName,
   mapFoodToSearchResult,
+  resolveCreateFoodPrefill,
   normalizeFoodNutrients,
   resolveFoodSearchSource,
 } from '@/lib/nutrition/food-search-result'
@@ -131,5 +132,28 @@ describe('formatFoodDisplayName', () => {
       cookingState: null,
       fullName: 'Skyr nature, Siggi’s',
     })
+  })
+})
+
+describe('resolveCreateFoodPrefill', () => {
+  it('turns the query into a capitalized name', () => {
+    expect(resolveCreateFoodPrefill('  galette   maison ')).toEqual({
+      mode: 'manual',
+      name: 'Galette maison',
+    })
+    expect(resolveCreateFoodPrefill('œuf mollet')).toEqual({ mode: 'manual', name: 'Œuf mollet' })
+  })
+
+  it('routes barcodes to the barcode mode', () => {
+    expect(resolveCreateFoodPrefill('3017620422003')).toEqual({
+      mode: 'barcode',
+      barcode: '3017620422003',
+    })
+  })
+
+  it('caps the name length and ignores too-short queries', () => {
+    expect(resolveCreateFoodPrefill('a')).toBeNull()
+    const prefill = resolveCreateFoodPrefill('x'.repeat(200))
+    expect(prefill?.mode === 'manual' && prefill.name.length).toBe(120)
   })
 })

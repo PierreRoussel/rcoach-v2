@@ -28,6 +28,8 @@ type FoodSearchListProps = {
   emptyLabel?: string
   /** Titre de l'état vide (icône + titre + aide) — sinon simple message. */
   emptyTitle?: string
+  /** Action sous l'état vide (ex. « Créer « … » »). */
+  emptyAction?: React.ReactNode
   className?: string
 }
 
@@ -71,6 +73,7 @@ export function FoodSearchList({
   onToggleFavorite,
   emptyLabel = 'Aucun aliment trouvé.',
   emptyTitle,
+  emptyAction,
   className,
 }: FoodSearchListProps) {
   if (results.length === 0 && emptyTitle) {
@@ -83,6 +86,7 @@ export function FoodSearchList({
         </div>
         <h2 className="mt-2 text-base font-bold text-foreground">{emptyTitle}</h2>
         <p className="text-sm leading-[1.45] text-text2">{emptyLabel}</p>
+        {emptyAction ? <div className="mt-2 w-full max-w-xs">{emptyAction}</div> : null}
       </div>
     )
   }

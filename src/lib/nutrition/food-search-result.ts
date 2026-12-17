@@ -181,3 +181,29 @@ export const FOOD_COOKING_STATE_LABEL: Record<FoodCookingState, string> = {
   cru: 'Cru',
   cuit: 'Cuit',
 }
+
+/** Longueur max acceptée par `/app/diet/foods/new?name=` (schéma de la route). */
+export const CREATE_FOOD_NAME_MAX_LENGTH = 120
+
+export type CreateFoodPrefill =
+  | { mode: 'manual'; name: string }
+  | { mode: 'barcode'; barcode: string }
+
+/**
+ * Recherche sans résultat → préremplissage de la création : un code-barres (8 à 14
+ * chiffres) part en mode code-barres, sinon la requête devient le nom (1ʳᵉ lettre en
+ * majuscule). Null si la requête est trop courte pour un nom d'aliment.
+ */
+export function resolveCreateFoodPrefill(query: string): CreateFoodPrefill | null {
+  const trimmed = query.trim().replace(/\s+/g, ' ')
+  if (/^\d{8,14}$/.test(trimmed)) {
+    return { mode: 'barcode', barcode: trimmed }
+  }
+
+  if (trimmed.length < 2) {
+    return null
+  }
+
+  const name = trimmed.slice(0, CREATE_FOOD_NAME_MAX_LENGTH)
+  return { mode: 'manual', name: name.charAt(0).toLocaleUpperCase('fr-FR') + name.slice(1) }
+}
