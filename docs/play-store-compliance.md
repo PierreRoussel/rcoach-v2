@@ -66,6 +66,8 @@ https://rcoach.fr/legal/privacy
 
 Permissions Android déclarées : `READ_EXERCISE`, `WRITE_EXERCISE`, `READ_HEART_RATE`.
 
+Consentement explicite (RGPD art. 9) : case non pré-cochée dans Profil → Santé Connect, exigée à chaque activation ; horodatage dans `profiles.health_data_consent_at` via `record_health_data_consent(p_granted)` (migration `1766051234000_health_data_consent`), remis à NULL à la déconnexion. Les utilisateurs déjà connectés ne sont pas bloqués.
+
 ### Play Console (obligatoire pour la beta / prod)
 
 1. Play Console → **Contenu de l'application** → **Santé**

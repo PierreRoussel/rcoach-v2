@@ -693,6 +693,15 @@ export const RECORD_LEGAL_CONSENT = `
   }
 `
 
+/** Consentement explicite aux données de santé (art. 9) à l'activation de Health Connect. */
+export const RECORD_HEALTH_DATA_CONSENT = `
+  mutation RecordHealthDataConsent($granted: Boolean!) {
+    record_health_data_consent(args: { p_granted: $granted }) {
+      value
+    }
+  }
+`
+
 export const DELETE_MY_ACCOUNT = `
   mutation DeleteMyAccount {
     delete_my_account {
