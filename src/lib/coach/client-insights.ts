@@ -13,7 +13,7 @@ import {
 
 import { scheduledDateForSession } from '@/lib/coach/program-builder'
 import { parseProgramTemplateSnapshot } from '@/lib/coach/program-snapshot'
-import { normalizeMuscleGroup } from '@/lib/stats/muscle-groups'
+import { getWeightedMuscles, readExerciseMuscles, roundWeightedSets } from '@/lib/stats/muscle-weights'
 
 // ---------------------------------------------------------------------------
 // Types d'entrée
@@ -36,7 +36,11 @@ export type InsightWorkout = {
   coach_prescription?: { id: string; title: string } | null
   heart_rate?: { avg_bpm: number | null; max_bpm: number | null } | null
   workout_exercises: Array<{
-    exercise?: { name: string; muscle_group: string | null } | null
+    exercise?: {
+      name: string
+      muscle_group: string | null
+      secondary_muscle_groups?: string[] | null
+    } | null
     sets: InsightSet[]
   }>
 }
@@ -680,14 +684,16 @@ export function muscleSetShare(
   for (const workout of workouts) {
     if (new Date(workout.started_at) < from) continue
     for (const exercise of workout.workout_exercises) {
-      const muscle = normalizeMuscleGroup(exercise.exercise?.muscle_group)
       const sets = exercise.sets.filter((set) => set.set_type !== 'warmup').length
-      if (sets > 0) counts.set(muscle, (counts.get(muscle) ?? 0) + sets)
+      if (sets <= 0) continue
+      for (const { muscle, weight } of getWeightedMuscles(readExerciseMuscles(exercise.exercise))) {
+        counts.set(muscle, (counts.get(muscle) ?? 0) + sets * weight)
+      }
     }
   }
   const max = Math.max(0, ...counts.values())
   return [...counts.entries()]
-    .map(([muscle, sets]) => ({ muscle, sets, pct: max > 0 ? Math.round((sets / max) * 100) : 0 }))
+    .map(([muscle, sets]) => ({ muscle, sets: roundWeightedSets(sets), pct: max > 0 ? Math.round((sets / max) * 100) : 0 }))
     .sort((a, b) => b.sets - a.sets)
 }
 

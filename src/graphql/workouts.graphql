@@ -14,6 +14,7 @@ query ListMyWorkouts($userId: uuid!) {
         id
         name
         muscle_group
+        secondary_muscle_groups
         equipment
       }
       sets {
@@ -88,6 +89,7 @@ query ListMyWorkoutsPage($userId: uuid!, $limit: Int!, $offset: Int!) {
         id
         name
         muscle_group
+        secondary_muscle_groups
         equipment
       }
       sets {
@@ -115,6 +117,7 @@ query GetWorkoutById($id: uuid!) {
         id
         name
         muscle_group
+        secondary_muscle_groups
         equipment
       }
       sets(order_by: { set_index: asc }) {
@@ -148,6 +151,7 @@ query GetSharedWorkoutByToken($token: uuid!) {
         id
         name
         muscle_group
+        secondary_muscle_groups
         equipment
       }
       sets(order_by: { set_index: asc }) {
@@ -198,6 +202,7 @@ query GetSharedTemplateByToken($token: uuid!) {
         name
         name_fr
         muscle_group
+        secondary_muscle_groups
         equipment
       }
       workout_template_sets(order_by: { set_index: asc }) {
@@ -256,6 +261,7 @@ query ListMyWorkoutTemplates {
         id
         name
         muscle_group
+        secondary_muscle_groups
         equipment
       }
       workout_template_sets(order_by: { set_index: asc }) {
@@ -293,6 +299,7 @@ query GetWorkoutTemplate($id: uuid!) {
         id
         name
         muscle_group
+        secondary_muscle_groups
         equipment
       }
       workout_template_sets(order_by: { set_index: asc }) {

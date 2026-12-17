@@ -41,6 +41,7 @@ export function coachPrescriptionToActiveExercises(
       exerciseName: exercise?.name ?? 'Exercice',
       exerciseNameFr: exercise?.name_fr ?? null,
       muscleGroup: exercise?.muscle_group ?? null,
+      secondaryMuscleGroups: exercise?.secondary_muscle_groups ?? [],
       equipment,
       trackingMode: line.tracking_mode ?? exercise?.tracking_mode ?? null,
       supersetId: null,

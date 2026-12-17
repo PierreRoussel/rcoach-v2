@@ -1,9 +1,11 @@
 import { getExerciseBodyIntensities } from '@/lib/stats/exercise-body-intensities'
 import { MUSCLE_GROUP_LABELS, normalizeMuscleGroup } from '@/lib/stats/muscle-groups'
 import type { MuscleGroup } from '@/lib/workout/exercise-meta'
+import { getWeightedMuscles, roundWeightedSets } from '@/lib/stats/muscle-weights'
 
 export type TemplateExerciseForMuscles = {
   muscleGroup?: string | null
+  secondaryMuscleGroups?: readonly string[] | null
   sets: Array<{ setType?: string | null }>
 }
 
@@ -12,7 +14,7 @@ export type TemplateMuscleShare = {
   label: string
   exercises: number
   workingSets: number
-  /** Part des séries de travail du modèle (0–1). */
+  /** Séries pondérées (principal = 1, secondaire = poids relatif). Part du total pondéré (0–1). */
   share: number
 }
 
@@ -36,7 +38,10 @@ export function computeTemplateBodyIntensities(
 
   for (const exercise of exercises) {
     const weight = workingSetCount(exercise)
-    const partial = getExerciseBodyIntensities(exercise.muscleGroup)
+    const partial = getExerciseBodyIntensities(
+      exercise.muscleGroup,
+      exercise.secondaryMuscleGroups,
+    )
     for (const key of Object.keys(merged)) {
       merged[key] += (partial[key] ?? 0) * weight
     }
@@ -58,21 +63,26 @@ export function summarizeTemplateMuscles(
   let total = 0
 
   for (const exercise of exercises) {
-    const group = normalizeMuscleGroup(exercise.muscleGroup)
     const sets = workingSetCount(exercise)
-    const current = byGroup.get(group) ?? { exercises: 0, workingSets: 0 }
-    byGroup.set(group, {
-      exercises: current.exercises + 1,
-      workingSets: current.workingSets + sets,
-    })
-    total += sets
+    for (const { muscle, weight } of getWeightedMuscles({
+      muscleGroup: normalizeMuscleGroup(exercise.muscleGroup),
+      secondaryMuscleGroups: exercise.secondaryMuscleGroups,
+    })) {
+      const current = byGroup.get(muscle) ?? { exercises: 0, workingSets: 0 }
+      byGroup.set(muscle, {
+        exercises: current.exercises + 1,
+        workingSets: current.workingSets + sets * weight,
+      })
+      total += sets * weight
+    }
   }
 
   return [...byGroup.entries()]
     .map(([muscleGroup, value]) => ({
       muscleGroup,
       label: MUSCLE_GROUP_LABELS[muscleGroup],
-      ...value,
+      exercises: value.exercises,
+      workingSets: roundWeightedSets(value.workingSets),
       share: total > 0 ? value.workingSets / total : 0,
     }))
     .sort((a, b) => b.workingSets - a.workingSets || a.label.localeCompare(b.label, 'fr'))

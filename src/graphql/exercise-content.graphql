@@ -3,6 +3,7 @@ query GetExerciseContent($id: uuid!) {
     id
     name
     muscle_group
+    secondary_muscle_groups
     equipment
     tracking_mode
     description_fr

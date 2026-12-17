@@ -67,6 +67,7 @@ export function workoutToTemplateExercises(
         exerciseName: exercise.name,
         exerciseNameFr: exercise.name_fr ?? null,
         muscleGroup: exercise.muscle_group,
+        secondaryMuscleGroups: exercise.secondary_muscle_groups ?? [],
         equipment: entry.equipment ?? exercise.equipment,
         trackingMode: entry.tracking_mode ?? null,
         supersetId: null,

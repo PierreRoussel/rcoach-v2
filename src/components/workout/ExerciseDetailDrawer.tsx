@@ -25,7 +25,7 @@ import { formatEquipmentLabel } from '@/lib/workout/exercise-labels'
 
 export type ExerciseDetailDrawerTarget = Pick<
   ActiveExerciseEntry,
-  'exerciseId' | 'exerciseName' | 'exerciseNameFr' | 'muscleGroup' | 'equipment'
+  'exerciseId' | 'exerciseName' | 'exerciseNameFr' | 'muscleGroup' | 'secondaryMuscleGroups' | 'equipment'
 >
 
 type ExerciseDetailDrawerProps = {
@@ -140,7 +140,12 @@ export function ExerciseDetailDrawer({
 
             <ExerciseCoachingText coaching={coaching} />
 
-            <ExerciseBodyMap muscleGroup={muscleGroup} />
+            <ExerciseBodyMap
+              muscleGroup={muscleGroup}
+              secondaryMuscleGroups={
+                content?.secondary_muscle_groups ?? exercise?.secondaryMuscleGroups
+              }
+            />
 
             <div className="grid gap-4 sm:grid-cols-2">
               <DetailRow label="Zone musculaire">

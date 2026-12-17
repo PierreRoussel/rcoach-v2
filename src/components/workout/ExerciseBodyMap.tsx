@@ -6,13 +6,14 @@ import { cn } from '@/lib/utils'
 
 type ExerciseBodyMapProps = {
   muscleGroup?: string | null
+  secondaryMuscleGroups?: readonly string[] | null
   className?: string
 }
 
-export function ExerciseBodyMap({ muscleGroup, className }: ExerciseBodyMapProps) {
+export function ExerciseBodyMap({ muscleGroup, secondaryMuscleGroups, className }: ExerciseBodyMapProps) {
   const intensities = useMemo(
-    () => getExerciseBodyIntensities(muscleGroup),
-    [muscleGroup],
+    () => getExerciseBodyIntensities(muscleGroup, secondaryMuscleGroups),
+    [muscleGroup, secondaryMuscleGroups],
   )
 
   return (

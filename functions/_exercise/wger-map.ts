@@ -40,6 +40,7 @@ export type MappedWgerExercise = {
   wger_exercise_id: number
   name: string
   muscle_group: RCoachMuscleGroup
+  secondary_muscle_groups: RCoachMuscleGroup[]
   equipment: RCoachEquipment
   tracking_mode: RCoachTrackingMode
   description_fr: string | null
@@ -155,6 +156,22 @@ export function mapWgerMuscleGroup(source: WgerImportSource): RCoachMuscleGroup 
   return 'full_body'
 }
 
+/** Muscles secondaires wger → groupes RCoach (sans le principal, dédoublonnés). */
+export function mapWgerSecondaryMuscleGroups(
+  source: WgerImportSource,
+  primary: RCoachMuscleGroup,
+): RCoachMuscleGroup[] {
+  const result: RCoachMuscleGroup[] = []
+  for (const muscle of [...source.muscles, ...source.musclesSecondary]) {
+    const key = muscle.name_en?.trim() || muscle.name.trim()
+    const mapped = WGER_MUSCLE_TO_GROUP[key]
+    if (mapped && mapped !== primary && !result.includes(mapped)) {
+      result.push(mapped)
+    }
+  }
+  return result
+}
+
 export function mapWgerEquipment(source: WgerImportSource): RCoachEquipment {
   for (const entry of source.equipment) {
     const mapped = mapWgerEquipmentName(entry.name)
@@ -246,6 +263,7 @@ export function mapWgerExercise(source: WgerImportSource): MappedWgerExercise {
     wger_exercise_id: source.id,
     name: buildCanonicalExerciseName(source.nameEn, equipment),
     muscle_group,
+    secondary_muscle_groups: mapWgerSecondaryMuscleGroups(source, muscle_group),
     equipment,
     tracking_mode,
     description_fr: source.descriptionFr || source.descriptionEn || null,

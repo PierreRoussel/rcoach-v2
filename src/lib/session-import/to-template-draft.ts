@@ -214,6 +214,7 @@ export function buildImportedTemplateDraft(
       exerciseName: exercise.name,
       exerciseNameFr: exercise.name_fr ?? null,
       muscleGroup: exercise.muscle_group,
+      secondaryMuscleGroups: exercise.secondary_muscle_groups ?? [],
       equipment: decision.equipment ?? exercise.equipment,
       trackingMode: inferTrackingMode(item.imported.sets, exercise.tracking_mode),
       supersetId,

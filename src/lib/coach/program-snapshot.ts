@@ -30,6 +30,8 @@ export type ProgramTemplateSnapshot = {
     exerciseId: string
     exerciseName: string
     muscleGroup: string | null
+    /** Optionnel : absent des snapshots antérieurs aux muscles secondaires. */
+    secondaryMuscleGroups?: string[] | null
     equipment: string | null
     /** Optionnel : snapshots écrits avant / après migration. */
     trackingMode?: string | null
@@ -71,6 +73,7 @@ export function buildProgramTemplateSnapshot(
           exerciseId,
           exerciseName: line.exercise?.name ?? 'Exercice',
           muscleGroup: line.exercise?.muscle_group ?? null,
+          secondaryMuscleGroups: line.exercise?.secondary_muscle_groups ?? [],
           equipment: line.equipment ?? line.exercise?.equipment ?? null,
           trackingMode: line.tracking_mode ?? null,
           sets: (line.workout_template_sets ?? []).map((set) => ({
@@ -122,6 +125,7 @@ export function snapshotToTemplateDraft(
     exerciseId: line.exerciseId,
     exerciseName: line.exerciseName,
     muscleGroup: line.muscleGroup,
+    secondaryMuscleGroups: line.secondaryMuscleGroups ?? [],
     equipment: line.equipment,
     trackingMode: line.trackingMode ?? null,
     supersetId: null,

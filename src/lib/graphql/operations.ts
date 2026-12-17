@@ -47,6 +47,7 @@ export type Exercise = {
   name: string
   name_fr?: string | null
   muscle_group: string | null
+  secondary_muscle_groups?: string[] | null
   equipment: string | null
   equipment_options?: string[] | null
   is_public: boolean
@@ -76,6 +77,7 @@ export type WorkoutSummary = {
       name: string
       name_fr?: string | null
       muscle_group: string | null
+      secondary_muscle_groups?: string[] | null
       equipment: string | null
     } | null
     sets: Array<{
@@ -165,6 +167,7 @@ export type WorkoutDetail = Omit<WorkoutSummary, 'workout_exercises'> & {
       name: string
       name_fr?: string | null
       muscle_group: string | null
+      secondary_muscle_groups?: string[] | null
       equipment: string | null
     } | null
     sets: Array<{
@@ -397,6 +400,7 @@ export const LIST_MY_WORKOUTS = `
           name
           name_fr
           muscle_group
+          secondary_muscle_groups
           equipment
         }
         sets {
@@ -436,6 +440,7 @@ export const GET_MY_LAST_COMPLETED_WORKOUT = `
           name
           name_fr
           muscle_group
+          secondary_muscle_groups
           equipment
         }
         sets {
@@ -514,6 +519,7 @@ export const LIST_MY_WORKOUTS_PAGE = `
           name
           name_fr
           muscle_group
+          secondary_muscle_groups
           equipment
         }
         sets {
@@ -561,6 +567,7 @@ export const LIST_MY_WORKOUTS_STATS_PAGE = `
           name
           name_fr
           muscle_group
+          secondary_muscle_groups
           equipment
         }
         sets {
@@ -601,6 +608,7 @@ export const LIST_MY_WORKOUTS_STATS_ALL_PAGE = `
           name
           name_fr
           muscle_group
+          secondary_muscle_groups
           equipment
         }
         sets {
@@ -735,6 +743,7 @@ export const LIST_PUBLIC_EXERCISES = `
       name
       name_fr
       muscle_group
+      secondary_muscle_groups
       equipment
       equipment_options
       is_public
@@ -770,6 +779,7 @@ export const LIST_ALL_EXERCISES = `
       name
       name_fr
       muscle_group
+      secondary_muscle_groups
       equipment
       equipment_options
       is_public
@@ -808,6 +818,7 @@ export const INSERT_EXERCISE = `
         name
         name_fr
         muscle_group
+        secondary_muscle_groups
       equipment
       equipment_options
       is_public
@@ -824,6 +835,7 @@ export const GET_EXERCISE_CONTENT = `
         name
         name_fr
         muscle_group
+        secondary_muscle_groups
       equipment
       tracking_mode
       description_fr
@@ -849,6 +861,7 @@ const LAST_EXERCISE_PERFORMANCE_SELECTION = `
         name_fr
         equipment
         muscle_group
+        secondary_muscle_groups
         tracking_mode
       }
       sets(order_by: { set_index: asc }) {
@@ -1050,7 +1063,12 @@ export type ClientWorkout = {
   workout_exercises: Array<{
     /** Équipement de la ligne (absent si le repli de schéma l'a retiré). */
     equipment?: string | null
-    exercise: { name: string; muscle_group: string | null; equipment?: string | null }
+    exercise: {
+      name: string
+      muscle_group: string | null
+      secondary_muscle_groups?: string[] | null
+      equipment?: string | null
+    }
     sets: Array<{
       weight_kg: number | null
       reps: number | null
@@ -1224,6 +1242,7 @@ export const LIST_MY_PROGRAMS = `
         name
         name_fr
         muscle_group
+        secondary_muscle_groups
             equipment
           }
         }
@@ -1278,6 +1297,7 @@ export const GET_PROGRAM = `
         name
         name_fr
         muscle_group
+        secondary_muscle_groups
             equipment
           }
         }
@@ -1447,6 +1467,7 @@ export const LIST_PROGRAM_WORKOUTS = `
         equipment
         exercise {
           muscle_group
+          secondary_muscle_groups
           equipment
         }
         sets {
@@ -1495,6 +1516,7 @@ export const GET_COACH_PRESCRIPTION = `
           name
           name_fr
           muscle_group
+          secondary_muscle_groups
           equipment
           tracking_mode
           demo_file_id
@@ -1637,6 +1659,7 @@ export const LIST_CLIENT_WORKOUTS = `
         exercise {
           name
           muscle_group
+          secondary_muscle_groups
           equipment
         }
         sets {
@@ -1666,6 +1689,7 @@ const GET_WORKOUT_BY_ID_FIELDS = `
           name
           name_fr
           muscle_group
+          secondary_muscle_groups
           equipment
         }
         sets(order_by: { set_index: asc }) {
@@ -1719,6 +1743,7 @@ export const GET_SHARED_WORKOUT_BY_TOKEN = `
           name
           name_fr
           muscle_group
+          secondary_muscle_groups
           equipment
         }
         sets(order_by: { set_index: asc }) {
@@ -1799,6 +1824,7 @@ export const GET_SHARED_TEMPLATE_BY_TOKEN = `
           name
           name_fr
           muscle_group
+          secondary_muscle_groups
           equipment
         }
         workout_template_sets(order_by: { set_index: asc }) {
@@ -1882,6 +1908,7 @@ export const LIST_MY_WORKOUT_TEMPLATES = `
           name
           name_fr
           muscle_group
+          secondary_muscle_groups
           equipment
           tracking_mode
         }
@@ -1965,6 +1992,7 @@ export const GET_WORKOUT_TEMPLATE = `
           name
           name_fr
           muscle_group
+          secondary_muscle_groups
           equipment
           tracking_mode
         }
@@ -3699,6 +3727,7 @@ export const GET_FRIEND_PROFILE_SUMMARY = `
             name
             name_fr
             muscle_group
+            secondary_muscle_groups
             equipment
           }
           sets(order_by: { set_index: asc }) {
@@ -3754,6 +3783,7 @@ export const GET_FRIEND_PROFILE = `
             name
             name_fr
             muscle_group
+            secondary_muscle_groups
             equipment
           }
           sets(order_by: { set_index: asc }) {
@@ -3946,7 +3976,7 @@ export type CatalogSessionTemplate = {
   source_workout_template_id: string
   source_workout_template?: {
     workout_template_exercises?: Array<{
-      exercise?: { muscle_group?: string | null } | null
+      exercise?: { muscle_group?: string | null; secondary_muscle_groups?: string[] | null } | null
     }>
   } | null
 }
@@ -3974,6 +4004,7 @@ export const LIST_PUBLISHED_CATALOG_SESSION_TEMPLATES = `
         workout_template_exercises(order_by: { sort_order: asc }) {
           exercise {
             muscle_group
+            secondary_muscle_groups
           }
         }
       }
@@ -4019,6 +4050,7 @@ export const GET_CATALOG_SESSION_TEMPLATE_BY_SLUG = `
             name
             name_fr
             muscle_group
+            secondary_muscle_groups
             equipment
           }
           workout_template_sets(order_by: { set_index: asc }) {
@@ -4059,7 +4091,7 @@ export type AdminCatalogSessionTemplate = Omit<CatalogSessionTemplate, 'source_w
   source_workout_template: {
     id: string
     workout_template_exercises: Array<{
-      exercise: { muscle_group?: string | null } | null
+      exercise: { muscle_group?: string | null; secondary_muscle_groups?: string[] | null } | null
     }>
   } | null
 }
@@ -4083,6 +4115,7 @@ export const LIST_ADMIN_CATALOG_SESSION_TEMPLATES = `
         workout_template_exercises(order_by: { sort_order: asc }) {
           exercise {
             muscle_group
+            secondary_muscle_groups
           }
         }
       }
@@ -4291,6 +4324,7 @@ const COACH_INSIGHT_WORKOUT_FIELDS = `
         exercise {
           name
           muscle_group
+          secondary_muscle_groups
         }
         sets {
           weight_kg

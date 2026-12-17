@@ -236,6 +236,7 @@ export async function insertPublicExercise(input: {
   name: string
   name_fr?: string | null
   muscle_group: string
+  secondary_muscle_groups?: string[]
   equipment: string
   tracking_mode: string
   wger_exercise_id: number
@@ -256,6 +257,7 @@ export async function insertPublicExercise(input: {
         name: input.name,
         name_fr: input.name_fr ?? null,
         muscle_group: input.muscle_group,
+        secondary_muscle_groups: input.secondary_muscle_groups ?? [],
         equipment: input.equipment,
         tracking_mode: input.tracking_mode,
         is_public: true,

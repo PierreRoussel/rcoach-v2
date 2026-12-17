@@ -236,6 +236,7 @@ type ActiveWorkoutState = {
     name: string
     name_fr?: string | null
     muscle_group?: string | null
+    secondary_muscle_groups?: string[] | null
     equipment?: string | null
     tracking_mode?: string | null
   }) => Promise<void>
@@ -256,6 +257,7 @@ type ActiveWorkoutState = {
       name: string
       name_fr?: string | null
       muscle_group?: string | null
+      secondary_muscle_groups?: string[] | null
       equipment?: string | null
     },
   ) => Promise<void>
@@ -852,6 +854,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
         exerciseName: exercise.name,
         exerciseNameFr: exercise.name_fr ?? null,
         muscleGroup: exercise.muscle_group ?? null,
+        secondaryMuscleGroups: exercise.secondary_muscle_groups ?? [],
         equipment: lineEquipment,
         trackingMode: exercise.tracking_mode ?? null,
         supersetId: null,

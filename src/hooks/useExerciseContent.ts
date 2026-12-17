@@ -12,6 +12,7 @@ export type ExerciseContent = {
   id: string
   name: string
   muscle_group: string | null
+  secondary_muscle_groups?: string[] | null
   equipment: string | null
   tracking_mode: string | null
   description_fr: string | null

@@ -30,6 +30,7 @@ export type CoachPrescriptionExercise = {
     name: string
     name_fr?: string | null
     muscle_group?: string | null
+    secondary_muscle_groups?: string[] | null
     equipment?: string | null
     tracking_mode?: string | null
     demo_file_id?: string | null

@@ -58,6 +58,8 @@ export type TemplateExerciseDraft = {
   exerciseName: string
   exerciseNameFr?: string | null
   muscleGroup: string | null
+  /** Muscles secondaires (pondérés, voir MUSCLE_ROLE_WEIGHTS). */
+  secondaryMuscleGroups?: string[] | null
   equipment: string | null
   trackingMode?: string | null
   supersetId: number | null
@@ -182,6 +184,7 @@ export function templateToDraft(template: WorkoutTemplate): TemplateDraft {
           exerciseName: entry.exercise?.name ?? 'Exercice',
           exerciseNameFr: entry.exercise?.name_fr ?? null,
           muscleGroup: entry.exercise?.muscle_group ?? null,
+          secondaryMuscleGroups: entry.exercise?.secondary_muscle_groups ?? [],
           equipment: entry.equipment ?? entry.exercise?.equipment ?? null,
           trackingMode:
             entry.tracking_mode ?? entry.exercise?.tracking_mode ?? null,
@@ -433,6 +436,7 @@ export function exerciseToDraft(
     exerciseName: exercise.name,
     exerciseNameFr: exercise.name_fr ?? null,
     muscleGroup: exercise.muscle_group,
+    secondaryMuscleGroups: exercise.secondary_muscle_groups ?? [],
     equipment: lineEquipment ?? defaultLineEquipment(exercise),
     trackingMode: exercise.tracking_mode ?? null,
     supersetId: null,

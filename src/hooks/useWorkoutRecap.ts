@@ -160,6 +160,7 @@ export function buildRecapFromStoredWorkout(input: {
     bodyIntensities: computeWorkoutBodyIntensities(
       workout.workout_exercises.map((entry) => ({
         muscleGroup: entry.exercise?.muscle_group ?? null,
+        secondaryMuscleGroups: entry.exercise?.secondary_muscle_groups ?? [],
         sets: entry.sets.map((set) => ({
           setType: set.set_type,
           weightKg: set.weight_kg,
