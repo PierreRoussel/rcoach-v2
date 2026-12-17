@@ -57,6 +57,9 @@ function AppLayout() {
   const isPlanning = pathname.startsWith('/app/planning')
   const isProfile = pathname.startsWith('/app/profile')
   const isActiveWorkout = pathname.startsWith('/app/workout/active')
+  const isCatalogue = pathname.startsWith('/app/catalogue')
+  // Fiche séance du catalogue : barre d'actions en bas à la place de la navigation.
+  const isCatalogueDetail = /^\/app\/catalogue\/[^/]+\/?$/.test(pathname)
   // Home / Diète / Séances / Planning / Profil portent leur propre en-tête.
   const hideChromeHeader =
     isHome ||
@@ -64,8 +67,9 @@ function AppLayout() {
     isSessions ||
     isPlanning ||
     isProfile ||
+    isCatalogue ||
     isActiveWorkout
-  const hideBottomNav = isActiveWorkout
+  const hideBottomNav = isActiveWorkout || isCatalogueDetail
 
   useNutritionSync()
   useExerciseMergeRemap()

@@ -1,0 +1,131 @@
+table:
+  name: catalog_collections
+  schema: public
+array_relationships:
+  - name: items
+    using:
+      foreign_key_constraint_on:
+        column: collection_slug
+        table:
+          name: catalog_collection_items
+          schema: public
+select_permissions:
+  - role: public
+    permission:
+      columns:
+        - slug
+        - title_fr
+        - subtitle_fr
+        - kicker_fr
+        - cta_label_fr
+        - color
+        - banner_file_id
+        - starts_at
+        - ends_at
+        - is_published
+        - sort_order
+      filter:
+        is_published:
+          _eq: true
+  - role: user
+    permission:
+      columns:
+        - slug
+        - title_fr
+        - subtitle_fr
+        - kicker_fr
+        - cta_label_fr
+        - color
+        - banner_file_id
+        - starts_at
+        - ends_at
+        - is_published
+        - sort_order
+        - updated_at
+      filter:
+        _or:
+          - is_published:
+              _eq: true
+          - _exists:
+              _table:
+                name: profiles
+                schema: public
+              _where:
+                id:
+                  _eq: X-Hasura-User-Id
+                role:
+                  _eq: admin
+insert_permissions:
+  - role: user
+    permission:
+      check:
+        _exists:
+          _table:
+            name: profiles
+            schema: public
+          _where:
+            id:
+              _eq: X-Hasura-User-Id
+            role:
+              _eq: admin
+      columns:
+        - slug
+        - title_fr
+        - subtitle_fr
+        - kicker_fr
+        - cta_label_fr
+        - color
+        - banner_file_id
+        - starts_at
+        - ends_at
+        - is_published
+        - sort_order
+update_permissions:
+  - role: user
+    permission:
+      columns:
+        - slug
+        - title_fr
+        - subtitle_fr
+        - kicker_fr
+        - cta_label_fr
+        - color
+        - banner_file_id
+        - starts_at
+        - ends_at
+        - is_published
+        - sort_order
+        - updated_at
+      filter:
+        _exists:
+          _table:
+            name: profiles
+            schema: public
+          _where:
+            id:
+              _eq: X-Hasura-User-Id
+            role:
+              _eq: admin
+      check:
+        _exists:
+          _table:
+            name: profiles
+            schema: public
+          _where:
+            id:
+              _eq: X-Hasura-User-Id
+            role:
+              _eq: admin
+delete_permissions:
+  - role: user
+    permission:
+      filter:
+        _exists:
+          _table:
+            name: profiles
+            schema: public
+          _where:
+            id:
+              _eq: X-Hasura-User-Id
+            role:
+              _eq: admin

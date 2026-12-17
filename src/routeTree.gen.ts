@@ -54,6 +54,7 @@ import { Route as AppGoalsIndexRouteImport } from './routes/app/goals/index'
 import { Route as AppFriendsIndexRouteImport } from './routes/app/friends/index'
 import { Route as AppExercisesIndexRouteImport } from './routes/app/exercises/index'
 import { Route as AppDietIndexRouteImport } from './routes/app/diet/index'
+import { Route as AppCatalogueIndexRouteImport } from './routes/app/catalogue/index'
 import { Route as MarketingOutilsIndexRouteImport } from './routes/_marketing/outils/index'
 import { Route as MarketingModelesSeanceIndexRouteImport } from './routes/_marketing/modeles-seance/index'
 import { Route as MarketingExercicesIndexRouteImport } from './routes/_marketing/exercices/index'
@@ -78,6 +79,7 @@ import { Route as AppProfileAgentsRouteImport } from './routes/app/profile/agent
 import { Route as AppFriendsFriendIdRouteImport } from './routes/app/friends/$friendId'
 import { Route as AppDietSettingsRouteImport } from './routes/app/diet/settings'
 import { Route as AppDietAddRouteImport } from './routes/app/diet/add'
+import { Route as AppCatalogueSlugRouteImport } from './routes/app/catalogue/$slug'
 import { Route as MarketingOutilsImgRouteImport } from './routes/_marketing/outils/img'
 import { Route as MarketingOutilsDejRouteImport } from './routes/_marketing/outils/dej'
 import { Route as MarketingOutilsBmrRouteImport } from './routes/_marketing/outils/bmr'
@@ -321,6 +323,11 @@ const AppDietIndexRoute = AppDietIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppDietRouteRoute,
 } as any)
+const AppCatalogueIndexRoute = AppCatalogueIndexRouteImport.update({
+  id: '/catalogue/',
+  path: '/catalogue/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const MarketingOutilsIndexRoute = MarketingOutilsIndexRouteImport.update({
   id: '/outils/',
   path: '/outils/',
@@ -443,6 +450,11 @@ const AppDietAddRoute = AppDietAddRouteImport.update({
   path: '/add',
   getParentRoute: () => AppDietRouteRoute,
 } as any)
+const AppCatalogueSlugRoute = AppCatalogueSlugRouteImport.update({
+  id: '/catalogue/$slug',
+  path: '/catalogue/$slug',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const MarketingOutilsImgRoute = MarketingOutilsImgRouteImport.update({
   id: '/outils/img',
   path: '/outils/img',
@@ -552,6 +564,7 @@ export interface FileRoutesByFullPath {
   '/outils/bmr': typeof MarketingOutilsBmrRoute
   '/outils/dej': typeof MarketingOutilsDejRoute
   '/outils/img': typeof MarketingOutilsImgRoute
+  '/app/catalogue/$slug': typeof AppCatalogueSlugRoute
   '/app/diet/add': typeof AppDietAddRoute
   '/app/diet/settings': typeof AppDietSettingsRoute
   '/app/friends/$friendId': typeof AppFriendsFriendIdRoute
@@ -576,6 +589,7 @@ export interface FileRoutesByFullPath {
   '/exercices/': typeof MarketingExercicesIndexRoute
   '/modeles-seance/': typeof MarketingModelesSeanceIndexRoute
   '/outils/': typeof MarketingOutilsIndexRoute
+  '/app/catalogue/': typeof AppCatalogueIndexRoute
   '/app/diet/': typeof AppDietIndexRoute
   '/app/exercises/': typeof AppExercisesIndexRoute
   '/app/friends/': typeof AppFriendsIndexRoute
@@ -631,6 +645,7 @@ export interface FileRoutesByTo {
   '/outils/bmr': typeof MarketingOutilsBmrRoute
   '/outils/dej': typeof MarketingOutilsDejRoute
   '/outils/img': typeof MarketingOutilsImgRoute
+  '/app/catalogue/$slug': typeof AppCatalogueSlugRoute
   '/app/diet/add': typeof AppDietAddRoute
   '/app/diet/settings': typeof AppDietSettingsRoute
   '/app/friends/$friendId': typeof AppFriendsFriendIdRoute
@@ -655,6 +670,7 @@ export interface FileRoutesByTo {
   '/exercices': typeof MarketingExercicesIndexRoute
   '/modeles-seance': typeof MarketingModelesSeanceIndexRoute
   '/outils': typeof MarketingOutilsIndexRoute
+  '/app/catalogue': typeof AppCatalogueIndexRoute
   '/app/diet': typeof AppDietIndexRoute
   '/app/exercises': typeof AppExercisesIndexRoute
   '/app/friends': typeof AppFriendsIndexRoute
@@ -716,6 +732,7 @@ export interface FileRoutesById {
   '/_marketing/outils/bmr': typeof MarketingOutilsBmrRoute
   '/_marketing/outils/dej': typeof MarketingOutilsDejRoute
   '/_marketing/outils/img': typeof MarketingOutilsImgRoute
+  '/app/catalogue/$slug': typeof AppCatalogueSlugRoute
   '/app/diet/add': typeof AppDietAddRoute
   '/app/diet/settings': typeof AppDietSettingsRoute
   '/app/friends/$friendId': typeof AppFriendsFriendIdRoute
@@ -740,6 +757,7 @@ export interface FileRoutesById {
   '/_marketing/exercices/': typeof MarketingExercicesIndexRoute
   '/_marketing/modeles-seance/': typeof MarketingModelesSeanceIndexRoute
   '/_marketing/outils/': typeof MarketingOutilsIndexRoute
+  '/app/catalogue/': typeof AppCatalogueIndexRoute
   '/app/diet/': typeof AppDietIndexRoute
   '/app/exercises/': typeof AppExercisesIndexRoute
   '/app/friends/': typeof AppFriendsIndexRoute
@@ -801,6 +819,7 @@ export interface FileRouteTypes {
     | '/outils/bmr'
     | '/outils/dej'
     | '/outils/img'
+    | '/app/catalogue/$slug'
     | '/app/diet/add'
     | '/app/diet/settings'
     | '/app/friends/$friendId'
@@ -825,6 +844,7 @@ export interface FileRouteTypes {
     | '/exercices/'
     | '/modeles-seance/'
     | '/outils/'
+    | '/app/catalogue/'
     | '/app/diet/'
     | '/app/exercises/'
     | '/app/friends/'
@@ -880,6 +900,7 @@ export interface FileRouteTypes {
     | '/outils/bmr'
     | '/outils/dej'
     | '/outils/img'
+    | '/app/catalogue/$slug'
     | '/app/diet/add'
     | '/app/diet/settings'
     | '/app/friends/$friendId'
@@ -904,6 +925,7 @@ export interface FileRouteTypes {
     | '/exercices'
     | '/modeles-seance'
     | '/outils'
+    | '/app/catalogue'
     | '/app/diet'
     | '/app/exercises'
     | '/app/friends'
@@ -964,6 +986,7 @@ export interface FileRouteTypes {
     | '/_marketing/outils/bmr'
     | '/_marketing/outils/dej'
     | '/_marketing/outils/img'
+    | '/app/catalogue/$slug'
     | '/app/diet/add'
     | '/app/diet/settings'
     | '/app/friends/$friendId'
@@ -988,6 +1011,7 @@ export interface FileRouteTypes {
     | '/_marketing/exercices/'
     | '/_marketing/modeles-seance/'
     | '/_marketing/outils/'
+    | '/app/catalogue/'
     | '/app/diet/'
     | '/app/exercises/'
     | '/app/friends/'
@@ -1352,6 +1376,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDietIndexRouteImport
       parentRoute: typeof AppDietRouteRoute
     }
+    '/app/catalogue/': {
+      id: '/app/catalogue/'
+      path: '/catalogue'
+      fullPath: '/app/catalogue/'
+      preLoaderRoute: typeof AppCatalogueIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_marketing/outils/': {
       id: '/_marketing/outils/'
       path: '/outils'
@@ -1519,6 +1550,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/diet/add'
       preLoaderRoute: typeof AppDietAddRouteImport
       parentRoute: typeof AppDietRouteRoute
+    }
+    '/app/catalogue/$slug': {
+      id: '/app/catalogue/$slug'
+      path: '/catalogue/$slug'
+      fullPath: '/app/catalogue/$slug'
+      preLoaderRoute: typeof AppCatalogueSlugRouteImport
+      parentRoute: typeof AppRouteRoute
     }
     '/_marketing/outils/img': {
       id: '/_marketing/outils/img'
@@ -1719,6 +1757,7 @@ interface AppRouteRouteChildren {
   AppOnboardingRoute: typeof AppOnboardingRoute
   AppStatsRoute: typeof AppStatsRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
+  AppCatalogueSlugRoute: typeof AppCatalogueSlugRoute
   AppFriendsFriendIdRoute: typeof AppFriendsFriendIdRoute
   AppSessionsTemplateIdRoute: typeof AppSessionsTemplateIdRoute
   AppSessionsImportRoute: typeof AppSessionsImportRoute
@@ -1726,6 +1765,7 @@ interface AppRouteRouteChildren {
   AppWorkoutActiveRoute: typeof AppWorkoutActiveRoute
   AppWorkoutAddExerciseRoute: typeof AppWorkoutAddExerciseRoute
   AppWorkoutsWorkoutIdRoute: typeof AppWorkoutsWorkoutIdRoute
+  AppCatalogueIndexRoute: typeof AppCatalogueIndexRoute
   AppExercisesIndexRoute: typeof AppExercisesIndexRoute
   AppFriendsIndexRoute: typeof AppFriendsIndexRoute
   AppGoalsIndexRoute: typeof AppGoalsIndexRoute
@@ -1742,6 +1782,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppOnboardingRoute: AppOnboardingRoute,
   AppStatsRoute: AppStatsRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
+  AppCatalogueSlugRoute: AppCatalogueSlugRoute,
   AppFriendsFriendIdRoute: AppFriendsFriendIdRoute,
   AppSessionsTemplateIdRoute: AppSessionsTemplateIdRoute,
   AppSessionsImportRoute: AppSessionsImportRoute,
@@ -1749,6 +1790,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppWorkoutActiveRoute: AppWorkoutActiveRoute,
   AppWorkoutAddExerciseRoute: AppWorkoutAddExerciseRoute,
   AppWorkoutsWorkoutIdRoute: AppWorkoutsWorkoutIdRoute,
+  AppCatalogueIndexRoute: AppCatalogueIndexRoute,
   AppExercisesIndexRoute: AppExercisesIndexRoute,
   AppFriendsIndexRoute: AppFriendsIndexRoute,
   AppGoalsIndexRoute: AppGoalsIndexRoute,

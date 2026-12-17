@@ -1,4 +1,7 @@
-import type { CatalogSessionTemplate } from '@/lib/graphql/operations'
+import type {
+  CatalogSessionTemplate,
+  CatalogSessionTemplateV2Fields,
+} from '@/lib/graphql/operations'
 import { summarizeTemplateMuscleGroups } from '@/lib/catalog/session-template-muscle-summary'
 import type { ManifestCatalogSessionTemplate } from '@/lib/catalog/session-template-types'
 import {
@@ -15,7 +18,27 @@ export type CatalogSessionTemplateView = {
   goalTags: string[]
   muscleSummary: string
   source: 'remote' | 'manifest'
+  /** Champs v2 (catégorie, visuel, facettes) : valeurs neutres tant que la migration n'est pas déployée. */
+  categorySlug: string | null
+  tagline: string | null
+  equipment: string[]
+  focusArea: string | null
+  coverFileId: string | null
+  isFeatured: boolean
+  publishedAt: string | null
+  exerciseCount: number
+  exerciseNames: string[]
 }
+
+const EMPTY_V2_FIELDS = {
+  categorySlug: null,
+  tagline: null,
+  equipment: [],
+  focusArea: null,
+  coverFileId: null,
+  isFeatured: false,
+  publishedAt: null,
+} satisfies Partial<CatalogSessionTemplateView>
 
 function manifestToView(entry: ManifestCatalogSessionTemplate): CatalogSessionTemplateView {
   return {
@@ -27,6 +50,9 @@ function manifestToView(entry: ManifestCatalogSessionTemplate): CatalogSessionTe
     goalTags: entry.goal_tags,
     muscleSummary: summarizeTemplateMuscleGroups(entry.exercises),
     source: 'manifest',
+    ...EMPTY_V2_FIELDS,
+    exerciseCount: entry.exercises.length,
+    exerciseNames: entry.exercises.map((exercise) => exercise.name_fr),
   }
 }
 
@@ -41,13 +67,18 @@ export function getCatalogSessionTemplateViewFromManifest(
   return entry ? manifestToView(entry) : undefined
 }
 
-type RemoteCatalogRow = CatalogSessionTemplate & {
-  source_workout_template?: {
-    workout_template_exercises?: Array<{
-      exercise?: { muscle_group?: string | null } | null
-    }>
-  } | null
-}
+type RemoteCatalogRow = Omit<CatalogSessionTemplate, 'source_workout_template'> &
+  Partial<CatalogSessionTemplateV2Fields> & {
+    source_workout_template?: {
+      workout_template_exercises?: Array<{
+        exercise?: {
+          muscle_group?: string | null
+          name?: string | null
+          name_fr?: string | null
+        } | null
+      }>
+    } | null
+  }
 
 export function catalogRemoteRowToView(row: RemoteCatalogRow): CatalogSessionTemplateView {
   const exercises = row.source_workout_template?.workout_template_exercises ?? []
@@ -61,6 +92,17 @@ export function catalogRemoteRowToView(row: RemoteCatalogRow): CatalogSessionTem
     goalTags: row.goal_tags ?? [],
     muscleSummary: summarizeTemplateMuscleGroups(exercises),
     source: 'remote',
+    categorySlug: row.category_slug ?? null,
+    tagline: row.tagline_fr ?? null,
+    equipment: row.equipment ?? [],
+    focusArea: row.focus_area ?? null,
+    coverFileId: row.cover_file_id ?? null,
+    isFeatured: row.is_featured ?? false,
+    publishedAt: row.published_at ?? null,
+    exerciseCount: exercises.length,
+    exerciseNames: exercises
+      .map((line) => line.exercise?.name_fr || line.exercise?.name || '')
+      .filter(Boolean),
   }
 }
 

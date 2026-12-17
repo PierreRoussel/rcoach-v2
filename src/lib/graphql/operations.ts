@@ -4550,3 +4550,267 @@ export const COMPLETE_COACH_ONBOARDING = `
     }
   }
 `
+
+/* ------------------------------------------------------------------------- */
+/* Catalogue v2 : catégories, collections (bannières), visuels, favoris.      */
+/* ------------------------------------------------------------------------- */
+
+export type CatalogCategoryRow = {
+  slug: string
+  title_fr: string
+  subtitle_fr: string | null
+  emoji: string | null
+  color: string
+  banner_file_id: string | null
+  is_published: boolean
+  sort_order: number
+}
+
+export type CatalogCollectionRow = {
+  slug: string
+  title_fr: string
+  subtitle_fr: string | null
+  kicker_fr: string | null
+  cta_label_fr: string | null
+  color: string
+  banner_file_id: string | null
+  starts_at: string | null
+  ends_at: string | null
+  is_published: boolean
+  sort_order: number
+  items: Array<{ template_slug: string; sort_order: number }>
+}
+
+/** Colonnes v2 d'une entrée du catalogue (migration catalog_categories_collections). */
+export type CatalogSessionTemplateV2Fields = {
+  category_slug: string | null
+  tagline_fr: string | null
+  equipment: string[]
+  focus_area: string | null
+  cover_file_id: string | null
+  is_featured: boolean
+  published_at: string | null
+}
+
+export type CatalogSessionTemplateV2 = Omit<CatalogSessionTemplate, 'source_workout_template'> &
+  CatalogSessionTemplateV2Fields & {
+    source_workout_template?: {
+      workout_template_exercises?: Array<{
+        exercise?: {
+          muscle_group?: string | null
+          name?: string | null
+          name_fr?: string | null
+        } | null
+      }>
+    } | null
+  }
+
+const CATALOG_CATEGORY_FIELDS = `
+  slug
+  title_fr
+  subtitle_fr
+  emoji
+  color
+  banner_file_id
+  is_published
+  sort_order
+`
+
+const CATALOG_COLLECTION_FIELDS = `
+  slug
+  title_fr
+  subtitle_fr
+  kicker_fr
+  cta_label_fr
+  color
+  banner_file_id
+  starts_at
+  ends_at
+  is_published
+  sort_order
+  items(order_by: { sort_order: asc }) {
+    template_slug
+    sort_order
+  }
+`
+
+/** Accueil du catalogue athlète : une seule requête (catégories + collections + séances). */
+export const LIST_CATALOG_BROWSE = `
+  query ListCatalogBrowse {
+    catalog_categories(
+      where: { is_published: { _eq: true } }
+      order_by: [{ sort_order: asc }, { title_fr: asc }]
+    ) {
+      ${CATALOG_CATEGORY_FIELDS}
+    }
+    catalog_collections(
+      where: { is_published: { _eq: true } }
+      order_by: [{ sort_order: asc }, { title_fr: asc }]
+    ) {
+      ${CATALOG_COLLECTION_FIELDS}
+    }
+    catalog_session_templates(
+      where: { is_published: { _eq: true } }
+      order_by: [{ sort_order: asc }, { title_fr: asc }]
+    ) {
+      id
+      slug
+      title_fr
+      description_fr
+      level
+      duration_minutes
+      goal_tags
+      sort_order
+      source_workout_template_id
+      category_slug
+      tagline_fr
+      equipment
+      focus_area
+      cover_file_id
+      is_featured
+      published_at
+      source_workout_template {
+        workout_template_exercises(order_by: { sort_order: asc }) {
+          exercise {
+            muscle_group
+            name
+            name_fr
+          }
+        }
+      }
+    }
+  }
+`
+
+export const LIST_MY_CATALOG_FAVORITES = `
+  query ListMyCatalogFavorites {
+    catalog_favorites(order_by: { created_at: desc }) {
+      template_slug
+    }
+  }
+`
+
+export const ADD_CATALOG_FAVORITE = `
+  mutation AddCatalogFavorite($slug: String!) {
+    insert_catalog_favorites_one(
+      object: { template_slug: $slug }
+      on_conflict: { constraint: catalog_favorites_pkey, update_columns: [] }
+    ) {
+      template_slug
+    }
+  }
+`
+
+export const REMOVE_CATALOG_FAVORITE = `
+  mutation RemoveCatalogFavorite($slug: String!) {
+    delete_catalog_favorites(where: { template_slug: { _eq: $slug } }) {
+      affected_rows
+    }
+  }
+`
+
+/* Admin */
+
+export const LIST_ADMIN_CATALOG_TAXONOMY = `
+  query ListAdminCatalogTaxonomy {
+    catalog_categories(order_by: [{ sort_order: asc }, { title_fr: asc }]) {
+      ${CATALOG_CATEGORY_FIELDS}
+    }
+    catalog_collections(order_by: [{ sort_order: asc }, { title_fr: asc }]) {
+      ${CATALOG_COLLECTION_FIELDS}
+    }
+  }
+`
+
+export const LIST_ADMIN_CATALOG_TEMPLATE_PRESENTATION = `
+  query ListAdminCatalogTemplatePresentation {
+    catalog_session_templates {
+      slug
+      category_slug
+      tagline_fr
+      equipment
+      focus_area
+      cover_file_id
+      is_featured
+      published_at
+    }
+  }
+`
+
+export const ADMIN_UPSERT_CATALOG_CATEGORY = `
+  mutation AdminUpsertCatalogCategory($object: catalog_categories_insert_input!) {
+    insert_catalog_categories_one(
+      object: $object
+      on_conflict: {
+        constraint: catalog_categories_pkey
+        update_columns: [title_fr, subtitle_fr, emoji, color, banner_file_id, is_published, sort_order]
+      }
+    ) {
+      slug
+      title_fr
+    }
+  }
+`
+
+export const ADMIN_DELETE_CATALOG_CATEGORY = `
+  mutation AdminDeleteCatalogCategory($slug: String!) {
+    delete_catalog_categories_by_pk(slug: $slug) {
+      slug
+    }
+  }
+`
+
+export const ADMIN_UPSERT_CATALOG_COLLECTION = `
+  mutation AdminUpsertCatalogCollection(
+    $object: catalog_collections_insert_input!
+    $slug: String!
+    $items: [catalog_collection_items_insert_input!]!
+  ) {
+    insert_catalog_collections_one(
+      object: $object
+      on_conflict: {
+        constraint: catalog_collections_pkey
+        update_columns: [
+          title_fr
+          subtitle_fr
+          kicker_fr
+          cta_label_fr
+          color
+          banner_file_id
+          starts_at
+          ends_at
+          is_published
+          sort_order
+        ]
+      }
+    ) {
+      slug
+      title_fr
+    }
+    delete_catalog_collection_items(where: { collection_slug: { _eq: $slug } }) {
+      affected_rows
+    }
+    insert_catalog_collection_items(objects: $items) {
+      affected_rows
+    }
+  }
+`
+
+export const ADMIN_DELETE_CATALOG_COLLECTION = `
+  mutation AdminDeleteCatalogCollection($slug: String!) {
+    delete_catalog_collections_by_pk(slug: $slug) {
+      slug
+    }
+  }
+`
+
+export const ADMIN_UPDATE_CATALOG_TEMPLATE_PRESENTATION = `
+  mutation AdminUpdateCatalogTemplatePresentation(
+    $slug: String!
+    $set: catalog_session_templates_set_input!
+  ) {
+    update_catalog_session_templates(where: { slug: { _eq: $slug } }, _set: $set) {
+      affected_rows
+    }
+  }
+`
