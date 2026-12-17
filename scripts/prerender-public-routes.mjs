@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url'
 
 import { chromium } from 'playwright'
 
-import { listPublicPrerenderPathsAsync } from './lib/public-routes.mjs'
-import { checkPrerenderedHtml, removeSitemapPaths } from './lib/seo-deploy.mjs'
+import { listPublicPrerenderPathsAsync, listSitemapLastmodByPath } from './lib/public-routes.mjs'
+import { buildSitemapXml, checkPrerenderedHtml } from './lib/seo-deploy.mjs'
 
 // Miroir de src/lib/seo/static-head.ts (script Node sans alias TS).
 const STATIC_HEAD_ATTRIBUTE = 'data-static-head'
@@ -34,6 +34,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const distDir = path.resolve(__dirname, '../dist')
 const previewPort = Number(process.env.PRERENDER_PORT ?? 4173)
 const previewOrigin = `http://127.0.0.1:${previewPort}`
+const prerenderConcurrency = Math.max(1, Number(process.env.PRERENDER_CONCURRENCY ?? 8))
 
 function waitForServer(url, timeoutMs = 60_000) {
   const started = Date.now()
@@ -65,11 +66,16 @@ function waitForServer(url, timeoutMs = 60_000) {
 }
 
 function startPreview() {
-  const child = spawn('npx', ['vite', 'preview', '--host', '127.0.0.1', '--port', String(previewPort), '--strictPort'], {
+  // Vite lancé directement par node (sans npx ni shell) : le kill atteint bien
+  // le serveur, qui ne survit pas au script en gardant la sortie du build ouverte.
+  const viteBin = path.resolve(__dirname, '../node_modules/vite/bin/vite.js')
+  const child = spawn(
+    process.execPath,
+    [viteBin, 'preview', '--host', '127.0.0.1', '--port', String(previewPort), '--strictPort'],
+    {
       cwd: path.resolve(__dirname, '..'),
       stdio: 'inherit',
       env: { ...process.env, NODE_ENV: 'production' },
-      shell: process.platform === 'win32',
     },
   )
 
@@ -77,9 +83,8 @@ function startPreview() {
 }
 
 /**
- * Arrête le serveur preview et ses enfants. Sous Windows (`shell: true`),
- * `child.kill()` ne tue que cmd.exe : vite reste vivant et garde le pipe
- * stdout ouvert, ce qui bloque `npm run build:web`.
+ * Arrête le serveur preview et ses enfants (`taskkill /T` sous Windows, par
+ * sécurité si vite y a lancé des sous-processus).
  */
 function stopPreview(child) {
   if (child.exitCode !== null || child.pid === undefined) return
@@ -99,8 +104,14 @@ function routeToOutputFile(routePath) {
   return path.join(distDir, normalized, 'index.html')
 }
 
-async function prerenderRoute(browser, routePath) {
-  const page = await browser.newPage()
+/**
+ * Polices et médias n'influent pas sur le HTML figé : les bloquer évite
+ * d'attendre le réseau pour rien sur chaque page.
+ */
+const BLOCKED_RESOURCE_TYPES = new Set(['font', 'image', 'media'])
+
+async function prerenderRoute(context, routePath) {
+  const page = await context.newPage()
   const url = routePath === '/' ? `${previewOrigin}/` : `${previewOrigin}${routePath}`
 
   await page.goto(url, { waitUntil: 'networkidle', timeout: 60_000 })
@@ -116,7 +127,22 @@ async function prerenderRoute(browser, routePath) {
   if (landedPath !== routePath && isCatalogDetailPath(routePath)) {
     await page.close()
     console.warn(`Skipped ${routePath}: the app redirected to ${landedPath}`)
-    return false
+    return { rendered: false }
+  }
+
+  // Slug de fiche en double : l'app peut résoudre l'URL (ancien slug) mais
+  // désigner une autre URL comme canonique. On rend la canonique à la place.
+  if (isCatalogDetailPath(routePath)) {
+    const canonicalPath = await page.evaluate(() => {
+      const links = document.head.querySelectorAll('link[rel="canonical"]')
+      const href = links[links.length - 1]?.getAttribute('href')
+      return href ? new URL(href, location.href).pathname.replace(/(.)\/$/, '$1') : null
+    })
+    if (canonicalPath && canonicalPath !== routePath && isCatalogDetailPath(canonicalPath)) {
+      await page.close()
+      console.warn(`Skipped ${routePath}: its canonical page is ${canonicalPath}`)
+      return { rendered: false, canonicalPath }
+    }
   }
 
   // Les balises de PageMeta figées ici doivent céder la place à celles que React
@@ -141,7 +167,7 @@ async function prerenderRoute(browser, routePath) {
   await page.close()
 
   console.log(`Prerendered ${routePath} -> ${path.relative(distDir, outputFile)}`)
-  return true
+  return { rendered: true }
 }
 
 async function main() {
@@ -150,6 +176,8 @@ async function main() {
   }
 
   const routes = await listPublicPrerenderPathsAsync()
+  const initialRoutes = new Set(routes)
+  const queued = new Set(routes)
   let preview = null
   let startedPreview = false
   const skipped = []
@@ -170,23 +198,54 @@ async function main() {
     })
 
     try {
-      for (const routePath of routes) {
-        if (!(await prerenderRoute(browser, routePath))) {
-          skipped.push(routePath)
+      const context = await browser.newContext()
+      await context.route('**/*', (route) =>
+        BLOCKED_RESOURCE_TYPES.has(route.request().resourceType()) ? route.abort() : route.continue(),
+      )
+
+      // Séquentiel, les ~550 pages (fiches exercices Hasura) dépassaient la limite
+      // de temps des builds Cloudflare Pages : on les rend par lots en parallèle.
+      const started = Date.now()
+      let next = 0
+      let done = 0
+      const worker = async () => {
+        while (next < routes.length) {
+          const routePath = routes[next++]
+          const result = await prerenderRoute(context, routePath)
+          if (!result.rendered) {
+            skipped.push(routePath)
+          }
+          if (result.canonicalPath && !queued.has(result.canonicalPath)) {
+            queued.add(result.canonicalPath)
+            routes.push(result.canonicalPath)
+          }
+          done += 1
+          if (done % 50 === 0) {
+            console.log(`… ${done}/${routes.length} pages (${Math.round((Date.now() - started) / 1000)} s)`)
+          }
         }
       }
+      await Promise.all(Array.from({ length: Math.min(prerenderConcurrency, routes.length) }, worker))
     } finally {
       await browser.close()
     }
 
-    if (skipped.length > 0) {
+    const added = routes.filter((routePath) => !initialRoutes.has(routePath) && !skipped.includes(routePath))
+    if (skipped.length > 0 || added.length > 0) {
       const sitemapFile = path.join(distDir, 'sitemap.xml')
       if (fs.existsSync(sitemapFile)) {
-        const siteUrl = process.env.VITE_LEGAL_BASE_URL ?? 'https://rcoach.fr'
-        const sitemap = fs.readFileSync(sitemapFile, 'utf8')
-        fs.writeFileSync(sitemapFile, removeSitemapPaths(sitemap, siteUrl, skipped), 'utf8')
+        const siteUrl = (process.env.VITE_LEGAL_BASE_URL ?? 'https://rcoach.fr').replace(/\/$/, '')
+        const kept = routes.filter((routePath) => !skipped.includes(routePath))
+        fs.writeFileSync(
+          sitemapFile,
+          buildSitemapXml(siteUrl, kept, listSitemapLastmodByPath()),
+          'utf8',
+        )
       }
-      console.warn(`Skipped ${skipped.length} catalog pages the app does not resolve (removed from sitemap).`)
+      console.warn(
+        `Skipped ${skipped.length} catalog pages the app does not resolve or that duplicate a canonical page; ` +
+          `added ${added.length} canonical pages (sitemap rebuilt).`,
+      )
     }
 
     console.log(`Prerendered ${routes.length - skipped.length} public routes.`)
