@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 
 import { loginWithLocalAccount, readLocalTestAccount } from '../helpers/auth'
-import { dismissAccountDialogs, prepareStablePage } from '../helpers/stable'
+import { dismissAccountDialogs, NHOST_GRAPHQL_URL, prepareStablePage } from '../helpers/stable'
 
 const account = readLocalTestAccount()
 
@@ -43,9 +43,23 @@ const ANALYSIS = {
   ],
 }
 
+/** Mutation GraphQL : jamais envoyée au vrai Nhost en e2e. */
+function isMutation(body: string) {
+  try {
+    const parsed = JSON.parse(body) as { query?: unknown }
+    return typeof parsed.query === 'string' && /^\s*mutation\b/.test(parsed.query)
+  } catch {
+    return false
+  }
+}
+
 async function mockBackend(page: Page, state: { used: number }) {
-  await page.route(/graphql/, async (route) => {
+  await page.route(NHOST_GRAPHQL_URL, async (route) => {
     const body = route.request().postData() ?? ''
+    if (isMutation(body)) {
+      await route.fulfill({ json: { errors: [{ message: 'e2e : écriture bloquée' }] } })
+      return
+    }
     if (body.includes('GetAiUsageToday')) {
       await route.fulfill({ json: { data: { ai_usage_events_aggregate: { aggregate: { count: state.used } } } } })
       return
@@ -144,6 +158,39 @@ test.describe('nutrition — saisie de repas assistée IA', () => {
     await rice.getByRole('button', { name: 'Autre aliment' }).click()
     await expect(page.getByRole('heading', { name: 'Choisir un aliment' })).toBeVisible()
     await expect(page.getByRole('textbox', { name: 'Rechercher un aliment' })).toBeFocused()
+  })
+
+  test('recherche : « Retour » et Échap ne ferment que la recherche', async () => {
+    const touch = Boolean(test.info().project.use.hasTouch)
+    const lines = page.getByTestId('ai-meal-line')
+    const rice = lines.nth(0)
+    const search = page.getByRole('dialog', { name: 'Choisir un aliment' })
+    const review = page.getByRole('dialog', { name: 'Vérifie ton repas' })
+
+    // Ouverte en fin de test précédent : « Retour » revient à la revue, saisie conservée.
+    await expect(search).toBeVisible()
+    const back = search.getByRole('button', { name: 'Retour' })
+    // Mobile : vrai appui tactile (chemin pointerdown différé de Radix).
+    await (touch ? back.tap() : back.click())
+    await expect(search).toBeHidden()
+    await expect(review).toBeVisible()
+    await expect(lines).toHaveCount(3)
+    await expect(rice.getByLabel('Grammes de riz')).toHaveValue('200')
+    await expect(page.getByTestId('ai-meal-add')).toHaveText('Ajouter (2 aliments · 710 kcal)')
+    await expect(page).toHaveURL(/ai=true/)
+
+    // Échap : seule la couche du dessus (la recherche) se ferme.
+    await rice.getByRole('button', { name: 'Autre aliment' }).click()
+    await expect(page.getByRole('textbox', { name: 'Rechercher un aliment' })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(search).toBeHidden()
+    await expect(review).toBeVisible()
+    await expect(rice.getByLabel('Grammes de riz')).toHaveValue('200')
+
+    // Puis Échap sur la revue ferme la saisie IA.
+    await page.keyboard.press('Escape')
+    await expect(review).toBeHidden()
+    await expect(page).not.toHaveURL(/ai=true/)
   })
 
   test('0 analyse restante : bouton désactivé et message de quota', async () => {

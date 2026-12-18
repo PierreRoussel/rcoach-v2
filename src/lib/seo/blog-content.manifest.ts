@@ -9,7 +9,7 @@ export type BlogContentManifestEntry = {
 
 export const blogContentManifest: Record<string, BlogContentManifestEntry> = {
   "bilan-hebdomadaire-coaching-sportif": {
-    "readingMinutes": 9,
+    "readingMinutes": 8,
     "headings": [
       {
         "id": "pourquoi-le-bilan-hebdomadaire-fonctionne",
@@ -34,10 +34,6 @@ export const blogContentManifest: Record<string, BlogContentManifestEntry> = {
       {
         "id": "faire-le-bilan-de-la-semaine-avec-rcoach",
         "title": "Faire le bilan de la semaine avec RCoach"
-      },
-      {
-        "id": "questions-frequentes",
-        "title": "Questions fréquentes"
       },
       {
         "id": "sources",
@@ -87,7 +83,7 @@ export const blogContentManifest: Record<string, BlogContentManifestEntry> = {
     ]
   },
   "catalogue-seances-musculation": {
-    "readingMinutes": 4,
+    "readingMinutes": 3,
     "headings": [
       {
         "id": "comment-est-organise-le-catalogue",
@@ -110,17 +106,13 @@ export const blogContentManifest: Record<string, BlogContentManifestEntry> = {
         "title": "Pourquoi partir d’un modèle de séance"
       },
       {
-        "id": "questions-frequentes",
-        "title": "Questions fréquentes"
-      },
-      {
         "id": "pour-aller-plus-loin",
         "title": "Pour aller plus loin"
       }
     ]
   },
   "coach-sportif-nutrition-limites-legales": {
-    "readingMinutes": 9,
+    "readingMinutes": 8,
     "headings": [
       {
         "id": "ce-que-dit-la-loi-sur-la-profession-de-dieteticien",
@@ -145,10 +137,6 @@ export const blogContentManifest: Record<string, BlogContentManifestEntry> = {
       {
         "id": "suivre-la-nutrition-de-vos-clients-avec-rcoach",
         "title": "Suivre la nutrition de vos clients avec RCoach"
-      },
-      {
-        "id": "questions-frequentes",
-        "title": "Questions fréquentes"
       },
       {
         "id": "sources",
@@ -344,7 +332,7 @@ export const blogContentManifest: Record<string, BlogContentManifestEntry> = {
     ]
   },
   "maintien-calorique-estimation": {
-    "readingMinutes": 4,
+    "readingMinutes": 3,
     "headings": [
       {
         "id": "la-methode-apports-moins-variation-de-poids",
@@ -361,10 +349,6 @@ export const blogContentManifest: Record<string, BlogContentManifestEntry> = {
       {
         "id": "ce-que-le-coach-en-fait",
         "title": "Ce que le coach en fait"
-      },
-      {
-        "id": "questions-frequentes",
-        "title": "Questions fréquentes"
       },
       {
         "id": "pour-aller-plus-loin",
@@ -531,7 +515,7 @@ export const blogContentManifest: Record<string, BlogContentManifestEntry> = {
     ]
   },
   "seances-coach-prevu-fait": {
-    "readingMinutes": 4,
+    "readingMinutes": 3,
     "headings": [
       {
         "id": "cote-athlete-les-bonnes-seances-au-bon-moment",
@@ -548,10 +532,6 @@ export const blogContentManifest: Record<string, BlogContentManifestEntry> = {
       {
         "id": "pourquoi-c-est-utile-au-coach",
         "title": "Pourquoi c’est utile au coach"
-      },
-      {
-        "id": "questions-frequentes",
-        "title": "Questions fréquentes"
       },
       {
         "id": "pour-aller-plus-loin",
@@ -581,7 +561,7 @@ export const blogContentManifest: Record<string, BlogContentManifestEntry> = {
     ]
   },
   "suivre-adherence-clients-coaching-distance": {
-    "readingMinutes": 8,
+    "readingMinutes": 7,
     "headings": [
       {
         "id": "pourquoi-mesurer-plutot-que-deviner",
@@ -602,10 +582,6 @@ export const blogContentManifest: Record<string, BlogContentManifestEntry> = {
       {
         "id": "suivre-l-adherence-avec-rcoach",
         "title": "Suivre l’adhérence avec RCoach"
-      },
-      {
-        "id": "questions-frequentes",
-        "title": "Questions fréquentes"
       },
       {
         "id": "sources",

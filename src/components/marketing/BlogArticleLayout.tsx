@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import type { ComponentType } from 'react'
 
 import { BlogCard } from '@/components/marketing/BlogCard'
+import { BlogFaq } from '@/components/marketing/BlogFaq'
 import { BlogTableOfContents } from '@/components/marketing/BlogTableOfContents'
 import { JsonLdScript } from '@/components/marketing/JsonLdScript'
 import { MarketingCta } from '@/components/marketing/MarketingCta'
@@ -14,8 +15,9 @@ import {
   getBlogPostSummaries,
   getBlogCategoryLabel,
 } from '@/lib/seo/blog'
+import { blogTocHeadings } from '@/lib/seo/blog-headings'
 import { pickRelatedPosts } from '@/lib/seo/blog-related'
-import { blogPostingJsonLd, breadcrumbJsonLd, faqPageJsonLd } from '@/lib/seo/json-ld'
+import { blogPostingJsonLd, breadcrumbJsonLd } from '@/lib/seo/json-ld'
 
 type BlogArticleLayoutProps = {
   post: BlogPost
@@ -45,7 +47,6 @@ export function BlogArticleLayout({ post, Content }: BlogArticleLayoutProps) {
             { name: 'Blog', path: '/blog' },
             { name: post.title, path: `/blog/${slug}` },
           ]),
-          ...(post.faq && post.faq.length > 0 ? [faqPageJsonLd(post.faq)] : []),
         ]}
       />
 
@@ -83,12 +84,14 @@ export function BlogArticleLayout({ post, Content }: BlogArticleLayoutProps) {
       </header>
 
       <div className="mt-8">
-        <BlogTableOfContents headings={headings} />
+        <BlogTableOfContents headings={blogTocHeadings(headings, post.faq)} />
       </div>
 
       <div className="prose prose-neutral mt-8 max-w-none dark:prose-invert prose-headings:font-display prose-headings:font-black prose-a:text-brand-accent">
         <Content />
       </div>
+
+      <BlogFaq items={post.faq} />
 
       {tags.length > 0 ? (
         <div className="mt-8 flex flex-wrap gap-2">

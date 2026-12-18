@@ -1,6 +1,28 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 
 import { prepareStablePage } from '../helpers/stable'
+
+function countFaqPageJsonLd(page: Page): Promise<number> {
+  return page.evaluate(
+    () =>
+      [...document.querySelectorAll('script[type="application/ld+json"]')]
+        .map((script) => JSON.parse(script.textContent ?? 'null') as unknown)
+        .flatMap((data) => (Array.isArray(data) ? data : [data]))
+        .filter((item) => (item as { '@type'?: string } | null)?.['@type'] === 'FAQPage').length,
+  )
+}
+
+/** Une seule FAQ visible (rendue depuis meta.faq), avec ses questions en h3 et le sommaire qui y mène. */
+async function expectSingleVisibleFaq(page: Page) {
+  const faqHeading = page.getByRole('heading', { level: 2, name: 'Questions fréquentes' })
+  await expect(faqHeading).toHaveCount(1)
+  await expect(faqHeading).toBeVisible()
+  const faq = page.getByTestId('blog-faq')
+  await expect(faq.getByRole('heading', { level: 3 }).first()).toBeVisible()
+  await expect(
+    page.getByRole('navigation', { name: /Sommaire/i }).getByRole('link', { name: 'Questions fréquentes' }),
+  ).toHaveAttribute('href', '#questions-frequentes')
+}
 
 test.describe('blog SEO visuel', () => {
   test('index avec couvertures et cartes', async ({ page }) => {
@@ -80,15 +102,30 @@ test.describe('blog SEO visuel', () => {
       await expect(page.getByTestId('blog-related').locator('h3 a')).toHaveCount(3)
       await expect(page.locator('article a[href^="/blog/"]').first()).toBeVisible()
 
-      const faqCount = await page.evaluate(() =>
-        [...document.querySelectorAll('script[type="application/ld+json"]')]
-          .map((script) => JSON.parse(script.textContent ?? 'null') as unknown)
-          .flatMap((data) => (Array.isArray(data) ? data : [data]))
-          .filter((item) => (item as { '@type'?: string } | null)?.['@type'] === 'FAQPage').length,
-      )
-      expect(faqCount).toBe(1)
+      expect(await countFaqPageJsonLd(page)).toBe(1)
+      await expectSingleVisibleFaq(page)
     })
   }
+
+  for (const slug of ['logiciel-coaching-sportif-choisir', 'programme-full-body-3-jours']) {
+    test(`article ${slug} : FAQ du JSON-LD visible une seule fois`, async ({ page }) => {
+      await page.goto(`/blog/${slug}`)
+      await prepareStablePage(page)
+
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+      await expectSingleVisibleFaq(page)
+      expect(await countFaqPageJsonLd(page)).toBe(1)
+    })
+  }
+
+  test('article sans meta.faq : ni FAQ visible ni JSON-LD FAQPage', async ({ page }) => {
+    await page.goto('/blog/volume-entrainement-musculation')
+    await prepareStablePage(page)
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+    await expect(page.getByTestId('blog-faq')).toHaveCount(0)
+    expect(await countFaqPageJsonLd(page)).toBe(0)
+  })
 
   for (const slug of [
     'suivre-adherence-clients-coaching-distance',
@@ -102,7 +139,7 @@ test.describe('blog SEO visuel', () => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
       await expect(page.locator('article p strong', { hasText: 'En bref' }).first()).toBeVisible()
       await expect(page.locator('article table tbody tr').first()).toBeVisible()
-      await expect(page.getByRole('heading', { level: 2, name: 'Questions fréquentes' })).toBeVisible()
+      await expectSingleVisibleFaq(page)
       await expect(page.locator('article a[href^="/help/coach/"]').first()).toBeVisible()
       await expect(page.locator('article a[href="/pour-les-coachs"]').first()).toBeVisible()
       await expect(page.getByTestId('blog-related').locator('h3 a')).toHaveCount(3)
