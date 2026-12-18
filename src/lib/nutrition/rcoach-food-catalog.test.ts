@@ -24,7 +24,7 @@ function migrationPath(name: string, kind: 'up' | 'down') {
 }
 
 function readMigration(name: string, kind: 'up' | 'down' = 'up') {
-  return readFileSync(migrationPath(name, kind), 'utf8')
+  return readFileSync(migrationPath(name, kind), 'utf8').replace(/\r\n/g, '\n')
 }
 
 /** SQL sans commentaires `--` (hors chaînes) ni espaces multiples, en minuscules. */
