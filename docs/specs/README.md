@@ -92,6 +92,7 @@ Vérifié dans le code de `chore/nightly-qol-2026-12-18`. Détail et déploiemen
 | App montre : robustesse, accessibilité, confort | SPEC-ATH-009, SPEC-WEAR-001 | partiel |
 | Correctifs de l'audit sécurité, phase 1 | SPEC-SEC-005 | partiel (phase 2 à déployer) |
 | Accessibilité (contrastes, focus, graphiques, cibles 44 px) | SPEC-A11Y-002 | partiel |
+| Audit axe-core WCAG 2.1 AA des pages clés (clair/sombre, desktop/mobile) | SPEC-A11Y-001 | partiel (parcours inscription, séance active, ajout d'aliment, paiement, fiche client) |
 | SEO / GEO (prérendu vérifié, JSON-LD, llms.txt, catalogue, calculateurs, blog) | SPEC-SEO-001 à 003 | fait |
 
 ## Reste à faire, par priorité
@@ -124,7 +125,7 @@ Liste consolidée des exigences `partiel` ou `à faire`, avec l'écart principal
 | SPEC-RGPD-001, 003, 006, 008, 010, 012, 013, 014 | Registre, versions des CGU, purges planifiées (aucun cron trigger), garde-fous HDS, DPA coach, âge à l'inscription, procédure de violation, AIPD. ⚖️ |
 | SPEC-STORE-002, 008 | Page `/legal/health-connect` ; agents : scopes santé en clair et journal visible. |
 | SPEC-WEAR-001 | Mode ambiant, captures store, test sur vraie montre. |
-| SPEC-A11Y-001, 002 | `@axe-core/playwright` absent ; règle ESLint `jsx-a11y` absente ; information portée par la couleur à auditer. |
+| SPEC-A11Y-001, 002 | Audit axe à étendre (inscription, séance active, ajout d'aliment, paiement, fiche client) ; `jsx-a11y` en warn (22 avertissements) à passer en erreur ; information portée par la couleur à auditer. |
 | SPEC-LEGAL-004 | Planchers par sexe, borne de perte de 1 %/semaine, test des termes interdits, IMC < 18,5. |
 | SPEC-SEC-002, 003, 004 | CSP à passer en mode bloquant (avec `report-to`), HSTS `includeSubDomains`, CORS en liste blanche, contrôles MASVS restants. |
 | SPEC-PERF-001, 002, 003 | Lighthouse CI, budget de bundle (`size-limit`), mesures de réactivité. |
