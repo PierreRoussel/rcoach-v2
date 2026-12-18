@@ -3,7 +3,6 @@ import {
   Link,
   Navigate,
   Outlet,
-  useNavigate,
   useRouterState,
 } from '@tanstack/react-router'
 import { CircleHelp, LogOut } from 'lucide-react'
@@ -45,7 +44,6 @@ const COACH_MAIN_ID = 'coach-main'
 
 function CoachLayout() {
   const { nhost, isAuthenticated, isLoading: authLoading } = useAuth()
-  const navigate = useNavigate()
   const { data: profile, isLoading: profileLoading } = useMyProfile()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const mainRef = useRef<HTMLElement>(null)
@@ -54,7 +52,10 @@ function CoachLayout() {
   async function handleSignOut() {
     if (!(await confirmSignOutWithActiveWorkout())) return
     await signOutAndClearLocalData({ nhost, queryClient })
-    await navigate({ to: '/auth/login' })
+    // Rechargement complet, comme côté athlète : la perte de session invalide le routeur
+    // (AuthQuerySync) et la garde coach renverrait un visiteur vers la landing coach
+    // avant qu'une navigation SPA vers le login n'aboutisse.
+    window.location.href = '/auth/login'
   }
 
   const access = resolveCoachAccess({

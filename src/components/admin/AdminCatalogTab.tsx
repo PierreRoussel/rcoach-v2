@@ -73,7 +73,7 @@ const KEEP_CONTENT = '__keep__'
 export function AdminCatalogTab() {
   return (
     <Tabs defaultValue="sessions">
-      <TabsList className="mb-4 rounded-xl">
+      <TabsList className="mb-4 h-auto max-w-full flex-wrap justify-start rounded-xl">
         <TabsTrigger value="sessions" className="rounded-lg">
           Séances
         </TabsTrigger>
