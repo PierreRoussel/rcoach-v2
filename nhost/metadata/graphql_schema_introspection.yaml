@@ -1,4 +1,2 @@
-# Audit sécurité M3 : pas de cartographie du schéma pour les visiteurs anonymes.
-# Le rôle user reste introspectable (scripts/verify-graphql-schema.mjs l'utilise).
 disabled_for_roles:
   - public
