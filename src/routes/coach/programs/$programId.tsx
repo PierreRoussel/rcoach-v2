@@ -126,16 +126,13 @@ function ProgramDetailPage() {
         error={saveError}
         onSubmit={(values) => {
           setSaveError(null)
-          if (!values.name.trim()) {
-            setSaveError('Nom requis.')
-            return
-          }
           updateProgram
             .mutateAsync({
               programId: program.id,
               ...values,
               convertFromTemplate: isLegacyTemplate,
             })
+            .then(() => toast.success('Programme enregistré'))
             .catch((updateError: unknown) =>
               setSaveError(
                 describeActionError(updateError, 'Enregistrement impossible.'),
