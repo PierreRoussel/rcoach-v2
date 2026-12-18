@@ -670,11 +670,38 @@
   height: auto;
   overflow: visible;
 }
+.rcp-feed-curve-legend {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 11px;
+  color: var(--recap-text2);
+}
+.rcp-feed-curve-legend b {
+  font-size: 13px;
+  color: var(--recap-text);
+}
+.rcp-feed-curve-area {
+  fill: var(--recap-gold);
+  opacity: 0.18;
+}
+.rcp-feed-curve-line {
+  fill: none;
+  stroke: var(--recap-gold);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
 .rcp-feed-curve-dot {
   fill: var(--recap-gold);
 }
+/* Record : point clair cerclé d'or, distinct du dernier point. */
 .rcp-feed-curve-dot[data-record='true'] {
   fill: var(--recap-text);
+  stroke: var(--recap-gold);
+  stroke-width: 2;
 }
 .rcp-feed-chips {
   display: flex;

@@ -287,6 +287,10 @@ test.describe('fil Social', () => {
     await publish.click()
     const drawer = page.getByTestId('feed-publish-drawer')
     await expect(drawer.getByTestId('feed-post-tile')).toHaveAttribute('data-format', 'gauges')
+    // Courbe légendée (ligne + aire), plus un nuage de points sans repère.
+    const curve = drawer.getByTestId('feed-post-curve')
+    await expect(curve).toContainText('Tonnage cumulé')
+    await expect(curve.getByRole('img', { name: /^Tonnage cumulé au fil de la séance/ })).toBeVisible()
 
     // Format photo : impossible de publier sans photo.
     await drawer.getByTestId('feed-format-photo').click()

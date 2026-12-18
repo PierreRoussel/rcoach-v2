@@ -1,6 +1,7 @@
 import { RC } from '@/components/workout/recap/colors'
 import { TrophyIcon } from '@/components/workout/recap/icons'
 import { SegmentRing } from '@/components/workout/recap/SegmentRing'
+import { buildFeedCurve } from '@/lib/social/feed-curve'
 import type { FeedPostFormat, FeedPostSnapshot } from '@/lib/social/feed-post'
 import {
   formatKg,
@@ -16,7 +17,7 @@ type FeedPostTileProps = {
 }
 
 const CURVE_WIDTH = 300
-const CURVE_HEIGHT = 44
+const CURVE_HEIGHT = 60
 
 function FeedStats({ snapshot }: { snapshot: FeedPostSnapshot }) {
   const items: Array<[string, string]> = [
@@ -63,27 +64,34 @@ function FeedChips({ snapshot }: { snapshot: FeedPostSnapshot }) {
   )
 }
 
-/** Courbe de tonnage cumulé, un point par tranche — même lecture que les stories. */
+/** Tonnage cumulé au fil de la séance (ligne + aire), légendé — même lecture que les stories. */
 function FeedCurve({ snapshot }: { snapshot: FeedPostSnapshot }) {
-  const points = snapshot.timeline
-  if (points.length < 2) {
+  const curve = buildFeedCurve(snapshot.timeline, CURVE_WIDTH, CURVE_HEIGHT)
+  if (!curve) {
     return null
   }
-  const total = Math.max(1, points[points.length - 1].cumulative)
-  const pitch = (CURVE_WIDTH - 6) / (points.length - 1)
 
   return (
-    <div className="rcp-feed-curve">
-      <svg viewBox={`0 0 ${CURVE_WIDTH} ${CURVE_HEIGHT}`} aria-hidden>
-        {points.map((point, index) => (
+    <div className="rcp-feed-curve" data-testid="feed-post-curve">
+      <div className="rcp-feed-curve-legend">
+        <span>Tonnage cumulé</span>
+        <b>{formatTonnes(snapshot.tonnageKg)}</b>
+      </div>
+      <svg
+        viewBox={`0 0 ${CURVE_WIDTH} ${CURVE_HEIGHT}`}
+        role="img"
+        aria-label={`Tonnage cumulé au fil de la séance : ${formatTonnes(snapshot.tonnageKg)}`}
+      >
+        <path className="rcp-feed-curve-area" d={curve.areaPath} />
+        <path className="rcp-feed-curve-line" d={curve.linePath} />
+        {curve.markers.map((marker) => (
           <circle
-            key={index}
+            key={`${marker.x}-${marker.y}`}
             className="rcp-feed-curve-dot"
-            data-record={point.isRecord}
-            cx={(3 + index * pitch).toFixed(1)}
-            cy={(CURVE_HEIGHT - 3 - (point.cumulative / total) * (CURVE_HEIGHT - 6)).toFixed(1)}
-            r={3}
-            opacity={point.hasWork ? 1 : 0.5}
+            data-record={marker.isRecord}
+            cx={marker.x}
+            cy={marker.y}
+            r={marker.isRecord ? 4 : 3.5}
           />
         ))}
       </svg>
