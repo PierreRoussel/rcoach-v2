@@ -13,6 +13,7 @@ import {
   sharingRequestStatus,
 } from '@/lib/coach/data-sharing'
 import type { CoachClient } from '@/lib/graphql/operations'
+import { describeActionError } from '@/lib/ui/query-error'
 
 const day = (date: Date) => format(date, 'd MMMM', { locale: fr })
 
@@ -39,7 +40,7 @@ export function ClientSharingRequestCard({ relation, clientName }: { relation: C
           : `Demande envoyée : ${clientName} la verra dans l’app.`,
       })
     } catch (error) {
-      setFeedback({ variant: 'error', text: error instanceof Error ? error.message : 'Demande impossible.' })
+      setFeedback({ variant: 'error', text: describeActionError(error, 'Demande impossible.') })
     }
   }
 

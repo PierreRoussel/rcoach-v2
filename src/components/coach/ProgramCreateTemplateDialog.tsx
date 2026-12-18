@@ -30,6 +30,7 @@ import { BREAKPOINT_QUERIES, useMediaQuery } from '@/hooks/useMediaQuery'
 import type { WorkoutTemplateScope } from '@/lib/graphql/operations'
 import { toTemplateCreateError } from '@/lib/workout/template-create-errors'
 import type { ExercisePickerReturnTo } from '@/lib/workout/exercise-picker-session'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type ProgramCreateTemplateDialogProps = {
   open: boolean
@@ -219,7 +220,7 @@ function CreateTemplateEditorBody({
   if (error || !template || !initial) {
     return (
       <p className="text-sm text-destructive" role="alert">
-        {error instanceof Error ? error.message : 'Modèle introuvable.'}
+        {describeActionError(error, 'Modèle introuvable.')}
       </p>
     )
   }

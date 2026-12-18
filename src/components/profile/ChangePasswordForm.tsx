@@ -187,7 +187,7 @@ export function ChangePasswordForm({ email }: ChangePasswordFormProps) {
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button type="submit" variant="pill" disabled={!canSubmit}>
-          {isSubmitting ? 'Mise à jour...' : 'Mettre à jour le mot de passe'}
+          {isSubmitting ? 'Mise à jour…' : 'Mettre à jour le mot de passe'}
         </Button>
         <Button
           type="button"
@@ -196,7 +196,7 @@ export function ChangePasswordForm({ email }: ChangePasswordFormProps) {
           onClick={() => void handleSendResetEmail()}
         >
           {isSendingReset
-            ? 'Envoi...'
+            ? 'Envoi…'
             : resetEmailSent
               ? 'Lien envoyé'
               : 'Mot de passe oublié ?'}

@@ -57,7 +57,7 @@ test.describe('catalogue exercices : modifier un exercice public', () => {
 
     await page.getByRole('button', { name: /Modifier/ }).first().click()
     await page.getByLabel('Nom (FR)').fill('Squat')
-    await expect(page.getByText("1 différence(s) avec l'exercice du catalogue.")).toBeVisible()
+    await expect(page.getByText("1 différence avec l'exercice du catalogue.")).toBeVisible()
     await page.getByRole('button', { name: 'Enregistrer' }).click()
     await expect.poll(() => insertedFork).toMatchObject({
       name_fr: 'Squat',

@@ -178,7 +178,7 @@ export function GoalsPage({
 
   if (goalLoading) {
     return (
-      <p className="text-sm text-muted-foreground">Chargement de l’objectif...</p>
+      <p className="text-sm text-muted-foreground">Chargement de l’objectif…</p>
     )
   }
 
@@ -391,7 +391,7 @@ export function GoalsPage({
             </CardHeader>
             <CardContent className="px-3 pb-2 pt-0">
               {entriesLoading ? (
-                <p className="px-5 text-sm text-muted-foreground">Chargement...</p>
+                <p className="px-5 text-sm text-muted-foreground">Chargement…</p>
               ) : (
                 <WeightProgressChart
                   entries={weightEntries}
@@ -420,7 +420,7 @@ export function GoalsPage({
             </CardHeader>
             <CardContent className="px-3 pb-2 pt-0">
               {waistEntriesLoading ? (
-                <p className="px-5 text-sm text-muted-foreground">Chargement...</p>
+                <p className="px-5 text-sm text-muted-foreground">Chargement…</p>
               ) : (
                 <WaistProgressChart entries={waistEntries} />
               )}

@@ -15,6 +15,7 @@ import type { WorkoutDetail } from '@/lib/graphql/operations'
 import { MISSING_EXERCISE } from '@/lib/workout/translate-exercise-name'
 import { ambiguousExerciseIds } from '@/lib/workout/exercise-labels'
 import { formatSetPerformanceSummary } from '@/lib/workout/format-set-performance'
+import { countLabel } from '@/lib/i18n/plural'
 
 type WorkoutDetailContentProps = {
   workout: WorkoutDetail
@@ -66,7 +67,7 @@ export function WorkoutDetailContent({
         <CardHeader>
           <CardTitle className="font-display font-black">Exercices</CardTitle>
           <CardDescription>
-            {workout.workout_exercises.length} exercice(s) enregistrés.
+            {countLabel(workout.workout_exercises.length, 'exercice enregistré', 'exercices enregistrés')}.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

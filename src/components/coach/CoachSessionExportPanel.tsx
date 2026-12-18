@@ -7,6 +7,7 @@ import type { CoachPrescription } from '@/lib/coach/prescription-types'
 import { buildSessionPdfFilename } from '@/lib/coach/session-pdf-layout'
 import { resolveCoachIllustrationDataUrl } from '@/lib/coach/session-pdf-images'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type CoachSessionExportPanelProps = {
   prescription: CoachPrescription
@@ -31,9 +32,7 @@ export function CoachSessionExportPanel({
       )
     } catch (exportError) {
       setError(
-        exportError instanceof Error
-          ? exportError.message
-          : 'Export PDF impossible.',
+        describeActionError(exportError, 'Export PDF impossible.'),
       )
     } finally {
       setExporting(false)

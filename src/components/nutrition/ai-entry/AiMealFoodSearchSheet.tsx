@@ -35,7 +35,7 @@ export function AiMealFoodSearchSheet({ open, initialQuery, onOpenChange, onSele
         <FoodSearchList
           results={results}
           onSelect={onSelect}
-          emptyLabel={isLoading ? 'Recherche en cours...' : 'Aucun résultat pour cette recherche.'}
+          emptyLabel={isLoading ? 'Recherche en cours…' : 'Aucun résultat pour cette recherche.'}
         />
       </div>
     </FullPageDialog>

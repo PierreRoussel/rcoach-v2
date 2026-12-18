@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useClaimCoachInvite } from '@/hooks/useCoachInvitations'
 import { parseInviteCodeInput } from '@/lib/coach/client-invitations'
+import { describeActionError } from '@/lib/ui/query-error'
 
 /**
  * P2-02 — invitation envoyée à une autre adresse : l'athlète saisit le code
@@ -36,7 +37,7 @@ export function ClaimCoachInviteCard() {
         text: `Demande envoyée à ${result.coachName}. Elle sera active dès sa confirmation.`,
       })
     } catch (error) {
-      setMessage({ tone: 'error', text: error instanceof Error ? error.message : 'Code refusé.' })
+      setMessage({ tone: 'error', text: describeActionError(error, 'Code refusé.') })
     }
   }
 

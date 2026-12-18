@@ -9,6 +9,7 @@ import { CoachSessionExportPanel } from '@/components/coach/CoachSessionExportPa
 import { Button } from '@/components/ui/button'
 import { PageHeader, Pill } from '@/design-system'
 import { useCoachPrescription } from '@/hooks/useCoachPrescription'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export const Route = createFileRoute('/coach/prescriptions/$prescriptionId')({
   component: CoachPrescriptionDetailPage,
@@ -25,7 +26,7 @@ function CoachPrescriptionDetailPage() {
   if (error || !prescription) {
     return (
       <CoachDeadEnd to="/coach/programs" actionLabel="Retour aux programmes" tone="error">
-        {error instanceof Error ? error.message : 'Prescription introuvable.'}
+        {describeActionError(error, 'Prescription introuvable.')}
       </CoachDeadEnd>
     )
   }

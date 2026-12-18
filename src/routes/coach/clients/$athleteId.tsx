@@ -54,6 +54,7 @@ import {
 import { estimateBmr, estimateMaintenance } from '@/lib/coach/body-metrics'
 import { ageFromBirthDate, clientFullName } from '@/lib/coach/client-identity'
 import { scheduledDateForSession } from '@/lib/coach/program-builder'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export const Route = createFileRoute('/coach/clients/$athleteId')({
   component: CoachClientDetailPage,
@@ -173,7 +174,7 @@ function CoachClientDetailPage() {
       {isLoading ? <CoachPageSkeleton variant="record" /> : null}
       {error ? (
         <p className="text-sm text-destructive">
-          {error instanceof Error ? error.message : 'Erreur de chargement'}
+          {describeActionError(error, 'Erreur de chargement')}
         </p>
       ) : null}
       {data?.profile && !isSelf ? (

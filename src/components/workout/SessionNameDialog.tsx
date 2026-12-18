@@ -17,6 +17,7 @@ import {
   DEFAULT_SESSION_MODE,
   type SessionMode,
 } from '@/lib/workout/session-mode'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export type SessionNameDialogSessionConfig = {
   sessionMode: SessionMode
@@ -53,7 +54,7 @@ export function SessionNameDialog({
   isPending = false,
   title = 'Nouvelle séance',
   description = 'Donnez un nom à votre modèle avant de choisir les exercices.',
-  placeholder = 'Push A, Upper, Legs...',
+  placeholder = 'Push A, Upper, Legs…',
   confirmLabel = 'Continuer',
   defaultName = '',
   showSessionMode = false,
@@ -130,9 +131,7 @@ export function SessionNameDialog({
     } catch (confirmError) {
       if (!keepOpenOnConfirm) onOpenChange(true)
       setError(
-        confirmError instanceof Error
-          ? confirmError.message
-          : 'Impossible de créer la séance.',
+        describeActionError(confirmError, 'Impossible de créer la séance.'),
       )
     } finally {
       submittingRef.current = false
@@ -218,7 +217,7 @@ export function SessionNameDialog({
             onClick={() => void handleConfirm()}
             disabled={isPending}
           >
-            {isPending ? 'Enregistrement...' : confirmLabel}
+            {isPending ? 'Enregistrement…' : confirmLabel}
           </Button>
           <Button variant="soft" onClick={() => onOpenChange(false)}>
             Annuler

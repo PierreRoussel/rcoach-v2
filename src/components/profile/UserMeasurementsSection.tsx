@@ -33,6 +33,7 @@ import {
 } from '@/hooks/useUserMeasurements'
 import { useInsertWaistEntry } from '@/hooks/useWaistEntries'
 import type { NutritionSex } from '@/lib/nutrition/types'
+import { describeActionError } from '@/lib/ui/query-error'
 
 const SEX_LABELS: Record<NutritionSex, string> = {
   male: 'Homme',
@@ -117,15 +118,13 @@ export function UserMeasurementsSection() {
       setDialogOpen(false)
     } catch (saveError) {
       setError(
-        saveError instanceof Error
-          ? saveError.message
-          : 'Impossible de sauvegarder vos mensurations.',
+        describeActionError(saveError, 'Impossible de sauvegarder vos mensurations.'),
       )
     }
   }
 
   if (isLoading) {
-    return <p className="text-sm text-text2">Chargement des mensurations...</p>
+    return <p className="text-sm text-text2">Chargement des mensurations…</p>
   }
 
   const hasData =

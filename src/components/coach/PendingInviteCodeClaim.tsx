@@ -6,6 +6,7 @@ import { FeedbackMessage } from '@/components/ui/feedback-message'
 import { useResolveCoachInviteClaim } from '@/hooks/useCoachInvitations'
 import { formatInviteCode } from '@/lib/coach/client-invitations'
 import type { CoachClient } from '@/lib/graphql/operations'
+import { describeActionError } from '@/lib/ui/query-error'
 
 /**
  * P2-02 — invitation en attente : code à transmettre si l'athlète utilise une
@@ -23,7 +24,7 @@ export function PendingInviteCodeClaim({ client }: { client: CoachClient }) {
     try {
       await resolve.mutateAsync({ clientId: client.id, action })
     } catch (resolveError) {
-      setError(resolveError instanceof Error ? resolveError.message : 'Action impossible.')
+      setError(describeActionError(resolveError, 'Action impossible.'))
     }
   }
 

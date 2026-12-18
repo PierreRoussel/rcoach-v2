@@ -22,6 +22,7 @@ import type { StatsPeriod } from '@/lib/stats/exercise-progression'
 import { exercisePeriodToStatsWorkoutFetchPeriod } from '@/lib/stats/stats-workout-period'
 import { MUSCLE_GROUP_LABELS, normalizeMuscleGroup } from '@/lib/stats/muscle-groups'
 import { formatEquipmentLabel } from '@/lib/workout/exercise-labels'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type ExerciseStatsPanelProps = {
   exerciseId: string
@@ -107,13 +108,13 @@ export function ExerciseStatsPanel({
   ])
 
   if (isLoading || isLoadingAll) {
-    return <p className="text-sm text-muted-foreground">Chargement...</p>
+    return <p className="text-sm text-muted-foreground">Chargement…</p>
   }
 
   if (error) {
     return (
       <p className="text-sm text-destructive">
-        {error instanceof Error ? error.message : 'Erreur de chargement'}
+        {describeActionError(error, 'Erreur de chargement')}
       </p>
     )
   }

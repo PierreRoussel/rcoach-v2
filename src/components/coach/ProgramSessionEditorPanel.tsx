@@ -18,6 +18,7 @@ import {
   type TemplateExerciseDraft,
 } from '@/hooks/useWorkoutTemplates'
 import type { ExercisePickerReturnTo } from '@/lib/workout/exercise-picker-session'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type ProgramSessionEditorPanelProps = {
   templateId: string
@@ -89,7 +90,7 @@ export function ProgramSessionEditorPanel({
   if (error || !template || !initial) {
     return (
       <p className={wide ? 'p-6 text-sm text-destructive' : 'text-sm text-destructive'} role="alert">
-        {error instanceof Error ? error.message : 'Modèle introuvable.'}
+        {describeActionError(error, 'Modèle introuvable.')}
       </p>
     )
   }

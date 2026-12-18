@@ -27,6 +27,7 @@ import type { AiMealMatch } from '@/lib/nutrition/ai-entry/types'
 import { formatCalories } from '@/lib/nutrition/nutrient-math'
 import type { PersonalFoodSearchCandidate } from '@/lib/nutrition/personal-food-search'
 import type { Food, MealType } from '@/lib/nutrition/types'
+import { describeActionError } from '@/lib/ui/query-error'
 
 const PLACEHOLDER = "Ex. 150 g de riz, un blanc de poulet et une cuillère d'huile d'olive"
 
@@ -143,7 +144,7 @@ export function AiMealEntrySheet({
       // Lignes déjà ajoutées retirées : un nouvel essai ne crée pas de doublon.
       setMatches(remainingMatches)
       setMessage({
-        text: error instanceof Error ? error.message : "Impossible d'ajouter ces aliments.",
+        text: describeActionError(error, "Impossible d'ajouter ces aliments."),
         variant: 'error',
       })
     } finally {

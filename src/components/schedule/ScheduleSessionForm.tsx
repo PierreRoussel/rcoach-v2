@@ -8,6 +8,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import type { ScheduledSessionRecord } from '@/lib/graphql/operations'
 import { resolveScheduleTitle } from '@/lib/schedule/resolve-schedule-title'
 import { cn } from '@/lib/utils'
+import { describeActionError } from '@/lib/ui/query-error'
 
 const WEEKDAY_LABELS = [
   { value: 1, label: 'Lun' },
@@ -156,9 +157,7 @@ export function ScheduleSessionForm({
       })
     } catch (submitError) {
       setError(
-        submitError instanceof Error
-          ? submitError.message
-          : "Impossible d'enregistrer la planification.",
+        describeActionError(submitError, "Impossible d'enregistrer la planification."),
       )
     }
   }
@@ -188,7 +187,7 @@ export function ScheduleSessionForm({
                 ? 'Par défaut : Push / Pull'
                 : selectedTemplate
                   ? `Par défaut : ${selectedTemplate.name}`
-                  : 'Push, Legs, Cardio...'
+                  : 'Push, Legs, Cardio…'
             }
           />
         </div>
@@ -410,7 +409,7 @@ export function ScheduleSessionForm({
 
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="pill" disabled={isPending}>
-          {isPending ? 'Enregistrement...' : editing ? 'Mettre à jour' : 'Planifier'}
+          {isPending ? 'Enregistrement…' : editing ? 'Mettre à jour' : 'Planifier'}
         </Button>
         {onCancel ? (
           <Button type="button" variant="outline" className="rounded-full" onClick={onCancel}>

@@ -30,6 +30,7 @@ import {
 import { CLIENT_INACTIVITY_DAYS, clientsNeedingAttention } from '@/lib/coach/client-attention'
 import { CoachHelpLink } from '@/components/help/CoachHelpLink'
 import { summarizeDistribution } from '@/lib/ui/chart-summary'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export const Route = createFileRoute('/coach/analytics/')({
   component: CoachAnalyticsPage,
@@ -131,7 +132,7 @@ function CoachAnalyticsPage() {
           ) : null}
           {error ? (
             <p className="text-sm text-destructive" role="alert">
-              {error instanceof Error ? error.message : 'Impossible de charger les séances.'}
+              {describeActionError(error, 'Impossible de charger les séances.')}
             </p>
           ) : null}
           {!isLoading && !error && volumeByClient.length === 0 ? (

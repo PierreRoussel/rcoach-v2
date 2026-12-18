@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { getExerciseDemoFileUrl } from '@/lib/storage/exercise-demo'
 import { uploadExerciseIllustration } from '@/lib/storage/upload-exercise-illustration'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type ExerciseContentFieldsProps = {
   idPrefix: string
@@ -46,7 +47,7 @@ export function ExerciseContentFields({
       onIllustrationChange(await uploadExerciseIllustration(nhost, file))
     } catch (uploadError) {
       setError(
-        uploadError instanceof Error ? uploadError.message : "Impossible d'envoyer l'image.",
+        describeActionError(uploadError, "Impossible d'envoyer l'image."),
       )
     } finally {
       setUploading(false)

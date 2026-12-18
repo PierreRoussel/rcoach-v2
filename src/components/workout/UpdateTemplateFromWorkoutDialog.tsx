@@ -120,7 +120,7 @@ export function UpdateTemplateFromWorkoutDialog({
             disabled={isSaving}
             onClick={onUpdateTemplate}
           >
-            {isSaving ? 'Enregistrement...' : 'Mettre à jour le modèle'}
+            {isSaving ? 'Enregistrement…' : 'Mettre à jour le modèle'}
           </Button>
         </DialogFooter>
       </DialogContent>

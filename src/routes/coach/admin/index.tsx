@@ -121,7 +121,7 @@ function AdminPlatformDashboardPage() {
           </Pill>
         ))}
         {isFetching ? (
-          <span className="text-xs text-muted-foreground">Actualisation...</span>
+          <span className="text-xs text-muted-foreground">Actualisation…</span>
         ) : null}
       </div>
 

@@ -25,6 +25,7 @@ import {
   useImportCatalogSessionTemplate,
 } from '@/hooks/useCatalogSessionTemplates'
 import { useCoachSessionTemplates } from '@/hooks/useCoachSessionTemplates'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export const Route = createFileRoute('/coach/programs/$programId')({
   validateSearch: (
@@ -67,7 +68,7 @@ function ProgramDetailPage() {
   if (error || !program) {
     return (
       <CoachDeadEnd to="/coach/programs" actionLabel="Retour aux programmes" tone="error">
-        {error instanceof Error ? error.message : 'Programme introuvable.'}
+        {describeActionError(error, 'Programme introuvable.')}
       </CoachDeadEnd>
     )
   }
@@ -137,7 +138,7 @@ function ProgramDetailPage() {
             })
             .catch((updateError: unknown) =>
               setSaveError(
-                updateError instanceof Error ? updateError.message : 'Enregistrement impossible.',
+                describeActionError(updateError, 'Enregistrement impossible.'),
               ),
             )
         }}
@@ -193,9 +194,7 @@ function ProgramDetailPage() {
                         })
                         .catch((restoreError: unknown) =>
                           setSaveError(
-                            restoreError instanceof Error
-                              ? restoreError.message
-                              : 'Impossible de remettre la séance.',
+                            describeActionError(restoreError, 'Impossible de remettre la séance.'),
                           ),
                         )
                     },
@@ -204,7 +203,7 @@ function ProgramDetailPage() {
               })
               .catch((removeError: unknown) =>
                 setSaveError(
-                  removeError instanceof Error ? removeError.message : 'Suppression impossible.',
+                  describeActionError(removeError, 'Suppression impossible.'),
                 ),
               )
           },

@@ -209,7 +209,7 @@ export function TrialUpgradeCard({
           onClick={() => void handleSubscribe()}
         >
           <Sparkles className="size-4" aria-hidden />
-          {isSubscribePending ? 'Redirection vers le paiement...' : ctaLabel}
+          {isSubscribePending ? 'Redirection vers le paiement…' : ctaLabel}
         </Button>
 
         <p className="text-center text-xs text-muted-foreground">
@@ -226,7 +226,7 @@ export function TrialUpgradeCard({
                 className="h-auto px-2 py-1 text-xs text-muted-foreground hover:text-foreground"
                 disabled={isCancelPending}
               >
-                {isCancelPending ? 'Annulation...' : 'Revenir au plan Gratuit'}
+                {isCancelPending ? 'Annulation…' : 'Revenir au plan Gratuit'}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>

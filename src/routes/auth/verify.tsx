@@ -17,6 +17,7 @@ import { exchangeAuthCode, isPkceSessionMissingError } from '@/lib/auth/pkce-flo
 import { syncOAuthProfile } from '@/lib/auth/sync-oauth-profile'
 import { recordLegalConsent } from '@/lib/legal/record-legal-consent'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export const Route = createFileRoute('/auth/verify')({
   validateSearch: z.object({
@@ -131,9 +132,7 @@ function VerifyPage() {
 
         setStatus('error')
         setError(
-          verifyError instanceof Error
-            ? verifyError.message
-            : 'La vérification a échoué.',
+          describeActionError(verifyError, 'La vérification a échoué.'),
         )
       }
     }
@@ -152,7 +151,7 @@ function VerifyPage() {
 
   const title =
     status === 'verifying'
-      ? 'Vérification...'
+      ? 'Vérification…'
       : status === 'open-android-app'
         ? 'Ouvrir RCoach'
         : 'Échec de vérification'

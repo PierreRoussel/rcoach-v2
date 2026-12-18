@@ -17,6 +17,7 @@ import {
   MAX_MOTIVATION_MESSAGE_LENGTH,
   type MotivationPresetKey,
 } from '@/lib/social/motivation-presets'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type MotivationPickerDialogProps = {
   open: boolean
@@ -60,9 +61,7 @@ export function MotivationPickerDialog({
       setCustomMessage('')
     } catch (sendError) {
       setError(
-        sendError instanceof Error
-          ? sendError.message
-          : 'Impossible d’envoyer la motivation.',
+        describeActionError(sendError, 'Impossible d’envoyer la motivation.'),
       )
     }
   }
@@ -123,7 +122,7 @@ export function MotivationPickerDialog({
               void handleSend(customEmoji, customMessage, 'custom')
             }
           >
-            {sendMotivation.isPending ? 'Envoi...' : 'Envoyer le message'}
+            {sendMotivation.isPending ? 'Envoi…' : 'Envoyer le message'}
           </Button>
         </div>
 

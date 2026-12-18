@@ -7,6 +7,7 @@ import {
   useReceivedCoachInvitations,
   useRespondCoachInvitation,
 } from '@/hooks/useCoachInvitations'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export function CoachInvitationsBanner() {
   const { data: invitations } = useReceivedCoachInvitations()
@@ -29,7 +30,7 @@ export function CoachInvitationsBanner() {
     } catch (error) {
       setMessage({
         variant: 'error',
-        text: error instanceof Error ? error.message : "Impossible de traiter l'invitation.",
+        text: describeActionError(error, "Impossible de traiter l'invitation."),
       })
     }
   }

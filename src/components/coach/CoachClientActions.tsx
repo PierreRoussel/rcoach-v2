@@ -25,6 +25,7 @@ import { useUpdateCoachClientStatus } from '@/hooks/useCoach'
 import { useCreateCoachPrescriptionFromTemplate } from '@/hooks/useCoachPrescription'
 import { useWorkoutTemplates } from '@/hooks/useWorkoutTemplates'
 import { filterCoachTemplatesByQuery } from '@/lib/coach/coach-session-templates'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type CoachClientActionsProps = {
   athleteId: string
@@ -64,7 +65,7 @@ export function CoachClientActions({ athleteId, clientLinkId, clientName }: Coac
         params: { prescriptionId: created.id },
       })
     } catch (createError) {
-      setError(createError instanceof Error ? createError.message : 'Création impossible.')
+      setError(describeActionError(createError, 'Création impossible.'))
     }
   }
 
@@ -75,7 +76,7 @@ export function CoachClientActions({ athleteId, clientLinkId, clientName }: Coac
       await updateStatus.mutateAsync({ id: clientLinkId, status: 'archived' })
       await navigate({ to: '/coach/clients' })
     } catch (archiveError) {
-      setError(archiveError instanceof Error ? archiveError.message : 'Archivage impossible.')
+      setError(describeActionError(archiveError, 'Archivage impossible.'))
     }
   }
 

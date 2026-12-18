@@ -10,6 +10,7 @@ import {
   hasWaistChanged,
 } from '@/lib/measurements/waist'
 import type { NutritionSex } from '@/lib/nutrition/types'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export function useUpdateWaistMeasurement() {
   const { data: resolved, raw: storedMeasurements } = useResolvedUserMeasurements()
@@ -56,9 +57,7 @@ export function useUpdateWaistMeasurement() {
         return true
       } catch (saveError) {
         setError(
-          saveError instanceof Error
-            ? saveError.message
-            : 'Impossible de mettre à jour le tour de taille.',
+          describeActionError(saveError, 'Impossible de mettre à jour le tour de taille.'),
         )
         return false
       }

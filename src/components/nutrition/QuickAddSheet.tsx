@@ -133,7 +133,7 @@ export function QuickAddSheet({
             disabled={isSubmitting}
             onClick={handleSubmit}
           >
-            {isSubmitting ? 'Ajout...' : 'Ajouter au repas'}
+            {isSubmitting ? 'Ajout…' : 'Ajouter au repas'}
           </Button>
         </DrawerFooter>
       </DrawerContent>

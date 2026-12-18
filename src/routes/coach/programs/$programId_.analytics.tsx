@@ -27,6 +27,7 @@ import {
 } from '@/lib/coach/program-analytics'
 import { MUSCLE_GROUP_LABELS, RADAR_MUSCLE_GROUPS } from '@/lib/stats/muscle-groups'
 import { summarizeDistribution, summarizeTrend } from '@/lib/ui/chart-summary'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export const Route = createFileRoute('/coach/programs/$programId_/analytics')({
   component: ProgramAnalyticsPage,
@@ -58,7 +59,7 @@ function ProgramAnalyticsPage() {
   if (error || !program) {
     return (
       <CoachDeadEnd to="/coach/programs" actionLabel="Retour aux programmes" tone="error">
-        {error instanceof Error ? error.message : 'Programme introuvable.'}
+        {describeActionError(error, 'Programme introuvable.')}
       </CoachDeadEnd>
     )
   }

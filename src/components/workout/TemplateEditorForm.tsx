@@ -76,6 +76,8 @@ import {
   DEFAULT_SESSION_MODE,
   type SessionMode,
 } from '@/lib/workout/session-mode'
+import { countLabel } from '@/lib/i18n/plural'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export type TemplateEditorSessionConfig = {
   sessionMode: SessionMode
@@ -469,9 +471,7 @@ export const TemplateEditorForm = forwardRef<
       return true
     } catch (saveError) {
       setError(
-        saveError instanceof Error
-          ? saveError.message
-          : 'Impossible de sauvegarder la séance.',
+        describeActionError(saveError, 'Impossible de sauvegarder la séance.'),
       )
       return false
     }
@@ -503,9 +503,7 @@ export const TemplateEditorForm = forwardRef<
       await onStart(trimmedName, exercises, folderName.trim() || null, buildSessionConfig())
     } catch (startError) {
       setError(
-        startError instanceof Error
-          ? startError.message
-          : 'Impossible de démarrer la séance.',
+        describeActionError(startError, 'Impossible de démarrer la séance.'),
       )
     }
   }
@@ -604,7 +602,7 @@ export const TemplateEditorForm = forwardRef<
             disabled={isSaving}
           >
             <Save className="size-4" />
-            {isSaving ? 'Sauvegarde...' : 'Sauvegarder'}
+            {isSaving ? 'Sauvegarde…' : 'Sauvegarder'}
           </Button>
           {onStart ? (
             <Button
@@ -625,7 +623,7 @@ export const TemplateEditorForm = forwardRef<
           <div>
             <h2 className="text-base font-bold">Exercices</h2>
             <p className="text-sm text-text2">
-              {exercises.length} exercice(s)
+              {countLabel(exercises.length, 'exercice')}
               {isEmom ? ' · rotation par minute' : ''}
             </p>
           </div>

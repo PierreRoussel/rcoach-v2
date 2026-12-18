@@ -64,7 +64,7 @@ function ResetPasswordPage() {
     return (
       <AuthMobileShell
         variant="recovery"
-        title="Chargement..."
+        title="Chargement…"
         description="Préparation de la réinitialisation."
       />
     )
@@ -119,7 +119,7 @@ function ResetPasswordPage() {
         ) : null}
         {error ? <FormMessage>{error}</FormMessage> : null}
         <Button variant="pill" type="submit" disabled={!canSubmit}>
-          {isSubmitting ? 'Mise à jour...' : 'Enregistrer le mot de passe'}
+          {isSubmitting ? 'Mise à jour…' : 'Enregistrer le mot de passe'}
         </Button>
       </form>
     </AuthMobileShell>

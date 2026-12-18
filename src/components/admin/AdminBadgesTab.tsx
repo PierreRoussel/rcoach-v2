@@ -319,7 +319,7 @@ export function AdminBadgesTab() {
             </FeedbackMessage>
           ) : null}
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Chargement des badges...</p>
+            <p className="text-sm text-muted-foreground">Chargement des badges…</p>
           ) : (
             <AdminDataTable
               columns={columns}
@@ -584,7 +584,7 @@ function BadgeDefinitionDialog({
             Annuler
           </Button>
           <Button type="button" variant="pill" disabled={isPending} onClick={onSubmit}>
-            {isPending ? 'Enregistrement...' : form.isNew ? 'Créer' : 'Enregistrer'}
+            {isPending ? 'Enregistrement…' : form.isNew ? 'Créer' : 'Enregistrer'}
           </Button>
         </DialogFooter>
       </DialogContent>

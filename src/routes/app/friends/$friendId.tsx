@@ -18,6 +18,7 @@ import { useSentMotivations } from '@/hooks/useFriends'
 import { requireAuth } from '@/lib/auth/guards'
 import { summarizeFriendActivity } from '@/lib/social/friend-activity'
 import { getSentMotivationDisplay } from '@/lib/social/sent-motivation'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export const Route = createFileRoute('/app/friends/$friendId')({
   beforeLoad: requireAuth,
@@ -58,7 +59,7 @@ function FriendProfilePage() {
           </Link>
         </Button>
         <p className="text-sm text-destructive">
-          {error instanceof Error ? error.message : 'Profil ami introuvable.'}
+          {describeActionError(error, 'Profil ami introuvable.')}
         </p>
       </div>
     )

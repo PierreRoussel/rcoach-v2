@@ -74,7 +74,7 @@ export function AdminSubscriptionsTab({
         </CardHeader>
         <CardContent>
           {listsLoading ? (
-            <p className="text-sm text-muted-foreground">Chargement des abonnements...</p>
+            <p className="text-sm text-muted-foreground">Chargement des abonnements…</p>
           ) : (
             <AdminDataTable
               rows={recentLists?.recentSubscriptions ?? []}

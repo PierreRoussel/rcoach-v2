@@ -59,6 +59,7 @@ import { useCoachEvents } from '@/hooks/useCoachEvents'
 import { coachEventBadgeLabel } from '@/lib/coach/coach-events'
 import { countLabel } from '@/lib/i18n/plural'
 import { CoachHelpLink } from '@/components/help/CoachHelpLink'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type PendingAction = {
   kind: 'cancel' | 'delete' | 'archive'
@@ -167,9 +168,7 @@ export function CoachClientsPage() {
       setFormError(
         isDuplicateInviteError(inviteError)
           ? 'Ce client est déjà invité. Utilisez « Renvoyer » dans la liste.'
-          : inviteError instanceof Error
-            ? inviteError.message
-            : "Impossible d'inviter ce client.",
+          : describeActionError(inviteError, "Impossible d'inviter ce client."),
       )
     }
   }
@@ -188,9 +187,7 @@ export function CoachClientsPage() {
       setListMessage({
         variant: 'error',
         text:
-          resendError instanceof Error
-            ? resendError.message
-            : "L'invitation n'a pas pu être renvoyée.",
+          describeActionError(resendError, "L'invitation n'a pas pu être renvoyée."),
       })
     }
   }
@@ -209,7 +206,7 @@ export function CoachClientsPage() {
           .then(() => ({ sent: true as const }))
           .catch((resendError: unknown) => ({
             sent: false as const,
-            error: resendError instanceof Error ? resendError.message : 'envoi impossible',
+            error: describeActionError(resendError, 'envoi impossible'),
           }))
         setListMessage(restoreInviteMessage(client.invited_email, email))
       }
@@ -219,9 +216,7 @@ export function CoachClientsPage() {
         variant: 'error',
         text: isDuplicateInviteError(statusError)
           ? 'Une autre relation existe déjà avec cette adresse. Supprimez-la ou archivez-la d’abord.'
-          : statusError instanceof Error
-            ? statusError.message
-            : 'Modification impossible.',
+          : describeActionError(statusError, 'Modification impossible.'),
       })
       return false
     }
@@ -254,7 +249,7 @@ export function CoachClientsPage() {
       setListMessage({
         variant: 'error',
         text:
-          deleteError instanceof Error ? deleteError.message : 'Suppression impossible.',
+          describeActionError(deleteError, 'Suppression impossible.'),
       })
     }
   }

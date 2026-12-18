@@ -49,7 +49,7 @@ export function ProfileIdentitySection() {
   if (!profile) {
     return (
       <section className="rounded-[20px] bg-surface p-5">
-        <p className="text-sm text-text2">Chargement du profil...</p>
+        <p className="text-sm text-text2">Chargement du profil…</p>
       </section>
     )
   }

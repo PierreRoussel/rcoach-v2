@@ -38,6 +38,7 @@ import type {
   NutritionSex,
   NutritionSettings,
 } from '@/lib/nutrition/types'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type NutritionOnboardingWizardProps = {
   open: boolean
@@ -139,9 +140,7 @@ export function NutritionOnboardingWizard({
       onCompleted()
     } catch (finishError) {
       setError(
-        finishError instanceof Error
-          ? finishError.message
-          : 'Impossible de sauvegarder les objectifs.',
+        describeActionError(finishError, 'Impossible de sauvegarder les objectifs.'),
       )
     }
   }

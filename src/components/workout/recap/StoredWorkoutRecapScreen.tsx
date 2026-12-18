@@ -47,7 +47,7 @@ export function StoredWorkoutRecapScreen({
           <p role={recap.status === 'error' ? 'alert' : 'status'} className="rcp-eb">
             {recap.status === 'error'
               ? storedRecapErrorMessage(recap.error)
-              : 'Chargement du récap...'}
+              : 'Chargement du récap…'}
           </p>
         </div>
       </RecapScreenShell>

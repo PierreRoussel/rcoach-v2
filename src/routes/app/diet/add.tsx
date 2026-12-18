@@ -48,6 +48,7 @@ import type { PortionInput } from '@/lib/nutrition/nutrient-math'
 import { MEAL_LABELS, type Food, type MealType } from '@/lib/nutrition/types'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+import { describeActionError } from '@/lib/ui/query-error'
 
 const addSearchSchema = z.object({
   date: z.string().optional(),
@@ -350,7 +351,7 @@ function AddFoodPage() {
     } catch (error) {
       setQuickAddState(null)
       setFeedback({
-        text: error instanceof Error ? error.message : "Impossible d'ajouter cet aliment.",
+        text: describeActionError(error, "Impossible d'ajouter cet aliment."),
         variant: 'error',
       })
     }
@@ -420,7 +421,7 @@ function AddFoodPage() {
     } catch (scanError) {
       setFeedback({
         text:
-          scanError instanceof Error ? scanError.message : 'Scan code-barres impossible.',
+          describeActionError(scanError, 'Scan code-barres impossible.'),
         variant: 'error',
       })
     }
@@ -572,7 +573,7 @@ function AddFoodPage() {
             onToggleFavorite={handleToggleFavorite}
             emptyLabel={
               isLoading
-                ? 'Recherche en cours...'
+                ? 'Recherche en cours…'
                 : 'Créez-le en quelques secondes : il sera disponible pour vos prochains repas.'
             }
             emptyTitle={isLoading ? undefined : 'Aucun aliment trouvé'}
