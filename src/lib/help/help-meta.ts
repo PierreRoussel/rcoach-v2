@@ -76,6 +76,7 @@ export const COACH_HELP_SLUGS = [
   'partage-donnees',
   'tableau-de-bord',
   'fiche-client',
+  'maintien-calorique',
   'facturation-client',
   'modeles-seance',
   'programmes',

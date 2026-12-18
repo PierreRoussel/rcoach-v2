@@ -309,7 +309,7 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
     ]
   },
   "coach/fiche-client": {
-    "readingMinutes": 7,
+    "readingMinutes": 8,
     "headings": [
       {
         "id": "ouvrir-une-fiche-client",
@@ -396,6 +396,35 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
       {
         "id": "les-badges-de-nouveautes",
         "title": "Les badges de nouveautés"
+      }
+    ]
+  },
+  "coach/maintien-calorique": {
+    "readingMinutes": 5,
+    "headings": [
+      {
+        "id": "le-principe",
+        "title": "Le principe"
+      },
+      {
+        "id": "les-conditions-pour-afficher-une-estimation",
+        "title": "Les conditions pour afficher une estimation"
+      },
+      {
+        "id": "ce-que-rcoach-ecarte",
+        "title": "Ce que RCoach écarte"
+      },
+      {
+        "id": "lire-la-tuile",
+        "title": "Lire la tuile"
+      },
+      {
+        "id": "la-fiabilite",
+        "title": "La fiabilité"
+      },
+      {
+        "id": "les-limites",
+        "title": "Les limites"
       }
     ]
   },

@@ -3,7 +3,7 @@ export const meta = {
   description: 'Suivez la rétention de vos clients, repérez ceux à relancer, comparez leur volume et analysez un programme : séries par groupe musculaire, prévu contre réalisé, tonnage.',
   updatedAt: '2026-12-18',
   section: 'suivi',
-  order: 11,
+  order: 12,
   screens: [
     { label: 'Statistiques', path: '/coach/analytics' },
     { label: 'Programmes', path: '/coach/programs' },
@@ -51,10 +51,12 @@ Touchez un nom pour ouvrir sa fiche et comprendre la situation. Quand tout le mo
 
 La section **Rétention** répond à une question simple : vos clients restent-ils ? Elle couvre les 12 derniers mois et ne lit que vos relations clients, les séances et les programmes. La nutrition et le poids de vos clients ne sont jamais utilisés.
 
-- **Rétention à 90 jours** : parmi les clients arrivés il y a au moins 90 jours, la part de ceux qui étaient encore suivis 90 jours après leur arrivée. Les taux à 30 et 60 jours sont affichés juste en dessous.
+Elle compte les clients qui ont accepté votre invitation, encore suivis ou archivés depuis. Les invitations sans réponse et votre propre profil sportif sont exclus.
+
+- **Rétention à 90 jours** : parmi les clients arrivés il y a au moins 90 jours, la part de ceux qui étaient encore suivis 90 jours après leur arrivée, par exemple « 4 sur 5 clients ». Les taux à 30 et 60 jours sont affichés juste en dessous. Tant qu’aucun client n’a 90 jours d’ancienneté, la carte indique **Pas encore de recul**.
 - **Durée moyenne de suivi** : de l’invitation jusqu’à l’archivage, ou jusqu’à aujourd’hui pour les clients encore suivis.
-- **Adhérence moyenne** : la part des séances prévues dans vos programmes datés qui ont été faites. Une séance libre faite le même jour, la veille ou le lendemain compte comme faite.
-- **Clients à risque** : le nombre de clients signalés par le bloc **Qui a besoin de vous** du tableau de bord. Le lien **Voir qui a besoin de vous** vous y emmène.
+- **Adhérence moyenne** : la part des séances prévues dans vos programmes datés qui ont été faites, pour vos clients actuels et jusqu’à la veille. Une séance libre faite le même jour, la veille ou le lendemain compte comme faite.
+- **Clients à risque** : le nombre de clients signalés par le bloc **Qui a besoin de vous** du tableau de bord, avec le nombre de **prioritaires**. Les invitations sans réponse n’y entrent pas. Le lien **Voir qui a besoin de vous** vous y emmène. Voir [Lire le tableau de bord](/help/coach/tableau-de-bord).
 
 Le graphique **Clients par mois** répartit chaque mois vos clients suivis :
 

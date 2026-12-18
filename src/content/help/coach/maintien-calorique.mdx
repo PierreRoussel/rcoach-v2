@@ -1,0 +1,71 @@
+export const meta = {
+  title: 'Maintien calorique estimé : lire la dépense réelle d’un client',
+  description: 'Comment RCoach estime les calories de maintien d’un client à partir de ses repas et de ses pesées : conditions, fiabilité, fourchette et repères de perte ou de prise.',
+  updatedAt: '2026-12-18',
+  section: 'clients',
+  order: 6,
+  screens: [
+    { label: 'Liste des clients', path: '/coach/clients' },
+  ],
+  faq: [
+    { question: 'Pourquoi la tuile affiche « données insuffisantes » ?', answer: 'Il faut, sur les 42 derniers jours, au moins 14 jours de repas saisis et au moins 4 pesées étalées sur 14 jours ou plus. La tuile liste ce qui manque, par exemple « 2 pesées sur 42 jours (minimum 4) ».' },
+    { question: 'Pourquoi le maintien estimé est-il différent de la formule classique ?', answer: 'La formule (métabolisme de base multiplié par un niveau d’activité) est une moyenne de population. Le maintien estimé part de ce que votre client mange vraiment et de l’évolution de son poids : il reflète sa dépense réelle, à condition que son journal soit complet.' },
+    { question: 'Un jour où le client a oublié de noter son dîner fausse-t-il le calcul ?', answer: 'Peu. Un jour sous 600 kcal, ou sous la moitié d’un jour habituel du client, est considéré comme incomplet et écarté de l’apport moyen. Les jours à 0 kcal ne comptent jamais.' },
+    { question: 'Mon client voit-il cette estimation ?', answer: 'Pas dans la fiche, qui n’est visible que de vous. De son côté, un athlète Premium dispose de la carte « Ajuster mon objectif », qui fait le même type de calcul sur ses 21 derniers jours et lui propose une nouvelle cible.' },
+  ],
+  relatedSlugs: ['fiche-client', 'partage-donnees'],
+}
+
+La tuile **Maintien calorique estimé** de la fiche client répond à une question simple : combien de calories votre client doit-il manger pour garder son poids ? Plutôt qu’une formule théorique, RCoach part de ce qu’il mange vraiment et de l’évolution de sa balance.
+
+## Le principe
+
+Si un client mange en moyenne 2 000 kcal par jour et perd 0,5 kg par semaine, il dépense davantage qu’il ne mange. RCoach compte environ 7 700 kcal par kilo, soit ici 0,5 × 7 700 ÷ 7 ≈ 550 kcal par jour de déficit. Son maintien est donc d’environ 2 000 + 550 = 2 550 kcal par jour.
+
+Le calcul porte sur les **42 derniers jours**, aujourd’hui compris.
+
+## Les conditions pour afficher une estimation
+
+La tuile affiche un chiffre seulement si, sur ces 42 jours :
+
+- le client a saisi ses repas au moins **14 jours** ;
+- il s’est pesé au moins **4 fois** ;
+- ses pesées s’étalent sur au moins **14 jours** (la première et la dernière sont espacées d’au moins deux semaines).
+
+Sinon, la tuile indique **données insuffisantes** et liste ce qui manque.
+
+> **Bon à savoir** : la tuile a besoin des deux partages de votre client, nutrition et poids. Sans eux, elle affiche **Non partagé par l’athlète**. Voir [Données de santé : ce que vos clients partagent](/help/coach/partage-donnees).
+
+## Ce que RCoach écarte
+
+- **Les jours à 0 kcal** : un jour sans repas n’est pas un jeûne mais un jour non rempli.
+- **Les jours incomplets** : un jour sous 600 kcal, ou sous la moitié d’un jour habituel du client, ressemble à un oubli. Il est exclu de l’apport moyen.
+- **Les pesées isolées** : la tendance du poids suit le sens général des pesées. Une pesée haute après un repas salé ou une rétention d’eau la déplace à peine.
+
+## Lire la tuile
+
+- **Le chiffre principal** : le maintien estimé, en kcal par jour, arrondi à la dizaine.
+- **La fourchette** : l’intervalle dans lequel se situe probablement le vrai maintien. Plus les données sont régulières, plus elle est étroite.
+- **Métabolisme de base** : l’énergie dépensée au repos, calculée par la formule de Mifflin-St Jeor à partir du sexe, de l’âge, de la taille et de la dernière pesée. L’âge vient en priorité de la date de naissance de la fiche, sinon de celui saisi par l’athlète.
+- **Niveau d’activité réel** : le maintien divisé par le métabolisme de base, par exemple « × 1,55 le métabolisme ».
+- **Apport moyen** : la moyenne des jours complets retenus.
+- **Tendance poids** : la variation en kg par semaine.
+- **Bilan** : **déficit** ou **surplus** moyen en kcal par jour, ou **proche de l’équilibre** s’il reste sous 75 kcal.
+- **Perte 0,5 kg/sem.** et **Prise 0,25 kg/sem.** : l’apport quotidien à viser pour perdre un demi-kilo ou prendre un quart de kilo par semaine.
+- **Corrélation hebdo kcal → poids** : compare, semaine par semaine, ce que le client a mangé et la variation de son poids la semaine suivante. Elle s’affiche à partir de 4 semaines exploitables ; une valeur proche de 1 signifie que les semaines plus riches sont bien suivies d’une prise de poids.
+
+Sous les chiffres, la tuile rappelle la période, le nombre de jours saisis et de pesées.
+
+## La fiabilité
+
+Une pastille qualifie l’estimation :
+
+- **Fiable** : la fourchette reste à moins de 250 kcal de part et d’autre, au moins 70 % des jours sont saisis et le client s’est pesé au moins 8 fois.
+- **Indicative** : la fourchette reste à moins de 450 kcal et au moins 45 % des jours sont saisis.
+- **Peu fiable** : dans les autres cas. Servez-vous-en comme d’un ordre de grandeur, pas comme d’une cible.
+
+> **Astuce** : pour une estimation **Fiable**, demandez à votre client de noter tous ses repas, même les écarts, et de se peser deux fois par semaine, le matin à jeun.
+
+## Les limites
+
+C’est une estimation, pas une mesure ni un avis médical. Les 7 700 kcal par kilo sont une approximation usuelle, et l’eau ou le glycogène font varier le poids d’un jour à l’autre. Le calcul suppose aussi que les jours saisis sont complets : un journal qui oublie les grignotages sous-estime le maintien.
