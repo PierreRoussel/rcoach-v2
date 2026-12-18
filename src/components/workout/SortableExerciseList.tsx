@@ -10,7 +10,7 @@ import { BarChart2, ChevronDown, GripVertical, Info, Link2, ListOrdered, MoreVer
 import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 
-import { launchExercisePickerPage } from '@/components/workout/ExercisePicker'
+import { launchExercisePickerPage } from '@/lib/workout/exercise-picker-session'
 import { DisplayExerciseName } from '@/components/workout/DisplayExerciseName'
 import { ExerciseEquipmentChips } from '@/components/workout/ExerciseEquipmentChips'
 import { SupersetMembershipDrawer } from '@/components/workout/SupersetMembershipDrawer'

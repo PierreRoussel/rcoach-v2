@@ -19,10 +19,8 @@ import {
 import { Label } from '@/components/ui/label'
 import { RestSecondsInput } from '@/components/workout/RestSecondsInput'
 import type { SetRowState } from '@/components/workout/set-row-state'
-import {
-  getSetPerformanceColumnLabels,
-  SetPerformanceInputs,
-} from '@/components/workout/SetPerformanceInputs'
+import { getSetPerformanceColumnLabels } from '@/components/workout/set-performance-fields'
+import { SetPerformanceInputs } from '@/components/workout/SetPerformanceInputs'
 import { cn } from '@/lib/utils'
 import { vibrateSoftTick } from '@/lib/workout/timer-haptics'
 import { SetPrescriptionExtras } from '@/components/workout/SetPrescriptionExtras'

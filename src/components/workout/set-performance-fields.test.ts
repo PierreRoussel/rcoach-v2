@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { getSetPerformanceColumnLabels } from '@/components/workout/SetPerformanceInputs'
+import { getSetPerformanceColumnLabels } from '@/components/workout/set-performance-fields'
 
 describe('getSetPerformanceColumnLabels', () => {
   it('labels loaded_timed as kg + durée', () => {
