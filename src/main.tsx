@@ -8,6 +8,7 @@ import { RouteErrorFallback } from '@/components/app/RouteErrorFallback'
 import { ThemeProvider } from '@/design-system'
 import { AuthProvider } from '@/lib/nhost/AuthProvider'
 import { queryClient } from '@/lib/query-client'
+import { preloadInitialRouteChunks } from '@/lib/router/preload-initial-route-chunks'
 import { resolveViewTransitionTypes } from '@/lib/router/view-transition-types'
 import { installViewTransitionErrorGuard } from '@/lib/router/view-transition-guard'
 // En mode android, vite.config.ts redirige cet import vers routeTree.android.gen :
@@ -46,6 +47,9 @@ const router = createRouter({
         },
       }),
 })
+
+// Chunks de la page demandée téléchargés pendant les gardes d'auth (et non après).
+preloadInitialRouteChunks(router)
 
 declare module '@tanstack/react-router' {
   interface Register {
