@@ -25,7 +25,7 @@ import {
 } from '@/components/ui/card'
 import { FormMessage } from '@/components/ui/form'
 import { Progress } from '@/components/ui/progress'
-import { PageHeader, Pill } from '@/design-system'
+import { EstimateNotice, PageHeader, Pill } from '@/design-system'
 import { useAdjustWeightGoal } from '@/hooks/useAdjustWeightGoal'
 import {
   useNutritionSettings,
@@ -366,6 +366,9 @@ export function GoalsPage({
                     (déficit actuel : {projection.dailyDeficitKcal} kcal/j).
                   </p>
                 )}
+                {!projection.isReached && projection.weeklyRateKg > 0 && projection.projectedDate ? (
+                  <EstimateNotice />
+                ) : null}
               </CardContent>
             </Card>
           ) : !hasTdeeProfileData(
