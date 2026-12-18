@@ -125,7 +125,7 @@ function LoginPage() {
         ) : null}
 
         <Button variant="pill" type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Connexion...' : 'Se connecter'}
+          {isSubmitting ? 'Connexion…' : 'Se connecter'}
         </Button>
       </form>
     </AuthMobileShell>

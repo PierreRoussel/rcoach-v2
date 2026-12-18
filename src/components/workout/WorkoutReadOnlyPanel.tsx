@@ -17,6 +17,7 @@ import {
   formatWorkoutDuration,
 } from '@/lib/stats/workout-metrics'
 import { formatSetPerformanceSummary } from '@/lib/workout/format-set-performance'
+import { countLabel } from '@/lib/i18n/plural'
 
 type WorkoutReadOnlyPanelProps = {
   workout: WorkoutSummary
@@ -51,7 +52,7 @@ export function WorkoutReadOnlyPanel({
         <CardHeader>
           <CardTitle className="font-display font-black">Exercices</CardTitle>
           <CardDescription>
-            {workout.workout_exercises.length} exercice(s) enregistrés.
+            {countLabel(workout.workout_exercises.length, 'exercice enregistré', 'exercices enregistrés')}.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

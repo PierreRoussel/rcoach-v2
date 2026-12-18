@@ -15,6 +15,7 @@ import {
 } from '@/lib/session-import/resolve-exercises'
 import type { ImportedExercise, ImportedSession, ImportedSet } from '@/lib/session-import/schema'
 import type { SessionMode } from '@/lib/workout/session-mode'
+import { countLabel } from '@/lib/i18n/plural'
 
 export const IMPORT_DEFAULT_REST_SECONDS = 90
 
@@ -139,7 +140,7 @@ export function collectReviewAlerts(session: ImportedSession, items: ReviewItem[
       key: 'unparsed',
       itemKey: null,
       level: 'warning',
-      message: `${session.unparsed_lines.length} ligne(s) non comprise(s), voir en bas.`,
+      message: `${countLabel(session.unparsed_lines.length, 'ligne non comprise', 'lignes non comprises')}, voir en bas.`,
     })
   }
   return alerts

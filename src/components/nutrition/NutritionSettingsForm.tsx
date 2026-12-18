@@ -171,7 +171,7 @@ export function NutritionSettingsForm() {
   }
 
   if (isLoading || measurementsLoading) {
-    return <p className="text-sm text-muted-foreground">Chargement des réglages...</p>
+    return <p className="text-sm text-muted-foreground">Chargement des réglages…</p>
   }
 
   return (

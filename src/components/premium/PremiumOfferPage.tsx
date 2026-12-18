@@ -201,7 +201,7 @@ export function PremiumOfferPage() {
             >
               <Sparkles className="size-4" aria-hidden />
               {startTrial.isPending
-                ? 'Activation en cours...'
+                ? 'Activation en cours…'
                 : isPremium
                   ? 'Premium déjà actif'
                   : canStartTrial
@@ -219,7 +219,7 @@ export function PremiumOfferPage() {
               onClick={() => void handleSubscribe()}
             >
               {purchasePremium.isPending
-                ? 'Redirection vers le paiement...'
+                ? 'Redirection vers le paiement…'
                 : billingReady
                   ? `M’abonner (${billingChannel === 'play' ? 'Google Play' : 'carte bancaire'})`
                   : 'Achat indisponible sur cette plateforme'}
@@ -238,7 +238,7 @@ export function PremiumOfferPage() {
               disabled={!billingReady || restorePurchases.isPending}
               onClick={() => void handleRestorePurchases()}
             >
-              {restorePurchases.isPending ? 'Restauration...' : 'Restaurer mes achats'}
+              {restorePurchases.isPending ? 'Restauration…' : 'Restaurer mes achats'}
             </button>
             <LegalLinksRow includeCgv />
           </CardContent>

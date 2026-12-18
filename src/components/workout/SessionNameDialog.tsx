@@ -53,7 +53,7 @@ export function SessionNameDialog({
   isPending = false,
   title = 'Nouvelle séance',
   description = 'Donnez un nom à votre modèle avant de choisir les exercices.',
-  placeholder = 'Push A, Upper, Legs...',
+  placeholder = 'Push A, Upper, Legs…',
   confirmLabel = 'Continuer',
   defaultName = '',
   showSessionMode = false,
@@ -218,7 +218,7 @@ export function SessionNameDialog({
             onClick={() => void handleConfirm()}
             disabled={isPending}
           >
-            {isPending ? 'Enregistrement...' : confirmLabel}
+            {isPending ? 'Enregistrement…' : confirmLabel}
           </Button>
           <Button variant="soft" onClick={() => onOpenChange(false)}>
             Annuler

@@ -341,7 +341,7 @@ function AdminCatalogTemplatesPanel() {
             </FeedbackMessage>
           ) : null}
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Chargement du catalogue...</p>
+            <p className="text-sm text-muted-foreground">Chargement du catalogue…</p>
           ) : (
             <AdminDataTable
               columns={columns}
@@ -430,7 +430,7 @@ function CatalogEntryDialog({
             >
               <SelectTrigger id="catalog-source">
                 <SelectValue
-                  placeholder={templatesLoading ? 'Chargement...' : 'Choisir un de mes modèles'}
+                  placeholder={templatesLoading ? 'Chargement…' : 'Choisir un de mes modèles'}
                 />
               </SelectTrigger>
               <SelectContent>
@@ -602,7 +602,7 @@ function CatalogEntryDialog({
             Annuler
           </Button>
           <Button type="button" variant="pill" disabled={isPending} onClick={onSubmit}>
-            {isPending ? 'Enregistrement...' : form.isNew && form.isPublished ? 'Publier' : 'Enregistrer'}
+            {isPending ? 'Enregistrement…' : form.isNew && form.isPublished ? 'Publier' : 'Enregistrer'}
           </Button>
         </DialogFooter>
       </DialogContent>

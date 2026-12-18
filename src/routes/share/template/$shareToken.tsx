@@ -9,6 +9,7 @@ import {
   formatEmomTemplateMeta,
   getTemplateSessionLabel,
 } from '@/lib/workout/template-session-label'
+import { countLabel } from '@/lib/i18n/plural'
 
 export const Route = createFileRoute('/share/template/$shareToken')({
   component: SharedTemplatePage,
@@ -21,7 +22,7 @@ function SharedTemplatePage() {
   if (isLoading) {
     return (
       <div className="mx-auto min-h-svh max-w-lg bg-background p-4">
-        <p className="text-sm text-muted-foreground">Chargement...</p>
+        <p className="text-sm text-muted-foreground">Chargement…</p>
       </div>
     )
   }
@@ -60,7 +61,7 @@ function SharedTemplatePage() {
         <div className="flex flex-wrap gap-2">
           <Pill tone="solid-gold" className="gap-1">
             <Dumbbell className="size-3" />
-            {exerciseCount} exercice(s)
+            {countLabel(exerciseCount, 'exercice')}
           </Pill>
           {getTemplateSessionLabel(template.session_mode) ? (
             <Pill tone="secondary">{getTemplateSessionLabel(template.session_mode)}</Pill>

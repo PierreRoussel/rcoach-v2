@@ -16,6 +16,7 @@ import {
   diffExerciseFork,
   type ExerciseForkDiffEntry,
 } from '@/lib/workout/exercise-forks'
+import { countLabel } from '@/lib/i18n/plural'
 
 function DiffTable({ entries }: { entries: ExerciseForkDiffEntry[] }) {
   if (entries.length === 0) {
@@ -107,7 +108,7 @@ export function AdminExerciseForksPanel() {
         </CardHeader>
         <CardContent className="space-y-3">
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Chargement...</p>
+            <p className="text-sm text-muted-foreground">Chargement…</p>
           ) : forksWithDiff.length === 0 ? (
             <p className="text-sm text-muted-foreground">Aucune modification en attente.</p>
           ) : (
@@ -130,7 +131,7 @@ export function AdminExerciseForksPanel() {
                       {new Date(fork.created_at).toLocaleDateString('fr-FR')}
                     </p>
                   </div>
-                  <Pill tone="accent">{diff.length} changement(s)</Pill>
+                  <Pill tone="accent">{countLabel(diff.length, 'changement')}</Pill>
                 </div>
                 <DiffTable entries={diff} />
                 <div className="flex flex-wrap gap-2">

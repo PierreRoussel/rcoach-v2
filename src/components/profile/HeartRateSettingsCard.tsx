@@ -128,7 +128,7 @@ function HeartRateSettingsForm({
           ) : null}
 
           <Button type="submit" variant="pill" disabled={update.isPending || isLoading}>
-            {update.isPending ? 'Enregistrement...' : 'Enregistrer'}
+            {update.isPending ? 'Enregistrement…' : 'Enregistrer'}
           </Button>
         </form>
       </CardContent>

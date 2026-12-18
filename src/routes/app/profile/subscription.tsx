@@ -206,7 +206,7 @@ function SubscriptionManagementPage() {
               disabled={!isBillingManaged || openManagement.isPending}
               onClick={() => void handleUpdatePayment()}
             >
-              {openManagement.isPending ? 'Ouverture...' : 'Mettre à jour le paiement'}
+              {openManagement.isPending ? 'Ouverture…' : 'Mettre à jour le paiement'}
             </Button>
           </CardContent>
         </Card>

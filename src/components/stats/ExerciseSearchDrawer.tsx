@@ -120,7 +120,7 @@ export function ExerciseSearchDrawer({
             <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Rechercher un exercice..."
+              placeholder="Rechercher un exercice…"
               className="h-10 pl-9"
             />
           </div>
@@ -158,7 +158,7 @@ export function ExerciseSearchDrawer({
 
         <div className="mt-3 overflow-y-auto px-2 pb-6">
           {isLoading ? (
-            <p className="px-2 text-sm text-muted-foreground">Chargement...</p>
+            <p className="px-2 text-sm text-muted-foreground">Chargement…</p>
           ) : rows.length === 0 ? (
             <p className="px-2 text-sm text-muted-foreground">Aucun exercice trouvé.</p>
           ) : (

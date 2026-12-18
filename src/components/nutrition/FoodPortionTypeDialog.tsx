@@ -80,7 +80,7 @@ export function FoodPortionTypeDialog({
             <Label htmlFor="portionName">Nom de la portion</Label>
             <Input
               id="portionName"
-              placeholder="Ex. Tasse, Tranche, Pot..."
+              placeholder="Ex. Tasse, Tranche, Pot…"
               value={portionName}
               onChange={(event) => setPortionName(event.target.value)}
               autoFocus
@@ -113,7 +113,7 @@ export function FoodPortionTypeDialog({
             onClick={() => void handleConfirm()}
             disabled={isPending}
           >
-            {isPending ? 'Ajout...' : 'Ajouter'}
+            {isPending ? 'Ajout…' : 'Ajouter'}
           </Button>
           <Button variant="soft" onClick={() => handleOpenChange(false)}>
             Annuler

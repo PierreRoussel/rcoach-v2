@@ -44,7 +44,7 @@ export function SessionTemplateActionsDialog({
             onClick={onDuplicate}
           >
             <Copy className="size-4" aria-hidden />
-            {isDuplicating ? 'Duplication...' : 'Dupliquer'}
+            {isDuplicating ? 'Duplication…' : 'Dupliquer'}
           </Button>
           <Button
             type="button"

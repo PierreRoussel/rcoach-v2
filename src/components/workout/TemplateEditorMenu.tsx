@@ -213,7 +213,7 @@ export function TemplateEditorMenu({
               )}
               onClick={() => void handleDelete()}
             >
-              {deleteTemplate.isPending ? 'Suppression...' : 'Supprimer'}
+              {deleteTemplate.isPending ? 'Suppression…' : 'Supprimer'}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

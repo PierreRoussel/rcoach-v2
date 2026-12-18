@@ -50,7 +50,7 @@ function AccountSettingsPage() {
       </div>
 
       {isLoading ? (
-        <p className="text-sm text-text2">Chargement...</p>
+        <p className="text-sm text-text2">Chargement…</p>
       ) : null}
 
       {error ? (

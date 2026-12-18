@@ -35,7 +35,7 @@ export function AdminUsersTab({ data, recentLists, listsLoading }: AdminUsersTab
         </CardHeader>
         <CardContent>
           {listsLoading ? (
-            <p className="text-sm text-muted-foreground">Chargement des inscriptions...</p>
+            <p className="text-sm text-muted-foreground">Chargement des inscriptions…</p>
           ) : (
             <AdminDataTable
               rows={recentLists?.recentUsers ?? []}

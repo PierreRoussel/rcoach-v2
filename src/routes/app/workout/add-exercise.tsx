@@ -445,7 +445,7 @@ function AddExercisePage() {
               id="exercise-search"
               ref={searchInputRef}
               className="rounded-xl pl-9"
-              placeholder="Nom, muscle, equipement..."
+              placeholder="Nom, muscle, équipement…"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
@@ -490,7 +490,7 @@ function AddExercisePage() {
       ) : null}
 
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">Chargement...</p>
+        <p className="text-sm text-muted-foreground">Chargement…</p>
       ) : null}
 
       {!isLoading && filteredExercises.length === 0 && recentRows.length === 0 ? (

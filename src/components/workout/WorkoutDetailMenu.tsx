@@ -301,7 +301,7 @@ export function WorkoutDetailMenu({
               )}
               onClick={() => void handleDelete()}
             >
-              {deleteWorkout.isPending ? 'Suppression...' : 'Supprimer'}
+              {deleteWorkout.isPending ? 'Suppression…' : 'Supprimer'}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

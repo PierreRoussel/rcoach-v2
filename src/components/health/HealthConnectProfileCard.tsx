@@ -305,7 +305,7 @@ export function HealthConnectProfileCard() {
 
       <CardContent className="space-y-4 pt-4">
         {isLoading ? (
-          <p className="text-sm text-text2">Vérification de la connexion...</p>
+          <p className="text-sm text-text2">Vérification de la connexion…</p>
         ) : (
           <p className="text-sm leading-relaxed text-text2">
             {statusDescription(connectionState)}
@@ -379,7 +379,7 @@ export function HealthConnectProfileCard() {
               onClick={() => void handleConnect()}
             >
               <Link2 className="size-4" />
-              {isConnecting ? 'Connexion...' : 'Connecter Health Connect'}
+              {isConnecting ? 'Connexion…' : 'Connecter Health Connect'}
             </Button>
           ) : (
             <Button

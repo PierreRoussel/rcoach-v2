@@ -807,7 +807,7 @@ function ActiveWorkoutPage() {
             eyebrow="Séance terminée"
             title={recapData?.model.title ?? 'Séance'}
             description={
-              isSaving ? 'Enregistrement en cours...' : 'Consultez votre récap ci-dessous.'
+              isSaving ? 'Enregistrement en cours…' : 'Consultez votre récap ci-dessous.'
             }
           />
         </div>
@@ -1169,7 +1169,7 @@ function ActiveWorkoutPage() {
             setFinishConfirmOpen(true)
           }}
         >
-          {isSaving ? 'Enregistrement...' : 'Terminer la séance'}
+          {isSaving ? 'Enregistrement…' : 'Terminer la séance'}
         </Button>
       ) : null}
 

@@ -123,7 +123,7 @@ export function MotivationPickerDialog({
               void handleSend(customEmoji, customMessage, 'custom')
             }
           >
-            {sendMotivation.isPending ? 'Envoi...' : 'Envoyer le message'}
+            {sendMotivation.isPending ? 'Envoi…' : 'Envoyer le message'}
           </Button>
         </div>
 

@@ -188,7 +188,7 @@ export function ScheduleSessionForm({
                 ? 'Par défaut : Push / Pull'
                 : selectedTemplate
                   ? `Par défaut : ${selectedTemplate.name}`
-                  : 'Push, Legs, Cardio...'
+                  : 'Push, Legs, Cardio…'
             }
           />
         </div>
@@ -410,7 +410,7 @@ export function ScheduleSessionForm({
 
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="pill" disabled={isPending}>
-          {isPending ? 'Enregistrement...' : editing ? 'Mettre à jour' : 'Planifier'}
+          {isPending ? 'Enregistrement…' : editing ? 'Mettre à jour' : 'Planifier'}
         </Button>
         {onCancel ? (
           <Button type="button" variant="outline" className="rounded-full" onClick={onCancel}>

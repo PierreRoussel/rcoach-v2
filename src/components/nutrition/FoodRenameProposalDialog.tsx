@@ -98,7 +98,7 @@ export function FoodRenameProposalDialog({
             onClick={() => void handleConfirm()}
             disabled={isPending}
           >
-            {isPending ? 'Envoi...' : 'Envoyer la proposition'}
+            {isPending ? 'Envoi…' : 'Envoyer la proposition'}
           </Button>
           <Button variant="soft" onClick={() => handleOpenChange(false)}>
             Annuler

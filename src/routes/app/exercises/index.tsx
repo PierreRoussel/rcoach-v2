@@ -113,7 +113,7 @@ function ExercisesPage() {
         </CardHeader>
         <CardContent className="space-y-3">
           <Input
-            placeholder="Rechercher..."
+            placeholder="Rechercher…"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
@@ -197,7 +197,7 @@ function ExercisesPage() {
             </div>
             <Button type="submit" variant="pill" disabled={createExercise.isPending}>
               <Plus className="size-4" />
-              {createExercise.isPending ? 'Création...' : 'Ajouter'}
+              {createExercise.isPending ? 'Création…' : 'Ajouter'}
             </Button>
             {formError ? <FormMessage>{formError}</FormMessage> : null}
             {formSuccess ? (
@@ -215,7 +215,7 @@ function ExercisesPage() {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Chargement...</p>
+            <p className="text-sm text-muted-foreground">Chargement…</p>
           ) : null}
           {error ? (
             <p className="text-sm text-destructive">

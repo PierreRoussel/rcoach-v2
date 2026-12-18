@@ -102,7 +102,7 @@ function ValidateProductRenamesPage() {
       ) : null}
 
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">Chargement des propositions...</p>
+        <p className="text-sm text-muted-foreground">Chargement des propositions…</p>
       ) : proposals.length === 0 ? (
         <Card>
           <CardContent className="p-6 text-sm text-muted-foreground">

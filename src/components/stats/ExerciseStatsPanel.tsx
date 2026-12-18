@@ -107,7 +107,7 @@ export function ExerciseStatsPanel({
   ])
 
   if (isLoading || isLoadingAll) {
-    return <p className="text-sm text-muted-foreground">Chargement...</p>
+    return <p className="text-sm text-muted-foreground">Chargement…</p>
   }
 
   if (error) {

@@ -31,6 +31,7 @@ import {
 import { parseRecapSearchFlag } from '@/lib/workout/recap-history'
 import { MISSING_EXERCISE } from '@/lib/workout/translate-exercise-name'
 import { formatSetPerformanceSummary } from '@/lib/workout/format-set-performance'
+import { countLabel } from '@/lib/i18n/plural'
 
 export const Route = createFileRoute('/app/workouts/$workoutId')({
   validateSearch: z.object({
@@ -137,7 +138,7 @@ function WorkoutDetailPage() {
         <CardHeader>
           <CardTitle className="font-display font-bold">Exercices</CardTitle>
           <CardDescription>
-            {workout.workout_exercises.length} exercice(s) enregistrés.
+            {countLabel(workout.workout_exercises.length, 'exercice enregistré', 'exercices enregistrés')}.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

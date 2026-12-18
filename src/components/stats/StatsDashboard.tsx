@@ -75,7 +75,7 @@ export function StatsDashboard({ className }: StatsDashboardProps) {
       {isLoading || isLoadingAll ? (
         <p className="text-sm text-muted-foreground">
           {isLoading
-            ? 'Chargement...'
+            ? 'Chargement…'
             : `Chargement de l'historique (${workouts.length} séance${workouts.length > 1 ? 's' : ''})...`}
         </p>
       ) : null}

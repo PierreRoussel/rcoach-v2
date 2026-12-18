@@ -284,7 +284,7 @@ export function ExerciseOverloadHint({
   if (isLoading) {
     return (
       <p className={cn('text-xs text-muted-foreground', className)}>
-        Chargement de la surcharge...
+        Chargement de la surcharge…
       </p>
     )
   }

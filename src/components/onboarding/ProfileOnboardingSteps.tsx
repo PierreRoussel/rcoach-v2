@@ -243,7 +243,7 @@ export function ProfileOnboardingSteps({
               disabled={isSubmitting}
               onClick={() => void handleContinue()}
             >
-              {isSubmitting ? 'Enregistrement...' : isLastStep ? 'Terminer' : 'Continuer'}
+              {isSubmitting ? 'Enregistrement…' : isLastStep ? 'Terminer' : 'Continuer'}
             </Button>
             <Button
               type="button"

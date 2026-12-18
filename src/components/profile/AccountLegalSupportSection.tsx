@@ -127,7 +127,7 @@ export function AccountLegalSupportSection() {
                   void handleDeleteAccount()
                 }}
               >
-                {isDeleting ? 'Suppression...' : 'Confirmer la suppression'}
+                {isDeleting ? 'Suppression…' : 'Confirmer la suppression'}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

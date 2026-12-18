@@ -266,7 +266,7 @@ export function StartWorkoutForm({ initialTemplateId }: StartWorkoutFormProps) {
         <div className="space-y-2">
           <Label htmlFor="workoutTemplate">Modèle (optionnel)</Label>
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Chargement des modèles...</p>
+            <p className="text-sm text-muted-foreground">Chargement des modèles…</p>
           ) : (
             <NativeSelect
               id="workoutTemplate"
@@ -303,7 +303,7 @@ export function StartWorkoutForm({ initialTemplateId }: StartWorkoutFormProps) {
           disabled={isStarting}
           onClick={() => void handleStart()}
         >
-          {isStarting ? 'Démarrage...' : 'Démarrer'}
+          {isStarting ? 'Démarrage…' : 'Démarrer'}
         </Button>
 
         {formError ? <FormMessage>{formError}</FormMessage> : null}

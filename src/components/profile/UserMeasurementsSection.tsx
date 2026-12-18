@@ -125,7 +125,7 @@ export function UserMeasurementsSection() {
   }
 
   if (isLoading) {
-    return <p className="text-sm text-text2">Chargement des mensurations...</p>
+    return <p className="text-sm text-text2">Chargement des mensurations…</p>
   }
 
   const hasData =

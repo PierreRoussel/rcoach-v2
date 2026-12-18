@@ -9,6 +9,7 @@ import {
 import type { WorkoutTemplate } from '@/lib/graphql/operations'
 import { formatSetPerformanceSummary } from '@/lib/workout/format-set-performance'
 import { isEmomSessionMode } from '@/lib/workout/template-session-label'
+import { countLabel } from '@/lib/i18n/plural'
 
 type TemplatePreviewContentProps = {
   template: WorkoutTemplate
@@ -38,7 +39,7 @@ export function TemplatePreviewContent({ template }: TemplatePreviewContentProps
                     },
                     { includeRpe: false },
                   ) ?? 'EMOM · objectif libre'
-                : `${entry.workout_template_sets.length} série(s)`}
+                : countLabel(entry.workout_template_sets.length, 'série')}
             </CardDescription>
           </CardHeader>
           {!isEmom ? (

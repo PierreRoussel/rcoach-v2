@@ -38,7 +38,7 @@ test.describe('Séances coach côté athlète', () => {
 
     await page.goto('/app/planning')
     await dismissAccountDialogs(page)
-    await expect(page.getByText('Chargement du calendrier...')).toHaveCount(0)
+    await expect(page.getByText('Chargement du calendrier…')).toHaveCount(0)
     await page.getByRole('button', { name: new RegExp(String(new Date().getDate())) }).first().click().catch(() => undefined)
     await expect(page.getByText(title).first()).toBeAttached()
   })

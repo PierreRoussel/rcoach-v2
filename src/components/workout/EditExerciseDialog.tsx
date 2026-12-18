@@ -29,6 +29,7 @@ import {
 import { EQUIPMENT_LABELS } from '@/lib/workout/exercise-labels'
 import { EQUIPMENT, EQUIPMENT_V2, MUSCLE_GROUPS } from '@/lib/workout/exercise-meta'
 import { EXERCISE_TRACKING_MODE_OPTIONS } from '@/lib/workout/exercise-tracking'
+import { countLabel } from '@/lib/i18n/plural'
 
 /** Base actuelle : les valeurs v2 seraient refusées par la contrainte d'options. */
 const EDITABLE_EQUIPMENT = EQUIPMENT.filter(
@@ -247,7 +248,7 @@ function EditExerciseForm({
             <p className="text-xs text-muted-foreground">
               {changes.length === 0
                 ? "Identique à l'exercice du catalogue."
-                : `${changes.length} différence(s) avec l'exercice du catalogue.`}
+                : `${countLabel(changes.length, 'différence')} avec l'exercice du catalogue.`}
             </p>
           ) : null}
           {error ? <FormMessage>{error}</FormMessage> : null}
@@ -258,7 +259,7 @@ function EditExerciseForm({
             disabled={save.isPending || uploading || ((exercise.is_public || isFork) && changes.length === 0 && !existingFork)}
           >
             <Save className="size-4" />
-            {save.isPending ? 'Enregistrement...' : 'Enregistrer'}
+            {save.isPending ? 'Enregistrement…' : 'Enregistrer'}
           </Button>
         </form>
       </DialogContent>

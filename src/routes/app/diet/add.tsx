@@ -572,7 +572,7 @@ function AddFoodPage() {
             onToggleFavorite={handleToggleFavorite}
             emptyLabel={
               isLoading
-                ? 'Recherche en cours...'
+                ? 'Recherche en cours…'
                 : 'Créez-le en quelques secondes : il sera disponible pour vos prochains repas.'
             }
             emptyTitle={isLoading ? undefined : 'Aucun aliment trouvé'}

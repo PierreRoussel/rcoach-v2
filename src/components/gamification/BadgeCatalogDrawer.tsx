@@ -6,6 +6,7 @@ import {
   DrawerTitle,
 } from '@/components/ui/drawer'
 import type { BadgeShelfItem } from '@/hooks/useBadges'
+import { pluralWord } from '@/lib/i18n/plural'
 
 type BadgeCatalogDrawerProps = {
   open: boolean
@@ -34,7 +35,7 @@ export function BadgeCatalogDrawer({ open, onOpenChange, items }: BadgeCatalogDr
             emptyMessage="Aucune médaille dans le catalogue."
           />
           <p className="mt-3 text-center text-xs text-muted-foreground">
-            {unlockedCount}/{items.length} débloquée(s)
+            {unlockedCount}/{items.length} {pluralWord(unlockedCount, 'débloquée')}
           </p>
         </div>
       </DrawerContent>

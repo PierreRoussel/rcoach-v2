@@ -157,7 +157,7 @@ function ExerciseStatsDetailPage() {
       </Button>
 
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">Chargement...</p>
+        <p className="text-sm text-muted-foreground">Chargement…</p>
       ) : null}
 
       {error ? (

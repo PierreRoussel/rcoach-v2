@@ -152,7 +152,7 @@ function VerifyPage() {
 
   const title =
     status === 'verifying'
-      ? 'Vérification...'
+      ? 'Vérification…'
       : status === 'open-android-app'
         ? 'Ouvrir RCoach'
         : 'Échec de vérification'

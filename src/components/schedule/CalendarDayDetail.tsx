@@ -457,7 +457,7 @@ export function WorkoutCalendarPanel({
   })
 
   if (isLoading) {
-    return <p className="text-sm text-text2">Chargement du calendrier...</p>
+    return <p className="text-sm text-text2">Chargement du calendrier…</p>
   }
 
   if (error) {

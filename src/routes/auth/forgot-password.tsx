@@ -91,7 +91,7 @@ function ForgotPasswordPage() {
           <FeedbackMessage variant="success">{RESET_SUCCESS_MESSAGE}</FeedbackMessage>
         ) : null}
         <Button variant="pill" type="submit" disabled={isSubmitting || emailSent}>
-          {isSubmitting ? 'Envoi...' : emailSent ? 'Lien envoyé' : 'Envoyer le lien'}
+          {isSubmitting ? 'Envoi…' : emailSent ? 'Lien envoyé' : 'Envoyer le lien'}
         </Button>
         {emailSent ? (
           <p className="text-center text-xs text-text2">
