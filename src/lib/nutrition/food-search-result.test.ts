@@ -7,7 +7,10 @@ import {
   resolveCreateFoodPrefill,
   normalizeFoodNutrients,
   resolveFoodSearchSource,
+  foodSearchResultPreviewFood,
 } from '@/lib/nutrition/food-search-result'
+import { formatFoodPortionPreview } from '@/lib/nutrition/frequent-portion'
+import { resolveQuickAddPortion } from '@/lib/nutrition/portion-options'
 import type { Food } from '@/lib/nutrition/types'
 
 const incompleteFood = {
@@ -197,5 +200,25 @@ describe('formatPer100gPreview', () => {
     expect(formatPer100gPreview({ calories: Number.NaN, proteinG: Number.NaN })).toBe(
       '100 g · 0 kcal',
     )
+  })
+})
+
+describe('foodSearchResultPreviewFood (F8)', () => {
+  it('affiche la portion OFF réellement ajoutée par le bouton +, pas 100 g', () => {
+    const result = {
+      id: 'off:123',
+      name: 'Granola chocolat',
+      brand: 'Marque',
+      calories: 400,
+      carbsG: 60,
+      proteinG: 8,
+      fatG: 14,
+      servingSizeG: 30,
+      servingLabel: '30 g',
+      source: 'open_food_facts_live' as const,
+    }
+    const food = foodSearchResultPreviewFood(result)
+    const { portion } = resolveQuickAddPortion(food, undefined)
+    expect(formatFoodPortionPreview(food, portion)).toBe('30 g · 120 kcal')
   })
 })

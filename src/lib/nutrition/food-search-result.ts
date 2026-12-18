@@ -242,6 +242,26 @@ export function resolveCreateFoodPrefill(query: string): CreateFoodPrefill | nul
  * Aperçu d'un résultat sans fiche en base (OFF en direct) : valeurs pour 100 g, avec les
  * protéines, première info regardée par un athlète.
  */
+/**
+ * Valeurs d'un résultat sous forme d'aliment, pour l'aperçu de portion d'un résultat
+ * Open Food Facts pas encore enregistré : mêmes champs que la fiche créée au moment de
+ * l'ajout, donc même portion que le bouton + (revue F8).
+ */
+export function foodSearchResultPreviewFood(
+  result: FoodSearchResult,
+): Pick<Food, 'name' | 'calories' | 'carbs_g' | 'protein_g' | 'fat_g' | 'serving_size_g' | 'serving_label'> {
+  const servingSizeG = toFoodNumber(result.servingSizeG, 100)
+  return {
+    name: result.name,
+    calories: toFoodNumber(result.calories),
+    carbs_g: toFoodNumber(result.carbsG),
+    protein_g: toFoodNumber(result.proteinG),
+    fat_g: toFoodNumber(result.fatG),
+    serving_size_g: servingSizeG > 0 ? servingSizeG : 100,
+    serving_label: result.servingLabel || '100 g',
+  }
+}
+
 export function formatPer100gPreview(result: Pick<FoodSearchResult, 'calories' | 'proteinG'>) {
   const calories = Number(result.calories)
   const proteinG = Number(result.proteinG)
