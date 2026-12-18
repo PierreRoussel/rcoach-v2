@@ -4,6 +4,7 @@ import { useMemo, type ReactNode } from 'react'
 import { ExerciseBodyMap } from '@/components/workout/ExerciseBodyMap'
 import { ExerciseCoachingText } from '@/components/workout/ExerciseCoachingText'
 import { ExerciseDemoPlayer } from '@/components/workout/ExerciseDemoPlayer'
+import { ExerciseStepIllustration } from '@/components/workout/ExerciseStepIllustration'
 import { Button } from '@/components/ui/button'
 import {
   Drawer,
@@ -23,6 +24,7 @@ import {
 } from '@/lib/workout/exercise-coaching'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { getExerciseDemoFileUrl } from '@/lib/storage/exercise-demo'
+import { getExerciseIllustration } from '@/lib/workout/exercise-illustrations'
 import { formatEquipmentLabel } from '@/lib/workout/exercise-labels'
 
 export type ExerciseDetailDrawerTarget = Pick<
@@ -78,6 +80,11 @@ export function ExerciseDetailDrawer({
   const illustrationUrl = useMemo(
     () => getExerciseDemoFileUrl(nhost, content?.demo_poster_file_id),
     [content?.demo_poster_file_id, nhost],
+  )
+
+  const stepIllustration = useMemo(
+    () => getExerciseIllustration(exercise?.exerciseName),
+    [exercise?.exerciseName],
   )
 
   const muscleLabel = useMemo(() => {
@@ -156,6 +163,11 @@ export function ExerciseDetailDrawer({
                 posterFileId={content.demo_poster_file_id}
                 muscleGroup={muscleGroup}
                 contentStatus={contentStatus}
+                exerciseName={displayExerciseName || exercise.exerciseName}
+              />
+            ) : stepIllustration ? (
+              <ExerciseStepIllustration
+                illustration={stepIllustration}
                 exerciseName={displayExerciseName || exercise.exerciseName}
               />
             ) : illustrationUrl ? (

@@ -1,0 +1,23 @@
+/* Illustrations d'exercice en étapes : couleurs dérivées du thème de l'app. */
+.exercise-step-illustration {
+  --ex-line: var(--text);
+  --ex-body: color-mix(in srgb, var(--surface) 70%, var(--surface2));
+  --ex-muscle: var(--accent-fill);
+  --ex-gear: var(--line-strong);
+  --ex-gear-dark: color-mix(in srgb, var(--line-strong) 55%, var(--text));
+}
+
+/* En sombre, les traits restent plus foncés que le corps : chez Recraft, traits
+   et zones d'ombre (dos / banc) partagent le même tracé. */
+.dark .exercise-step-illustration {
+  --ex-line: color-mix(in srgb, var(--bg) 55%, #000);
+  --ex-body: color-mix(in srgb, var(--text2) 80%, var(--bg));
+  --ex-gear: color-mix(in srgb, var(--line-strong) 75%, var(--bg));
+  --ex-gear-dark: var(--line);
+}
+
+.exercise-step-illustration svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
