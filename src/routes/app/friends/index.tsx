@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { Check, Copy, Loader2, Share2, UserMinus, UserPlus } from 'lucide-react'
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { AthleteGreetingHeader } from '@/components/app/AthleteGreetingHeader'
@@ -67,6 +67,13 @@ function FriendsPage() {
   const [canShare] = useState(canShareText)
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const inviteInputRef = useRef<HTMLInputElement | null>(null)
+  const pendingInviteFocusRef = useRef(false)
+
+  useEffect(() => {
+    if (tab !== 'cercle' || !pendingInviteFocusRef.current) return
+    pendingInviteFocusRef.current = false
+    inviteInputRef.current?.focus()
+  }, [tab])
   const [motivationTarget, setMotivationTarget] = useState<{
     id: string
     name: string
@@ -191,6 +198,12 @@ function FriendsPage() {
     inviteInputRef.current?.focus()
   }
 
+  /** Depuis le fil vide : onglet « Mon cercle », champ d'invitation prêt à la saisie. */
+  function openFriendInvite() {
+    selectTab('cercle')
+    pendingInviteFocusRef.current = true
+  }
+
   async function handleInvite() {
     setSuccessMessage(null)
     setInviteError(null)
@@ -260,7 +273,10 @@ function FriendsPage() {
 
       {tab === 'fil' ? (
         <div role="tabpanel" id="social-panel-fil" aria-labelledby="social-tab-fil">
-          <SocialFeed />
+          <SocialFeed
+            hasFriends={friendshipsQuery.isLoading || acceptedFriends.length > 0}
+            onInviteFriend={openFriendInvite}
+          />
         </div>
       ) : null}
 

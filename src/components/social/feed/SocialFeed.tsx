@@ -1,7 +1,12 @@
+import { Link } from '@tanstack/react-router'
+import { Play, UserPlus } from 'lucide-react'
 import { useMemo } from 'react'
+
+import { AthleteEmptyState } from '@/components/app/AthleteEmptyState'
 
 import { CoachPostCard } from '@/components/social/feed/CoachPostCard'
 import { FeedPostCard } from '@/components/social/feed/FeedPostCard'
+import { Button } from '@/components/ui/button'
 import { FeedbackMessage } from '@/components/ui/feedback-message'
 import { Skeleton } from '@/components/ui/skeleton'
 import { QueryErrorState } from '@/design-system'
@@ -12,11 +17,19 @@ import {
   useFeedPosts,
 } from '@/hooks/useFeed'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+import { feedEmptyCopy } from '@/lib/app/athlete-first-run'
 import { mergeFeedItems } from '@/lib/social/feed-post'
 import { requestConfirm } from '@/lib/ui/confirm-store'
 
+type SocialFeedProps = {
+  /** Amis acceptés chargés : sans ami, le fil vide propose d'en inviter un. */
+  hasFriends?: boolean
+  /** Ouvre l'invitation d'un ami (onglet « Mon cercle »). */
+  onInviteFriend?: () => void
+}
+
 /** Fil : séances publiées (moi et mes amis) et messages de mon coach, du plus récent au plus ancien. */
-export function SocialFeed() {
+export function SocialFeed({ hasFriends = true, onInviteFriend }: SocialFeedProps = {}) {
   const { user } = useAuth()
   const feed = useFeedPosts()
   const coachPosts = useCoachPosts()
@@ -85,14 +98,31 @@ export function SocialFeed() {
   }
 
   if (items.length === 0) {
+    const copy = feedEmptyCopy(hasFriends || !onInviteFriend)
     return (
-      <div className="rounded-3xl bg-surface p-6 text-center" data-testid="feed-empty">
-        <p className="m-0 font-display text-lg font-bold">Votre fil est vide</p>
-        <p className="m-0 mt-1 text-sm text-text2">
-          Terminez une séance puis choisissez « Publier dans mon fil » : vos amis la verront ici,
-          et vous verrez les leurs.
-        </p>
-      </div>
+      <AthleteEmptyState
+        variant="card"
+        title={copy.title}
+        help={{ slug: 'social-partage', label: 'amis et partage' }}
+        testId="feed-empty"
+        actions={
+          copy.action === 'invite' ? (
+            <Button type="button" variant="pill" onClick={onInviteFriend}>
+              <UserPlus className="size-5" aria-hidden />
+              Inviter un ami
+            </Button>
+          ) : (
+            <Button variant="soft" asChild>
+              <Link to="/app/workout/active">
+                <Play className="size-4" aria-hidden />
+                Démarrer une séance
+              </Link>
+            </Button>
+          )
+        }
+      >
+        {copy.body}
+      </AthleteEmptyState>
     )
   }
 

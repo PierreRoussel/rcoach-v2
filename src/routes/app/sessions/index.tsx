@@ -3,6 +3,7 @@ import { subWeeks } from 'date-fns'
 import { CalendarDays, Play, Plus, FileUp } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
+import { AthleteEmptyState } from '@/components/app/AthleteEmptyState'
 import { AthleteGreetingHeader } from '@/components/app/AthleteGreetingHeader'
 import { PrescribedCoachPrograms } from '@/components/athlete/PrescribedCoachPrograms'
 import { CatalogTemplatesTile } from '@/components/sessions/CatalogTemplatesTile'
@@ -66,6 +67,12 @@ import {
   resolveFrozenTemplateIds,
 } from '@/lib/subscription/template-access'
 import { useMyWorkouts } from '@/hooks/useWorkouts'
+import {
+  HISTORY_EMPTY_COPY,
+  TEMPLATES_EMPTY_COPY,
+  historyCountLabel,
+  templateQuotaLabel,
+} from '@/lib/app/athlete-first-run'
 
 type SessionsSearch = {
   tab?: 'catalog' | 'history' | 'stats'
@@ -176,6 +183,12 @@ function CatalogTab() {
   }, [isPremium, templates, workouts])
 
   const { atTemplateLimit, quotaUsed } = useFreeTemplateQuota()
+  const quotaLabel = templateQuotaLabel({
+    unlimited: hasUnlimitedTemplates,
+    used: quotaUsed,
+    max: FREE_WORKOUT_TEMPLATES,
+    frozen: frozenTemplateIds.size,
+  })
 
   const nextOccurrenceByTemplateId = useMemo(
     () => buildNextOccurrenceByTemplateId(scheduledResult?.sessions ?? []),
@@ -456,16 +469,7 @@ function CatalogTab() {
             <h2 className="text-base font-bold">Mes modèles</h2>
             <p className="text-sm text-text2">
               Prêtes à démarrer.
-              {!hasUnlimitedTemplates ? (
-                <>
-                  {' '}
-                  ({quotaUsed}/{FREE_WORKOUT_TEMPLATES}
-                  {frozenTemplateIds.size > 0
-                    ? `, ${frozenTemplateIds.size} gelé${frozenTemplateIds.size > 1 ? 's' : ''}`
-                    : ''}
-                  )
-                </>
-              ) : null}
+              {quotaLabel ? ` ${quotaLabel}` : null}
             </p>
           </div>
           <div className="flex shrink-0 gap-2">
@@ -507,12 +511,20 @@ function CatalogTab() {
             </div>
           ) : null}
           {!isLoading && !error && templates?.length === 0 ? (
-            <div className="mx-5 mb-5 rounded-[12px] bg-surface2 p-5 text-center">
-              <p className="text-sm text-text2">Aucun modèle pour le moment.</p>
-              <Button variant="soft" className="mt-4" onClick={requestNewTemplate}>
-                Créer une séance
-              </Button>
-            </div>
+            <AthleteEmptyState
+              title={TEMPLATES_EMPTY_COPY.title}
+              help={{ slug: 'seance-active', label: 'faire une séance' }}
+              className="mx-5 mb-5"
+              testId="sessions-templates-empty"
+              actions={
+                <Button variant="soft" className="bg-surface" onClick={requestNewTemplate}>
+                  <Plus className="size-4" aria-hidden />
+                  Créer une séance
+                </Button>
+              }
+            >
+              {TEMPLATES_EMPTY_COPY.body}
+            </AthleteEmptyState>
           ) : null}
           <CoachPrescriptionsPanel className="rounded-[20px] p-5" />
           {templates && templates.length > 0 ? (
@@ -579,6 +591,7 @@ function HistoryTab() {
     return all.filter((workout) => workout.started_at >= cutoff)
   }, [data, hasUnlimitedHistory])
   const loadedCount = workouts.length
+  const countLabel = historyCountLabel(loadedCount, Boolean(hasNextPage))
   const hasHiddenHistory =
     !hasUnlimitedHistory &&
     (data?.pages.flatMap((page) => page.workouts) ?? []).length > workouts.length
@@ -598,10 +611,12 @@ function HistoryTab() {
           <h2 className="text-base font-bold">Historique</h2>
           <p className="text-sm text-text2">Séances terminées.</p>
         </div>
-        <Pill className="shrink-0 bg-surface2 text-text2">
-          <CalendarDays className="size-3" />
-          {hasNextPage ? `${loadedCount}+` : loadedCount}
-        </Pill>
+        {countLabel ? (
+          <Pill className="shrink-0 bg-surface2 text-text2" data-testid="sessions-history-count">
+            <CalendarDays className="size-3" aria-hidden />
+            {countLabel}
+          </Pill>
+        ) : null}
       </div>
       <div>
         {hasHiddenHistory ? (
@@ -624,12 +639,30 @@ function HistoryTab() {
           />
         ) : null}
         {!isLoading && !error && workouts.length === 0 ? (
-          <div className="mx-5 mb-5 rounded-[12px] bg-surface2 p-5 text-center">
-            <p className="text-sm text-text2">Aucune séance enregistrée.</p>
-            <Button variant="pill" className="mt-4" asChild>
-              <Link to="/app/workout/active">Démarrer une séance</Link>
-            </Button>
-          </div>
+          <AthleteEmptyState
+            title={HISTORY_EMPTY_COPY.title}
+            help={{ slug: 'historique-records', label: 'historique et records' }}
+            className="mx-5 mb-5"
+            testId="sessions-history-empty"
+            actions={
+              <>
+                <Button variant="pill" asChild>
+                  <Link to="/app/workout/active">
+                    <Play className="size-5" aria-hidden />
+                    Démarrer une séance
+                  </Link>
+                </Button>
+                <Button variant="soft" className="bg-surface" asChild>
+                  <Link to="/app/import">
+                    <FileUp className="size-4" aria-hidden />
+                    Importer depuis Hevy ou Strong
+                  </Link>
+                </Button>
+              </>
+            }
+          >
+            {HISTORY_EMPTY_COPY.body}
+          </AthleteEmptyState>
         ) : null}
         <ul className="divide-y divide-line border-t border-line">
           {workouts.map((workout) => (

@@ -264,6 +264,7 @@ export function PlanningCalendarDayButton({
 function PlanningWeekday({ className, children, ...props }: WeekdayProps) {
   return (
     <div
+      role="columnheader"
       {...props}
       className={cn(
         'px-0 py-1 text-center text-xs font-semibold uppercase text-text2',
