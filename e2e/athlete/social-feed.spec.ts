@@ -243,7 +243,7 @@ test.describe('fil Social', () => {
     await loginWithLocalAccount(page, account!)
     await page.goto('/app/friends')
 
-    const photo = page.getByTestId('feed-post').getByRole('img', { name: /Photo de la séance/ })
+    const photo = page.getByTestId('feed-post').getByRole('img', { name: /^Séance / })
     await expect(photo).toBeVisible()
     await expect(photo).toHaveAttribute('src', /^blob:/)
     expect(photoRequests.length).toBeGreaterThan(0)
@@ -328,7 +328,7 @@ test.describe('fil Social', () => {
     await loginWithLocalAccount(page, account!)
     await page.goto('/app/friends')
 
-    const photo = page.getByTestId('feed-post').getByRole('img', { name: /Photo de la séance/ })
+    const photo = page.getByTestId('feed-post').getByRole('img', { name: /^Séance / })
     await expect(photo).toBeVisible({ timeout: 20_000 })
     await expect(photo).toHaveAttribute('src', /^blob:/)
     await expect

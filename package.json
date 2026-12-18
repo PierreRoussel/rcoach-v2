@@ -8,7 +8,10 @@
   },
   "overrides": {
     "@emnapi/core": "1.11.1",
-    "@emnapi/runtime": "1.11.1"
+    "@emnapi/runtime": "1.11.1",
+    "eslint-plugin-jsx-a11y": {
+      "eslint": "$eslint"
+    }
   },
   "type": "module",
   "scripts": {
@@ -135,6 +138,7 @@
     "zustand": "^5.0.14"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@emnapi/core": "1.11.1",
     "@emnapi/runtime": "1.11.1",
     "@eslint/js": "^10.0.1",
@@ -151,6 +155,7 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
     "eslint": "^10.3.0",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.6.0",
