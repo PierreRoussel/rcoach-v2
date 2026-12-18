@@ -53,6 +53,8 @@ test.describe('athlete profile coach card', () => {
 
     const card = page.getByTestId('my-coach-card')
     await expect(card.getByText('Coach E2E')).toBeVisible()
+    // Sans photo, l'avatar du coach affiche ses initiales (UserAvatar).
+    await expect(card.locator('[data-slot="avatar-fallback"]')).toHaveText('CE')
     // Accès RGPD : identité détenue par le coach, lue via coach-invite-respond.
     await expect(card.getByTestId('my-coach-held-identity')).toContainText('Nom : Ana E2E')
     await card.getByRole('button', { name: 'Quitter' }).click()

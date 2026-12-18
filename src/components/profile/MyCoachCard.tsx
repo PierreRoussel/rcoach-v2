@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { UserRound } from 'lucide-react'
 
 import {
   AlertDialog,
@@ -11,6 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { UserAvatar } from '@/components/profile/UserAvatar'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import {
@@ -136,17 +136,7 @@ export function MyCoachCard() {
           <div key={coach.id} className="space-y-2">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                {coach.avatarUrl ? (
-                  <img
-                    src={coach.avatarUrl}
-                    alt=""
-                    className="size-10 rounded-full object-cover"
-                  />
-                ) : (
-                  <span className="flex size-10 items-center justify-center rounded-full bg-surface2">
-                    <UserRound className="size-5" />
-                  </span>
-                )}
+                <UserAvatar displayName={coach.coachName} avatarUrl={coach.avatarUrl} size="md" />
                 <div>
                   <p className="font-semibold">{coach.coachName}</p>
                   {coach.businessName ? (

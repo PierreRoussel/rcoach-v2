@@ -1,6 +1,7 @@
 import { Crown, User } from 'lucide-react'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { normalizeAvatarUrl } from '@/lib/profile/avatar-url'
 import { getProfileInitials } from '@/lib/stats/workout-metrics'
 import { cn } from '@/lib/utils'
 
@@ -30,11 +31,6 @@ const fallbackIconClasses: Record<UserAvatarSize, string> = {
   '2xl': 'size-10',
 }
 
-function resolveAvatarUrl(avatarUrl?: string | null): string | null {
-  const trimmed = avatarUrl?.trim()
-  return trimmed ? trimmed : null
-}
-
 type UserAvatarProps = {
   displayName: string
   avatarUrl?: string | null
@@ -50,7 +46,7 @@ export function UserAvatar({
   size = 'md',
   className,
 }: UserAvatarProps) {
-  const resolvedAvatarUrl = resolveAvatarUrl(avatarUrl)
+  const resolvedAvatarUrl = normalizeAvatarUrl(avatarUrl)
   const initials = getProfileInitials(displayName)
 
   return (

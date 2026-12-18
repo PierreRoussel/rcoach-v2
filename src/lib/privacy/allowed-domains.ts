@@ -92,7 +92,7 @@ export const ALLOWED_DOMAINS: readonly AllowedDomain[] = [
     privacyPolicyName: 'Gravatar',
     inPrivacyPolicy: true,
     csp: ['img-src'],
-    note: 'URL stockée en base (auth.users.avatar_url copiée dans profiles.avatar_url), absente du code source. Option Gravatar de Nhost Auth active par défaut (absente de nhost/config.yaml) : appel jugé inutile, à désactiver après validation.',
+    note: 'URL stockée en base (auth.users.avatar_url copiée dans profiles.avatar_url), absente du code source. Option Gravatar de Nhost Auth active par défaut (absente de nhost/config.yaml) : appel jugé inutile, à désactiver après validation. Le client force `d=404` (src/lib/profile/avatar-url.ts) : sans vrai Gravatar, l’avatar retombe sur les initiales, mais l’appel subsiste.',
   },
   {
     pattern: 'oauth2.googleapis.com',

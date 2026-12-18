@@ -24,6 +24,7 @@ import {
   type CoachSessionItem,
 } from '@/lib/athlete/coach-sessions'
 import { parseProgramTemplateSnapshot } from '@/lib/coach/program-snapshot'
+import { normalizeAvatarUrl } from '@/lib/profile/avatar-url'
 import { cn } from '@/lib/utils'
 
 /** Séances prescrites par coach : liste datée, lecture seule (seul « Démarrer »). */
@@ -113,13 +114,14 @@ function CoachGroupCard({
   const [showAll, setShowAll] = useState(false)
   const items = showAll ? group.all : group.visible
   const hasMore = group.all.length > group.visible.length
+  const coachAvatarUrl = normalizeAvatarUrl(group.coachAvatarUrl)
 
   return (
     <div className="overflow-hidden rounded-[20px] bg-surface" data-testid="coach-sessions-group">
       {showHeader ? (
         <div className="flex items-center gap-3 px-5 pt-4">
           <Avatar className="size-8">
-            {group.coachAvatarUrl ? <AvatarImage src={group.coachAvatarUrl} alt="" /> : null}
+            {coachAvatarUrl ? <AvatarImage src={coachAvatarUrl} alt="" /> : null}
             <AvatarFallback>{group.coachName.charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
           <p className="font-display text-sm font-bold">{group.coachName}</p>
