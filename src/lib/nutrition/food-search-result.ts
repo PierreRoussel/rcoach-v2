@@ -1,6 +1,7 @@
 import {
   buildFoodSearchHaystack,
   detectFoodCookingState,
+  isGenericCatalogFoodSource,
   type FoodCookingState,
 } from '@/lib/nutrition/food-search-tokens'
 import type { OffFoodDraft } from '@/lib/nutrition/open-food-facts'
@@ -11,6 +12,9 @@ import type { Food } from '@/lib/nutrition/types'
 export type FoodSearchResultSource = Food['source'] | 'community' | 'open_food_facts_live'
 
 export const COMMUNITY_FOOD_LABEL = 'Ajouté par la communauté'
+
+/** Catalogue générique RCoach : valeurs moyennes, pas l'étiquette d'un produit précis. */
+export const RCOACH_FOOD_LABEL = 'Générique RCoach · valeurs moyennes'
 
 export type FoodSearchResult = {
   id: string
@@ -154,7 +158,8 @@ function splitTopLevelSegments(name: string) {
 
 /**
  * Noms CIQUAL longs (« Pâtes alimentaires, cuites, sans sel ajouté ») : titre court,
- * précisions en dessous et puce cru/cuit toujours visible. Autres sources : nom tel quel.
+ * précisions en dessous et puce cru/cuit toujours visible. Même format pour le catalogue
+ * générique RCoach. Autres sources : nom tel quel.
  */
 export function formatFoodDisplayName(
   name: string,
@@ -162,7 +167,7 @@ export function formatFoodDisplayName(
 ): FoodDisplayName {
   const fullName = decodeFoodNameEntities(name.trim())
 
-  if (source !== 'ciqual') {
+  if (!isGenericCatalogFoodSource(source)) {
     return { title: fullName, qualifiers: null, cookingState: null, fullName }
   }
 

@@ -7,6 +7,7 @@ import { QuickAddIconButton } from '@/components/ui/quick-add-icon-button'
 import type { FoodSearchResult } from '@/hooks/useFoodSearch'
 import {
   COMMUNITY_FOOD_LABEL,
+  RCOACH_FOOD_LABEL,
   formatFoodDisplayName,
   formatPer100gPreview,
 } from '@/lib/nutrition/food-search-result'
@@ -161,6 +162,11 @@ export function FoodSearchList({
                   data-testid="food-search-community-badge"
                 >
                   {COMMUNITY_FOOD_LABEL}
+                </div>
+              ) : null}
+              {result.source === 'rcoach' ? (
+                <div className="text-[11px] text-text2" data-testid="food-search-rcoach-badge">
+                  {RCOACH_FOOD_LABEL}
                 </div>
               ) : null}
             </button>

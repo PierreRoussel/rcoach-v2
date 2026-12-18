@@ -152,6 +152,24 @@ describe('formatFoodDisplayName', () => {
     )
   })
 
+  it('formats RCoach generic names like CIQUAL (title, qualifiers, cooking pill)', () => {
+    expect(formatFoodDisplayName('Pâtes de lentilles corail, crues', 'rcoach')).toMatchObject({
+      title: 'Pâtes de lentilles corail',
+      qualifiers: null,
+      cookingState: 'cru',
+    })
+    expect(formatFoodDisplayName('Skyr nature, 0 % MG', 'rcoach')).toMatchObject({
+      title: 'Skyr nature, 0 % MG',
+      cookingState: null,
+    })
+    expect(
+      formatFoodDisplayName('Whey concentrée, poudre nature (protéine de lactosérum)', 'rcoach'),
+    ).toMatchObject({
+      title: 'Whey concentrée',
+      qualifiers: 'poudre nature (protéine de lactosérum)',
+    })
+  })
+
   it('keeps non-CIQUAL names untouched', () => {
     expect(formatFoodDisplayName('Skyr nature, Siggi’s', 'open_food_facts')).toEqual({
       title: 'Skyr nature, Siggi’s',

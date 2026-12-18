@@ -5,6 +5,7 @@ import {
   SEARCH_CIQUAL_FOODS,
   SEARCH_COMMUNITY_FOODS,
   SEARCH_OFF_CATALOG_FOODS,
+  SEARCH_RCOACH_FOODS,
   SEARCH_USER_FOODS,
 } from '@/lib/graphql/operations'
 import type { Food } from '@/lib/nutrition/types'
@@ -236,7 +237,7 @@ describe('searchFoodsInDatabase — une seule vague réseau', () => {
     graphqlRequest.mockReset()
   })
 
-  it('lance mes aliments, communauté, CIQUAL et OFF base ensemble', async () => {
+  it('lance mes aliments, communauté, CIQUAL, générique RCoach et OFF base ensemble', async () => {
     let inFlight = 0
     let maxInFlight = 0
     graphqlRequest.mockImplementation(async () => {
@@ -253,7 +254,77 @@ describe('searchFoodsInDatabase — une seule vague réseau', () => {
 
     await searchFoodsInDatabase(nhost, 'poulet', { userId: ME })
 
-    expect(graphqlRequest).toHaveBeenCalledTimes(4)
-    expect(maxInFlight).toBe(4)
+    expect(graphqlRequest).toHaveBeenCalledTimes(5)
+    expect(maxInFlight).toBe(5)
+  })
+})
+
+describe('searchFoodsInDatabase — catalogue générique RCoach', () => {
+  beforeEach(() => {
+    graphqlRequest.mockReset()
+  })
+
+  const whey = food({
+    id: 'rcoach-whey',
+    name: 'Whey concentrée, poudre nature (protéine de lactosérum)',
+    source: 'rcoach',
+    calories: 390,
+    protein_g: 75,
+    serving_size_g: 30,
+    serving_label: 'dose',
+  })
+  const offWhey = food({
+    id: 'off-whey',
+    name: 'Barre chocolat whey',
+    source: 'open_food_facts',
+    off_product_id: '321',
+  })
+
+  it('« whey » : la whey générique RCoach en tête, devant OFF', async () => {
+    graphqlRequest.mockImplementation(async (_client: unknown, query: string) => {
+      if (query === SEARCH_RCOACH_FOODS) return { prefixMatches: [whey], containsMatches: [whey] }
+      if (query === SEARCH_OFF_CATALOG_FOODS) return { prefixMatches: [], containsMatches: [offWhey] }
+      return { foods: [], prefixMatches: [], containsMatches: [] }
+    })
+
+    const results = await searchFoodsInDatabase(nhost, 'whey', { userId: ME })
+
+    expect(results.map((result) => result.id)).toEqual(['rcoach-whey', 'off-whey'])
+    const rcoachCall = graphqlRequest.mock.calls.find(([, query]) => query === SEARCH_RCOACH_FOODS)
+    expect(rcoachCall?.[2]).toMatchObject({ prefix: 'whey%' })
+  })
+
+  it('« protéine de lactosérum » trouve la whey via synonyme (couche RCoach par tokens)', async () => {
+    graphqlRequest.mockImplementation(
+      async (_client: unknown, query: string, variables: Record<string, unknown>) => {
+        if (
+          query.includes('SearchFoodsByTokens') &&
+          query.includes('_eq: rcoach') &&
+          variables.token0 === '%whey%'
+        ) {
+          return { foods: [whey] }
+        }
+        return { foods: [], prefixMatches: [], containsMatches: [] }
+      },
+    )
+
+    const results = await searchFoodsInDatabase(nhost, 'protéine de lactosérum', { userId: ME })
+
+    expect(results[0]?.id).toBe('rcoach-whey')
+  })
+
+  it('migration pas encore déployée : la couche RCoach échoue, le reste de la recherche tient', async () => {
+    const ciqual = food({ id: 'ciqual', name: 'Skyr, nature', source: 'ciqual', ciqual_code: '19000' })
+    graphqlRequest.mockImplementation(async (_client: unknown, query: string) => {
+      if (query === SEARCH_RCOACH_FOODS || query.includes('_eq: rcoach')) {
+        throw new Error('invalid input value for enum food_source: "rcoach"')
+      }
+      if (query === SEARCH_CIQUAL_FOODS) return { prefixMatches: [ciqual], containsMatches: [] }
+      return { foods: [], prefixMatches: [], containsMatches: [] }
+    })
+
+    const results = await searchFoodsInDatabase(nhost, 'skyr', { userId: ME })
+
+    expect(results.map((result) => result.id)).toEqual(['ciqual'])
   })
 })

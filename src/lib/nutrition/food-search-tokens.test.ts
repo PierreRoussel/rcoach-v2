@@ -4,6 +4,7 @@ import {
   extractFoodSearchTokens,
   buildFoodSearchHaystack,
   detectFoodCookingState,
+  isGenericCatalogFoodSource,
   foodSearchTokenMatches,
   matchesAllFoodSearchTokens,
   scoreCiqualFoodMatch,
@@ -254,5 +255,46 @@ describe('tri unique toutes sources (P13)', () => {
     ])
     expect(ranked[0]).toBe('ciqual:Oeuf cru')
     expect(ranked.at(-1)).toBe('open_food_facts:Pâtes aux œufs frais')
+  })
+})
+
+describe('catalogue générique RCoach (source rcoach)', () => {
+  function rank(query: string, items: Array<{ source: string; name: string; brand?: string | null }>) {
+    return sortFoodSearchResults(items, query, extractFoodSearchTokens(query), (item) => item).map(
+      (item) => `${item.source}:${item.name}`,
+    )
+  }
+
+  it('est reconnu comme catalogue générique, comme CIQUAL', () => {
+    expect(isGenericCatalogFoodSource('rcoach')).toBe(true)
+    expect(isGenericCatalogFoodSource('ciqual')).toBe(true)
+    expect(isGenericCatalogFoodSource('open_food_facts')).toBe(false)
+    expect(isGenericCatalogFoodSource(undefined)).toBe(false)
+  })
+
+  it('« whey » : la whey générique devant les produits OFF', () => {
+    const ranked = rank('whey', [
+      { source: 'open_food_facts', name: 'Barre chocolat whey', brand: 'Marque' },
+      { source: 'open_food_facts', name: 'Whey protein vanille', brand: 'Marque' },
+      { source: 'rcoach', name: 'Whey concentrée, poudre nature (protéine de lactosérum)' },
+    ])
+    expect(ranked[0]).toBe('rcoach:Whey concentrée, poudre nature (protéine de lactosérum)')
+  })
+
+  it('à score égal : CIQUAL, puis RCoach, puis mes aliments', () => {
+    const ranked = rank('skyr', [
+      { source: 'user', name: 'Skyr nature' },
+      { source: 'rcoach', name: 'Skyr nature' },
+      { source: 'ciqual', name: 'Skyr nature' },
+    ])
+    expect(ranked).toEqual(['ciqual:Skyr nature', 'rcoach:Skyr nature', 'user:Skyr nature'])
+  })
+
+  it('une source inconnue (valeur future) ne casse pas le tri et passe en dernier', () => {
+    const ranked = rank('skyr', [
+      { source: 'future_source', name: 'Skyr nature' },
+      { source: 'open_food_facts', name: 'Skyr nature' },
+    ])
+    expect(ranked).toEqual(['open_food_facts:Skyr nature', 'future_source:Skyr nature'])
   })
 })

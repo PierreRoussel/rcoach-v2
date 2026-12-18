@@ -34,6 +34,7 @@ const ALL_TOKENS_BONUS = 150
 const SOURCE_TIEBREAK: Record<string, number> = {
   user: 0,
   ciqual: 1,
+  rcoach: 1,
   community: 2,
   open_food_facts: 3,
 }

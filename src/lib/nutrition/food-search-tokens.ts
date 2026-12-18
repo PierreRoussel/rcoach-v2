@@ -246,9 +246,18 @@ export function scoreFoodNameMatch(
   return score
 }
 
+/**
+ * Catalogues génériques (noms « Aliment, précision, état ») : CIQUAL et le catalogue
+ * RCoach (aliments du sportif absents de CIQUAL). Même classement, même affichage.
+ */
+export function isGenericCatalogFoodSource(source: string | null | undefined) {
+  return source === 'ciqual' || source === 'rcoach'
+}
+
 /** Bonus de source modéré : un nom exact OFF peut passer devant un CIQUAL approximatif. */
 const FOOD_SEARCH_SOURCE_BOOST: Record<string, number> = {
   ciqual: 20,
+  rcoach: 20,
   user: 15,
   community: 5,
   open_food_facts: 0,
@@ -329,7 +338,7 @@ function scoreFoodSearchItemForQuery(
   query: string,
   tokens: string[],
 ) {
-  if (item.source === 'ciqual') {
+  if (isGenericCatalogFoodSource(item.source)) {
     return scoreCiqualFoodMatch(item.name, query, tokens)
   }
 
@@ -358,17 +367,21 @@ export function scoreFoodSearchItem(
   return score
 }
 
-/** Départage à score égal : CIQUAL → mes aliments → communauté → OFF base → OFF live. */
+/**
+ * Départage à score égal : CIQUAL → générique RCoach → mes aliments → communauté →
+ * OFF base → OFF live. Source inconnue (valeur future) : en dernier.
+ */
 const FOOD_SEARCH_SOURCE_RANK: Record<string, number> = {
   ciqual: 0,
-  user: 1,
-  community: 2,
-  open_food_facts: 3,
-  open_food_facts_live: 4,
+  rcoach: 1,
+  user: 2,
+  community: 3,
+  open_food_facts: 4,
+  open_food_facts_live: 5,
 }
 
 function foodSearchSourceRank(source: string) {
-  return FOOD_SEARCH_SOURCE_RANK[source] ?? 5
+  return FOOD_SEARCH_SOURCE_RANK[source] ?? 6
 }
 
 /**

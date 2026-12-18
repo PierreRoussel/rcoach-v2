@@ -2982,6 +2982,13 @@ ${FOOD_SEARCH_FIELDS}
 
 export const SEARCH_CIQUAL_FOODS = buildCatalogCandidatesQuery('SearchCiqualFoods', 'ciqual')
 
+/**
+ * Catalogue générique RCoach (source `rcoach`, migration 1766209100002). Requête séparée
+ * et best effort côté client : tant que la migration n'est pas déployée, la valeur d'enum
+ * est refusée par Postgres et seule cette couche est vide.
+ */
+export const SEARCH_RCOACH_FOODS = buildCatalogCandidatesQuery('SearchRcoachFoods', 'rcoach')
+
 export const SEARCH_OFF_CATALOG_FOODS = buildCatalogCandidatesQuery(
   'SearchOffCatalogFoods',
   'open_food_facts',
