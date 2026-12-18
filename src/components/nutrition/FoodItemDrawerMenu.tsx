@@ -5,6 +5,7 @@ import { FoodPortionTypeDialog } from '@/components/nutrition/FoodPortionTypeDia
 import { FoodRenameProposalDialog } from '@/components/nutrition/FoodRenameProposalDialog'
 import { FeedbackMessage } from '@/components/ui/feedback-message'
 import { Button } from '@/components/ui/button'
+import { EventBoundary } from '@/components/ui/event-boundary'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,10 +31,8 @@ export function FoodItemDrawerMenu({ food }: FoodItemDrawerMenuProps) {
   const isBusy = proposeRename.isPending || addPortionType.isPending
 
   return (
-    <div
+    <EventBoundary
       className="flex flex-col items-end gap-1"
-      onClick={(event) => event.stopPropagation()}
-      onKeyDown={(event) => event.stopPropagation()}
     >
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
@@ -106,6 +105,6 @@ export function FoodItemDrawerMenu({ food }: FoodItemDrawerMenuProps) {
           setMessage(`Portion « ${portionName} » (${formatNutrient(portionSizeG)} g) ajoutée.`)
         }}
       />
-    </div>
+    </EventBoundary>
   )
 }

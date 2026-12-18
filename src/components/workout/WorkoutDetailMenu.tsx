@@ -15,6 +15,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { EventBoundary } from '@/components/ui/event-boundary'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -141,10 +142,8 @@ export function WorkoutDetailMenu({
   }
 
   return (
-    <div
+    <EventBoundary
       className="flex flex-col items-end gap-1"
-      onClick={(event) => event.stopPropagation()}
-      onKeyDown={(event) => event.stopPropagation()}
     >
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
@@ -306,6 +305,6 @@ export function WorkoutDetailMenu({
         </AlertDialogContent>
       </AlertDialog>
       ) : null}
-    </div>
+    </EventBoundary>
   )
 }

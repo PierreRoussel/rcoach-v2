@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { SessionNameDialog } from '@/components/workout/SessionNameDialog'
 import { TemplateLimitDialog } from '@/components/subscription/TemplateLimitDialog'
 import { Button } from '@/components/ui/button'
+import { EventBoundary } from '@/components/ui/event-boundary'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -79,10 +80,8 @@ export function SharedTemplateMenu({
   }
 
   return (
-    <div
+    <EventBoundary
       className="flex flex-col items-end gap-1"
-      onClick={(event) => event.stopPropagation()}
-      onKeyDown={(event) => event.stopPropagation()}
     >
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -137,6 +136,6 @@ export function SharedTemplateMenu({
             : undefined
         }
       />
-    </div>
+    </EventBoundary>
   )
 }

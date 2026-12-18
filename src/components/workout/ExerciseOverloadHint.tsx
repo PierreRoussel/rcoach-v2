@@ -5,6 +5,7 @@ import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { EventBoundary } from '@/components/ui/event-boundary'
 import {
   Dialog,
   DialogContent,
@@ -211,14 +212,12 @@ function AdaptedLoadHint({
   compact?: boolean
 }) {
   return (
-    <div
+    <EventBoundary
       className={cn(
         'flex items-start gap-2 rounded-xl border border-success/25 bg-success/5',
         compact ? 'px-3 py-2' : 'p-3',
         className,
       )}
-      onClick={(event) => event.stopPropagation()}
-      onKeyDown={(event) => event.stopPropagation()}
     >
       <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
       <div className="min-w-0 flex-1">
@@ -234,7 +233,7 @@ function AdaptedLoadHint({
       >
         <X className="size-3.5" />
       </Button>
-    </div>
+    </EventBoundary>
   )
 }
 
@@ -305,13 +304,11 @@ export function ExerciseOverloadHint({
     const showQuotaUsedMessage = overloadGate?.isFreeQuotaAvailable === false
 
     return (
-      <div
+      <EventBoundary
         className={cn(
           'flex flex-col gap-2.5 rounded-xl border border-dashed border-primary/30 bg-soft-primary/15 px-3 py-3',
           className,
         )}
-        onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => event.stopPropagation()}
       >
         <div className="flex items-start gap-2.5">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-background/80 text-muted-foreground shadow-sm">
@@ -332,7 +329,7 @@ export function ExerciseOverloadHint({
         <Button variant="soft" size="sm" className="h-8 w-full rounded-full text-xs" asChild>
           <Link to="/app/premium">Découvrir Premium</Link>
         </Button>
-      </div>
+      </EventBoundary>
     )
   }
 
@@ -355,7 +352,7 @@ export function ExerciseOverloadHint({
   if (compact) {
     return (
       <>
-        <div
+        <EventBoundary
           className={cn(
             'flex flex-col gap-2 rounded-xl px-3 py-2',
             isInfoOnly
@@ -363,8 +360,6 @@ export function ExerciseOverloadHint({
               : 'bg-soft-accent/40',
             className,
           )}
-          onClick={(event) => event.stopPropagation()}
-          onKeyDown={(event) => event.stopPropagation()}
         >
           <p className="text-xs leading-relaxed text-foreground">{suggestion.message}</p>
           {!isInfoOnly ? (
@@ -381,7 +376,7 @@ export function ExerciseOverloadHint({
               onDismiss={handleDismiss}
             />
           )}
-        </div>
+        </EventBoundary>
         {adjustDialog}
       </>
     )

@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { Crown, TrendingUp } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { OverlayBackdropButton } from '@/components/ui/overlay-backdrop-button'
 import { useOverlayFocus } from '@/hooks/useOverlayFocus'
 import { Pill } from '@/design-system'
 import { cn } from '@/lib/utils'
@@ -28,12 +29,9 @@ export function OverloadTeaserOverlay({ open, onClose }: OverloadTeaserOverlayPr
       role="dialog"
       aria-modal="true"
       aria-labelledby="overload-teaser-title"
-      onClick={onClose}
     >
-      <div
-        className="w-full max-w-sm space-y-5 rounded-[20px] bg-surface p-6 text-center"
-        onClick={(event) => event.stopPropagation()}
-      >
+      <OverlayBackdropButton onClick={onClose} />
+      <div className="relative w-full max-w-sm space-y-5 rounded-[20px] bg-surface p-6 text-center">
         <div className="mx-auto flex size-20 items-center justify-center rounded-full bg-accent/20 text-accent-foreground">
           <TrendingUp className="size-10" aria-hidden />
         </div>

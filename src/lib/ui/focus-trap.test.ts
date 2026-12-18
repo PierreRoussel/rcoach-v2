@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { focusTrapTarget } from './focus-trap'
+import { FOCUSABLE_SELECTOR, focusTrapTarget } from './focus-trap'
+
+describe('FOCUSABLE_SELECTOR', () => {
+  it('exclut de la tabulation chaque élément en tabindex="-1"', () => {
+    for (const selector of FOCUSABLE_SELECTOR.split(',')) {
+      expect(selector).toMatch(/:not\(\[tabindex="-1"\]\)$/)
+    }
+  })
+})
 
 describe('focusTrapTarget', () => {
   const items = ['a', 'b', 'c']
