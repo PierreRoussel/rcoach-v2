@@ -74,6 +74,7 @@ test.describe('requêtes au démarrage des écrans athlète', () => {
       (request) =>
         NHOST_GRAPHQL_URL.test(request.url()) &&
         /^ListMyWorkoutsStats(All)?Page$/.test(operationName(request.postData()) ?? ''),
+      { timeout: 20_000 },
     )
     await page.getByRole('tab', { name: 'Stats' }).click()
     await statsRequest

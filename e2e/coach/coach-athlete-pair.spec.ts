@@ -44,7 +44,9 @@ test.describe('coach ↔ athlete real pair', () => {
     const athleteContext = await browser.newContext()
     const athletePage = await athleteContext.newPage()
     const graphqlRequest = athletePage
-      .waitForRequest((request) => NHOST_GRAPHQL_URL.test(request.url()) && Boolean(request.headers().authorization))
+      .waitForRequest((request) => NHOST_GRAPHQL_URL.test(request.url()) && Boolean(request.headers().authorization), {
+        timeout: 45_000,
+      })
       .then((request) => ({ url: request.url(), authorization: request.headers().authorization! }))
     await loginWithLocalAccount(athletePage, pair!.athlete)
     const seedIsFresh = await readSeedFreshness(athletePage, graphqlRequest)

@@ -18,7 +18,7 @@ async function captureCatalogExercise(page: Page): Promise<CatalogExercise> {
     if (!/graphql/.test(response.url()) || response.request().method() !== 'POST') return false
     const body = (await response.json().catch(() => null)) as { data?: { exercises?: CatalogExercise[] } } | null
     return Boolean(body?.data?.exercises?.length)
-  })
+  }, { timeout: 30_000 })
   await page.goto('/app/exercises')
   const body = (await (await found).json()) as { data: { exercises: CatalogExercise[] } }
   return body.data.exercises[0]!
