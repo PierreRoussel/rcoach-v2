@@ -1,0 +1,75 @@
+export const meta = {
+  title: 'Bien démarrer sur RCoach : profil et objectifs',
+  description: 'Créer son profil, configurer calories et macros, définir un objectif de poids et suivre la carte Premiers pas de l’accueil de l’application RCoach.',
+  updatedAt: '2026-12-18',
+  section: 'demarrer',
+  order: 1,
+  screens: [
+    { label: 'Accueil', path: '/app' },
+    { label: 'Diète', path: '/app/diet' },
+    { label: 'Objectif poids', path: '/app/goals' },
+  ],
+  howTo: {
+    name: 'Configurer ses objectifs sur RCoach',
+    steps: [
+      { name: 'Répondre aux questions de profil', text: 'À la première ouverture, faites défiler la présentation puis indiquez sexe, âge, taille et poids. Chaque question peut être passée.' },
+      { name: 'Configurer la nutrition', text: 'Ouvrez l’onglet Diète : l’assistant Configurer votre nutrition calcule un objectif calorique à partir de votre profil et de votre activité.' },
+      { name: 'Régler macros et repas', text: 'Ajustez la répartition glucides, protéines et lipides, puis la part de chaque repas, et touchez Terminer.' },
+      { name: 'Définir un objectif de poids', text: 'Depuis l’accueil, touchez Objectif puis Définir un objectif pour choisir perte de poids, conservation ou prise de masse.' },
+    ],
+  },
+  faq: [
+    { question: 'Comment RCoach calcule-t-il mon objectif calorique ?', answer: 'Votre métabolisme de base est estimé avec la formule de Mifflin-St Jeor (sexe, âge, taille, poids), puis multiplié par un coefficient selon votre niveau d’activité. L’objectif proposé reste modifiable et ne descend jamais sous 1 200 kcal.' },
+    { question: 'J’ai touché Plus tard, comment retrouver l’assistant ?', answer: 'Sur l’onglet Diète, la carte Configurez vos objectifs nutritionnels propose Configurer maintenant. Vous pouvez aussi passer par Profil, Mon suivi, Objectifs nutrition.' },
+    { question: 'Puis-je changer mes macros plus tard ?', answer: 'Oui, à tout moment depuis Profil, Mon suivi, Objectifs nutrition : calculateur, pourcentages de macros et répartition des repas, puis Enregistrer.' },
+  ],
+  relatedSlugs: ['journal-alimentaire', 'seance-active', 'coach-invitation'],
+}
+
+RCoach réunit vos séances de musculation et votre nutrition dans la même application. Ce guide couvre la première ouverture, le réglage de vos objectifs et la carte **Premiers pas** qui vous accompagne sur l’accueil.
+
+## La première ouverture
+
+1. Une courte présentation résume les quatre piliers de l’app : **Séances**, **Calendrier**, **Diète** et **Objectif poids**. Touchez **Suivant**, ou **Passer** pour aller plus vite.
+2. RCoach vous pose ensuite quatre questions, une par écran : **Sexe**, **Âge**, **Taille** (en centimètres) et **Poids** (en kilogrammes). Touchez **Continuer** après chaque réponse, puis **Terminer**.
+3. Un court écran de préparation s’affiche, puis vous arrivez sur l’accueil.
+
+Chaque question peut être ignorée avec **Passer cette étape**. Ces mesures servent au calcul de vos besoins caloriques : vous pourrez les compléter plus tard dans le profil.
+
+## Se repérer dans l’application
+
+La barre du bas donne accès à quatre onglets :
+
+- **Home** : la séance du jour, vos calories et votre objectif de poids ;
+- **Séances** : catalogue de modèles, historique et statistiques ;
+- **Diète** : le journal alimentaire du jour ;
+- **Social** : le fil de vos amis et votre cercle (amis et coach).
+
+Le **profil** s’ouvre en touchant votre avatar. La barre du bas se masque pendant une séance pour laisser toute la place à vos séries.
+
+## Configurer calories et macros
+
+À votre première visite sur l’onglet **Diète**, l’assistant **Configurer votre nutrition** s’ouvre :
+
+1. Vérifiez **Sexe**, **Âge**, **Taille**, **Poids** et choisissez votre **Activité** (de Sédentaire à Très actif). L’**Objectif calorique journalier** est prérempli et reste modifiable.
+2. Ajustez les curseurs **Glucides**, **Protéines** et **Lipides** (40 / 30 / 30 % par défaut). Les grammes sont calculés automatiquement.
+3. Répartissez vos calories entre **Petit déjeuner**, **Repas**, **Goûter** et **Dîner**, puis touchez **Terminer**.
+
+> **Bon à savoir** : **Plus tard** ferme l’assistant. Une carte vous propose alors **Configurer maintenant** ou **Ouvrir les réglages** tant que vos objectifs ne sont pas définis.
+
+## Définir un objectif de poids
+
+La page **Objectif poids** est accessible depuis le bouton **Objectif** de l’accueil ou la carte du même nom.
+
+1. Touchez **Définir un objectif**.
+2. Choisissez **Perte de poids**, **Conservation** ou **Prise de masse**, puis votre **Poids cible (kg)**.
+3. Vérifiez vos données corporelles : RCoach affiche votre dépense estimée et l’**Objectif calorique** qui en découle (avec un déficit ou un surplus).
+4. Ajustez macros et répartition des repas, puis touchez **Définir l’objectif**.
+
+Ensuite, la page affiche votre **Poids actuel** (boutons − et + pour une pesée rapide), la **Progression vers la cible** et la **Courbe de poids**. La carte **Projection** (date estimée d’arrivée) est réservée à l’abonnement Premium.
+
+## La carte Premiers pas
+
+Sur l’accueil, la carte **Premiers pas** liste trois étapes : **Configurer vos objectifs**, **Ajouter votre premier repas** et **Terminer votre première séance**. Chaque ligne ouvre directement le bon écran. Une fois les trois faites, un message de félicitation s’affiche ; vous pouvez aussi la fermer avec **Masquer**.
+
+Pour la suite : [tenir son journal alimentaire](/help/athlete/journal-alimentaire) et [réaliser sa première séance](/help/athlete/seance-active).

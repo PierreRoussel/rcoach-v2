@@ -259,28 +259,62 @@ export function buildLlmsFullTxt(llmsText, siteUrl, posts) {
   return `${llmsText.trimEnd()}\n\n# Full text of blog articles (French)\n\n${articles.join('\n\n---\n\n')}\n`
 }
 
-const LLMS_HELP_HEADING = '## Coach help center'
+/** Section `llms.txt` de chaque centre d'aide (titre unique = remplacement idempotent). */
+export const LLMS_HELP_SECTIONS = {
+  coach: {
+    heading: '## Coach help center',
+    intro: 'Step-by-step guides (French) for the RCoach coach workspace',
+  },
+  athlete: {
+    heading: '## Athlete help center',
+    intro: 'Step-by-step guides (French) for the RCoach athlete app (nutrition diary, workouts, Wear OS, coach)',
+  },
+}
 
 /**
- * Ajoute (ou remplace) la section « Coach help center » de llms.txt, générée
- * depuis les pages `src/content/help/coach/*.mdx`.
+ * Ajoute (ou remplace) la section « <public> help center » de llms.txt, générée
+ * depuis les pages `src/content/help/<audience>/*.mdx` (coach par défaut).
  */
-export function appendLlmsHelpSection(text, siteUrl, articles) {
+export function appendLlmsHelpSection(text, siteUrl, articles, audience = 'coach') {
   if (articles.length === 0) return text
+  const { heading, intro } = LLMS_HELP_SECTIONS[audience]
   const baseUrl = siteUrl.replace(/\/$/, '')
   const lines = articles.map(
     (article) => `- ${article.title}: ${baseUrl}${article.path} — ${article.description}`,
   )
-  const section = `${LLMS_HELP_HEADING}\n\nStep-by-step guides (French) for the RCoach coach workspace: ${baseUrl}/help/coach\n\n${lines.join('\n')}\n`
+  const section = `${heading}\n\n${intro}: ${baseUrl}/help/${audience}\n\n${lines.join('\n')}\n`
 
   const normalized = text.replace(/\r\n/g, '\n')
-  const start = normalized.indexOf(LLMS_HELP_HEADING)
+  const start = normalized.indexOf(heading)
   if (start === -1) {
     return `${normalized.trimEnd()}\n\n${section}`
   }
-  const nextHeading = normalized.indexOf('\n## ', start + LLMS_HELP_HEADING.length)
+  const nextHeading = normalized.indexOf('\n## ', start + heading.length)
   const tail = nextHeading === -1 ? '' : `\n${normalized.slice(nextHeading + 1)}`
   return `${normalized.slice(0, start)}${section}${tail}`
+}
+
+/**
+ * Texte intégral des pages d'aide pour `llms-full.txt` (après les articles de
+ * blog) : chaque page est une section `##`, ses titres décalés d'un niveau.
+ */
+export function appendLlmsFullHelpText(llmsFullText, siteUrl, articles) {
+  if (articles.length === 0) return llmsFullText
+  const baseUrl = siteUrl.replace(/\/$/, '')
+  const pages = articles.map((article) => {
+    const body = mdxBodyToMarkdown(article.source).replace(/^(#{1,5})\s/gm, '#$1 ')
+    return [
+      `## ${article.title}`,
+      '',
+      `URL: ${baseUrl}${article.path}`,
+      `Updated: ${article.updatedAt}`,
+      '',
+      `> ${article.description}`,
+      '',
+      body,
+    ].join('\n')
+  })
+  return `${llmsFullText.trimEnd()}\n\n# Full text of help center pages (French)\n\n${pages.join('\n\n---\n\n')}\n`
 }
 
 export function isCoveredByPrerenderWildcard(routePath) {

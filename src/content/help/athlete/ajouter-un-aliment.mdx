@@ -1,0 +1,86 @@
+export const meta = {
+  title: 'Ajouter un aliment : recherche, scan, portions et favoris',
+  description: 'Trouver un aliment par nom ou code-barres, scanner un produit, créer un aliment, choisir la portion et gérer ses favoris dans le journal RCoach.',
+  updatedAt: '2026-12-18',
+  section: 'nutrition',
+  order: 3,
+  screens: [
+    { label: 'Ajouter un aliment', path: '/app/diet/add' },
+    { label: 'Nouvel aliment', path: '/app/diet/foods/new' },
+  ],
+  howTo: {
+    name: 'Ajouter un aliment au journal RCoach',
+    steps: [
+      { name: 'Ouvrir l’ajout d’aliment', text: 'Dans l’onglet Diète, touchez le + du repas concerné.' },
+      { name: 'Trouver l’aliment', text: 'Tapez au moins deux lettres dans le champ Rechercher, touchez Scanner pour lire un code-barres, ou choisissez un aliment dans Fréquents, Récents ou Favoris.' },
+      { name: 'Choisir la quantité', text: 'Touchez l’aliment, choisissez Grammes ou une portion, réglez la quantité en vérifiant l’aperçu des calories et macros.' },
+      { name: 'Ajouter', text: 'Touchez Ajouter : l’aliment rejoint le repas et le bilan de la journée se met à jour.' },
+    ],
+  },
+  faq: [
+    { question: 'D’où viennent les aliments de la recherche ?', answer: 'De vos aliments personnels, de la table CIQUAL (composition nutritionnelle des aliments génériques), des aliments ajoutés par la communauté RCoach et des produits Open Food Facts vendus en France.' },
+    { question: 'Le scan ne trouve pas mon produit, que faire ?', answer: 'RCoach ouvre alors l’écran Nouvel aliment avec le code-barres déjà rempli. Saisissez les valeurs de l’étiquette ou utilisez Depuis une image pour les lire automatiquement, puis Enregistrer l’aliment.' },
+    { question: 'Les aliments que je crée sont-ils privés ?', answer: 'Non. Les aliments créés sont partagés avec tous les utilisateurs RCoach, ce qui enrichit le catalogue pour tout le monde. Ce que vous mangez reste privé.' },
+    { question: 'Le scan fonctionne-t-il sur ordinateur ?', answer: 'Sur le web, le scan utilise la caméra si votre navigateur le permet. Sinon, touchez Saisir le code pour taper les chiffres du code-barres.' },
+  ],
+  relatedSlugs: ['journal-alimentaire', 'hors-ligne-synchronisation'],
+}
+
+L’écran **Ajouter un aliment** s’ouvre depuis le **+** d’un repas de l’onglet **Diète**. Le repas et la date visés sont rappelés en haut de l’écran.
+
+## Rechercher un aliment
+
+1. Touchez le champ **Rechercher** et tapez au moins deux caractères : un nom, une marque ou un code-barres.
+2. Les résultats apparaissent sous **Résultats pour** suivi de votre recherche.
+3. Touchez **+** pour ajouter la portion habituelle en un geste, ou touchez l’aliment pour choisir la quantité.
+
+La recherche combine vos aliments, la table **CIQUAL** (icône feuille), les ajouts de la communauté et les produits Open Food Facts vendus en France. Si le catalogue local trouve peu de résultats, RCoach interroge aussi Open Food Facts en direct ; pour une recherche très courte, le bouton **Rechercher dans Open Food Facts** lance cette interrogation à la demande.
+
+> **Astuce** : une suite de 8 à 14 chiffres est reconnue comme un code-barres. Vous pouvez donc coller ou taper un code directement dans le champ.
+
+## Retrouver vos aliments habituels
+
+Sans recherche en cours, trois onglets listent vos aliments :
+
+- **Fréquents** : ceux que vous ajoutez le plus souvent ;
+- **Récents** : vos derniers ajouts ;
+- **Favoris** : les aliments marqués d’une étoile.
+
+Touchez l’**étoile** d’un aliment (dans les résultats, la fiche de portion ou le détail de l’aliment) pour l’ajouter aux favoris ; touchez-la à nouveau pour le retirer.
+
+## Scanner un code-barres
+
+1. Touchez **Scanner**.
+2. Autorisez l’accès à la caméra si l’app le demande.
+3. Placez le code-barres dans le cadre : la détection est automatique.
+
+Si la caméra n’est pas disponible, touchez **Saisir le code**, tapez le **Code-barres** puis **Valider**. Si le produit est connu, la fiche de portion s’ouvre ; sinon, RCoach vous propose de le créer avec le code déjà rempli.
+
+## Choisir la quantité
+
+La fiche de portion propose :
+
+- **Grammes**, réglables par pas de 10 g ;
+- la portion par défaut de l’aliment ;
+- des portions types (par exemple une tranche ou un pot), réglables à l’unité.
+
+L’aperçu des calories et des macros se met à jour à chaque changement. Touchez **Ajouter**. Pour corriger plus tard, ouvrez le repas et touchez **Modifier la portion**.
+
+Un type de portion manque ? Dans le détail de l’aliment, le menu **⋮** propose **Ajouter un type de portion** (nom et taille en grammes).
+
+## Créer un aliment
+
+Votre aliment n’existe pas ? Touchez **Créer un aliment** (ou **Créer** suivi du nom recherché quand aucun résultat ne correspond).
+
+1. Renseignez le **Nom** (obligatoire) et, si besoin, la **Marque**.
+2. Saisissez les valeurs nutritionnelles : **Calories**, **Glucides**, **Protéines**, **Lipides**, **Sel**, **Sucre**, **Gras saturés**.
+3. Indiquez la **Portion (g)** de référence et son libellé.
+4. Touchez **Enregistrer l’aliment**, puis choisissez la quantité à ajouter au repas.
+
+Le bouton **Depuis une image** lit les valeurs d’une photo du tableau nutritionnel : vérifiez-les toujours avant d’enregistrer.
+
+## Décrire son repas en une phrase
+
+**Décrire mon repas** analyse une description libre (par exemple « deux œufs brouillés et une tartine ») pour proposer les aliments correspondants. Touchez **Analyser**, puis vérifiez les aliments et les quantités reconnus (ceux marqués **À vérifier** en priorité) avant de les ajouter. Cette analyse demande une connexion, elle est limitée à trois par jour et le texte est transmis à un service d’intelligence artificielle tiers.
+
+Pour la gestion de vos repas après l’ajout, voir [Tenir son journal alimentaire](/help/athlete/journal-alimentaire).

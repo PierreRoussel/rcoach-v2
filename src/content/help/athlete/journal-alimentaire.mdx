@@ -1,0 +1,71 @@
+export const meta = {
+  title: 'Tenir son journal alimentaire dans RCoach',
+  description: 'Naviguer entre les jours, lire calories et macros, ouvrir un repas, modifier une portion ou supprimer un aliment du journal alimentaire RCoach.',
+  updatedAt: '2026-12-18',
+  section: 'nutrition',
+  order: 2,
+  screens: [
+    { label: 'Diète', path: '/app/diet' },
+    { label: 'Objectifs nutrition', path: '/app/diet/settings' },
+  ],
+  howTo: {
+    name: 'Suivre une journée dans le journal alimentaire RCoach',
+    steps: [
+      { name: 'Ouvrir la Diète', text: 'Touchez l’onglet Diète dans la barre du bas : la journée en cours s’affiche avec la jauge de calories et les macros.' },
+      { name: 'Choisir le repas', text: 'Touchez le bouton + d’un repas (Petit déjeuner, Repas, Goûter ou Dîner) pour y ajouter un aliment.' },
+      { name: 'Ajouter l’aliment', text: 'Recherchez, scannez ou créez l’aliment, choisissez la quantité puis touchez Ajouter.' },
+      { name: 'Vérifier le bilan', text: 'La jauge Consommées / Objectif et les barres de macros se mettent à jour immédiatement.' },
+    ],
+  },
+  faq: [
+    { question: 'Puis-je préparer mes repas à l’avance ?', answer: 'Oui. Passez aux jours suivants avec la flèche Jour suivant : un bandeau Jour planifié indique que vous préparez vos repas à l’avance.' },
+    { question: 'J’ai supprimé un aliment par erreur.', answer: 'Touchez Annuler dans le message Aliment supprimé, affiché pendant quelques secondes après la suppression.' },
+    { question: 'Pourquoi le déjeuner s’appelle-t-il Repas ?', answer: 'RCoach nomme les quatre moments de la journée Petit déjeuner, Repas, Goûter et Dîner. Repas correspond au déjeuner.' },
+  ],
+  relatedSlugs: ['ajouter-un-aliment', 'demarrer', 'hors-ligne-synchronisation'],
+}
+
+L’onglet **Diète** est votre journal alimentaire : une journée par écran, vos calories restantes, vos macros et le détail de chaque repas.
+
+## Lire sa journée
+
+En haut de l’écran, la carte de résumé affiche :
+
+- la jauge **Consommées** / **Objectif** de calories ;
+- les barres de **glucides**, **protéines** et **lipides** ;
+- votre **série** de jours suivis : touchez-la pour voir votre régularité.
+
+Sous la carte, chaque repas (**Petit déjeuner**, **Repas**, **Goûter**, **Dîner**) indique ses calories par rapport à la part prévue, par exemple 420 / 600 kcal.
+
+## Changer de jour
+
+1. Touchez les flèches **Jour précédent** et **Jour suivant**, ou faites glisser l’écran vers la gauche ou la droite.
+2. Les jours à venir affichent le bandeau **Jour planifié** : vous pouvez y préparer vos repas à l’avance.
+
+## Ajouter un aliment à un repas
+
+1. Touchez le **+** du repas concerné.
+2. Trouvez l’aliment par recherche, scan de code-barres ou création manuelle.
+3. Choisissez la quantité et touchez **Ajouter**.
+
+Toutes les façons d’ajouter un aliment sont détaillées dans [Ajouter un aliment : recherche, scan, portions et favoris](/help/athlete/ajouter-un-aliment).
+
+> **Bon à savoir** : le bouton **Ajouter un repas**, sous la carte de résumé, choisit le repas selon l’heure (petit déjeuner le matin, dîner le soir). Le repas visé est rappelé en haut de l’écran d’ajout.
+
+## Ouvrir le détail d’un repas
+
+Touchez la carte d’un repas pour l’ouvrir en plein écran : calories du repas, pourcentage de l’objectif et macros, puis la liste des aliments.
+
+- Touchez la pastille de calories d’un aliment pour voir son détail : valeurs pour 100 g, types de portion et étoile de favori.
+- L’icône crayon **Modifier la portion** change la quantité.
+- L’icône corbeille **Supprimer l’aliment** le retire du repas.
+
+## Supprimer un aliment d’un geste
+
+Faites glisser une ligne d’aliment vers la gauche pour la supprimer. Le message **Aliment supprimé** propose **Annuler** pendant quelques secondes.
+
+## Modifier ses objectifs nutritionnels
+
+Ouvrez **Profil**, puis **Mon suivi**, **Objectifs nutrition**. La page regroupe le **Calculateur TDEE** (dépense énergétique quotidienne), les **Macros (% des kcal)** et la **Répartition des repas**. Touchez **Enregistrer** : le message **Objectifs nutrition mis à jour.** confirme le changement.
+
+Vous êtes souvent hors réseau à la salle ou en déplacement ? Lisez [Utiliser RCoach hors ligne](/help/athlete/hors-ligne-synchronisation).

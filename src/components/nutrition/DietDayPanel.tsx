@@ -14,6 +14,7 @@ import { AnimateIn, Pill, StaggerGroup } from '@/design-system'
 import { useNutritionDay } from '@/hooks/useNutritionDay'
 import { getMealEntryName } from '@/lib/nutrition/meal-entry-display'
 import { toDateKey } from '@/lib/nutrition/dates'
+import { getMealTypeForNow } from '@/lib/nutrition/meal-for-time'
 import { formatCalories } from '@/lib/nutrition/nutrient-math'
 import type { NutritionSettings } from '@/lib/nutrition/types'
 
@@ -159,7 +160,8 @@ export function DietDayPanel({
   const addMealCta = (
     <div className="flex flex-col gap-2">
       <Button variant="pill" asChild>
-        <Link to="/app/diet/add" search={{ date }}>
+        {/* Repas du moment (comme « Premiers pas ») plutôt que toujours le petit déjeuner. */}
+        <Link to="/app/diet/add" search={{ date, mealType: getMealTypeForNow() }}>
           <Plus className="size-5" strokeWidth={2.25} aria-hidden />
           Ajouter un repas
         </Link>

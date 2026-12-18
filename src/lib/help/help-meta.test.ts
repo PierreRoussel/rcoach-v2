@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   helpArticlePath,
   helpAudienceFromPath,
+  helpCrumbs,
   parseHelpArticleMeta,
 } from '@/lib/help/help-meta'
 import { groupHelpArticlesBySection } from '@/lib/help/help-sections'
@@ -67,10 +68,19 @@ describe('help paths', () => {
     expect(helpAudienceFromPath(path)).toBe('coach')
     expect(mdxSlugFromPath(path)).toBe('inviter-clients')
     expect(helpArticlePath('coach', 'inviter-clients')).toBe('/help/coach/inviter-clients')
+    expect(helpAudienceFromPath('../../content/help/athlete/seance-active.mdx')).toBe('athlete')
+  })
+
+  it('builds the breadcrumb of each help center', () => {
+    expect(helpCrumbs('coach')).toEqual([
+      { name: 'Aide', path: '/help' },
+      { name: 'Espace coach', path: '/help/coach' },
+    ])
+    expect(helpCrumbs('athlete').at(-1)).toEqual({ name: 'Application', path: '/help/athlete' })
   })
 
   it('rejects an unknown audience folder', () => {
-    expect(() => helpAudienceFromPath('../../content/help/athlete/x.mdx')).toThrow(/Invalid help content path/)
+    expect(() => helpAudienceFromPath('../../content/help/autre/x.mdx')).toThrow(/Invalid help content path/)
   })
 })
 

@@ -10,14 +10,14 @@ import {
   getRelatedHelpArticles,
   type HelpArticle,
 } from '@/lib/help/help'
-import { COACH_HELP_CRUMBS, HELP_SECTION_LABELS } from '@/lib/help/help-meta'
+import { HELP_AUDIENCES, HELP_SECTION_LABELS, helpCrumbs } from '@/lib/help/help-meta'
 import { PageMeta } from '@/lib/seo/PageMeta'
 import { formatBlogDate, formatBlogReadingTime } from '@/lib/seo/blog'
 import { breadcrumbJsonLd, faqPageJsonLd, howToJsonLd } from '@/lib/seo/json-ld'
 
 export function HelpArticleLayout({ article }: { article: HelpArticle }) {
   const { Content } = article
-  const crumbs = [...COACH_HELP_CRUMBS, { name: article.title, path: article.path }]
+  const crumbs = [...helpCrumbs(article.audience), { name: article.title, path: article.path }]
   const related = getRelatedHelpArticles(article)
   const { previous, next } = getAdjacentHelpArticles(article)
 
@@ -108,8 +108,7 @@ export function HelpArticleLayout({ article }: { article: HelpArticle }) {
             {related.map((item) => (
               <li key={item.slug}>
                 <Link
-                  to="/help/coach/$slug"
-                  params={{ slug: item.slug }}
+                  to={item.path}
                   className="block h-full rounded-[20px] bg-surface px-5 py-4 text-sm font-semibold transition-colors hover:bg-surface2"
                 >
                   {item.title}
@@ -123,8 +122,7 @@ export function HelpArticleLayout({ article }: { article: HelpArticle }) {
       <nav className="mt-10 grid gap-2 sm:grid-cols-2" aria-label="Pages précédente et suivante">
         {previous ? (
           <Link
-            to="/help/coach/$slug"
-            params={{ slug: previous.slug }}
+            to={previous.path}
             className="flex items-center gap-2 rounded-[20px] bg-surface2 px-5 py-4 text-sm font-semibold"
           >
             <ArrowLeft className="size-4 shrink-0" aria-hidden />
@@ -135,8 +133,7 @@ export function HelpArticleLayout({ article }: { article: HelpArticle }) {
         )}
         {next ? (
           <Link
-            to="/help/coach/$slug"
-            params={{ slug: next.slug }}
+            to={next.path}
             className="flex items-center justify-end gap-2 rounded-[20px] bg-surface2 px-5 py-4 text-right text-sm font-semibold"
           >
             <span>{next.title}</span>
@@ -146,7 +143,7 @@ export function HelpArticleLayout({ article }: { article: HelpArticle }) {
       </nav>
 
       <div className="mt-10">
-        <HelpContactCard subject={`Aide coach : ${article.title}`} />
+        <HelpContactCard subject={`${HELP_AUDIENCES[article.audience].contactPrefix} : ${article.title}`} />
       </div>
     </HelpShell>
   )

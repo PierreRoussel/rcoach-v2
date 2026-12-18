@@ -48,7 +48,7 @@ function HelpPage() {
     <div className="mx-auto max-w-2xl bg-background px-4 py-8">
       <PageMeta
         title="Aide et support"
-        description="Aide RCoach : supprimer son compte, exporter ses données, gérer son abonnement Premium et contacter le support."
+        description="Aide RCoach : guides de l’application et de l’espace coach, suppression de compte, export des données, abonnement Premium et contact du support."
         path="/help"
       />
       <JsonLdScript data={faqPageJsonLd([...faqItems])} />
@@ -77,8 +77,21 @@ function HelpPage() {
       <section className="mt-8">
         <h2 className="font-display text-lg font-bold">Guides</h2>
         <Link
-          to="/help/coach"
+          to="/help/athlete"
           className="mt-3 flex items-center justify-between gap-3 rounded-[20px] bg-surface px-5 py-4 transition-colors hover:bg-surface2 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
+          data-testid="help-athlete-entry"
+        >
+          <span>
+            <span className="block text-base font-bold">Aide de l’application</span>
+            <span className="block text-sm text-text2">
+              Objectifs, journal alimentaire, séances, records, montre et coach.
+            </span>
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-text3" aria-hidden />
+        </Link>
+        <Link
+          to="/help/coach"
+          className="mt-2 flex items-center justify-between gap-3 rounded-[20px] bg-surface px-5 py-4 transition-colors hover:bg-surface2 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
           data-testid="help-coach-entry"
         >
           <span>

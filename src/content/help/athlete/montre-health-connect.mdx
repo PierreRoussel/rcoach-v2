@@ -1,0 +1,66 @@
+export const meta = {
+  title: 'Montre Wear OS et Health Connect',
+  description: 'Installer RCoach sur une montre Wear OS, valider ses séries au poignet, connecter Health Connect et gérer son consentement aux données de santé.',
+  updatedAt: '2026-12-18',
+  section: 'appareils',
+  order: 8,
+  screens: [
+    { label: 'Profil › Appareils', path: '/app/profile' },
+  ],
+  howTo: {
+    name: 'Connecter Health Connect à RCoach',
+    steps: [
+      { name: 'Ouvrir le profil', text: 'Dans l’application Android, ouvrez le profil puis le groupe Appareils, carte Santé Connect.' },
+      { name: 'Donner son consentement', text: 'Cochez la case de consentement au traitement de vos données de santé (séances et fréquence cardiaque).' },
+      { name: 'Connecter', text: 'Touchez Connecter Health Connect puis accordez les autorisations demandées par Android.' },
+      { name: 'Activer la synchronisation', text: 'Laissez activé Synchroniser les séances : chaque séance terminée est envoyée à Health Connect.' },
+    ],
+  },
+  faq: [
+    { question: 'La montre fonctionne-t-elle sans téléphone ?', answer: 'Non. L’application montre RCoach suit la séance lancée sur le téléphone : gardez le téléphone à proximité, Bluetooth activé.' },
+    { question: 'Health Connect est-il disponible sur iPhone ou sur le web ?', answer: 'Non. Health Connect est un service Android : la carte Santé Connect fonctionne uniquement dans l’application Android.' },
+    { question: 'Comment retirer mon consentement aux données de santé ?', answer: 'Touchez Déconnecter dans la carte Santé Connect du profil, ou désactivez Synchroniser les séances. Vous pouvez aussi retirer les autorisations dans les réglages Android de Health Connect.' },
+  ],
+  relatedSlugs: ['seance-active', 'compte-donnees'],
+}
+
+Sur Android, RCoach se connecte à votre montre Wear OS et à Health Connect, le service de données de santé d’Android. Les deux réglages se trouvent dans le profil, groupe **Appareils**.
+
+## Installer RCoach sur la montre
+
+1. Vérifiez que la montre est appairée au téléphone (application Wear OS, Bluetooth activé).
+2. Dans RCoach, ouvrez le profil, groupe **Appareils**, carte **Montre Wear OS**.
+3. Touchez **Installer sur la montre** : le Play Store s’ouvre sur la montre. Confirmez l’installation sur la montre.
+
+Le statut de la carte passe à **Montre Wear OS connectée**. Si RCoach indique **Aucune montre connectée**, vérifiez le Bluetooth et l’application Wear OS du téléphone.
+
+## S’entraîner avec la montre
+
+Au démarrage d’une séance sur le téléphone, l’application montre s’ouvre automatiquement. Pour chaque série, la montre affiche :
+
+- le numéro de la série et la performance précédente ;
+- les sélecteurs de charge (pas de 2,5 kg) et de répétitions, le RPE et le type de série (normale, échauffement, échec) ;
+- le bouton **Valider**.
+
+Après validation, le repos s’affiche au poignet avec **−15s**, **+15s** et **Passer**, accompagné de vibrations. Tout ce que vous validez sur la montre apparaît sur le téléphone, et inversement.
+
+> **Bon à savoir** : la montre accompagne les séances classiques ; elle n’est pas utilisée pour les séances EMOM.
+
+## Connecter Health Connect
+
+1. Ouvrez le profil, groupe **Appareils**, carte **Santé Connect**.
+2. Si besoin, touchez **Installer Health Connect**.
+3. Cochez la case de consentement. Elle n’est jamais précochée et vous est redemandée à chaque activation.
+4. Touchez **Connecter Health Connect** et accordez les autorisations Android (séances et fréquence cardiaque).
+
+Une fois connecté, l’interrupteur **Synchroniser les séances** envoie automatiquement chaque séance terminée à Health Connect. Votre fréquence cardiaque, lue depuis Health Connect, enrichit alors le récapitulatif de séance.
+
+## Votre consentement aux données de santé
+
+Les données de santé (séances et fréquence cardiaque issues de Health Connect) ne sont traitées que si vous cochez la case de consentement explicite. Ce consentement se retire à tout moment :
+
+- **Déconnecter** dans la carte **Santé Connect** coupe la liaison ;
+- désactiver **Synchroniser les séances** arrête l’envoi ;
+- **Gérer les autorisations** ouvre les autorisations Android de Health Connect.
+
+Le détail du traitement figure dans la [politique de confidentialité](/legal/privacy). Voir aussi [Compte, données et suppression](/help/athlete/compte-donnees).

@@ -3,6 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import {
+  appendLlmsFullHelpText,
   appendLlmsHelpSection,
   buildCloudflareRoutesJson,
   buildLlmsFullTxt,
@@ -14,7 +15,8 @@ import { listStaticPageLastmodByPath } from './lib/static-lastmod.mjs'
 import {
   MARKETING_STATIC_PATHS,
   listBlogPosts,
-  listHelpCoachArticles,
+  listHelpArticles,
+  HELP_AUDIENCES,
   listPublicSitemapPathsAsync,
   listSitemapLastmodByPath,
 } from './lib/public-routes.mjs'
@@ -39,13 +41,21 @@ const routesJson = buildCloudflareRoutesJson(publicPaths)
 fs.writeFileSync(path.join(distDir, '_routes.json'), `${JSON.stringify(routesJson, null, 2)}\n`, 'utf8')
 
 const llmsBase = fs.readFileSync(path.resolve(__dirname, '../public/llms.txt'), 'utf8')
-const helpArticles = listHelpCoachArticles()
-const llmsText = appendLlmsHelpSection(buildLlmsTxt(llmsBase, siteUrl, blogPosts), siteUrl, helpArticles)
+const helpArticlesByAudience = HELP_AUDIENCES.map((audience) => [audience, listHelpArticles(audience)])
+const helpArticles = helpArticlesByAudience.flatMap(([, articles]) => articles)
+const llmsText = helpArticlesByAudience.reduce(
+  (text, [audience, articles]) => appendLlmsHelpSection(text, siteUrl, articles, audience),
+  buildLlmsTxt(llmsBase, siteUrl, blogPosts),
+)
 fs.writeFileSync(path.join(distDir, 'llms.txt'), llmsText, 'utf8')
-const llmsFull = buildLlmsFullTxt(
-  llmsText,
+const llmsFull = appendLlmsFullHelpText(
+  buildLlmsFullTxt(
+    llmsText,
+    siteUrl,
+    blogPosts.map((post) => ({ ...post, body: mdxBodyToMarkdown(post.source) })),
+  ),
   siteUrl,
-  blogPosts.map((post) => ({ ...post, body: mdxBodyToMarkdown(post.source) })),
+  helpArticles,
 )
 fs.writeFileSync(path.join(distDir, 'llms-full.txt'), llmsFull, 'utf8')
 
