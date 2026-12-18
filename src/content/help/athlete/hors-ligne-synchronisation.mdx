@@ -11,7 +11,8 @@ export const meta = {
   faq: [
     { question: 'Ma séance est-elle perdue si je n’ai pas de réseau à la salle ?', answer: 'Non. La séance en cours est enregistrée sur l’appareil. À la fin, elle est mise en attente et envoyée automatiquement au retour du réseau.' },
     { question: 'Puis-je rechercher un aliment hors ligne ?', answer: 'Oui, parmi les aliments déjà consultés sur cet appareil. La recherche Open Food Facts en direct et l’analyse Décrire mon repas demandent une connexion.' },
-    { question: 'Que se passe-t-il si je me déconnecte avec des modifications en attente ?', answer: 'Les modifications nutrition pas encore envoyées sont effacées de l’appareil à la déconnexion. Attendez que le bandeau de synchronisation disparaisse avant de vous déconnecter.' },
+    { question: 'Que se passe-t-il si je me déconnecte avec des modifications en attente ?', answer: 'RCoach vous prévient : la fenêtre Journal non synchronisé indique combien de modifications seraient perdues. Touchez Synchroniser d’abord pour les envoyer en restant connecté, ou Se déconnecter quand même pour les abandonner.' },
+    { question: 'Une modification du journal a été refusée, est-elle perdue ?', answer: 'Non. Elle reste sur l’appareil et un bandeau de l’onglet Diète la signale. Touchez Réessayer pour la renvoyer, ou Ignorer pour la retirer après confirmation.' },
   ],
   relatedSlugs: ['seance-active', 'journal-alimentaire'],
 }
@@ -38,6 +39,8 @@ Sur l’onglet **Diète**, le bandeau **Mode hors ligne** indique que vos modifi
 
 Une fois en ligne, le bandeau indique le nombre de **modifications en attente de synchronisation** ; le bouton **Réessayer** relance l’envoi.
 
+Si le serveur refuse définitivement une modification, elle n’est pas effacée en silence : un message vous prévient et un bandeau de l’onglet **Diète** indique qu’elle **n’est pas enregistrée**. Touchez **Réessayer** pour la renvoyer, ou **Ignorer** pour la retirer de l’appareil après confirmation.
+
 ## Ce qui demande une connexion
 
 - la recherche Open Food Facts en direct et les aliments jamais consultés sur l’appareil ;
@@ -52,6 +55,13 @@ Après plusieurs tentatives, le bandeau affiche le titre de la séance qui **n�
 - **Exporter** télécharge la séance dans un fichier, pour la garder ou la transmettre au support ;
 - **Supprimer** l’efface définitivement de l’appareil, après confirmation.
 
-> **Bon à savoir** : ne vous déconnectez pas tant qu’une synchronisation est en attente. Les modifications nutrition non envoyées sont effacées de l’appareil à la déconnexion.
+## Se déconnecter sans perdre son journal
+
+Les modifications du journal pas encore envoyées sont effacées de l’appareil à la déconnexion. RCoach vous prévient donc avant :
+
+1. Touchez **Se déconnecter** dans le profil.
+2. S’il reste des modifications, la fenêtre **Journal non synchronisé** en indique le nombre.
+3. Touchez **Synchroniser d’abord** : RCoach les envoie et vous restez connecté. Hors réseau, il vous invite à vous reconnecter d’abord.
+4. Une fois le journal synchronisé, déconnectez-vous normalement. **Se déconnecter quand même** abandonne les modifications.
 
 Voir aussi [Réaliser une séance](/help/athlete/seance-active) et [Tenir son journal alimentaire](/help/athlete/journal-alimentaire).

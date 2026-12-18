@@ -1,6 +1,6 @@
 export const meta = {
   title: 'Compte, données personnelles et suppression',
-  description: 'Gérer son compte RCoach : abonnement Premium, demande d’export des données, suppression définitive du compte et ce qu’il faut faire avant.',
+  description: 'Gérer son compte RCoach : abonnement Premium, export de toutes ses données en archive ZIP (JSON et CSV) et suppression définitive du compte.',
   updatedAt: '2026-12-18',
   section: 'compte',
   order: 10,
@@ -11,6 +11,7 @@ export const meta = {
   howTo: {
     name: 'Supprimer son compte RCoach',
     steps: [
+      { name: 'Exporter ses données', text: 'Dans Profil, Compte et sécurité, carte Aide & légal, touchez Exporter mes données pour garder une archive ZIP de tout votre historique.' },
       { name: 'Résilier un abonnement Google Play', text: 'Si vous payez Premium via Google Play, résiliez d’abord l’abonnement dans le Play Store.' },
       { name: 'Ouvrir Compte et sécurité', text: 'Ouvrez le profil puis Compte et sécurité.' },
       { name: 'Supprimer le compte', text: 'Dans la carte Aide & légal, touchez Supprimer mon compte.' },
@@ -18,14 +19,15 @@ export const meta = {
     ],
   },
   faq: [
-    { question: 'Comment obtenir une copie de mes données ?', answer: 'Écrivez au support depuis l’adresse email de votre compte en demandant un export de vos données. Nous vous répondons sous 30 jours.' },
+    { question: 'Comment obtenir une copie de mes données ?', answer: 'Ouvrez Profil, Compte et sécurité, carte Aide & légal, puis touchez Exporter mes données. Vous obtenez immédiatement une archive ZIP avec toutes vos données en JSON et des fichiers CSV de vos séances, de votre journal alimentaire et de vos pesées. Sans accès à l’application, écrivez au support depuis l’adresse de votre compte : réponse sous 30 jours.' },
+    { question: 'Puis-je réimporter mes séances dans une autre application ?', answer: 'Oui. Le fichier seances-series.csv de l’archive suit le format Hevy / Strong, une ligne par série : il peut être réimporté dans RCoach ou dans une autre application compatible.' },
     { question: 'La suppression résilie-t-elle mon abonnement ?', answer: 'Un abonnement payé par carte sur le web est résilié automatiquement. Un abonnement Google Play doit être résilié dans le Play Store avant la suppression : RCoach ne peut pas l’annuler à votre place.' },
     { question: 'Puis-je supprimer mon compte sans l’application ?', answer: 'Oui, la page Supprimer son compte explique la démarche par email et liste les données conservées pour raisons légales.' },
   ],
   relatedSlugs: ['coach-invitation', 'montre-health-connect'],
 }
 
-Votre compte RCoach regroupe vos séances, votre journal alimentaire et vos mesures. Ce guide explique comment gérer votre abonnement, récupérer vos données et supprimer votre compte.
+Votre compte RCoach regroupe vos séances, votre journal alimentaire et vos mesures. Ce guide explique comment gérer votre abonnement, télécharger vos données et supprimer votre compte.
 
 ## Gérer son abonnement Premium
 
@@ -33,20 +35,40 @@ Ouvrez le profil, groupe **Compte** : la carte d’abonnement mène à la page *
 
 Un abonnement souscrit sur Google Play se gère aussi depuis le Play Store (**Paiements et abonnements**).
 
-## Demander une copie de ses données
+## Exporter toutes ses données
 
-1. Écrivez au support depuis l’adresse email de votre compte RCoach.
-2. Précisez que vous demandez un export de vos données personnelles.
-3. Vous recevez une réponse sous 30 jours.
+1. Ouvrez le profil, puis **Compte et sécurité**.
+2. Dans la carte **Aide & légal**, touchez **Exporter mes données**.
+3. Patientez pendant la préparation : une barre indique la progression.
+4. Sur ordinateur, l’archive `rcoach-export-AAAA-MM-JJ.zip` se télécharge. Sur Android, choisissez où l’enregistrer ou à quelle application l’envoyer.
 
-L’adresse du support figure en bas de chaque page d’aide.
+L’archive est générée sur votre appareil et contient :
+
+<div className="overflow-x-auto">
+<table>
+  <thead>
+    <tr><th>Fichier</th><th>Contenu</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>rcoach-donnees.json</td><td>Toutes vos données : profil, objectifs, mesures, séances et séries, fréquence cardiaque, journal alimentaire, aliments créés, modèles, planning, amis, publications, badges, abonnement</td></tr>
+    <tr><td>seances-series.csv</td><td>Une ligne par série, au format Hevy / Strong, réimportable</td></tr>
+    <tr><td>journal-alimentaire.csv</td><td>Votre journal alimentaire, lisible dans un tableur</td></tr>
+    <tr><td>poids-et-mesures.csv</td><td>Vos pesées et tours de taille</td></tr>
+  </tbody>
+</table>
+</div>
+
+Un fichier texte d’explication accompagne l’archive. Ces fichiers contiennent des données de santé : conservez-les dans un endroit sûr.
+
+> **Sans accès à l’application** : écrivez au support depuis l’adresse email de votre compte en demandant un export ; nous répondons sous 30 jours.
 
 ## Supprimer son compte
 
-1. Si vous payez Premium via Google Play, résiliez d’abord l’abonnement dans le Play Store.
-2. Ouvrez le profil, puis **Compte et sécurité**.
-3. Dans la carte **Aide & légal**, touchez **Supprimer mon compte**.
-4. Confirmez avec **Confirmer la suppression**.
+1. Si vous souhaitez garder une copie, **exportez d’abord vos données** (section précédente).
+2. Si vous payez Premium via Google Play, résiliez d’abord l’abonnement dans le Play Store.
+3. Ouvrez le profil, puis **Compte et sécurité**.
+4. Dans la carte **Aide & légal**, touchez **Supprimer mon compte**.
+5. Confirmez avec **Confirmer la suppression**.
 
 La suppression est définitive : vous êtes déconnecté et ne pouvez plus utiliser ce compte. Vos données sont supprimées sous 30 jours, sauf obligation légale de conservation.
 

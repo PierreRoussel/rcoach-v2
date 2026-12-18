@@ -59,15 +59,15 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
     ]
   },
   "athlete/compte-donnees": {
-    "readingMinutes": 3,
+    "readingMinutes": 4,
     "headings": [
       {
         "id": "gerer-son-abonnement-premium",
         "title": "Gérer son abonnement Premium"
       },
       {
-        "id": "demander-une-copie-de-ses-donnees",
-        "title": "Demander une copie de ses données"
+        "id": "exporter-toutes-ses-donnees",
+        "title": "Exporter toutes ses données"
       },
       {
         "id": "supprimer-son-compte",
@@ -122,7 +122,7 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
     ]
   },
   "athlete/hors-ligne-synchronisation": {
-    "readingMinutes": 3,
+    "readingMinutes": 4,
     "headings": [
       {
         "id": "pendant-une-seance",
@@ -139,6 +139,10 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
       {
         "id": "quand-l-envoi-d-une-seance-echoue",
         "title": "Quand l’envoi d’une séance échoue"
+      },
+      {
+        "id": "se-deconnecter-sans-perdre-son-journal",
+        "title": "Se déconnecter sans perdre son journal"
       }
     ]
   },

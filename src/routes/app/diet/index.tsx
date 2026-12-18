@@ -7,6 +7,7 @@ import { DietDayCarousel } from '@/components/nutrition/DietDayCarousel'
 import { DietDayPanel } from '@/components/nutrition/DietDayPanel'
 import { NutritionHintFab } from '@/components/nutrition/NutritionHintFab'
 import { NutritionOnboardingWizard } from '@/components/nutrition/NutritionOnboardingWizard'
+import { NutritionSyncFailedBanner } from '@/components/nutrition/NutritionSyncFailedBanner'
 import { GoalsHomeSummaryTile } from '@/components/goals/GoalsHomeSummaryTile'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -17,7 +18,7 @@ import { useNutritionSettings } from '@/hooks/useNutritionSettings'
 import { useNutritionStreakGamificationActions } from '@/components/nutrition/NutritionStreakGamificationProvider'
 import { useNutritionStreak } from '@/hooks/useNutritionStreak'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
-import { usePendingNutritionSyncCount } from '@/hooks/usePendingNutritionSync'
+import { usePendingNutritionSyncSummary } from '@/hooks/usePendingNutritionSync'
 import { useWeightGoal } from '@/hooks/useWeightGoal'
 import { hasNutritionSetup, isNutritionConfigured } from '@/lib/nutrition/onboarding'
 import { toDateKey } from '@/lib/nutrition/dates'
@@ -35,7 +36,7 @@ export const Route = createFileRoute('/app/diet/')({
 const NUTRITION_ONBOARDING_DISMISSED_KEY = 'nutrition-onboarding-dismissed'
 
 function DietPage() {
-  const { nhost } = useAuth()
+  const { nhost, user } = useAuth()
   const queryClient = useQueryClient()
   const navigate = useNavigate({ from: '/app/diet/' })
   const search = Route.useSearch()
@@ -50,7 +51,9 @@ function DietPage() {
   const reconcileOnDietPageOpenRef = useRef(reconcileOnDietPageOpen)
   reconcileOnDietPageOpenRef.current = reconcileOnDietPageOpen
   const hasReconciledDietOpenRef = useRef(false)
-  const { data: pendingSyncCount = 0 } = usePendingNutritionSyncCount()
+  const { data: syncSummary } = usePendingNutritionSyncSummary()
+  const pendingSyncCount = syncSummary?.pending ?? 0
+  const failedSyncCount = syncSummary?.failed ?? 0
   const isOnline = useOnlineStatus()
   const shouldAnimateEntrance = useDietEntranceAnimation()
   const [wizardDismissed, setWizardDismissed] = useState(
@@ -109,7 +112,7 @@ function DietPage() {
   }
 
   const statusBanners =
-    !isOnline || pendingSyncCount > 0 ? (
+    !isOnline || pendingSyncCount > 0 || failedSyncCount > 0 ? (
       <div className="space-y-2">
         {!isOnline ? (
           <p className="rounded-[20px] bg-surface px-4 py-3 text-xs text-text2">
@@ -135,6 +138,14 @@ function DietPage() {
               </Button>
             ) : null}
           </div>
+        ) : null}
+        {failedSyncCount > 0 ? (
+          <NutritionSyncFailedBanner
+            count={failedSyncCount}
+            userId={user?.id ?? null}
+            isOnline={isOnline}
+            onSync={() => runNutritionSync(nhost, queryClient)}
+          />
         ) : null}
       </div>
     ) : null
