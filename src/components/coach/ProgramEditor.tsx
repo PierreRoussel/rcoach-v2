@@ -1,5 +1,5 @@
-import { Link } from '@tanstack/react-router'
-import { useMemo, useState, type ReactNode } from 'react'
+import { Link, useBlocker } from '@tanstack/react-router'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 
 import { CoachClientCombobox } from '@/components/coach/CoachClientCombobox'
@@ -9,6 +9,7 @@ import {
 } from '@/components/coach/ProgramBuilderWorkspace'
 import { Button } from '@/components/ui/button'
 import { FeedbackMessage } from '@/components/ui/feedback-message'
+import { FieldError } from '@/components/ui/field-error'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Pill } from '@/design-system'
@@ -22,6 +23,13 @@ import {
   resolveDurationWeeks,
   type ProgramDurationPresetId,
 } from '@/lib/coach/program-builder'
+import {
+  changedProgramHeaderFields,
+  programHeaderLeaveDescription,
+  programNameError,
+} from '@/lib/coach/program-editor-form'
+import { fieldErrorProps } from '@/lib/ui/field-error'
+import { requestConfirm } from '@/lib/ui/confirm-store'
 import { cn } from '@/lib/utils'
 
 /** Durée choisie : contour 2 px accent-ui (rule 36 « Actif »), pas une 2ᵉ CTA pleine. */
@@ -104,20 +112,53 @@ export function ProgramEditor({
 
   const customWeeksInvalid = preset === 'custom' && isCustomWeeksOutOfRange(customWeeks)
   const values: ProgramEditorHeaderValues = { name, athleteId, durationWeeks, startDate }
-  const dirty =
-    mode === 'create' ||
-    Boolean(notice) ||
-    name !== (initialValues?.name ?? '') ||
-    athleteId !== (initialValues?.athleteId ?? '') ||
-    durationWeeks !== initialWeeks ||
-    startDate !== (initialValues?.startDate ?? '')
+  const changedFields = changedProgramHeaderFields(
+    {
+      name: initialValues?.name ?? '',
+      athleteId: initialValues?.athleteId ?? '',
+      durationWeeks: initialWeeks,
+      startDate: initialValues?.startDate ?? '',
+    },
+    values,
+  )
+  const dirty = mode === 'create' || Boolean(notice) || changedFields.length > 0
+  const nameInputRef = useRef<HTMLInputElement>(null)
+  const [nameError, setNameError] = useState<string | null>(null)
+
+  // Modification : l'en-tête n'est enregistré qu'au clic, avertir avant de perdre les changements.
+  // (La création a sa propre garde : les séances posées vivent en mémoire.)
+  useBlocker({
+    shouldBlockFn: async ({ current, next }) => {
+      if (mode !== 'edit' || changedFields.length === 0 || submitPending) return false
+      if (current.pathname === next.pathname) return false
+      const leave = await requestConfirm({
+        title: 'Quitter sans enregistrer ?',
+        description: programHeaderLeaveDescription(changedFields),
+        confirmLabel: 'Quitter',
+        cancelLabel: 'Rester',
+        destructive: true,
+      })
+      return !leave
+    },
+    enableBeforeUnload: () => mode === 'edit' && changedFields.length > 0,
+  })
+
+  function handleSubmit() {
+    const error = programNameError(name)
+    setNameError(error)
+    if (error) {
+      nameInputRef.current?.focus()
+      return
+    }
+    onSubmit(values)
+  }
 
   const submitButton = (
     <Button
       variant="pill"
       className="w-full md:min-h-11 md:w-auto md:px-6"
       disabled={submitPending || !dirty}
-      onClick={() => onSubmit(values)}
+      onClick={handleSubmit}
     >
       {submitPending ? submitPendingLabel : submitLabel}
     </Button>
@@ -154,11 +195,17 @@ export function ProgramEditor({
         <div className="space-y-1.5">
           <Label htmlFor="programName">Nom</Label>
           <Input
+            ref={nameInputRef}
             id="programName"
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => {
+              setName(event.target.value)
+              if (nameError) setNameError(programNameError(event.target.value))
+            }}
             placeholder="Préparation force 12 semaines"
+            {...fieldErrorProps('programName', nameError)}
           />
+          <FieldError fieldId="programName">{nameError}</FieldError>
         </div>
 
         <div className="space-y-1.5">

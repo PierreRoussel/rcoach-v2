@@ -1,7 +1,7 @@
 export const meta = {
   title: 'Construire et attribuer un programme à un client RCoach',
   description: 'Créer un programme sur calendrier, y poser vos modèles de séance, répéter une séance chaque semaine, puis le publier pour un client ou le garder en brouillon.',
-  updatedAt: '2026-12-17',
+  updatedAt: '2026-12-18',
   section: 'programmes',
   order: 9,
   screens: [
@@ -21,6 +21,7 @@ export const meta = {
   faq: [
     { question: 'Puis-je préparer un programme sans client ?', answer: 'Oui. Laissez le champ Client vide : le programme publié arrive dans « Brouillons à attribuer ». Ouvrez-le plus tard avec « Attribuer », choisissez le client et touchez « Enregistrer ».' },
     { question: 'Pourquoi un client est-il grisé dans la liste ?', answer: 'Seuls les clients actifs apparaissent. Un client grisé n’a pas encore de compte athlète lié : il doit d’abord accepter votre invitation.' },
+    { question: 'Comment réutiliser un programme pour un autre client ?', answer: 'Ouvrez le programme et touchez « Dupliquer ». Une copie sans client, avec les mêmes séances, est créée en brouillon et s’ouvre aussitôt : choisissez le client et la date de début, puis touchez « Enregistrer ».' },
     { question: 'Modifier un modèle change-t-il le programme de mon client ?', answer: 'Non. Chaque séance posée garde sa propre copie du modèle. Pour appliquer une nouvelle version, retirez la séance du jour et reposez le modèle.' },
   ],
   relatedSlugs: ['modeles-seance', 'import-seance', 'statistiques'],
@@ -48,6 +49,8 @@ La page **Programmes** affiche quatre compteurs (**En cours**, **Clients suivis*
 4. Touchez **Publier le programme**.
 
 Avec un client, le programme passe **En cours** (ou **À venir**). Sans client, il devient un brouillon.
+
+Un nom manquant est signalé directement sous le champ **Nom**, qui reçoit le curseur.
 
 > **Astuce** : depuis la fiche d’un client, le bouton **Assigner un programme** ouvre un nouveau programme avec ce client déjà choisi.
 
@@ -77,9 +80,10 @@ Avant d’ajouter, choisissez dans **Répétition à l’ajout** : **Une fois**,
 
 ## Modifier un programme publié
 
-Ouvrez un programme depuis le hub. Les séances posées ou retirées sont enregistrées aussitôt ; le bouton **Enregistrer** valide les changements de l’en-tête (nom, client, durée, date de début).
+Ouvrez un programme depuis le hub ou depuis la fiche du client (**Modifier le programme**). Les séances posées ou retirées sont enregistrées aussitôt ; le bouton **Enregistrer** valide les changements de l’en-tête (nom, client, durée, date de début) et confirme par **Programme enregistré**. Si vous quittez la page avant d’enregistrer, RCoach vous demande **Quitter sans enregistrer ?** et rappelle les champs modifiés.
 
 - Pour un brouillon, touchez **Attribuer** dans le hub, choisissez le client, puis **Enregistrer**.
+- **Dupliquer** crée une copie en brouillon, sans client, avec les mêmes séances et la même durée, qui démarre aujourd’hui. Pratique pour reprendre un bloc qui a bien marché avec un autre client : choisissez-le dans la copie puis **Enregistrer**.
 - Le bouton **Statistiques** ouvre l’analyse du programme. Voir [Suivre la progression](/help/coach/statistiques).
 - **Importer une séance**, dans le panneau du jour, ajoute une séance depuis un texte, un tableur ou une photo. Voir [Importer une séance existante](/help/coach/import-seance).
 

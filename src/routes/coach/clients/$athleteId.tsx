@@ -235,6 +235,7 @@ function CoachClientDetailPage() {
             />
 
             <ProgramCalendarTile
+              programId={isSelf ? null : insights.program?.id ?? null}
               programName={insights.program?.name ?? null}
               programRange={insights.programRange}
               planned={insights.planned}
