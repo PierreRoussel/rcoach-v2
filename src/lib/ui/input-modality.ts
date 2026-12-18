@@ -6,14 +6,46 @@
 
 export type InputModality = 'keyboard' | 'pointer'
 
-type KeyLike = { key: string; ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean }
+type KeyLike = {
+  key: string
+  ctrlKey?: boolean
+  metaKey?: boolean
+  altKey?: boolean
+  isComposing?: boolean
+  keyCode?: number
+}
 
-/** Une frappe de navigation (Tab, Entrée, Échap, flèches…) ; pas les raccourcis Ctrl/Cmd/Alt. */
+/** Touches de navigation au clavier (WCAG 2.1.1) : les seules qui comptent. */
+const NAVIGATION_KEYS = new Set([
+  'Tab',
+  'Enter',
+  ' ',
+  'Escape',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'Home',
+  'End',
+  'PageUp',
+  'PageDown',
+])
+
+/**
+ * Une frappe de navigation (Tab, Entrée, Échap, flèches…), pas la saisie de texte ni
+ * les raccourcis Ctrl/Cmd/Alt. Le clavier virtuel Android (Gboard) envoie
+ * `Unidentified` / keyCode 229 pendant la composition : compté comme navigation, il
+ * faisait rendre le focus au champ déclencheur à la fermeture d'une modale par le
+ * bouton retour, ce qui rouvrait le clavier (revue F3).
+ */
 export function isKeyboardNavigationEvent(event: KeyLike): boolean {
   if (event.ctrlKey || event.metaKey || event.altKey) {
     return false
   }
-  return event.key !== 'Shift' && event.key !== 'Control' && event.key !== 'Meta' && event.key !== 'Alt'
+  if (event.isComposing || event.keyCode === 229) {
+    return false
+  }
+  return NAVIGATION_KEYS.has(event.key)
 }
 
 let lastModality: InputModality = 'pointer'

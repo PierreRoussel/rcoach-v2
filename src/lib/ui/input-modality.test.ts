@@ -7,13 +7,26 @@ describe('isKeyboardNavigationEvent', () => {
     expect(isKeyboardNavigationEvent({ key: 'Tab' })).toBe(true)
     expect(isKeyboardNavigationEvent({ key: 'Escape' })).toBe(true)
     expect(isKeyboardNavigationEvent({ key: 'Enter' })).toBe(true)
-    expect(isKeyboardNavigationEvent({ key: 'a' })).toBe(true)
+    expect(isKeyboardNavigationEvent({ key: 'ArrowDown' })).toBe(true)
   })
 
   it('ignore les modificateurs seuls et les raccourcis', () => {
     expect(isKeyboardNavigationEvent({ key: 'Shift' })).toBe(false)
     expect(isKeyboardNavigationEvent({ key: 'c', ctrlKey: true })).toBe(false)
     expect(isKeyboardNavigationEvent({ key: 'Tab', metaKey: true })).toBe(false)
+  })
+})
+
+describe('isKeyboardNavigationEvent — saisie et clavier virtuel (F3)', () => {
+  it('ignore la saisie de texte', () => {
+    expect(isKeyboardNavigationEvent({ key: 'a' })).toBe(false)
+    expect(isKeyboardNavigationEvent({ key: 'Backspace' })).toBe(false)
+  })
+
+  it('ignore les frappes du clavier virtuel Android (Gboard)', () => {
+    expect(isKeyboardNavigationEvent({ key: 'Unidentified', keyCode: 229 })).toBe(false)
+    expect(isKeyboardNavigationEvent({ key: 'Enter', keyCode: 229 })).toBe(false)
+    expect(isKeyboardNavigationEvent({ key: 'Enter', isComposing: true })).toBe(false)
   })
 })
 
