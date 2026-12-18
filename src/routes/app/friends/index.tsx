@@ -33,7 +33,7 @@ import { useMyProfile } from '@/hooks/useProfile'
 import { SOCIAL_TABS, parseSocialTab, type SocialTab } from '@/lib/app/main-nav'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { isValidFriendCode, normalizeFriendCode } from '@/lib/social/friend-code'
-import { getFriendProfile } from '@/lib/social/friend-utils'
+import { getFriendProfile, getPendingInvitationLabel } from '@/lib/social/friend-utils'
 import { getSentMotivationDisplay } from '@/lib/social/sent-motivation'
 import { canShareText, shareFriendCode } from '@/lib/social/share-friend-code'
 import { requestConfirm } from '@/lib/ui/confirm-store'
@@ -418,9 +418,7 @@ function FriendsPage() {
               </CardHeader>
               <CardContent className="space-y-2">
                 {pendingOutgoing.map((friendship) => {
-                  const friend = getFriendProfile(friendship, userId)
-                  const label =
-                    friend?.display_name ?? friendship.invited_email ?? 'Invitation'
+                  const label = getPendingInvitationLabel(friendship, userId)
 
                   return (
                     <div

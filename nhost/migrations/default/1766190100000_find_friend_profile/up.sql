@@ -39,17 +39,28 @@ BEGIN
     RAISE EXCEPTION 'Trop de recherches d''amis. Réessayez dans une heure.';
   END IF;
 
-  SELECT jsonb_build_object(
-    'id', p.id,
-    'display_name', p.display_name,
-    'avatar_url', p.avatar_url,
-    'friend_code', p.friend_code
-  )
-  INTO v_profile
-  FROM public.profiles AS p
-  WHERE (v_code <> '' AND p.friend_code = v_code)
-     OR (v_code = '' AND v_email <> '' AND lower(p.email) = v_email)
-  LIMIT 1;
+  IF v_code <> '' THEN
+    SELECT jsonb_build_object(
+      'id', p.id,
+      'display_name', p.display_name,
+      'avatar_url', p.avatar_url,
+      'friend_code', p.friend_code
+    )
+    INTO v_profile
+    FROM public.profiles AS p
+    WHERE p.friend_code = v_code
+    LIMIT 1;
+  ELSE
+    -- Par email : identifiant seul. Le front n'en a besoin que pour créer la demande ;
+    -- ne pas renvoyer nom, avatar ni code ami limite ce qu'apprend quelqu'un qui teste
+    -- des adresses (audit S2). L'existence du compte reste déductible : assumé,
+    -- documenté dans le registre RGPD.
+    SELECT jsonb_build_object('id', p.id)
+    INTO v_profile
+    FROM public.profiles AS p
+    WHERE lower(p.email) = v_email
+    LIMIT 1;
+  END IF;
 
   result.value := COALESCE(v_profile, '{}'::jsonb);
   RETURN result;
