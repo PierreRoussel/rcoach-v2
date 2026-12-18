@@ -265,6 +265,23 @@ export function buildClientWeeklyReview(input: WeeklyReviewInput): ClientWeeklyR
   }
 }
 
+/** Titre court de la semaine affichée, relatif à la semaine en cours (offset ≤ 0). */
+export function weekOffsetTitle(offset: number): string {
+  if (offset === 0) return 'Cette semaine'
+  if (offset === -1) return 'Semaine dernière'
+  return `Il y a ${-offset} semaines`
+}
+
+/** Semaine sans séance (faite ou prévue), sans repas ni pesée partagés. */
+export function isWeeklyReviewEmpty(review: ClientWeeklyReview): boolean {
+  return (
+    review.sessions.done === 0 &&
+    review.sessions.planned === 0 &&
+    (!review.nutrition.shared || review.nutrition.loggedDays === 0) &&
+    (!review.weight.shared || review.weight.entries === 0)
+  )
+}
+
 /** « du 14 au 20 déc. 2026 », « du 28 déc. 2026 au 3 janv. 2027 ». */
 export function weekRangeLabel(monday: Date): string {
   const sunday = addDays(monday, 6)
@@ -362,4 +379,78 @@ export function weeklyReviewMailto(email: string, clientName: string, review: Cl
   const subject = `Ton bilan de la semaine ${review.rangeLabel}`
   const body = `Bonjour${firstName},\n\nVoici ton bilan de la semaine :\n\n${buildWeeklyReviewText(review, clientName)}\n\nÀ bientôt !`
   return `mailto:${email.trim()}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+}
+
+// ---------------------------------------------------------------------------
+// Indicateurs compacts (vue « Bilans de la semaine » multi-clients)
+// ---------------------------------------------------------------------------
+
+export type WeeklyReviewHighlight = {
+  /** Valeur principale, courte. */
+  value: string
+  /** Précision en dessous (variation, objectif…), null si rien à ajouter. */
+  hint: string | null
+}
+
+export type WeeklyReviewHighlights = {
+  sessions: WeeklyReviewHighlight
+  volume: WeeklyReviewHighlight
+  nutrition: WeeklyReviewHighlight
+  weight: WeeklyReviewHighlight
+  records: WeeklyReviewHighlight
+}
+
+/**
+ * Version courte du bilan pour une ligne de liste : mêmes chiffres que la tuile de la
+ * fiche (même `ClientWeeklyReview`), formulés pour tenir dans une cellule.
+ */
+export function weeklyReviewHighlights(review: ClientWeeklyReview): WeeklyReviewHighlights {
+  const { sessions, nutrition, weight, records } = review
+
+  const sessionsHint =
+    sessions.planned === 0
+      ? 'Aucune séance planifiée'
+      : `${sessions.plannedDone} / ${sessions.planned} ${pluralWord(sessions.planned, 'prévue faite', 'prévues faites')}${
+          sessions.upcoming > 0 ? `, ${sessions.upcoming} à venir` : ''
+        }`
+
+  let nutritionHighlight: WeeklyReviewHighlight
+  if (!nutrition.shared) {
+    nutritionHighlight = { value: 'Non partagée', hint: null }
+  } else if (nutrition.loggedDays === 0 || nutrition.avgKcal == null) {
+    nutritionHighlight = { value: 'Aucun repas saisi', hint: null }
+  } else {
+    const target =
+      nutrition.kcalTarget && nutrition.kcalDeltaPct != null ? `${signed(nutrition.kcalDeltaPct)} % vs objectif · ` : ''
+    nutritionHighlight = {
+      value: `${fmt(nutrition.avgKcal)} kcal/j`,
+      hint: `${target}${countLabel(nutrition.loggedDays, 'jour saisi', 'jours saisis')}`,
+    }
+  }
+
+  let weightHighlight: WeeklyReviewHighlight
+  if (!weight.shared) {
+    weightHighlight = { value: 'Non partagé', hint: null }
+  } else if (weight.latest == null) {
+    weightHighlight = { value: 'Aucune pesée', hint: null }
+  } else {
+    weightHighlight = {
+      value: `${fmt(weight.latest, 1)} kg`,
+      hint: weight.delta == null ? null : `${signed(weight.delta, 1)} kg`,
+    }
+  }
+
+  return {
+    sessions: { value: countLabel(sessions.done, 'séance', 'séances'), hint: sessionsHint },
+    volume: {
+      value: formatVolumeKg(review.volumeKg),
+      hint: review.volumeDeltaPct == null ? null : `${signed(review.volumeDeltaPct)} % vs semaine précédente`,
+    },
+    nutrition: nutritionHighlight,
+    weight: weightHighlight,
+    records: {
+      value: records.length === 0 ? 'Aucun' : countLabel(records.length, 'record', 'records'),
+      hint: records.length === 0 ? null : records.map((record) => record.exerciseName).join(', '),
+    },
+  }
 }

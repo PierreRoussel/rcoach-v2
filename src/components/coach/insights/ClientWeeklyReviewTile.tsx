@@ -1,20 +1,20 @@
-import { ChevronLeft, ChevronRight, Copy, Mail, Trophy } from 'lucide-react'
+import { Trophy } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
-import { toast } from 'sonner'
 
 import { Eyebrow, InsightTile } from '@/components/coach/insights/ClientInsightTiles'
+import { WeeklyReviewActionButtons, WeeklyReviewWeekNav } from '@/components/coach/insights/weekly-review-controls'
 import { CoachHelpLink } from '@/components/help/CoachHelpLink'
-import { Button } from '@/components/ui/button'
 import { RC } from '@/components/workout/recap/colors'
 import { CLIENT_WORKOUT_DAYS } from '@/hooks/useCoachClientInsights'
 import {
   buildClientWeeklyReview,
   buildWeeklyReviewText,
   formatVolumeKg,
+  isWeeklyReviewEmpty,
   nutritionSummary,
   sessionsSummary,
+  weekOffsetTitle,
   weekStartFromOffset,
-  weeklyReviewMailto,
   weightSummary,
   type WeeklyReviewInput,
 } from '@/lib/coach/client-weekly-review'
@@ -33,7 +33,8 @@ type ClientWeeklyReviewTileProps = Omit<WeeklyReviewInput, 'weekOf'> & {
   email?: string | null
 }
 
-function Stat({
+/** Cellule chiffrée du bilan (tuile de la fiche et page « Bilans de la semaine »). */
+export function WeeklyReviewStat({
   label,
   children,
   hint,
@@ -51,12 +52,6 @@ function Stat({
       {hint ? <dd className="m-0 text-xs text-text3">{hint}</dd> : null}
     </div>
   )
-}
-
-function weekTitle(offset: number) {
-  if (offset === 0) return 'Cette semaine'
-  if (offset === -1) return 'Semaine dernière'
-  return `Il y a ${-offset} semaines`
 }
 
 /** « Bilan de la semaine » de la fiche client (SPEC-COACH-010, calculé à la volée). */
@@ -89,20 +84,7 @@ export function ClientWeeklyReviewTile({
     })
   }, [offset, workouts, planned, meals, weights, calorieTarget, proteinTargetG, bodyMetrics, nutrition, now])
   const text = useMemo(() => buildWeeklyReviewText(review, clientName), [review, clientName])
-  const isEmpty =
-    review.sessions.done === 0 &&
-    review.sessions.planned === 0 &&
-    (!review.nutrition.shared || review.nutrition.loggedDays === 0) &&
-    (!review.weight.shared || review.weight.entries === 0)
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text)
-      toast.success('Bilan copié : collez-le dans un message ou un email.')
-    } catch {
-      toast.error('Copie impossible : sélectionnez le texte du bilan à la main.')
-    }
-  }
+  const isEmpty = isWeeklyReviewEmpty(review)
 
   const titleId = 'client-weekly-review-title'
   return (
@@ -113,35 +95,11 @@ export function ClientWeeklyReviewTile({
             <span id={titleId}>Bilan de la semaine</span>
           </Eyebrow>
           <p className="m-0 mt-0.5 text-lg font-extrabold" aria-live="polite" data-testid="weekly-review-range">
-            {weekTitle(offset)} <span className="font-semibold text-text2">· {review.rangeLabel}</span>
+            {weekOffsetTitle(offset)} <span className="font-semibold text-text2">· {review.rangeLabel}</span>
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="tonal"
-            size="icon-tonal"
-            aria-label="Semaine précédente"
-            disabled={offset <= -WEEKLY_REVIEW_MAX_WEEKS_BACK}
-            onClick={() => setOffset((value) => value - 1)}
-          >
-            <ChevronLeft className="size-5" aria-hidden />
-          </Button>
-          {offset !== 0 ? (
-            <Button type="button" variant="tonal" size="sm" onClick={() => setOffset(0)}>
-              Cette semaine
-            </Button>
-          ) : null}
-          <Button
-            type="button"
-            variant="tonal"
-            size="icon-tonal"
-            aria-label="Semaine suivante"
-            disabled={offset >= 0}
-            onClick={() => setOffset((value) => value + 1)}
-          >
-            <ChevronRight className="size-5" aria-hidden />
-          </Button>
+          <WeeklyReviewWeekNav offset={offset} onChange={setOffset} maxWeeksBack={WEEKLY_REVIEW_MAX_WEEKS_BACK} />
           <CoachHelpLink slug="fiche-client" label="le bilan de la semaine" />
         </div>
       </div>
@@ -156,13 +114,13 @@ export function ClientWeeklyReviewTile({
           aria-labelledby={titleId}
           data-testid="weekly-review-stats"
         >
-          <Stat label="Séances" hint={review.sessions.prescribed > 0 ? `dont ${countLabel(review.sessions.prescribed, 'prescription réalisée', 'prescriptions réalisées')}` : undefined}>
+          <WeeklyReviewStat label="Séances" hint={review.sessions.prescribed > 0 ? `dont ${countLabel(review.sessions.prescribed, 'prescription réalisée', 'prescriptions réalisées')}` : undefined}>
             {sessionsSummary(review)}
-          </Stat>
-          <Stat label="Régularité" hint={review.avgRpe != null ? `RPE moyen ${review.avgRpe.toLocaleString('fr-FR')}` : undefined}>
+          </WeeklyReviewStat>
+          <WeeklyReviewStat label="Régularité" hint={review.avgRpe != null ? `RPE moyen ${review.avgRpe.toLocaleString('fr-FR')}` : undefined}>
             {review.activeDays} / 7 jours actifs
-          </Stat>
-          <Stat
+          </WeeklyReviewStat>
+          <WeeklyReviewStat
             label="Volume"
             hint={
               review.volumeDeltaPct == null
@@ -171,8 +129,8 @@ export function ClientWeeklyReviewTile({
             }
           >
             {formatVolumeKg(review.volumeKg)}
-          </Stat>
-          <Stat
+          </WeeklyReviewStat>
+          <WeeklyReviewStat
             label="FC moyenne"
             hint={
               review.heartRate.measuredCount > 0
@@ -181,14 +139,14 @@ export function ClientWeeklyReviewTile({
             }
           >
             {review.heartRate.avgBpm != null ? `${review.heartRate.avgBpm} bpm` : '—'}
-          </Stat>
-          <Stat className="sm:col-span-2" label="Nutrition" hint={review.nutrition.shared ? undefined : NOT_SHARED_HOW_TO}>
+          </WeeklyReviewStat>
+          <WeeklyReviewStat className="sm:col-span-2" label="Nutrition" hint={review.nutrition.shared ? undefined : NOT_SHARED_HOW_TO}>
             <span data-testid="weekly-review-nutrition">{nutritionSummary(review.nutrition)}</span>
-          </Stat>
-          <Stat className="sm:col-span-2" label="Poids" hint={review.weight.shared ? undefined : NOT_SHARED_HOW_TO}>
+          </WeeklyReviewStat>
+          <WeeklyReviewStat className="sm:col-span-2" label="Poids" hint={review.weight.shared ? undefined : NOT_SHARED_HOW_TO}>
             <span data-testid="weekly-review-weight">{weightSummary(review.weight)}</span>
-          </Stat>
-          <Stat
+          </WeeklyReviewStat>
+          <WeeklyReviewStat
             className="sm:col-span-2 xl:col-span-4"
             label="Records"
             hint="Meilleure série (1RM estimé) au-dessus des 4 derniers mois de séances."
@@ -208,23 +166,12 @@ export function ClientWeeklyReviewTile({
                   ))}
                 </ul>
             )}
-          </Stat>
+          </WeeklyReviewStat>
         </dl>
       )}
 
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button type="button" variant="define" onClick={() => void copy()} data-testid="weekly-review-copy">
-          <Copy className="size-4" aria-hidden />
-          Copier le bilan
-        </Button>
-        {email ? (
-          <Button variant="soft" size="sm" asChild>
-            <a href={weeklyReviewMailto(email, clientName, review)} aria-label={`Envoyer le bilan par email à ${clientName}`}>
-              <Mail className="size-4" aria-hidden />
-              Envoyer par email
-            </a>
-          </Button>
-        ) : null}
+        <WeeklyReviewActionButtons text={text} review={review} clientName={clientName} email={email} />
       </div>
     </InsightTile>
   )

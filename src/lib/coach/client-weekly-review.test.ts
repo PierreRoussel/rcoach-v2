@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest'
 import {
   buildClientWeeklyReview,
   buildWeeklyReviewText,
+  isWeeklyReviewEmpty,
+  weekOffsetTitle,
   weekRangeLabel,
+  weeklyReviewHighlights,
   weekStartFromOffset,
   sessionsSummary,
   weeklyReviewMailto,
@@ -234,5 +237,66 @@ describe('weeklyReviewMailto', () => {
     const body = decodeURIComponent(href.split('&body=')[1])
     expect(body.startsWith('Bonjour Léa,')).toBe(true)
     expect(body).toContain('Bilan de la semaine du 14 au 20 déc. 2026 — Léa Martin')
+  })
+})
+
+describe('weekOffsetTitle', () => {
+  it('nomme la semaine relativement à la semaine en cours', () => {
+    expect(weekOffsetTitle(0)).toBe('Cette semaine')
+    expect(weekOffsetTitle(-1)).toBe('Semaine dernière')
+    expect(weekOffsetTitle(-3)).toBe('Il y a 3 semaines')
+  })
+})
+
+describe('isWeeklyReviewEmpty', () => {
+  it('vide sans séance, repas ni pesée ; non vide dès une séance prévue', () => {
+    expect(isWeeklyReviewEmpty(build({}))).toBe(true)
+    expect(isWeeklyReviewEmpty(build({ planned: [planned('s1', '2026-12-15')] }))).toBe(false)
+    expect(isWeeklyReviewEmpty(build({ meals: [{ logged_date: '2026-12-15', calories: 1800 }] }))).toBe(false)
+  })
+
+  it('ignore les données santé non partagées', () => {
+    const review = build({
+      access: NONE_SHARED,
+      meals: [{ logged_date: '2026-12-15', calories: 1800 }],
+      weights: [{ weight_kg: 80, logged_at: '2026-12-15T08:00:00' }],
+    })
+    expect(isWeeklyReviewEmpty(review)).toBe(true)
+  })
+})
+
+describe('weeklyReviewHighlights', () => {
+  it('résume la semaine en valeurs courtes', () => {
+    const review = build({
+      workouts: [
+        workout('prev', '2026-12-08T18:00:00', [['Squat', 100, 5]]),
+        workout('now', '2026-12-15T18:00:00', [['Squat', 110, 5]]),
+      ],
+      planned: [planned('s1', '2026-12-15'), planned('s2', '2026-12-19')],
+      meals: [{ logged_date: '2026-12-15', calories: 2300, protein_g: 150 }],
+      calorieTarget: 2000,
+      weights: [
+        { weight_kg: 80, logged_at: '2026-12-10T08:00:00' },
+        { weight_kg: 79.5, logged_at: '2026-12-16T08:00:00' },
+      ],
+    })
+    const highlights = weeklyReviewHighlights(review)
+    expect(highlights.sessions).toEqual({ value: '1 séance', hint: '1 / 2 prévues faites, 1 à venir' })
+    expect(highlights.volume).toEqual({ value: '550 kg', hint: '+10 % vs semaine précédente' })
+    expect(highlights.nutrition).toEqual({ value: '2\u202f300 kcal/j', hint: '+15 % vs objectif · 1 jour saisi' })
+    expect(highlights.weight).toEqual({ value: '79,5 kg', hint: '−0,5 kg' })
+    expect(highlights.records).toEqual({ value: '1 record', hint: 'Squat' })
+  })
+
+  it('signale les données non partagées et les semaines sans saisie', () => {
+    const hidden = weeklyReviewHighlights(build({ access: NONE_SHARED }))
+    expect(hidden.nutrition).toEqual({ value: 'Non partagée', hint: null })
+    expect(hidden.weight).toEqual({ value: 'Non partagé', hint: null })
+    const empty = weeklyReviewHighlights(build({}))
+    expect(empty.sessions).toEqual({ value: '0 séance', hint: 'Aucune séance planifiée' })
+    expect(empty.volume.hint).toBeNull()
+    expect(empty.nutrition.value).toBe('Aucun repas saisi')
+    expect(empty.weight.value).toBe('Aucune pesée')
+    expect(empty.records).toEqual({ value: 'Aucun', hint: null })
   })
 })
