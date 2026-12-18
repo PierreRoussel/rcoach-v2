@@ -38,6 +38,8 @@ type PortionPickerSheetProps = {
   food: Food | null
   initialPortion?: PortionInput | null
   confirmLabel?: string
+  /** Consigne sous le nom (ajout par défaut, modification depuis un repas). */
+  description?: string
   onConfirm: (portion: PortionInput) => void
   isSubmitting?: boolean
 }
@@ -77,6 +79,7 @@ export function PortionPickerSheet({
   food,
   initialPortion = null,
   confirmLabel = 'Ajouter',
+  description = 'Choisissez la quantité à ajouter.',
   onConfirm,
   isSubmitting = false,
 }: PortionPickerSheetProps) {
@@ -130,7 +133,7 @@ export function PortionPickerSheet({
               <DrawerDescription>
                 {food.brand ? `${food.brand} · ` : ''}
                 {food.source === 'rcoach' ? `${RCOACH_FOOD_LABEL}. ` : ''}
-                Choisissez la quantité à ajouter.
+                {description}
               </DrawerDescription>
             </div>
             <FoodFavoriteButton foodId={food.id} />

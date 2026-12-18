@@ -24,7 +24,7 @@ import {
   isQuickMealEntry,
   mealEntryToPortionInput,
 } from '@/lib/nutrition/meal-entry-display'
-import { formatCalories } from '@/lib/nutrition/nutrient-math'
+import { formatCalories, type PortionInput } from '@/lib/nutrition/nutrient-math'
 import { MEAL_LABELS, type MealLogEntry, type MealType } from '@/lib/nutrition/types'
 import { APP_BOTTOM_NAV_OFFSET } from '@/lib/workout/fab-layout'
 import { describeActionError } from '@/lib/ui/query-error'
@@ -62,7 +62,7 @@ function MealDetailPage() {
   const swipeTip = useDismissibleTip('meal-swipe-delete')
   const [editingEntry, setEditingEntry] = useState<MealLogEntry | null>(null)
   const [detailEntry, setDetailEntry] = useState<MealLogEntry | null>(null)
-  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
 
   useDietMealBackNavigation(date)
 
@@ -82,8 +82,37 @@ function MealDetailPage() {
     fat: (daySummary?.targets.fatG ?? 0) * mealCalorieShare,
   }
 
+  function handleUpdatePortion(portion: PortionInput) {
+    if (!editingEntry?.food) {
+      return
+    }
+
+    setActionError(null)
+    void updateEntry
+      .mutateAsync({
+        id: editingEntry.id,
+        loggedDate: date,
+        mealType,
+        food: editingEntry.food,
+        portion,
+      })
+      .then((result) => {
+        setEditingEntry(null)
+        toast('Quantité modifiée', {
+          toasterId: MEAL_TOASTER_ID,
+          description: result.offline
+            ? 'Enregistré localement. Synchronisation à la reconnexion.'
+            : undefined,
+        })
+      })
+      .catch((error: unknown) => {
+        setEditingEntry(null)
+        setActionError(describeActionError(error, 'Impossible de modifier la quantité.'))
+      })
+  }
+
   async function handleDeleteEntry(entry: MealLogEntry) {
-    setDeleteError(null)
+    setActionError(null)
 
     try {
       await deleteEntry.mutateAsync({ id: entry.id, loggedDate: date })
@@ -100,14 +129,14 @@ function MealDetailPage() {
             </span>
           ),
           onClick: () => {
-            void restoreEntry.mutateAsync({ entry }).catch((error: Error) => {
-              setDeleteError(error.message || 'Impossible de restaurer cet aliment.')
+            void restoreEntry.mutateAsync({ entry }).catch((error: unknown) => {
+              setActionError(describeActionError(error, 'Impossible de restaurer cet aliment.'))
             })
           },
         },
       })
     } catch (error) {
-      setDeleteError(
+      setActionError(
         describeActionError(error, 'Impossible de supprimer cet aliment.'),
       )
     }
@@ -200,9 +229,12 @@ function MealDetailPage() {
       ) : null}
 
       <Card className={entries.length === 0 ? 'gap-2 px-5 py-8' : 'gap-0 p-0'}>
-        {deleteError ? (
-          <p className="mx-5 mt-4 rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            {deleteError}
+        {actionError ? (
+          <p
+            role="alert"
+            className="mx-5 mt-4 rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          >
+            {actionError}
           </p>
         ) : null}
 
@@ -295,22 +327,9 @@ function MealDetailPage() {
         food={editingEntry?.food ?? null}
         initialPortion={editingEntry ? mealEntryToPortionInput(editingEntry) : null}
         confirmLabel="Enregistrer"
+        description="Modifiez la quantité de cet aliment."
         isSubmitting={updateEntry.isPending}
-        onConfirm={(portion) => {
-          if (!editingEntry?.food) {
-            return
-          }
-
-          void updateEntry
-            .mutateAsync({
-              id: editingEntry.id,
-              loggedDate: date,
-              mealType,
-              food: editingEntry.food,
-              portion,
-            })
-            .then(() => setEditingEntry(null))
-        }}
+        onConfirm={handleUpdatePortion}
       />
 
       <Toaster
