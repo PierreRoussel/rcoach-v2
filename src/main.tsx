@@ -10,12 +10,9 @@ import { AuthProvider } from '@/lib/nhost/AuthProvider'
 import { queryClient } from '@/lib/query-client'
 import { resolveViewTransitionTypes } from '@/lib/router/view-transition-types'
 import { installViewTransitionErrorGuard } from '@/lib/router/view-transition-guard'
-import { routeTree as routeTreeAndroid } from '@/routeTree.android.gen'
-import { routeTree as routeTreeWeb } from '@/routeTree.gen'
-
-const routeTree = (
-  import.meta.env.VITE_BUILD_TARGET === 'android' ? routeTreeAndroid : routeTreeWeb
-) as typeof routeTreeWeb
+// En mode android, vite.config.ts redirige cet import vers routeTree.android.gen :
+// le shell natif n'embarque pas les routes web (blog, aide, marketing).
+import { routeTree } from '@/routeTree.gen'
 
 import './index.css'
 import { installSchemaFallbackReprobe } from '@/lib/graphql/schema-fallback-reprobe'

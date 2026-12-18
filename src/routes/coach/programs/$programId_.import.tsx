@@ -14,6 +14,7 @@ import {
 } from '@/lib/coach/program-session-import'
 import { localTodayIso } from '@/lib/coach/program-builder'
 import { programDayImportScope } from '@/lib/session-import/import-scope'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export const Route = createFileRoute('/coach/programs/$programId_/import')({
   validateSearch: (search: Record<string, unknown>): { day?: string } => {
@@ -48,7 +49,7 @@ function ProgramSessionImportPage() {
   if (error || !program) {
     return (
       <p className="text-sm text-destructive">
-        {error instanceof Error ? error.message : 'Programme introuvable.'}
+        {describeActionError(error, 'Programme introuvable.')}
       </p>
     )
   }

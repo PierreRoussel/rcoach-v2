@@ -16,6 +16,8 @@ import {
   computeWorkoutVolume,
   formatWorkoutVolume,
 } from '@/lib/stats/workout-metrics'
+import { countLabel } from '@/lib/i18n/plural'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export const Route = createFileRoute('/share/workout/$shareToken')({
   component: SharedWorkoutPage,
@@ -42,7 +44,7 @@ function SharedWorkoutPage() {
     return (
       <div className="mx-auto min-h-svh max-w-lg bg-background p-4">
         {pageMeta}
-        <p className="text-sm text-muted-foreground">Chargement...</p>
+        <p className="text-sm text-muted-foreground">Chargement…</p>
       </div>
     )
   }
@@ -53,7 +55,7 @@ function SharedWorkoutPage() {
         {pageMeta}
         <BrandLogo compact />
         <p className="mt-6 text-sm text-destructive">
-          {error instanceof Error ? error.message : 'Séance introuvable.'}
+          {describeActionError(error, 'Séance introuvable.')}
         </p>
       </div>
     )
@@ -83,7 +85,7 @@ function SharedWorkoutPage() {
           </ScaledStory>
         ) : (
           <p role="status" className="text-center text-sm text-muted-foreground">
-            Chargement de la story...
+            Chargement de la story…
           </p>
         )}
 
@@ -106,7 +108,7 @@ function SharedWorkoutPage() {
           <Pill tone="solid-primary">{formatWorkoutVolume(volumeKg)}</Pill>
           <Pill tone="solid-gold" className="gap-1">
             <Trophy className="size-3" />
-            {workout.workout_exercises.length} exercice(s)
+            {countLabel(workout.workout_exercises.length, 'exercice')}
           </Pill>
         </div>
 

@@ -136,17 +136,29 @@ export default defineConfig(({ mode }) => {
   ],
   resolve: {
     dedupe: ['@capacitor/core'],
-    alias: {
-      '@': path.resolve(__dirname, './src'),
-      '@rcoach/capacitor-health-connect': path.resolve(
-        __dirname,
-        './packages/capacitor-health-connect/src/index.ts',
-      ),
-      '@rcoach/capacitor-wear-bridge': path.resolve(
-        __dirname,
-        './packages/capacitor-wear-bridge/src/index.ts',
-      ),
-    },
+    alias: [
+      // Shell Android : main.tsx importe « @/routeTree.gen » ; en mode android on le
+      // remplace par l'arbre réduit pour que Rollup n'embarque ni le blog, ni l'aide,
+      // ni les pages marketing (les deux arbres ont des effets de bord à l'import,
+      // un simple ternaire ne suffit pas à éliminer l'autre branche).
+      ...(isAndroidShell
+        ? [
+            {
+              find: /^@\/routeTree\.gen$/,
+              replacement: path.resolve(__dirname, './src/routeTree.android.gen.ts'),
+            },
+          ]
+        : []),
+      { find: '@', replacement: path.resolve(__dirname, './src') },
+      {
+        find: '@rcoach/capacitor-health-connect',
+        replacement: path.resolve(__dirname, './packages/capacitor-health-connect/src/index.ts'),
+      },
+      {
+        find: '@rcoach/capacitor-wear-bridge',
+        replacement: path.resolve(__dirname, './packages/capacitor-wear-bridge/src/index.ts'),
+      },
+    ],
   },
   server: {
     proxy: {

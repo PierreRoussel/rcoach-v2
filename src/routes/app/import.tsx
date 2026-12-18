@@ -21,6 +21,8 @@ import {
 import { INSERT_WORKOUT } from '@/lib/graphql/operations'
 import { graphqlRequest } from '@/lib/graphql/request'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+import { countLabel, pluralWord } from '@/lib/i18n/plural'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export const Route = createFileRoute('/app/import')({
   component: ImportPage,
@@ -68,13 +70,11 @@ function ImportPage() {
       }
 
       setProgress(
-        `Termine : ${imported} séance(s) importée(s), ${skipped} ignorée(s).`,
+        `Terminé : ${countLabel(imported, 'séance importée', 'séances importées')}, ${skipped} ${pluralWord(skipped, 'ignorée')}.`,
       )
     } catch (importError) {
       setError(
-        importError instanceof Error
-          ? importError.message
-          : 'Import impossible.',
+        describeActionError(importError, 'Import impossible.'),
       )
     } finally {
       setIsImporting(false)
@@ -112,7 +112,7 @@ function ImportPage() {
               Choisir un fichier CSV
             </span>
             <span className="mt-1 text-xs text-muted-foreground">
-              {isImporting ? 'Import en cours...' : 'Cliquez pour parcourir'}
+              {isImporting ? 'Import en cours…' : 'Cliquez pour parcourir'}
             </span>
             <input
               type="file"
@@ -141,7 +141,7 @@ function ImportPage() {
               setError(null)
             }}
           >
-            Reinitialiser
+            Réinitialiser
           </Button>
         </CardContent>
       </Card>

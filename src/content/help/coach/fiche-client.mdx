@@ -1,7 +1,7 @@
 export const meta = {
   title: 'Lire la fiche client : suivi, tuiles et actions rapides',
-  description: 'Retrouvez tout le suivi d’un client sur une page : identité, décrochage, assiduité, tonnage, diète, poids, séances réalisées et actions rapides.',
-  updatedAt: '2026-12-17',
+  description: 'Retrouvez tout le suivi d’un client sur une page : identité, décrochage, assiduité, bilan de la semaine, tonnage, diète, poids, séances réalisées et actions rapides.',
+  updatedAt: '2026-12-18',
   section: 'clients',
   order: 5,
   screens: [
@@ -20,6 +20,7 @@ export const meta = {
   faq: [
     { question: 'Pourquoi certaines tuiles affichent « Non partagé par l’athlète » ?', answer: 'Le poids, les mensurations et la nutrition ne vous sont visibles que si votre client choisit de les partager. Tant qu’il ne l’a pas fait, les tuiles Diète, Poids et Maintenance restent masquées. Il peut l’activer dans Profil, puis Mon coach.' },
     { question: 'Mon client voit-il ce que je saisis dans sa fiche ?', answer: 'Il voit l’identité que vous détenez (nom, naissance, téléphone, email de contact) dans la carte Mon coach de son app. Ces informations sont effacées si vous supprimez ce client.' },
+    { question: 'Comment envoyer son bilan de la semaine à un client ?', answer: 'Dans la tuile Bilan de la semaine, choisissez la semaine avec les flèches, puis touchez « Copier le bilan » pour le coller dans un message, ou « Envoyer par email » si l’adresse du client est connue. La nutrition et le poids n’y figurent que si le client les partage.' },
     { question: 'À quoi sert la date de naissance ?', answer: 'Elle donne l’âge du client, utilisé en priorité pour estimer son métabolisme de base dans la tuile de maintien calorique. Sans elle, RCoach utilise l’âge saisi par l’athlète lui-même.' },
   ],
   relatedSlugs: ['partage-donnees', 'facturation-client', 'tableau-de-bord'],
@@ -51,6 +52,24 @@ La tuile **Identité** affiche le prénom, le nom, la date de naissance (avec l�
 Ces informations ne sont visibles que de vous et de votre client. Elles sont effacées si vous supprimez ce client.
 
 À côté, la tuile **Facturation** suit ce que le client vous doit : voir [Facturation et suivi administratif d’un client](/help/coach/facturation-client).
+
+## Le bilan de la semaine
+
+La tuile **Bilan de la semaine** résume une semaine du lundi au dimanche, prête à commenter avec votre client :
+
+- **Séances** : les séances réalisées, et combien des séances prévues au programme ont été faites (une séance décalée d’un jour compte). Pour la semaine en cours, les séances encore **à venir** sont indiquées à part.
+- **Régularité** : le nombre de jours où le client s’est entraîné, sur 7, avec son RPE moyen.
+- **Volume** : le tonnage de la semaine et sa variation par rapport à la semaine précédente.
+- **FC moyenne** : la fréquence cardiaque moyenne des séances mesurées par une montre.
+- **Nutrition** : les calories et les protéines moyennes par jour saisi, comparées à ses objectifs.
+- **Poids** : la dernière pesée de la semaine et l’écart avec la pesée précédente.
+- **Records** : les exercices où la meilleure série (1RM estimé) dépasse tout ce que le client a fait sur les 4 derniers mois.
+
+Les flèches **Semaine précédente** et **Semaine suivante** changent de semaine, jusqu’à 15 semaines en arrière ; **Cette semaine** vous ramène à la semaine en cours.
+
+Touchez **Copier le bilan** pour obtenir un texte clair, à coller dans un message ou un email. Si vous connaissez l’adresse du client, **Envoyer par email** ouvre votre messagerie avec le bilan déjà rédigé : relisez-le et ajoutez votre commentaire avant d’envoyer.
+
+> **Bon à savoir** : la nutrition et le poids n’apparaissent dans le bilan, copié ou envoyé, que si votre client les partage. Sinon, le bilan indique « Non partagé par l’athlète ».
 
 ## Les tuiles de suivi
 

@@ -21,6 +21,7 @@ import {
 import type { RecapModel } from '@/lib/workout/recap-metrics'
 import { readFileAsDataUrl } from '@/lib/workout/share-image'
 import { cn } from '@/lib/utils'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type FeedPublishDrawerProps = {
   open: boolean
@@ -71,7 +72,7 @@ export function FeedPublishDrawer({ open, onOpenChange, workoutId, model }: Feed
       onOpenChange(false)
     } catch (publishError) {
       setError(
-        publishError instanceof Error ? publishError.message : 'Impossible de publier la séance.',
+        describeActionError(publishError, 'Impossible de publier la séance.'),
       )
     }
   }

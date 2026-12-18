@@ -49,7 +49,7 @@ export function GoalsSection() {
     })
 
   if (goalLoading) {
-    return <p className="text-sm text-muted-foreground">Chargement des objectifs...</p>
+    return <p className="text-sm text-muted-foreground">Chargement des objectifs…</p>
   }
 
   return (

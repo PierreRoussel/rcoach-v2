@@ -15,6 +15,7 @@ import {
   type TdeeEstimate,
 } from '@/lib/coach/body-metrics'
 import type { InsightMeal, InsightWeight } from '@/lib/coach/client-insights'
+import { pluralWord } from '@/lib/i18n/plural'
 
 export type BodyView = 'diet' | 'weight' | 'combined'
 
@@ -397,7 +398,7 @@ export function MaintenanceTile({ estimate, bmr }: { estimate: TdeeEstimate; bmr
         jours à 0 kcal sont exclus.
         {bmr.status === 'ok'
           ? ` Métabolisme de base : Mifflin-St Jeor (${bmr.sex === 'male' ? 'homme' : 'femme'}, ${bmr.age} ans, ${fmt(bmr.heightCm)} cm, ${fmt(bmr.weightKg, 1)} kg).`
-          : ` Métabolisme de base indisponible : ${bmr.missing.join(', ')} non renseigné(s).`}
+          : ` Métabolisme de base indisponible : ${bmr.missing.join(', ')} ${pluralWord(bmr.missing.length, 'non renseigné', 'non renseignés')}.`}
       </span>
     </section>
   )

@@ -63,7 +63,7 @@ export function AdminSupportTab({
               </button>
             </div>
           ) : isLoading ? (
-            <p className="text-sm text-muted-foreground">Chargement des demandes...</p>
+            <p className="text-sm text-muted-foreground">Chargement des demandes…</p>
           ) : (
             <AdminDataTable
               rows={requests ?? []}

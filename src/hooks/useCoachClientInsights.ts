@@ -16,6 +16,7 @@ import {
 } from '@/lib/coach/client-insights'
 import { GET_COACH_CLIENT_INSIGHTS, GET_COACH_PORTFOLIO } from '@/lib/graphql/operations'
 import { graphqlRequest } from '@/lib/graphql/request'
+import { macroGramsFromPercentages } from '@/lib/nutrition/tdee'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 
 /** Fenêtres de données (jours). */
@@ -32,10 +33,21 @@ export type CoachClientInsightsData = {
   workouts: InsightWorkout[]
   meals: InsightMeal[]
   calorieTarget: number | null
+  /** Objectif de protéines (g/j) dérivé de la cible calorique et de la part protéines. */
+  proteinTargetG: number | null
   weights: InsightWeight[]
   programs: InsightProgram[]
   /** Mensurations saisies par l'athlète (métabolisme de base). */
   measurements: { sex: 'male' | 'female' | null; age: number | null; height_cm: number | null } | null
+}
+
+function proteinTargetFromSettings(
+  settings: { daily_calorie_target: number | null; protein_pct: number | string | null } | null,
+): number | null {
+  const kcal = settings?.daily_calorie_target ?? null
+  const pct = Number(settings?.protein_pct)
+  if (!kcal || !Number.isFinite(pct) || pct <= 0) return null
+  return macroGramsFromPercentages(kcal, 0, pct, 0).proteinG
 }
 
 export function useCoachClientInsights(athleteId: string) {
@@ -49,7 +61,7 @@ export function useCoachClientInsights(athleteId: string) {
         profiles_by_pk: { id: string; display_name: string } | null
         workouts: InsightWorkout[]
         meal_log_entries: InsightMeal[]
-        nutrition_settings_by_pk: { daily_calorie_target: number | null } | null
+        nutrition_settings_by_pk: { daily_calorie_target: number | null; protein_pct: number | string | null } | null
         user_measurements_by_pk: CoachClientInsightsData['measurements']
         weight_entries: InsightWeight[]
         programs: InsightProgram[]
@@ -64,6 +76,7 @@ export function useCoachClientInsights(athleteId: string) {
         workouts: data.workouts,
         meals: data.meal_log_entries,
         calorieTarget: data.nutrition_settings_by_pk?.daily_calorie_target ?? null,
+        proteinTargetG: proteinTargetFromSettings(data.nutrition_settings_by_pk),
         weights: data.weight_entries.map((entry) => ({
           ...entry,
           weight_kg: Number(entry.weight_kg),

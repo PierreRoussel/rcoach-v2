@@ -20,6 +20,7 @@ import {
 } from '@/hooks/useSubscription'
 import { isManagedByBillingProviderError } from '@/lib/subscription/trial-eligibility'
 import { PREMIUM_PLAN } from '@/lib/subscription/plans'
+import { describeActionError } from '@/lib/ui/query-error'
 
 const CANCELLATION_REASONS = [
   'Trop cher',
@@ -98,9 +99,7 @@ export function CancelSubscriptionFlow({
       }
 
       setError(
-        caughtError instanceof Error
-          ? caughtError.message
-          : 'Impossible de résilier l’abonnement pour le moment.',
+        describeActionError(caughtError, 'Impossible de résilier l’abonnement pour le moment.'),
       )
     }
   }

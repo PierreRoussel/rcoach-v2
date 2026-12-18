@@ -17,6 +17,7 @@ import type { WorkoutTemplate } from '@/lib/graphql/operations'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 import { DEFAULT_EMOM_COUNTDOWN_SECONDS } from '@/lib/workout/emom-store'
 import { templateExercisesToActive } from '@/lib/workout/template-mapper'
+import { describeActionError } from '@/lib/ui/query-error'
 
 /** Ajout d'une séance du catalogue (plafond gratuit) et lancement direct sans copie. */
 export function useCatalogTemplateActions() {
@@ -51,7 +52,7 @@ export function useCatalogTemplateActions() {
       if (failure instanceof CatalogImportError && failure.capReached) {
         setLimitDialogOpen(true)
       }
-      setError(failure instanceof Error ? failure.message : "Impossible d'ajouter le modèle.")
+      setError(describeActionError(failure, "Impossible d'ajouter le modèle."))
     }
   }
 

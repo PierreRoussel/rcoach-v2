@@ -9,6 +9,7 @@ import {
 } from '@/lib/onboarding/profile-form'
 import type { NutritionSex } from '@/lib/nutrition/types'
 import { cn } from '@/lib/utils'
+import { describeActionError } from '@/lib/ui/query-error'
 
 const STEPS = ['sex', 'age', 'height', 'weight'] as const
 
@@ -71,9 +72,7 @@ export function ProfileOnboardingSteps({
       await onComplete(data)
     } catch (finishError) {
       setError(
-        finishError instanceof Error
-          ? finishError.message
-          : 'Impossible de sauvegarder vos informations.',
+        describeActionError(finishError, 'Impossible de sauvegarder vos informations.'),
       )
     } finally {
       setIsSubmitting(false)
@@ -106,9 +105,7 @@ export function ProfileOnboardingSteps({
       await onSkipAll()
     } catch (skipError) {
       setError(
-        skipError instanceof Error
-          ? skipError.message
-          : 'Impossible de terminer l\'onboarding.',
+        describeActionError(skipError, 'Impossible de terminer l\'onboarding.'),
       )
     } finally {
       setIsSubmitting(false)
@@ -243,7 +240,7 @@ export function ProfileOnboardingSteps({
               disabled={isSubmitting}
               onClick={() => void handleContinue()}
             >
-              {isSubmitting ? 'Enregistrement...' : isLastStep ? 'Terminer' : 'Continuer'}
+              {isSubmitting ? 'Enregistrement…' : isLastStep ? 'Terminer' : 'Continuer'}
             </Button>
             <Button
               type="button"

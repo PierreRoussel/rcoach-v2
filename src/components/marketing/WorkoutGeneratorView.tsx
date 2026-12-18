@@ -32,6 +32,7 @@ import { faqPageJsonLd, howToJsonLd, organizationJsonLd } from '@/lib/seo/json-l
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { AEO_HOWTOS } from '@/content/marketing/aeo'
 import type { MarketingFaqItem } from '@/content/marketing/pages'
+import { describeActionError } from '@/lib/ui/query-error'
 
 const PAGE_PATH = '/generateur-entrainement'
 
@@ -181,9 +182,7 @@ export function WorkoutGeneratorView() {
       await navigate({ to: '/auth/register' })
     } catch (ctaError) {
       const message =
-        ctaError instanceof Error
-          ? ctaError.message
-          : 'Impossible de préparer l’import du modèle.'
+        describeActionError(ctaError, 'Impossible de préparer l’import du modèle.')
       setError(message)
     } finally {
       setCtaPending(false)

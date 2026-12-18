@@ -198,7 +198,7 @@ export function CreateExerciseDialog({
           {error ? <FormMessage>{error}</FormMessage> : null}
           <Button type="submit" variant="pill" className="w-full" disabled={createExercise.isPending || uploading}>
             <Plus className="size-4" />
-            {createExercise.isPending ? 'Enregistrement...' : submitLabel}
+            {createExercise.isPending ? 'Enregistrement…' : submitLabel}
           </Button>
         </form>
       </DialogContent>

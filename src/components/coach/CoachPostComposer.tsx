@@ -15,6 +15,7 @@ import {
   isValidCoachPostBody,
 } from '@/lib/social/feed-post'
 import { requestConfirm } from '@/lib/ui/confirm-store'
+import { describeActionError } from '@/lib/ui/query-error'
 
 const RECENT_POSTS_SHOWN = 3
 
@@ -65,7 +66,7 @@ export function CoachPostComposer() {
       setSent(true)
     } catch (publishError) {
       setError(
-        publishError instanceof Error ? publishError.message : 'Impossible de publier le message.',
+        describeActionError(publishError, 'Impossible de publier le message.'),
       )
     }
   }

@@ -8,6 +8,7 @@ import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/design-system'
 import { useWorkoutById } from '@/hooks/useWorkouts'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export const Route = createFileRoute('/coach/clients/$athleteId_/workouts/$workoutId')({
   component: CoachClientWorkoutPage,
@@ -30,7 +31,7 @@ function CoachClientWorkoutPage() {
       {isLoading ? <p className="text-sm text-text2">Chargement de la séance…</p> : null}
       {error ? (
         <p className="text-sm text-destructive">
-          {error instanceof Error ? error.message : 'Erreur de chargement'}
+          {describeActionError(error, 'Erreur de chargement')}
         </p>
       ) : null}
       {!isLoading && !error && !workout ? (

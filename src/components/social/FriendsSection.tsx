@@ -60,7 +60,7 @@ export function FriendsSection({ embedded = false }: FriendsSectionProps = {}) {
   }
 
   if (isLoading || pendingLoading) {
-    return <p className="text-sm text-text2">Chargement de vos amis...</p>
+    return <p className="text-sm text-text2">Chargement de vos amis…</p>
   }
 
   return (

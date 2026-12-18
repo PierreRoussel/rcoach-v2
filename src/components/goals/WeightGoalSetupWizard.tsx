@@ -57,6 +57,7 @@ import {
 import { calculateTdee } from '@/lib/nutrition/tdee'
 import type { NutritionSettings } from '@/lib/nutrition/types'
 import { buildWizardMeasurementsUpsert } from '@/lib/onboarding/profile-form'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type WeightGoalSetupWizardProps = {
   open: boolean
@@ -474,9 +475,7 @@ export function WeightGoalSetupWizard({
       setCalorieDialogOpen(true)
     } catch (finishError) {
       setError(
-        finishError instanceof Error
-          ? finishError.message
-          : 'Impossible de sauvegarder l’objectif.',
+        describeActionError(finishError, 'Impossible de sauvegarder l’objectif.'),
       )
     }
   }
@@ -504,9 +503,7 @@ export function WeightGoalSetupWizard({
       } catch (saveError) {
         calorieActionTakenRef.current = false
         setError(
-          saveError instanceof Error
-            ? saveError.message
-            : 'Impossible de mettre à jour les calories.',
+          describeActionError(saveError, 'Impossible de mettre à jour les calories.'),
         )
         return
       }

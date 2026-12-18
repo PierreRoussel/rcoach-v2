@@ -438,7 +438,7 @@ function CatalogTab() {
               disabled={deleteTemplate.isPending}
               onClick={() => void handleConfirmDeleteTemplate()}
             >
-              {deleteTemplate.isPending ? 'Suppression...' : 'Supprimer'}
+              {deleteTemplate.isPending ? 'Suppression…' : 'Supprimer'}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -646,7 +646,7 @@ function HistoryTab() {
         {hasNextPage ? (
           <div ref={targetRef} className="border-t border-line px-5 py-4 text-center">
             {isFetchingNextPage ? (
-              <p className="text-sm text-text2">Chargement...</p>
+              <p className="text-sm text-text2">Chargement…</p>
             ) : (
               <p className="text-xs text-text2">
                 {loadedCount} séance{loadedCount > 1 ? 's' : ''} affichée

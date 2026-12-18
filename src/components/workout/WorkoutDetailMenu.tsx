@@ -38,6 +38,7 @@ import {
 import { FREE_WORKOUT_TEMPLATES } from '@/lib/subscription/entitlements'
 import { toTemplateCreateError } from '@/lib/workout/template-create-errors'
 import { cn } from '@/lib/utils'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type WorkoutMenuData = (WorkoutDetail | WorkoutSummary) & {
   share_token?: string | null
@@ -117,9 +118,7 @@ export function WorkoutDetailMenu({
       })
     } catch (deleteError) {
       setError(
-        deleteError instanceof Error
-          ? deleteError.message
-          : 'Impossible de supprimer la séance.',
+        describeActionError(deleteError, 'Impossible de supprimer la séance.'),
       )
     }
   }
@@ -301,7 +300,7 @@ export function WorkoutDetailMenu({
               )}
               onClick={() => void handleDelete()}
             >
-              {deleteWorkout.isPending ? 'Suppression...' : 'Supprimer'}
+              {deleteWorkout.isPending ? 'Suppression…' : 'Supprimer'}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

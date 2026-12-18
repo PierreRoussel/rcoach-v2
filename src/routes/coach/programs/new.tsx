@@ -20,6 +20,7 @@ import { GET_WORKOUT_TEMPLATE } from '@/lib/graphql/operations'
 import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { requestConfirm } from '@/lib/ui/confirm-store'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export const Route = createFileRoute('/coach/programs/new')({
   validateSearch: (
@@ -119,9 +120,7 @@ function CoachProgramWizardPage() {
       ])
     } catch (assignError) {
       setError(
-        assignError instanceof Error
-          ? assignError.message
-          : 'Impossible d’ajouter la séance.',
+        describeActionError(assignError, 'Impossible d’ajouter la séance.'),
       )
     }
   }
@@ -175,9 +174,7 @@ function CoachProgramWizardPage() {
       })
     } catch (publishError) {
       setError(
-        publishError instanceof Error
-          ? publishError.message
-          : 'Publication impossible.',
+        describeActionError(publishError, 'Publication impossible.'),
       )
     }
   }

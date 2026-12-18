@@ -86,7 +86,7 @@ export function GoogleSignInButton({
         onClick={() => void handleClick()}
       >
         <GoogleIcon />
-        {isSubmitting ? 'Redirection...' : 'Continuer avec Google'}
+        {isSubmitting ? 'Redirection…' : 'Continuer avec Google'}
       </Button>
       {error ? <FormMessage>{error}</FormMessage> : null}
 

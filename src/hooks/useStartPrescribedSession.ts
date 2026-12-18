@@ -23,6 +23,7 @@ import { confirmReplaceActiveWorkout } from '@/lib/workout/replace-active-workou
 import { templateExercisesToActive } from '@/lib/workout/template-mapper'
 import { DEFAULT_EMOM_COUNTDOWN_SECONDS } from '@/lib/workout/emom-store'
 import { parseProgramTemplateSnapshot } from '@/lib/coach/program-snapshot'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export function useStartPrescribedSession() {
   const navigate = useNavigate()
@@ -85,7 +86,7 @@ export function useStartPrescribedSession() {
       await navigate({ to: '/app/workout/active' })
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : 'Impossible de démarrer la séance du coach.',
+        describeActionError(error, 'Impossible de démarrer la séance du coach.'),
       )
     } finally {
       setIsStarting(false)

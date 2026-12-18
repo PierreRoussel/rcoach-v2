@@ -4,6 +4,7 @@ import { fr } from 'date-fns/locale'
 import { calculateBmr } from '@/lib/nutrition/tdee'
 
 import { dateKey, type InsightMeal, type InsightWeight } from './client-insights'
+import { countLabel, pluralWord } from '@/lib/i18n/plural'
 
 /**
  * Diète × poids : séries agrégées (semaine / mois / année) et estimation du
@@ -291,11 +292,11 @@ export function estimateMaintenance(
   const reasons: string[] = []
   if (intakeValues.length < TDEE_MIN_LOGGED_DAYS) {
     reasons.push(
-      `${intakeValues.length} jour(s) de diète saisis sur ${windowDays} (minimum ${TDEE_MIN_LOGGED_DAYS})`,
+      `${countLabel(intakeValues.length, 'jour')} de diète ${pluralWord(intakeValues.length, 'saisi')} sur ${windowDays} (minimum ${TDEE_MIN_LOGGED_DAYS})`,
     )
   }
   if (weighIns.length < TDEE_MIN_WEIGH_INS) {
-    reasons.push(`${weighIns.length} pesée(s) sur ${windowDays} jours (minimum ${TDEE_MIN_WEIGH_INS})`)
+    reasons.push(`${countLabel(weighIns.length, 'pesée')} sur ${windowDays} jours (minimum ${TDEE_MIN_WEIGH_INS})`)
   } else if (span < TDEE_MIN_WEIGH_SPAN_DAYS) {
     reasons.push(`Pesées étalées sur ${span} jours seulement (minimum ${TDEE_MIN_WEIGH_SPAN_DAYS})`)
   }

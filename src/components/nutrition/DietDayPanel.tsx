@@ -88,7 +88,7 @@ export function DietDayPanel({
     const loadingCard = (
       <Card>
         <CardContent className="py-10 text-center text-sm text-muted-foreground">
-          Chargement...
+          Chargement…
         </CardContent>
       </Card>
     )

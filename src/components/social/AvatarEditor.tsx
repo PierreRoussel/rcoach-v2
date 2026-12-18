@@ -10,6 +10,7 @@ import {
   replaceStoredAvatar,
 } from '@/lib/storage/upload-avatar'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type AvatarEditorProps = {
   profileId: string
@@ -57,7 +58,7 @@ export function AvatarEditor({
       setSuccessMessage('Photo de profil mise à jour.')
     } catch (uploadError) {
       setError(
-        uploadError instanceof Error ? uploadError.message : 'Impossible de mettre à jour la photo.',
+        describeActionError(uploadError, 'Impossible de mettre à jour la photo.'),
       )
     } finally {
       setIsUploading(false)
@@ -79,7 +80,7 @@ export function AvatarEditor({
       setSuccessMessage('Photo de profil retirée.')
     } catch (removeError) {
       setError(
-        removeError instanceof Error ? removeError.message : 'Impossible de retirer la photo.',
+        describeActionError(removeError, 'Impossible de retirer la photo.'),
       )
     } finally {
       setIsUploading(false)

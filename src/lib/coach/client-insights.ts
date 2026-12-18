@@ -14,6 +14,7 @@ import {
 import { scheduledDateForSession } from '@/lib/coach/program-builder'
 import { parseProgramTemplateSnapshot } from '@/lib/coach/program-snapshot'
 import { getWeightedMuscles, readExerciseMuscles, roundWeightedSets } from '@/lib/stats/muscle-weights'
+import { countLabel, pluralWord } from '@/lib/i18n/plural'
 
 // ---------------------------------------------------------------------------
 // Types d'entrée
@@ -555,7 +556,7 @@ export function computeEngagementRisk(input: {
     signals.push({
       id: 'missed',
       label: 'Séances manquées',
-      detail: `${adherence.planned - adherence.done} séance(s) prévue(s) sur ${adherence.planned} non faite(s) en 14 jours`,
+      detail: `${adherence.planned - adherence.done} sur ${countLabel(adherence.planned, 'séance prévue', 'séances prévues')} ${pluralWord(adherence.planned - adherence.done, 'non faite', 'non faites')} en 14 jours`,
       points: adherence.rate < 30 ? 30 : 20,
     })
   }

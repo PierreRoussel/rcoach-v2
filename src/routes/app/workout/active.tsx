@@ -137,6 +137,7 @@ import {
   templateLineupChanged,
   type TemplateExerciseLineSnapshot,
 } from '@/lib/workout/template-lineup'
+import { describeActionError } from '@/lib/ui/query-error'
 
 const PREVIEW_FEED_WORKOUT_ID = '00000000-0000-4000-8000-000000000000'
 
@@ -722,9 +723,7 @@ function ActiveWorkoutPage() {
     } catch (finishError) {
       setIsRecapFlow(false)
       setError(
-        finishError instanceof Error
-          ? finishError.message
-          : 'Impossible de terminer la séance.',
+        describeActionError(finishError, 'Impossible de terminer la séance.'),
       )
     } finally {
       saveInFlightRef.current = false
@@ -807,7 +806,7 @@ function ActiveWorkoutPage() {
             eyebrow="Séance terminée"
             title={recapData?.model.title ?? 'Séance'}
             description={
-              isSaving ? 'Enregistrement en cours...' : 'Consultez votre récap ci-dessous.'
+              isSaving ? 'Enregistrement en cours…' : 'Consultez votre récap ci-dessous.'
             }
           />
         </div>
@@ -1169,7 +1168,7 @@ function ActiveWorkoutPage() {
             setFinishConfirmOpen(true)
           }}
         >
-          {isSaving ? 'Enregistrement...' : 'Terminer la séance'}
+          {isSaving ? 'Enregistrement…' : 'Terminer la séance'}
         </Button>
       ) : null}
 

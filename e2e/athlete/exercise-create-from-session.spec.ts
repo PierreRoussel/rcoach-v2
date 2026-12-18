@@ -136,7 +136,7 @@ test.describe('séance : créer un exercice avec description et illustration', (
     const dialog = page.getByRole('dialog', { name: "Modifier l'exercice" })
     await expect(dialog.getByLabel('Description')).toHaveValue('Description générique.')
     await dialog.getByLabel('Description').fill('Squat assis sur box, dos neutre.')
-    await expect(dialog.getByText("1 différence(s) avec l'exercice du catalogue.")).toBeVisible()
+    await expect(dialog.getByText("1 différence avec l'exercice du catalogue.")).toBeVisible()
     await dialog.getByRole('button', { name: 'Enregistrer' }).click()
     await expect.poll(() => insertedFork).toMatchObject({
       description_fr: 'Squat assis sur box, dos neutre.',

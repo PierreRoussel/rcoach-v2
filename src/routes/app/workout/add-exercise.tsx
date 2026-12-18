@@ -43,6 +43,7 @@ import {
 import { createLineKey } from '@/lib/workout/line-key'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { resolveUserExerciseCatalog } from '@/lib/workout/exercise-forks'
+import { describeActionError } from '@/lib/ui/query-error'
 
 const addExerciseSearchSchema = z.object({
   context: z.enum(['active', 'template', 'program', 'replace']).optional(),
@@ -320,7 +321,7 @@ function AddExercisePage() {
     } catch (error) {
       setQuickAddState(null)
       setFeedback({
-        text: error instanceof Error ? error.message : "Impossible d'ajouter cet exercice.",
+        text: describeActionError(error, "Impossible d'ajouter cet exercice."),
         variant: 'error',
       })
     }
@@ -362,7 +363,7 @@ function AddExercisePage() {
       }
     } catch (error) {
       setFeedback({
-        text: error instanceof Error ? error.message : "Impossible d'ajouter cet exercice.",
+        text: describeActionError(error, "Impossible d'ajouter cet exercice."),
         variant: 'error',
       })
     }
@@ -390,7 +391,7 @@ function AddExercisePage() {
       navigateBack({ leavePage: true })
     } catch (error) {
       setFeedback({
-        text: error instanceof Error ? error.message : "Impossible d'ajouter cet exercice.",
+        text: describeActionError(error, "Impossible d'ajouter cet exercice."),
         variant: 'error',
       })
     }
@@ -445,7 +446,7 @@ function AddExercisePage() {
               id="exercise-search"
               ref={searchInputRef}
               className="rounded-xl pl-9"
-              placeholder="Nom, muscle, equipement..."
+              placeholder="Nom, muscle, équipement…"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
@@ -490,7 +491,7 @@ function AddExercisePage() {
       ) : null}
 
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">Chargement...</p>
+        <p className="text-sm text-muted-foreground">Chargement…</p>
       ) : null}
 
       {!isLoading && filteredExercises.length === 0 && recentRows.length === 0 ? (

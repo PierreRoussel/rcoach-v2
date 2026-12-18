@@ -13,6 +13,7 @@ import { BADGE_TIER_CLASSES } from '@/lib/gamification/badges'
 import { hasBadgeAsset } from '@/lib/gamification/badge-assets'
 import type { BadgeShelfItem } from '@/hooks/useBadges'
 import { cn } from '@/lib/utils'
+import { pluralWord } from '@/lib/i18n/plural'
 
 type BadgeShelfProps = {
   items: BadgeShelfItem[]
@@ -110,8 +111,8 @@ export function BadgeShelf({
                 <p className="text-xs text-muted-foreground">
                   {description}
                   {unlockedOnly
-                    ? ` ${visibleItems.length} débloquée(s).`
-                    : ` ${unlockedCount}/${items.length} débloquée(s).`}
+                    ? ` ${visibleItems.length} ${pluralWord(visibleItems.length, 'débloquée')}.`
+                    : ` ${unlockedCount}/${items.length} ${pluralWord(unlockedCount, 'débloquée')}.`}
                 </p>
               ) : null}
             </div>
@@ -127,7 +128,7 @@ export function BadgeShelf({
           <CardHeader className={compact ? 'pb-2' : undefined}>
             <CardTitle className="font-display font-black">{title}</CardTitle>
             <CardDescription>
-              {description} {unlockedCount}/{items.length} débloquée(s).
+              {description} {unlockedCount}/{items.length} {pluralWord(unlockedCount, 'débloquée')}.
             </CardDescription>
           </CardHeader>
           <CardContent>

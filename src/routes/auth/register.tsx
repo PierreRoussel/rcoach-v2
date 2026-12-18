@@ -196,7 +196,7 @@ function RegisterPage() {
 
         {error ? <FormMessage>{error}</FormMessage> : null}
         <Button variant="pill" type="submit" disabled={!canSubmit}>
-          {isSubmitting ? 'Création...' : 'Créer mon compte'}
+          {isSubmitting ? 'Création…' : 'Créer mon compte'}
         </Button>
       </form>
     </AuthMobileShell>

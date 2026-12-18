@@ -32,6 +32,7 @@ import {
 } from '@/lib/workout/share-image'
 import type { RecapModel } from '@/lib/workout/recap-metrics'
 import { cn } from '@/lib/utils'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export type ShareStoryKind = 'photo' | 'data'
 
@@ -92,7 +93,7 @@ export function WorkoutShareDialog({
       setPhotoUrl(await readFileAsDataUrl(file))
     } catch (photoError) {
       setError(
-        photoError instanceof Error ? photoError.message : 'Impossible de charger la photo.',
+        describeActionError(photoError, 'Impossible de charger la photo.'),
       )
     }
   }
@@ -119,9 +120,7 @@ export function WorkoutShareDialog({
       }
 
       setError(
-        shareError instanceof Error
-          ? shareError.message
-          : "Impossible de partager l'image.",
+        describeActionError(shareError, "Impossible de partager l'image."),
       )
     } finally {
       setIsBusy(false)
@@ -139,9 +138,7 @@ export function WorkoutShareDialog({
       setMessage('Image enregistrée.')
     } catch (downloadError) {
       setError(
-        downloadError instanceof Error
-          ? downloadError.message
-          : "Impossible d'enregistrer l'image.",
+        describeActionError(downloadError, "Impossible d'enregistrer l'image."),
       )
     } finally {
       setIsBusy(false)
@@ -166,7 +163,7 @@ export function WorkoutShareDialog({
       }
 
       setError(
-        linkError instanceof Error ? linkError.message : 'Impossible de copier le lien.',
+        describeActionError(linkError, 'Impossible de copier le lien.'),
       )
     } finally {
       setIsBusy(false)

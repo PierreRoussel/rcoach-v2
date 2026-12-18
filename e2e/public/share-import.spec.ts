@@ -39,6 +39,24 @@ test.describe('share import routes', () => {
       )
     })
   }
+
+  test('shared template: raw Hasura error is replaced by a French message', async ({ page }) => {
+    const rawMessage = 'database query error: invalid input syntax for type uuid'
+    await page.route(/graphql/, async (route) => {
+      const body = route.request().postData() ?? ''
+      if (body.includes('workout_templates')) {
+        await route.fulfill({ json: { errors: [{ message: rawMessage }] } })
+        return
+      }
+      await route.fallback()
+    })
+
+    await page.goto(`/share/template/${UNKNOWN_SHARE_TOKEN}`)
+    await prepareStablePage(page)
+
+    await expect(page.getByText('Modèle introuvable.')).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText(rawMessage)).toHaveCount(0)
+  })
 })
 
 const MOCK_SHARE_TOKEN = '00000000-0000-4000-8000-0000000000aa'

@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dialog'
 import { useDuplicateWorkoutTemplate, useWorkoutTemplates } from '@/hooks/useWorkoutTemplates'
 import { countLabel } from '@/lib/i18n/plural'
+import { describeActionError } from '@/lib/ui/query-error'
 
 /**
  * Copie des séances perso du coach vers sa bibliothèque coach.
@@ -43,7 +44,7 @@ export function ImportPersonalTemplatesDialog({
       await duplicate.mutateAsync(template)
       setCopied((current) => new Set(current).add(templateId))
     } catch (copyError) {
-      setError(copyError instanceof Error ? copyError.message : 'Copie impossible.')
+      setError(describeActionError(copyError, 'Copie impossible.'))
     } finally {
       setBusyId(null)
     }
