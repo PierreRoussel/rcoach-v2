@@ -22,7 +22,9 @@ import { formatFoodDisplayName, RCOACH_FOOD_LABEL } from '@/lib/nutrition/food-s
 import { formatNutrient, scaleNutrientsPer100g, type PortionInput } from '@/lib/nutrition/nutrient-math'
 import {
   buildPortionOptions,
+  formatPortionOptionLabel,
   portionInputFromOption,
+  portionQuantityLabel,
   resolveDefaultPortionSelection,
   resolveInitialPortionOption,
   type PortionOption,
@@ -42,14 +44,6 @@ type PortionPickerSheetProps = {
 
 function formatPortionFieldValue(value: number) {
   return formatNutrient(value)
-}
-
-function formatPortionOptionLabel(option: PortionOption) {
-  if (option.kind === 'grams') {
-    return option.label
-  }
-
-  return `${option.label} (${formatNutrient(option.sizeG ?? 0)} g)`
 }
 
 function applyInitialSelection(
@@ -119,10 +113,7 @@ export function PortionPickerSheet({
   const { cookingState, fullName } = formatFoodDisplayName(food.name, food.source)
   const portion = portionInputFromOption(selectedOption, Number(quantity) || 0, food)
   const preview = scaleNutrientsPer100g(food, portion)
-  const quantityLabel =
-    selectedOption.kind === 'grams'
-      ? 'Quantité (g)'
-      : `Nombre de ${selectedOption.label} (${formatNutrient(selectedOption.sizeG ?? 0)} g)`
+  const quantityLabel = portionQuantityLabel(selectedOption)
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
@@ -163,7 +154,7 @@ export function PortionPickerSheet({
                 <ToggleGroupItem
                   key={option.id}
                   value={option.id}
-                  className="shrink-0 px-3"
+                  className="h-11 min-w-fit shrink-0 px-3"
                   aria-label={formatPortionOptionLabel(option)}
                 >
                   {formatPortionOptionLabel(option)}
