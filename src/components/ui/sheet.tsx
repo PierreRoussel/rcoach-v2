@@ -6,6 +6,7 @@ import { XIcon } from "lucide-react";
 
 import { useOverlayBackClose } from "@/hooks/useOverlayBackClose";
 import { useOverlayReturnFocus } from "@/hooks/useOverlayReturnFocus";
+import { guardOutsideDismiss } from "@/lib/ui/outside-dismiss";
 import { cn } from "@/lib/utils";
 
 function Sheet({
@@ -69,6 +70,7 @@ function SheetContent({
   side = "right",
   onOpenAutoFocus,
   onCloseAutoFocus,
+  onPointerDownOutside,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left";
@@ -81,6 +83,7 @@ function SheetContent({
         data-slot="sheet-content"
         onOpenAutoFocus={returnFocus.onOpenAutoFocus}
         onCloseAutoFocus={returnFocus.onCloseAutoFocus}
+        onPointerDownOutside={guardOutsideDismiss(onPointerDownOutside)}
         className={cn(
           "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex flex-col gap-4 shadow-lg transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500",
           side === "right" &&

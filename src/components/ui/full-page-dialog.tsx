@@ -5,6 +5,7 @@ import type { ReactNode, RefObject } from 'react'
 import { Button } from '@/components/ui/button'
 import { useOverlayReturnFocus } from '@/hooks/useOverlayReturnFocus'
 import { focusOnOpen } from '@/lib/ui/initial-focus'
+import { guardOutsideDismiss } from '@/lib/ui/outside-dismiss'
 import { cn } from '@/lib/utils'
 
 type FullPageDialogProps = {
@@ -24,7 +25,8 @@ type FullPageDialogProps = {
 
 /**
  * Modale plein écran (mobile first) : en-tête retour + titre, contenu scrollable.
- * Fermeture : bouton retour, Échap, retour Android (`closeTopOverlayLayer`).
+ * Fermeture : bouton retour, Échap, retour Android (`closeTopOverlayLayer`) ; un clic dans une
+ * modale ouverte par-dessus (ex. son bouton « Retour ») ne ferme jamais celle-ci.
  */
 export function FullPageDialog({
   open,
@@ -47,6 +49,7 @@ export function FullPageDialog({
           data-slot="full-page-dialog"
           onOpenAutoFocus={returnFocus.onOpenAutoFocus}
           onCloseAutoFocus={returnFocus.onCloseAutoFocus}
+          onPointerDownOutside={guardOutsideDismiss()}
           className={cn(
             'fixed inset-0 z-50 flex h-dvh flex-col bg-bg text-foreground outline-none',
             'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:slide-in-from-bottom-8 data-[state=closed]:slide-out-to-bottom-8 data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 duration-200',
