@@ -67,6 +67,8 @@ select_permissions:
                 - open_food_facts
                 - ciqual
                 - user
+                # Catalogue générique RCoach (migration 1766209100002_rcoach_foods_seed).
+                - rcoach
 insert_permissions:
   - role: user
     permission:

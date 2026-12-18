@@ -5,6 +5,7 @@ import {
   SEARCH_CIQUAL_FOODS,
   SEARCH_COMMUNITY_FOODS,
   SEARCH_OFF_CATALOG_FOODS,
+  SEARCH_RCOACH_FOODS,
   SEARCH_USER_FOODS,
 } from '@/lib/graphql/operations'
 import { graphqlRequest } from '@/lib/graphql/request'
@@ -34,8 +35,11 @@ export const OFF_CATALOG_SEARCH_LIMIT = 10
 /** Candidats récupérés par motif (préfixe + contient) avant classement client. */
 export const CIQUAL_CANDIDATE_LIMIT = 40
 export const OFF_CATALOG_CANDIDATE_LIMIT = 20
+/** Catalogue générique RCoach (quelques dizaines d'aliments du sportif). */
+export const RCOACH_SEARCH_LIMIT = 6
+export const RCOACH_CANDIDATE_LIMIT = 20
 
-type FoodSearchScope = 'user' | 'ciqual' | 'community' | 'off'
+type FoodSearchScope = 'user' | 'ciqual' | 'rcoach' | 'community' | 'off'
 
 export type FoodSearchPattern = {
   pattern: string
@@ -146,6 +150,8 @@ function buildTokenScopeCondition(scope: FoodSearchScope) {
       return '{ user_id: { _eq: $userId } }'
     case 'ciqual':
       return '{ source: { _eq: ciqual } }'
+    case 'rcoach':
+      return '{ source: { _eq: rcoach } }'
     case 'community':
       return '{ source: { _eq: user } }\n            { _or: [{ user_id: { _neq: $userId } }, { user_id: { _is_null: true } }] }'
     case 'off':
@@ -222,6 +228,22 @@ async function searchFoodsByTokens(
   return response.foods
 }
 
+/**
+ * Catalogue générique RCoach : best effort. Avant déploiement de la migration, Postgres
+ * refuse la valeur d'enum `rcoach` → couche vide, le reste de la recherche est intact.
+ */
+function withoutRcoachFailure(promise: Promise<Food[]>) {
+  return promise.catch(() => [] as Food[])
+}
+
+function searchRcoachFoodsByTokens(nhost: NhostClient, tokens: string[], query: string) {
+  return withoutRcoachFailure(
+    searchFoodsByTokens(nhost, tokens, 'rcoach', RCOACH_CANDIDATE_LIMIT).then((foods) =>
+      rankCiqualFoodSearchResults(foods, query, tokens).slice(0, RCOACH_SEARCH_LIMIT),
+    ),
+  )
+}
+
 function rankCiqualFoodSearchResults(foods: Food[], query: string, tokens: string[]) {
   return sortFoodSearchByRelevance(
     foods,
@@ -230,6 +252,12 @@ function rankCiqualFoodSearchResults(foods: Food[], query: string, tokens: strin
     (food) => buildFoodSearchHaystack(food.name, food.brand, food.barcode),
     (food) => scoreCiqualFoodMatch(food.name, query, tokens),
   )
+}
+
+const EMPTY_SYNONYM_LAYERS = {
+  ciqualFoods: [] as Food[],
+  rcoachFoods: [] as Food[],
+  offFoods: [] as Food[],
 }
 
 /**
@@ -244,19 +272,20 @@ async function searchSynonymLayers(
 ) {
   const synonyms = expandFoodSearchSynonyms(normalizeFoodSearchQuery(query))
   if (synonyms.length === 0) {
-    return { ciqualFoods: [] as Food[], offFoods: [] as Food[] }
+    return EMPTY_SYNONYM_LAYERS
   }
 
   const layers = await Promise.all(
     synonyms.map(async (synonym) => {
       const tokens = extractFoodSearchTokens(synonym)
-      const [ciqualFoods, offFoods] = await Promise.all([
+      const [ciqualFoods, rcoachFoods, offFoods] = await Promise.all([
         searchFoodsByTokens(nhost, tokens, 'ciqual', CIQUAL_CANDIDATE_LIMIT).then((foods) =>
           rankCiqualFoodSearchResults(foods, synonym, tokens).slice(0, ciqualLimit),
         ),
+        searchRcoachFoodsByTokens(nhost, tokens, synonym),
         searchFoodsByTokens(nhost, tokens, 'off', offLimit),
       ])
-      return { ciqualFoods, offFoods }
+      return { ciqualFoods, rcoachFoods, offFoods }
     }),
   )
 
@@ -264,6 +293,10 @@ async function searchSynonymLayers(
     ciqualFoods: mergeFoodSearchLayers(
       layers.map((layer) => layer.ciqualFoods),
       ciqualLimit,
+    ),
+    rcoachFoods: mergeFoodSearchLayers(
+      layers.map((layer) => layer.rcoachFoods),
+      RCOACH_SEARCH_LIMIT,
     ),
     offFoods: mergeFoodSearchLayers(
       layers.map((layer) => layer.offFoods),
@@ -399,6 +432,23 @@ async function searchCiqualFoods(
   return rankCiqualFoodSearchResults(candidates, query, tokens).slice(0, limit)
 }
 
+async function searchRcoachFoods(nhost: NhostClient, query: string, containsPattern: string) {
+  return withoutRcoachFailure(
+    fetchCatalogCandidates(
+      nhost,
+      SEARCH_RCOACH_FOODS,
+      query,
+      containsPattern,
+      RCOACH_CANDIDATE_LIMIT,
+    ).then((candidates) =>
+      rankCiqualFoodSearchResults(candidates, query, extractFoodSearchTokens(query)).slice(
+        0,
+        RCOACH_SEARCH_LIMIT,
+      ),
+    ),
+  )
+}
+
 async function searchOffCatalogFoods(
   nhost: NhostClient,
   query: string,
@@ -447,7 +497,7 @@ export async function searchFoodsInDatabase(
   const { pattern, mode } = buildFoodSearchPattern(trimmed)
   // Best effort, lancé tôt (« pb » → « beurre de cacahuete » dès 2 caractères).
   const synonymPromise = searchSynonymLayers(nhost, trimmed, ciqualLimit, offCatalogLimit).catch(
-    () => ({ ciqualFoods: [] as Food[], offFoods: [] as Food[] }),
+    () => EMPTY_SYNONYM_LAYERS,
   )
 
   const searchCatalog = trimmed.length >= OFF_CATALOG_DB_MIN_LENGTH
@@ -456,10 +506,11 @@ export async function searchFoodsInDatabase(
   const ciqualContainsPattern =
     mode === 'prefix' ? `% ${buildFoodSearchDbText(trimmed)}%` : containsPattern
 
-  // Une seule vague réseau : mes aliments, communauté, CIQUAL, OFF base et synonymes.
+  // Une seule vague réseau : mes aliments, communauté, CIQUAL, générique RCoach, OFF base
+  // et synonymes.
   // CIQUAL (~3 000 lignes) est toujours cherché en préfixe + contient ; OFF base (gros
   // volume) suit le mode du motif, avec repli « contient » seulement si nécessaire.
-  const [userFoods, communityFoods, ciqualFoods, initialOffFoods, synonymFoods] =
+  const [userFoods, communityFoods, ciqualFoods, rcoachFoods, initialOffFoods, synonymFoods] =
     await Promise.all([
       userId
         ? graphqlRequest<{ foods: Food[] }>(nhost, SEARCH_USER_FOODS, {
@@ -471,6 +522,9 @@ export async function searchFoodsInDatabase(
       searchCommunityFoods(nhost, userId, pattern, communityLimit),
       searchCatalog
         ? searchCiqualFoods(nhost, trimmed, ciqualContainsPattern, ciqualLimit)
+        : Promise.resolve([]),
+      searchCatalog
+        ? searchRcoachFoods(nhost, trimmed, ciqualContainsPattern)
         : Promise.resolve([]),
       searchCatalog
         ? searchOffCatalogFoods(nhost, trimmed, pattern, offCatalogLimit)
@@ -494,13 +548,15 @@ export async function searchFoodsInDatabase(
     offFoods = mergeFoodSearchLayers([offFoods, fallback], offCatalogLimit)
   }
 
-  // Couches : mes aliments → CIQUAL (+ synonymes) → communauté → OFF base (+ synonymes).
-  // OFF live : useFoodSearch.
+  // Couches : mes aliments → CIQUAL → générique RCoach (+ synonymes) → communauté →
+  // OFF base (+ synonymes). OFF live : useFoodSearch.
   let results = mergeFoodSearchLayers(
     [
       userFoods,
       ciqualFoods,
+      rcoachFoods,
       synonymFoods.ciqualFoods,
+      synonymFoods.rcoachFoods,
       communityFoods,
       offFoods,
       synonymFoods.offFoods,
@@ -515,6 +571,9 @@ export async function searchFoodsInDatabase(
         ? searchFoodsByTokens(nhost, tokens, 'ciqual', CIQUAL_CANDIDATE_LIMIT).then((foods) =>
             rankCiqualFoodSearchResults(foods, trimmed, tokens).slice(0, ciqualLimit),
           )
+        : Promise.resolve([]),
+      trimmed.length >= OFF_CATALOG_DB_MIN_LENGTH
+        ? searchRcoachFoodsByTokens(nhost, tokens, trimmed)
         : Promise.resolve([]),
       searchFoodsByTokens(nhost, tokens, 'community', communityLimit, userId),
       trimmed.length >= OFF_CATALOG_DB_MIN_LENGTH

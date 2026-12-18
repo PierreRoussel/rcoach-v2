@@ -1,6 +1,11 @@
 export type MealType = 'breakfast' | 'lunch' | 'snack' | 'dinner'
 
-export type FoodSource = 'user' | 'open_food_facts' | 'ciqual'
+/**
+ * `rcoach` : catalogue générique RCoach (aliments du sportif absents de CIQUAL, valeurs
+ * moyennes). Toute logique qui teste la source doit garder un cas par défaut : une valeur
+ * future ne doit pas casser un client déjà installé.
+ */
+export type FoodSource = 'user' | 'open_food_facts' | 'ciqual' | 'rcoach'
 
 export type NutritionSex = 'male' | 'female'
 

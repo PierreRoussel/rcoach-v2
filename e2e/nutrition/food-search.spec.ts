@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page, type Route } from '@playwright/test'
 
 import { loginWithLocalAccount, readLocalTestAccount } from '../helpers/auth'
 import { dismissAccountDialogs, prepareStablePage } from '../helpers/stable'
@@ -57,6 +57,61 @@ test.describe('nutrition — recherche d’aliments', () => {
     await expect(firstResult).toHaveAttribute('title', /^(oeuf|œuf)/i)
     // Noms CIQUAL raccourcis : l'état de cuisson reste visible en puce.
     await expect(page.getByTestId('food-cooking-state').first()).toBeVisible()
+  })
+
+  /**
+   * Catalogue générique RCoach (migrations 1766209100000-2). La migration n'est pas
+   * appliquée sur l'environnement Nhost des e2e (aucune migration appliquée à distance
+   * depuis une branche) : la requête `SearchRcoachFoods` est simulée avec une ligne du
+   * seed. Les autres requêtes vont au vrai Hasura, ce qui vérifie aussi que la recherche
+   * reste fonctionnelle à côté de cette couche.
+   */
+  test('« whey » renvoie la whey générique RCoach (requête catalogue simulée)', async () => {
+    const whey = {
+      id: '00000000-0000-4000-8000-0000000e2e01',
+      user_id: null,
+      barcode: null,
+      name: 'Whey concentrée, poudre nature (protéine de lactosérum)',
+      brand: null,
+      calories: 390,
+      carbs_g: 8,
+      protein_g: 75,
+      fat_g: 6,
+      salt_g: 0.5,
+      sugar_g: 6,
+      saturated_fat_g: 3.5,
+      serving_size_g: 30,
+      serving_label: 'dose',
+      source: 'rcoach',
+      off_product_id: null,
+      ciqual_code: null,
+      created_at: '2026-12-18T00:00:00Z',
+      updated_at: '2026-12-18T00:00:00Z',
+    }
+    const mockRcoachCatalog = (route: Route) => {
+      if (!(route.request().postData() ?? '').includes('SearchRcoachFoods')) {
+        return route.fallback()
+      }
+      return route.fulfill({ json: { data: { prefixMatches: [whey], containsMatches: [whey] } } })
+    }
+    await page.route(/graphql/, mockRcoachCatalog)
+
+    try {
+      await page.goto('/app/diet/add?mealType=snack')
+      await dismissAccountDialogs(page)
+      await page.locator('#food-search').fill('whey')
+
+      const result = page.locator('button[title]').filter({ hasText: 'Whey concentrée' }).first()
+      await expect(result).toBeVisible({ timeout: 20_000 })
+      await expect(result).toHaveAttribute('title', whey.name)
+      await expect(result.getByTestId('food-search-rcoach-badge')).toHaveText(
+        'Générique RCoach · valeurs moyennes',
+      )
+      // Portion usuelle de la fiche : 1 dose de 30 g.
+      await expect(result).toContainText('30 g · 117 kcal')
+    } finally {
+      await page.unroute(/graphql/, mockRcoachCatalog)
+    }
   })
 
   test('aucun résultat → « Créer « … » » préremplit la création', async () => {

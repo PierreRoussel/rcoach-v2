@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/drawer'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useFoodPortionTypes } from '@/hooks/useFoodRenameAndPortions'
-import { formatFoodDisplayName } from '@/lib/nutrition/food-search-result'
+import { formatFoodDisplayName, RCOACH_FOOD_LABEL } from '@/lib/nutrition/food-search-result'
 import { formatNutrient, scaleNutrientsPer100g, type PortionInput } from '@/lib/nutrition/nutrient-math'
 import {
   buildPortionOptions,
@@ -138,6 +138,7 @@ export function PortionPickerSheet({
               </div>
               <DrawerDescription>
                 {food.brand ? `${food.brand} · ` : ''}
+                {food.source === 'rcoach' ? `${RCOACH_FOOD_LABEL}. ` : ''}
                 Choisissez la quantité à ajouter.
               </DrawerDescription>
             </div>

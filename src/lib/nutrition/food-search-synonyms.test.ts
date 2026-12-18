@@ -24,6 +24,13 @@ describe('expandFoodSearchSynonyms', () => {
     ["lait d’amande", ['boisson amande']],
     ['avoine', ["flocon d'avoine"]],
     ['skyr', ['fromage blanc']],
+    ['protéine de lactosérum', ['whey']],
+    ["beurre d'amande", ["puree d'amande"]],
+    ['beurre de cajou', ['puree de cajou']],
+    ['cream of rice', ['creme de riz']],
+    ['malto', ['maltodextrine']],
+    ['mass gainer', ['gainer']],
+    ['barre de protéines', ['barre proteinee']],
   ])('%s → %j', (query, expected) => {
     expect(expand(query)).toEqual(expected)
   })
@@ -37,7 +44,8 @@ describe('expandFoodSearchSynonyms', () => {
 
   it('ne matche que des mots entiers', () => {
     expect(expand('pbx')).toEqual([])
-    expect(expand('whey isolate')).toEqual(['proteine poudre isolate'])
+    expect(expand('whey isolate')).toEqual(['proteine poudre isolate', 'whey isolat'])
+    expect(expand('maltodextrine')).toEqual([])
   })
 })
 
