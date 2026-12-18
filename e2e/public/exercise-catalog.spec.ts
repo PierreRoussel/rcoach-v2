@@ -153,6 +153,61 @@ test.describe('exercise sheet enrichment', () => {
     await expect(page.getByRole('heading', { level: 1, name: /Développé incliné/i })).toBeVisible()
   })
 
+  test('is citable: lead sentence, useful description, valid JSON-LD and internal links', async ({
+    page,
+  }) => {
+    await page.goto('/exercices/pectoraux/developpe-incline')
+    await prepareStablePage(page)
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+    await expect(page.getByTestId('exercise-catalog-lead')).toHaveText(
+      'Développé incliné : exercice de musculation pour les pectoraux, réalisé à la barre.',
+    )
+    // Description construite avec les phrases utiles du catalogue (« Banc à 30°. » est écartée).
+    await expect(page.locator('meta[name="description"]').last()).toHaveAttribute(
+      'content',
+      'Développé incliné (pectoraux, barre) : Cible le haut des pectoraux.',
+    )
+
+    const jsonLd = await page
+      .locator('script[type="application/ld+json"]')
+      .evaluateAll((nodes) => nodes.map((node) => JSON.parse(node.textContent ?? 'null')))
+    const plan = jsonLd.find((entry) => entry?.['@type'] === 'ExercisePlan')
+    expect(plan).toMatchObject({
+      exerciseType: 'Musculation',
+      associatedAnatomy: { '@type': 'AnatomicalStructure', name: 'Pectoraux' },
+    })
+    expect(plan).not.toHaveProperty('equipment')
+    const crumbs = jsonLd.find((entry) => entry?.['@type'] === 'BreadcrumbList')
+    expect(crumbs.itemListElement.map((item: { name: string }) => item.name)).toEqual([
+      'Accueil',
+      'Exercices',
+      'Pectoraux',
+      'Développé incliné',
+    ])
+
+    const reading = page.getByTestId('exercise-catalog-reading')
+    await expect(reading.getByRole('link', { name: /Surcharge progressive/i })).toHaveAttribute(
+      'href',
+      '/blog/surcharge-progressive-musculation',
+    )
+    await expect(reading.getByRole('link', { name: /Calculateur DEJ/i })).toHaveAttribute('href', '/outils/dej')
+    await expect(reading.getByRole('link', { name: /Modèles de séance/i })).toHaveAttribute(
+      'href',
+      '/modeles-seance',
+    )
+  })
+
+  test('group page title counts its sheets, without technical status', async ({ page }) => {
+    await page.goto('/exercices/pectoraux')
+    await prepareStablePage(page)
+
+    await expect(page).toHaveTitle(/^Exercices pour les pectoraux : 3 fiches expliquées/)
+    const list = page.getByTestId('exercise-group-list')
+    await expect(list.getByText('Barre').first()).toBeVisible()
+    await expect(list.getByText(/^(ready|partial)$/)).toHaveCount(0)
+  })
+
   test('suffixed homonym points its canonical to the base sheet', async ({ page }) => {
     await page.goto('/exercices/pectoraux/developpe-couche-cccccccc')
     await prepareStablePage(page)

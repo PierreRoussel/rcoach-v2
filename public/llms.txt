@@ -50,9 +50,9 @@ Not a medical device. No invented competitor rankings in this file.
 - Home: https://rcoach.fr/
 - Free calculators (BMR, TDEE, body fat): https://rcoach.fr/outils
 - BMR calculator (Mifflin-St Jeor): https://rcoach.fr/outils/bmr
-- TDEE calculator: https://rcoach.fr/outils/dej
-- Body fat calculator: https://rcoach.fr/outils/img
-- Exercise library (French): https://rcoach.fr/exercices
+- TDEE calculator (BMR × activity factor 1.2 to 1.9): https://rcoach.fr/outils/dej
+- Body fat calculator (Deurenberg formula): https://rcoach.fr/outils/img
+- Exercise library (French, one page per exercise: setup, execution, cues, common mistakes, variants): https://rcoach.fr/exercices
 - Ready-made workout templates: https://rcoach.fr/modeles-seance
 - Workout generator: https://rcoach.fr/generateur-entrainement
 - Features: https://rcoach.fr/fonctionnalites
@@ -67,7 +67,7 @@ Not a medical device. No invented competitor rankings in this file.
 - Terms: https://rcoach.fr/legal/terms
 - Account deletion: https://rcoach.fr/legal/suppression-compte
 - Sitemap: https://rcoach.fr/sitemap.xml
-- Full text of the blog for answer engines: https://rcoach.fr/llms-full.txt
+- Full text of the blog, help center and calculator formulas for answer engines: https://rcoach.fr/llms-full.txt
 
 ## Contact
 

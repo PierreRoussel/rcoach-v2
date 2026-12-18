@@ -317,6 +317,44 @@ export function appendLlmsFullHelpText(llmsFullText, siteUrl, articles) {
   return `${llmsFullText.trimEnd()}\n\n# Full text of help center pages (French)\n\n${pages.join('\n\n---\n\n')}\n`
 }
 
+/** Titre (unique) de la section des calculateurs dans `llms-full.txt`. */
+export const LLMS_FULL_CALCULATORS_HEADING = '# Free calculators: formulas and method (French)'
+
+/**
+ * Ajoute (ou remplace, si le prérendu est relancé) la section des calculateurs
+ * `/outils/*` de `llms-full.txt` : formule, exemple chiffré, limites et sources
+ * tels qu'affichés sur la page prérendue, puis la FAQ de la page.
+ */
+export function appendLlmsFullCalculatorText(llmsFullText, siteUrl, pages) {
+  const normalized = llmsFullText.replace(/\r\n/g, '\n')
+  const start = normalized.indexOf(LLMS_FULL_CALCULATORS_HEADING)
+  let base = normalized
+  if (start !== -1) {
+    const next = normalized.indexOf('\n# ', start + LLMS_FULL_CALCULATORS_HEADING.length)
+    base = `${normalized.slice(0, start).trimEnd()}${next === -1 ? '' : `\n\n${normalized.slice(next + 1)}`}`
+  }
+  if (pages.length === 0) return base.endsWith('\n') ? base : `${base}\n`
+
+  const baseUrl = siteUrl.replace(/\/$/, '')
+  const sections = [...pages]
+    .sort((a, b) => a.path.localeCompare(b.path))
+    .map((page) => {
+      const faq = (page.faq ?? []).length
+        ? `\n\n### FAQ\n\n${page.faq.map((item) => `**${item.question}**\n${item.answer}`).join('\n\n')}`
+        : ''
+      return [
+        `## ${page.title}`,
+        '',
+        `URL: ${baseUrl}${page.path}`,
+        '',
+        `> ${page.description}`,
+        '',
+        page.markdown.trim(),
+      ].join('\n') + faq
+    })
+  return `${base.trimEnd()}\n\n${LLMS_FULL_CALCULATORS_HEADING}\n\n${sections.join('\n\n---\n\n')}\n`
+}
+
 export function isCoveredByPrerenderWildcard(routePath) {
   return PRERENDER_DIR_WILDCARDS.some((pattern) => {
     const prefix = pattern.slice(0, -1) // '/blog/'

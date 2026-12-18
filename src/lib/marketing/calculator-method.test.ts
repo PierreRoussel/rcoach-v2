@@ -71,4 +71,13 @@ describe('calculator method section', () => {
       }
     }
   })
+
+  it('links every calculator to the two other ones', () => {
+    for (const tool of CALCULATOR_TOOLS) {
+      const targets = tool.method.related.map((link) => link.to)
+      for (const other of CALCULATOR_TOOLS.filter((candidate) => candidate.id !== tool.id)) {
+        expect(targets, `${tool.id} → ${other.id}`).toContain(other.path)
+      }
+    }
+  })
 })

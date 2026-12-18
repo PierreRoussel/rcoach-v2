@@ -10,19 +10,23 @@ import {
 } from '@/lib/seo/json-ld'
 import {
   muscleGroupFromSlug,
-  muscleGroupLabelFromSlug,
+  publicMuscleGroupLabel,
 } from '@/lib/seo/muscle-group-slugs'
 import {
   buildExerciseSeoMeta,
   exerciseCanonicalSlug,
+  exerciseHowToParts,
+  exerciseHowToTools,
+  exerciseLeadSentence,
+  exerciseReadingSlugs,
   pickRelatedExercises,
 } from '@/lib/seo/exercise-seo'
+import { getBlogPostSummaries } from '@/lib/seo/blog'
 import {
   publicExerciseDisplayName,
   resolvePublicExerciseDetailWithGroup,
 } from '@/lib/seo/public-exercise-catalog'
 import { getPublicExerciseDemoFileUrl } from '@/lib/storage/exercise-demo'
-import { MUSCLE_GROUP_LABELS } from '@/lib/stats/muscle-groups'
 import { formatEquipmentLabel } from '@/lib/workout/exercise-labels'
 import {
   parseExerciseCoachingCues,
@@ -45,8 +49,7 @@ function ExerciseDetailPage() {
   }
 
   const titleFr = publicExerciseDisplayName(exercise)
-  const groupLabel =
-    muscleGroupLabelFromSlug(group) ?? MUSCLE_GROUP_LABELS[exercise.muscleGroup]
+  const groupLabel = publicMuscleGroupLabel(exercise.muscleGroup)
   // Slug actuel (une ancienne URL résolue pointe sa canonique vers la nouvelle) ;
   // un homonyme suffixé pointe vers la fiche de base.
   const path = `/exercices/${group}/${exerciseCanonicalSlug(exercise, slug)}`
@@ -63,8 +66,18 @@ function ExerciseDetailPage() {
   const related = pickRelatedExercises(exercise, groupExercises)
   const posterUrl =
     getPublicExerciseDemoFileUrl(exercise.demoPosterFileId) ?? SITE_DEFAULT_OG_IMAGE
+  const absolutePoster = posterUrl.startsWith('http') ? posterUrl : undefined
 
-  const howToSteps = buildHowToSteps(coaching)
+  const howTo = exerciseHowToParts(coaching)
+  const lead = exerciseLeadSentence({
+    name: titleFr,
+    muscleGroup: exercise.muscleGroup,
+    equipment: exercise.equipment,
+  })
+  const readingSlugs = exerciseReadingSlugs(exercise.muscleGroup)
+  const reading = getBlogPostSummaries()
+    .filter((post) => readingSlugs.includes(post.slug))
+    .sort((a, b) => readingSlugs.indexOf(a.slug) - readingSlugs.indexOf(b.slug))
 
   return (
     <>
@@ -72,12 +85,13 @@ function ExerciseDetailPage() {
         title={seo.title}
         description={description}
         path={path}
-        ogImage={posterUrl.startsWith('http') ? posterUrl : undefined}
+        ogImage={absolutePoster}
         noIndex={!seo.indexable}
         followLinks
       />
       <JsonLdScript
         data={breadcrumbJsonLd([
+          { name: 'Accueil', path: '/' },
           { name: 'Exercices', path: '/exercices' },
           { name: groupLabel, path: `/exercices/${group}` },
           { name: titleFr, path },
@@ -88,19 +102,22 @@ function ExerciseDetailPage() {
           name: titleFr,
           description,
           path,
-          muscle: groupLabel,
-          equipment: equipmentLabel ?? undefined,
-          image: posterUrl.startsWith('http') ? posterUrl : undefined,
+          muscleGroup: exercise.muscleGroup,
+          muscleLabel: groupLabel,
+          image: absolutePoster,
         })}
       />
-      {howToSteps ? (
+      {howTo ? (
         <JsonLdScript
-          data={howToJsonLd({
-            id: slug,
-            name: titleFr,
-            description,
-            steps: howToSteps,
-          })}
+          data={howToJsonLd(
+            { id: slug, name: titleFr, description, steps: howTo.steps },
+            {
+              path,
+              tips: howTo.tips,
+              tools: exerciseHowToTools(equipmentLabel, exercise.equipment),
+              image: absolutePoster,
+            },
+          )}
         />
       ) : null}
 
@@ -121,6 +138,9 @@ function ExerciseDetailPage() {
             Exercice
           </p>
           <h1 className="text-[28px] font-bold text-text">{titleFr}</h1>
+          <p className="text-sm text-text2" data-testid="exercise-catalog-lead">
+            {lead}
+          </p>
           <div className="flex flex-wrap gap-2">
             <Pill tone="accent">{groupLabel}</Pill>
             <Pill tone="default">{equipmentLabel}</Pill>
@@ -174,7 +194,7 @@ function ExerciseDetailPage() {
         {related.length > 0 ? (
           <nav aria-labelledby="exercise-related-title" data-testid="exercise-catalog-related">
             <h2 id="exercise-related-title" className="text-base font-bold">
-              Autres exercices — {groupLabel}
+              Variantes et exercices proches — {groupLabel}
             </h2>
             <ul className="mt-3 grid gap-2 sm:grid-cols-2">
               {related.map((item) => (
@@ -194,6 +214,40 @@ function ExerciseDetailPage() {
             </ul>
           </nav>
         ) : null}
+
+        <nav aria-labelledby="exercise-reading-title" data-testid="exercise-catalog-reading">
+          <h2 id="exercise-reading-title" className="text-base font-bold">
+            Pour aller plus loin
+          </h2>
+          <ul className="mt-3 space-y-2 text-sm">
+            {reading.map((post) => (
+              <li key={post.slug}>
+                <Link
+                  to="/blog/$slug"
+                  params={{ slug: post.slug }}
+                  className="font-semibold text-brand-accent"
+                >
+                  {post.title}
+                </Link>
+              </li>
+            ))}
+            <li>
+              <Link to="/modeles-seance" className="font-semibold text-brand-accent">
+                Modèles de séance prêts à l’emploi
+              </Link>
+            </li>
+            <li>
+              <Link to="/generateur-entrainement" className="font-semibold text-brand-accent">
+                Générateur de séance d’entraînement
+              </Link>
+            </li>
+            <li>
+              <Link to="/outils/dej" className="font-semibold text-brand-accent">
+                Calculateur DEJ / TDEE (calories d’entretien)
+              </Link>
+            </li>
+          </ul>
+        </nav>
       </article>
     </>
   )
@@ -227,25 +281,4 @@ function BulletBlock({ title, items }: { title: string; items?: string[] }) {
       </ul>
     </div>
   )
-}
-
-function buildHowToSteps(
-  coaching: ReturnType<typeof parseExerciseCoachingCues>,
-): Array<{ name: string; text: string }> | null {
-  if (!coaching) {
-    return null
-  }
-
-  const steps: Array<{ name: string; text: string }> = []
-  if (coaching.setup) {
-    steps.push({ name: 'Mise en place', text: coaching.setup })
-  }
-  if (coaching.execution) {
-    steps.push({ name: 'Exécution', text: coaching.execution })
-  }
-  for (const cue of coaching.cues ?? []) {
-    steps.push({ name: 'Repère', text: cue })
-  }
-
-  return steps.length >= 2 ? steps : null
 }

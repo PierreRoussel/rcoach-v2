@@ -29,7 +29,7 @@ export function HomeMarketingView() {
   const jsonLd = [
     softwareApplicationJsonLd(),
     organizationJsonLd(),
-    ...AEO_HOWTOS.map(howToJsonLd),
+    ...AEO_HOWTOS.map((howto) => howToJsonLd(howto)),
     ...(page.faq?.length ? [faqPageJsonLd(page.faq)] : []),
   ]
 

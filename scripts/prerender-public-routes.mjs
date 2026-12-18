@@ -13,6 +13,7 @@ import {
 } from './lib/public-routes.mjs'
 import { listStaticPageLastmodByPath } from './lib/static-lastmod.mjs'
 import {
+  appendLlmsFullCalculatorText,
   buildSitemapXml,
   checkPrerenderedHtml,
   isNoIndexHtml,
@@ -39,6 +40,69 @@ const PAGE_META_HEAD_SELECTOR = [
  */
 function isCatalogDetailPath(routePath) {
   return /^\/exercices\/[^/]+\/[^/]+$/.test(routePath) || /^\/modeles-seance\/[^/]+$/.test(routePath)
+}
+
+/** Pages calculateur : leur méthode et leur FAQ sont reprises dans llms-full.txt. */
+function isCalculatorPath(routePath) {
+  return /^\/outils\/[^/]+$/.test(routePath)
+}
+
+/**
+ * Méthode d'un calculateur (section `calculator-method`) en Markdown, et FAQ lue
+ * dans son JSON-LD FAQPage : le texte publié est la seule source.
+ */
+async function extractCalculatorForLlms(page, routePath) {
+  const extracted = await page.evaluate(() => {
+    const clean = (text) => (text ?? '').replace(/\s+/g, ' ').trim()
+    const section = document.querySelector('[data-testid="calculator-method"]')
+    if (!section) return null
+    const lines = []
+    for (const element of section.querySelectorAll('h3, p, li, table')) {
+      if (element.closest('table') && element.tagName !== 'TABLE') continue
+      const text = clean(element.textContent)
+      // Ligne vide après une liste : sinon le paragraphe suivant s'y rattache en Markdown.
+      if (element.tagName !== 'LI' && /^(-|1\.) /.test(lines[lines.length - 1] ?? '')) lines.push('')
+      if (element.tagName === 'H3') {
+        lines.push('', `### ${text}`, '')
+      } else if (element.tagName === 'P') {
+        lines.push(text, '')
+      } else if (element.tagName === 'LI') {
+        const link = element.querySelector('a[href^="/"]')
+        const marker = element.parentElement?.tagName === 'OL' ? '1.' : '-'
+        lines.push(link ? `${marker} [${text}](${link.getAttribute('href')})` : `${marker} ${text}`)
+      } else {
+        const rows = [...element.querySelectorAll('tr')].map(
+          (row) => `| ${[...row.cells].map((cell) => clean(cell.textContent).replace(/\|/g, '\\|')).join(' | ')} |`,
+        )
+        if (rows.length > 0) {
+          const columns = element.querySelector('tr')?.cells.length ?? 1
+          rows.splice(1, 0, `| ${Array.from({ length: columns }, () => '---').join(' | ')} |`)
+        }
+        lines.push('', ...rows, '')
+      }
+    }
+    const faq = []
+    for (const script of document.querySelectorAll('script[type="application/ld+json"]')) {
+      try {
+        const data = JSON.parse(script.textContent ?? '')
+        for (const entry of Array.isArray(data) ? data : [data]) {
+          if (entry?.['@type'] !== 'FAQPage') continue
+          for (const question of entry.mainEntity ?? []) {
+            faq.push({ question: question.name, answer: question.acceptedAnswer?.text ?? '' })
+          }
+        }
+      } catch {
+        // JSON-LD illisible : on garde la méthode sans FAQ.
+      }
+    }
+    return {
+      title: clean(document.querySelector('h1')?.textContent),
+      description: document.querySelector('meta[name="description"]')?.getAttribute('content') ?? '',
+      markdown: lines.join('\n').replace(/\n{3,}/g, '\n\n').trim(),
+      faq,
+    }
+  })
+  return extracted ? { path: routePath, ...extracted } : null
 }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -189,6 +253,7 @@ async function prerenderRouteOnce(context, routePath) {
     { selector: PAGE_META_HEAD_SELECTOR, attribute: STATIC_HEAD_ATTRIBUTE },
   )
 
+  const calculator = isCalculatorPath(routePath) ? await extractCalculatorForLlms(page, routePath) : null
   const html = await page.content()
   const problems = checkPrerenderedHtml(expectedCanonicalPath, html)
   if (problems.length > 0) {
@@ -207,6 +272,7 @@ async function prerenderRouteOnce(context, routePath) {
   return {
     rendered: true,
     inSitemap,
+    ...(calculator ? { calculator } : {}),
     ...(expectedCanonicalPath !== routePath ? { canonicalPath: expectedCanonicalPath } : {}),
   }
 }
@@ -243,6 +309,7 @@ async function main() {
   let startedPreview = false
   const skipped = []
   const unlisted = []
+  const calculators = []
 
   try {
     await waitForServer(`${previewOrigin}/`)
@@ -274,6 +341,9 @@ async function main() {
         while (next < routes.length) {
           const routePath = routes[next++]
           const result = await prerenderRoute(context, routePath)
+          if (result.calculator) {
+            calculators.push(result.calculator)
+          }
           if (!result.rendered) {
             skipped.push(routePath)
           } else if (!result.inSitemap) {
@@ -292,6 +362,17 @@ async function main() {
       await Promise.all(Array.from({ length: Math.min(prerenderConcurrency, routes.length) }, worker))
     } finally {
       await browser.close()
+    }
+
+    const llmsFullFile = path.join(distDir, 'llms-full.txt')
+    if (calculators.length > 0 && fs.existsSync(llmsFullFile)) {
+      const siteUrl = (process.env.VITE_LEGAL_BASE_URL ?? 'https://rcoach.fr').replace(/\/$/, '')
+      fs.writeFileSync(
+        llmsFullFile,
+        appendLlmsFullCalculatorText(fs.readFileSync(llmsFullFile, 'utf8'), siteUrl, calculators),
+        'utf8',
+      )
+      console.log(`Added ${calculators.length} calculator pages to llms-full.txt`)
     }
 
     const added = routes.filter((routePath) => !initialRoutes.has(routePath) && !skipped.includes(routePath))

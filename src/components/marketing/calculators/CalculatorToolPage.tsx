@@ -10,7 +10,13 @@ import { MarketingHero } from '@/components/marketing/MarketingHero'
 import { MarketingReveal } from '@/components/marketing/MarketingReveal'
 import type { CalculatorToolContent } from '@/content/marketing/calculators'
 import { PageMeta } from '@/lib/seo/PageMeta'
-import { breadcrumbJsonLd, faqPageJsonLd, howToJsonLd, organizationJsonLd } from '@/lib/seo/json-ld'
+import {
+  breadcrumbJsonLd,
+  calculatorWebApplicationJsonLd,
+  faqPageJsonLd,
+  howToJsonLd,
+  organizationJsonLd,
+} from '@/lib/seo/json-ld'
 import { Button } from '@/components/ui/button'
 
 type CalculatorToolPageProps = {
@@ -21,6 +27,11 @@ type CalculatorToolPageProps = {
 export function CalculatorToolPage({ tool, children }: CalculatorToolPageProps) {
   const jsonLd = [
     organizationJsonLd(),
+    calculatorWebApplicationJsonLd({
+      name: tool.title,
+      description: tool.metaDescription,
+      path: tool.path,
+    }),
     breadcrumbJsonLd([
       { name: 'Accueil', path: '/' },
       { name: 'Outils', path: '/outils' },

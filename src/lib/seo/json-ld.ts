@@ -16,6 +16,7 @@ import {
   SITE_URL,
   absoluteUrl,
 } from '@/lib/seo/site'
+import type { MuscleGroup } from '@/lib/workout/exercise-meta'
 
 const FRENCH_MONTHS = [
   'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
@@ -138,6 +139,31 @@ export function aboutPageJsonLd(input: { description: string }) {
   }
 }
 
+/**
+ * Calculateur en ligne gratuit (page `/outils/*`) : application web utilisable
+ * sans compte, dans le navigateur.
+ */
+export function calculatorWebApplicationJsonLd(input: {
+  name: string
+  description: string
+  path: string
+}) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: input.name,
+    description: input.description,
+    url: absoluteUrl(input.path),
+    applicationCategory: 'HealthApplication',
+    operatingSystem: 'Web',
+    browserRequirements: 'Nécessite JavaScript',
+    inLanguage: 'fr',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+    publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+  }
+}
+
 export function faqPageJsonLd(items: Array<{ question: string; answer: string }>) {
   return {
     '@context': 'https://schema.org',
@@ -153,19 +179,35 @@ export function faqPageJsonLd(items: Array<{ question: string; answer: string }>
   }
 }
 
-export function howToJsonLd(howto: AeoHowTo) {
+/**
+ * HowTo : étapes ; en option l'URL de la page, le matériel (`tool`) et des
+ * repères (`HowToTip`, placés après les étapes).
+ */
+export function howToJsonLd(
+  howto: AeoHowTo,
+  extra: { path?: string; tools?: string[]; tips?: string[]; image?: string } = {},
+) {
+  const tips = extra.tips ?? []
   return {
     '@context': 'https://schema.org',
     '@type': 'HowTo',
     name: howto.name,
     description: howto.description,
     inLanguage: 'fr',
-    step: howto.steps.map((step, index) => ({
-      '@type': 'HowToStep',
-      position: index + 1,
-      name: step.name,
-      text: step.text,
-    })),
+    ...(extra.path ? { url: absoluteUrl(extra.path) } : {}),
+    ...(extra.image ? { image: extra.image } : {}),
+    ...(extra.tools && extra.tools.length > 0
+      ? { tool: extra.tools.map((name) => ({ '@type': 'HowToTool', name })) }
+      : {}),
+    step: [
+      ...howto.steps.map((step, index) => ({
+        '@type': 'HowToStep',
+        position: index + 1,
+        name: step.name,
+        text: step.text,
+      })),
+      ...tips.map((text) => ({ '@type': 'HowToTip', text })),
+    ],
   }
 }
 
@@ -249,22 +291,33 @@ export function itemListJsonLd(input: {
   }
 }
 
+/**
+ * Fiche exercice du catalogue. `exerciseType` est le type d'activité
+ * (musculation ou cardio), pas le muscle : le groupe musculaire va dans
+ * `associatedAnatomy` (sauf « corps entier » et cardio, qui n'en sont pas un).
+ * Le matériel n'est pas une propriété d'ExercisePlan : il figure dans le HowTo.
+ */
 export function exercisePlanJsonLd(input: {
   name: string
   description: string
   path: string
-  muscle: string
-  equipment?: string
+  muscleGroup: MuscleGroup
+  muscleLabel: string
   image?: string
 }) {
+  const isCardio = input.muscleGroup === 'cardio'
+  const hasAnatomy = !isCardio && input.muscleGroup !== 'full_body'
   return {
     '@context': 'https://schema.org',
     '@type': 'ExercisePlan',
     name: input.name,
     description: input.description,
     url: absoluteUrl(input.path),
-    exerciseType: input.muscle,
-    ...(input.equipment ? { equipment: input.equipment } : {}),
+    inLanguage: 'fr',
+    exerciseType: isCardio ? 'Cardio' : 'Musculation',
+    ...(hasAnatomy
+      ? { associatedAnatomy: { '@type': 'AnatomicalStructure', name: input.muscleLabel } }
+      : {}),
     ...(input.image ? { image: input.image } : {}),
   }
 }
