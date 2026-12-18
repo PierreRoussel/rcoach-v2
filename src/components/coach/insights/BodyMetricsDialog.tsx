@@ -2,6 +2,7 @@ import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { useMemo, useState } from 'react'
 
+import { CoachHelpLink } from '@/components/help/CoachHelpLink'
 import { RC } from '@/components/workout/recap/colors'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import {
@@ -322,9 +323,12 @@ export function MaintenanceTile({ estimate, bmr }: { estimate: TdeeEstimate; bmr
   if (estimate.status === 'insufficient') {
     return (
       <section className="rcp-tile rcp-span2" data-testid="client-tile-maintenance">
-        <h2 className="rcp-eb" style={{ color: RC.orange, margin: 0 }}>
-          Maintien calorique estimé
-        </h2>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+          <h2 className="rcp-eb" style={{ color: RC.orange, margin: 0 }}>
+            Maintien calorique estimé
+          </h2>
+          <MaintenanceHelpLink />
+        </div>
         <div className="rcp-tv">
           —<small> données insuffisantes</small>
         </div>
@@ -352,13 +356,16 @@ export function MaintenanceTile({ estimate, bmr }: { estimate: TdeeEstimate; bmr
   const r = estimate.weeklyCorrelation
   return (
     <section className="rcp-tile rcp-span2" data-testid="client-tile-maintenance">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
         <h2 className="rcp-eb" style={{ color: RC.orange, margin: 0 }}>
           Maintien calorique estimé
         </h2>
-        <span className="rcp-pill" style={{ background: RC.inset, color }}>
-          {TDEE_CONFIDENCE_LABELS[estimate.confidence]}
-        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span className="rcp-pill" style={{ background: RC.inset, color }}>
+            {TDEE_CONFIDENCE_LABELS[estimate.confidence]}
+          </span>
+          <MaintenanceHelpLink />
+        </div>
       </div>
       <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', alignItems: 'baseline' }}>
         <div className="rcp-tv">
@@ -402,6 +409,10 @@ export function MaintenanceTile({ estimate, bmr }: { estimate: TdeeEstimate; bmr
       </span>
     </section>
   )
+}
+
+function MaintenanceHelpLink() {
+  return <CoachHelpLink slug="maintien-calorique" label="le maintien calorique estimé" />
 }
 
 function BmrLine({ bmr }: { bmr: BmrEstimate; maintenance: null }) {
