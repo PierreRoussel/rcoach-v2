@@ -78,6 +78,7 @@ object WearRpe {
 class WearWorkoutViewModel(
     private val repository: WearSyncRepository,
     private val defaultSessionTitle: String,
+    private val defaultExerciseName: String,
     private val appContext: Context,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(WearUiState())
@@ -144,7 +145,7 @@ class WearWorkoutViewModel(
         val restTargetSeconds = json.optInt("restTargetSeconds", restSecondsLeft)
         val nextStepLabel = json.optString("nextStepLabel", "").ifBlank { null }
 
-        val exerciseName = currentStep?.optString("exerciseName", "Exercice") ?: "Exercice"
+        val exerciseName = currentStep?.optString("exerciseName", "")?.ifBlank { null } ?: defaultExerciseName
         val setNumber = currentStep?.optInt("setNumber", 1) ?: 1
         val totalSets = currentStep?.optInt("totalSets", 0) ?: 0
         val exerciseIndex = currentStep?.optInt("exerciseIndex", 0) ?: 0
@@ -211,7 +212,7 @@ class WearWorkoutViewModel(
 
         _uiState.value = WearUiState(
             sessionActive = true,
-            title = json.optString("title", defaultSessionTitle),
+            title = json.optString("title", "").ifBlank { defaultSessionTitle },
             exerciseName = exerciseName,
             setNumber = setNumber,
             totalSets = totalSets,

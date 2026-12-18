@@ -46,7 +46,10 @@ import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.wear.compose.material.ButtonDefaults
 import androidx.wear.compose.material.Chip
@@ -395,7 +398,7 @@ private fun SetTypeBox(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
             .background(WearBoxBackground)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = "$changeLabel : $label" }
             .padding(vertical = 8.dp, horizontal = 4.dp),
         contentAlignment = Alignment.Center,
@@ -426,19 +429,32 @@ private fun StatsRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
+        // Symboles visuels (♥, 🔥, 2/4) remplacés par une phrase pour le lecteur d'écran.
+        val setDescription = if (totalSets > 0) {
+            stringResource(R.string.wear_set_progress_a11y, setNumber, totalSets)
+        } else {
+            stringResource(R.string.wear_set_label, setNumber)
+        }
+        val heartDescription = heartRateBpm?.let { stringResource(R.string.wear_heart_rate_a11y, it) }
+            ?: stringResource(R.string.wear_heart_rate_missing_a11y)
+        val kcalDescription = estimatedKcal?.let { stringResource(R.string.wear_kcal_a11y, it) }
+            ?: stringResource(R.string.wear_kcal_missing_a11y)
         Text(
             text = if (totalSets > 0) "$setNumber/$totalSets" else setNumber.toString(),
+            modifier = Modifier.clearAndSetSemantics { contentDescription = setDescription },
             color = Color.White,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
         )
         Text(
             text = "♥ ${heartRateBpm ?: "-"}",
+            modifier = Modifier.clearAndSetSemantics { contentDescription = heartDescription },
             color = Color.White,
             fontSize = 13.sp,
         )
         Text(
             text = "🔥 ${estimatedKcal ?: "-"}",
+            modifier = Modifier.clearAndSetSemantics { contentDescription = kcalDescription },
             color = Color.White,
             fontSize = 13.sp,
         )
@@ -453,8 +469,16 @@ private fun ValueBox(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val description = stringResource(R.string.wear_value_a11y, label, value)
+    val editLabel = stringResource(R.string.wear_edit_value)
     Column(
-        modifier = modifier,
+        // Lecteur d'écran : « Kg : 60,0 », action « Modifier » (libellé et valeur lus ensemble).
+        modifier = modifier
+            .clickable(onClickLabel = editLabel, role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics {
+                contentDescription = description
+                role = Role.Button
+            },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -472,7 +496,6 @@ private fun ValueBox(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
                 .background(WearBoxBackground)
-                .clickable(onClick = onClick)
                 .padding(vertical = 6.dp, horizontal = 4.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -535,17 +558,23 @@ private fun BottomActionBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         NavArrow(
-            symbol = "<",
+            symbol = "‹",
+            description = stringResource(R.string.wear_prev_step),
             enabled = canGoPrev,
             onClick = onPrevStep,
         )
 
+        val logSetLabel = stringResource(R.string.wear_log_set)
         Box(
             modifier = Modifier
-                .size(44.dp)
+                .size(48.dp)
                 .clip(CircleShape)
                 .background(WearBlue)
-                .clickable(onClick = onLogSet),
+                .clickable(role = Role.Button, onClick = onLogSet)
+                .clearAndSetSemantics {
+                    contentDescription = logSetLabel
+                    role = Role.Button
+                },
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -557,7 +586,8 @@ private fun BottomActionBar(
         }
 
         NavArrow(
-            symbol = ">",
+            symbol = "›",
+            description = stringResource(R.string.wear_next_step),
             enabled = canGoNext,
             onClick = onNextStep,
         )
@@ -567,19 +597,24 @@ private fun BottomActionBar(
 @Composable
 private fun NavArrow(
     symbol: String,
+    description: String,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
+    // Cible tactile 48 dp (recommandation Wear OS), symbole inchangé visuellement.
     Box(
         modifier = Modifier
-            .size(32.dp)
-            .clickable(enabled = enabled, onClick = onClick),
+            .size(48.dp)
+            .clip(CircleShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = symbol,
+            modifier = Modifier.clearAndSetSemantics {},
             color = if (enabled) Color.White else WearMuted,
-            fontSize = 20.sp,
+            fontSize = 26.sp,
             fontWeight = FontWeight.Medium,
         )
     }
@@ -721,13 +756,13 @@ private fun PickerOverlay(
                 colors = ButtonDefaults.secondaryButtonColors(),
                 modifier = Modifier.semantics { contentDescription = cancelLabel },
             ) {
-                Text("✕", maxLines = 1)
+                Text("✕", maxLines = 1, modifier = Modifier.clearAndSetSemantics {})
             }
             CompactButton(
                 onClick = onConfirm,
                 modifier = Modifier.semantics { contentDescription = confirmLabel },
             ) {
-                Text("✓", maxLines = 1)
+                Text("✓", maxLines = 1, modifier = Modifier.clearAndSetSemantics {})
             }
         }
     }
@@ -812,8 +847,18 @@ fun WearRestScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                CompactChip(onClick = { onAdjustRest(-15) }, label = { Text("-15s", maxLines = 1) })
-                CompactChip(onClick = { onAdjustRest(15) }, label = { Text("+15s", maxLines = 1) })
+                val minusLabel = stringResource(R.string.wear_rest_minus_a11y)
+                val plusLabel = stringResource(R.string.wear_rest_plus_a11y)
+                CompactChip(
+                    onClick = { onAdjustRest(-15) },
+                    modifier = Modifier.semantics { contentDescription = minusLabel },
+                    label = { Text(stringResource(R.string.wear_rest_minus), maxLines = 1) },
+                )
+                CompactChip(
+                    onClick = { onAdjustRest(15) },
+                    modifier = Modifier.semantics { contentDescription = plusLabel },
+                    label = { Text(stringResource(R.string.wear_rest_plus), maxLines = 1) },
+                )
             }
         }
         item {
@@ -848,8 +893,8 @@ private fun formatRpe(rpe: Double): String {
 private fun formatWeightCompact(weightKg: Double): String {
     val rounded = (weightKg * 2).roundToInt() / 2.0
     return if (rounded == rounded.roundToInt().toDouble()) {
-        "${rounded.roundToInt()}kg"
+        "${rounded.roundToInt()} kg"
     } else {
-        "${formatWeight(rounded)}kg"
+        "${formatWeight(rounded)} kg"
     }
 }

@@ -15,6 +15,7 @@ val LocalWearSyncRepository = staticCompositionLocalOf<WearSyncRepository> {
 class WearWorkoutViewModelFactory(
     private val repository: WearSyncRepository,
     private val defaultSessionTitle: String,
+    private val defaultExerciseName: String,
     private val appContext: android.content.Context,
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
@@ -22,6 +23,7 @@ class WearWorkoutViewModelFactory(
         return WearWorkoutViewModel(
             repository,
             defaultSessionTitle,
+            defaultExerciseName,
             appContext.applicationContext,
         ) as T
     }

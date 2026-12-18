@@ -94,6 +94,7 @@ fun WearApp() {
         factory = WearWorkoutViewModelFactory(
             LocalWearSyncRepository.current,
             context.getString(R.string.wear_default_session_title),
+            context.getString(R.string.wear_default_exercise_name),
             context.applicationContext,
         ),
     )
