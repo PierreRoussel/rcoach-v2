@@ -95,11 +95,11 @@ describe('howToJsonLd', () => {
 describe('marketing phone shots', () => {
   it('serves the Crème capture in light mode and Obsidienne in dark mode', () => {
     const home = MARKETING_PHONE_SHOTS[0]
-    expect(marketingPhoneShotSrc(home, 'light')).toBe('/marketing/phone-home-light.png')
-    expect(marketingPhoneShotSrc(home, 'dark')).toBe('/marketing/phone-home.png')
+    expect(marketingPhoneShotSrc(home, 'light')).toBe('/marketing/phone-home-light.webp')
+    expect(marketingPhoneShotSrc(home, 'dark')).toBe('/marketing/phone-home.webp')
   })
 
-  it('ships a light and a dark PNG for every shot', () => {
+  it('ships a light and a dark WebP for every shot', () => {
     for (const shot of MARKETING_PHONE_SHOTS) {
       expect(shot.srcLight).not.toBe(shot.src)
       for (const src of [shot.src, shot.srcLight]) {

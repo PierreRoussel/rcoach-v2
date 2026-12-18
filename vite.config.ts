@@ -37,6 +37,8 @@ export default defineConfig(({ mode }) => {
     ...(isAndroidShell ? [androidShellHtmlPlugin()] : []),
     ...(isAndroidShell ? [] : [VitePWA({
       registerType: 'autoUpdate',
+      // `registerSW.js` en `defer` : il ne bloque plus le premier rendu.
+      injectRegister: 'script-defer',
       devOptions: {
         enabled: false,
       },

@@ -27,29 +27,30 @@ export function knownOgImageSize(src: string): { width: number; height: number }
 }
 
 /**
- * Captures produit (kit Play Store) servies depuis public/marketing.
+ * Captures produit (kit Play Store) servies depuis public/marketing, en WebP 540 px
+ * (les PNG 1080 px à côté restent la source des couvertures de blog).
  * `src` = Obsidienne (sombre, utilisée aussi pour SEO/OG), `srcLight` = Crème.
  * Régénérer : `node assets/play-store/source/generate.mjs [--light]`.
  */
 export const MARKETING_PHONE_SHOTS = [
   {
-    src: '/marketing/phone-home.png',
-    srcLight: '/marketing/phone-home-light.png',
+    src: '/marketing/phone-home.webp',
+    srcLight: '/marketing/phone-home-light.webp',
     alt: 'Écran d’accueil RCoach : séances du jour et progression',
   },
   {
-    src: '/marketing/phone-stats.png',
-    srcLight: '/marketing/phone-stats-light.png',
+    src: '/marketing/phone-stats.webp',
+    srcLight: '/marketing/phone-stats-light.webp',
     alt: 'Statistiques RCoach : volume et évolution des charges',
   },
   {
-    src: '/marketing/phone-overload.png',
-    srcLight: '/marketing/phone-overload-light.png',
+    src: '/marketing/phone-overload.webp',
+    srcLight: '/marketing/phone-overload-light.webp',
     alt: 'Suggestion de surcharge progressive pendant une séance',
   },
   {
-    src: '/marketing/phone-diet.png',
-    srcLight: '/marketing/phone-diet-light.png',
+    src: '/marketing/phone-diet.webp',
+    srcLight: '/marketing/phone-diet-light.webp',
     alt: 'Journal nutrition RCoach : calories et macros du jour',
   },
 ] as const

@@ -123,12 +123,12 @@ describe('buildLlmsTxt', () => {
     expect(out).toContain('## Contact\n\n- Support\n')
     expect(out).not.toContain('Périmé')
     expect(out.indexOf('/blog/recent')).toBeLessThan(out.indexOf('/blog/ancien'))
-    expect(out).toContain('- Récent: https://rcoach.fr/blog/recent — Neuf.')
+    expect(out).toContain('- [Récent](https://rcoach.fr/blog/recent): Neuf.')
   })
 
   it('keeps sections that follow the blog list and appends when the heading is missing', () => {
     const withTail = buildLlmsTxt('## Blog articles\n\n- x\n\n## Fin\n\nok\n', 'https://rcoach.fr', posts)
-    expect(withTail).toMatch(/\/blog\/ancien — Vieux\.\n\n## Fin\n\nok\n$/)
+    expect(withTail).toMatch(/\/blog\/ancien\): Vieux\.\n\n## Fin\n\nok\n$/)
 
     const appended = buildLlmsTxt('# RCoach\n', 'https://rcoach.fr', posts)
     expect(appended).toMatch(/^# RCoach\n\n## Blog articles\n/)
@@ -137,7 +137,7 @@ describe('buildLlmsTxt', () => {
   it('lists every MDX article of the repo', () => {
     const out = buildLlmsTxt('# RCoach\n', 'https://rcoach.fr', listBlogPosts())
     for (const slug of listBlogSlugs()) {
-      expect(out).toContain(`https://rcoach.fr/blog/${slug} — `)
+      expect(out).toContain(`(https://rcoach.fr/blog/${slug}): `)
     }
   })
 })
@@ -152,6 +152,26 @@ describe('checkPrerenderedHtml', () => {
     expect(checkPrerenderedHtml('/tarifs', html)).toEqual([])
     expect(
       checkPrerenderedHtml('/', page(`${description}<link rel="canonical" href="https://rcoach.fr/">`)),
+    ).toEqual([])
+  })
+
+  it('rejects resources frozen with the local prerender server origin', () => {
+    const html = page(
+      `${description}<link rel="canonical" href="https://rcoach.fr/tarifs">` +
+        '<link rel="modulepreload" href="http://127.0.0.1:4173/assets/route-a.js">' +
+        '<link rel="modulepreload" href="http://127.0.0.1:4173/assets/route-b.js">',
+    )
+    expect(checkPrerenderedHtml('/tarifs', html)).toEqual([
+      '2 local URL(s), e.g. href="http://127.0.0.1:4173/assets/route-a.js"',
+    ])
+    expect(
+      checkPrerenderedHtml(
+        '/tarifs',
+        page(
+          `${description}<link rel="canonical" href="https://rcoach.fr/tarifs">` +
+            '<link rel="modulepreload" href="/assets/route-a.js">',
+        ),
+      ),
     ).toEqual([])
   })
 

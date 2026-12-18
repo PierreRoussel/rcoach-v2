@@ -5,9 +5,11 @@
  *   node assets/play-store/source/generate.mjs --light   # captures site en Crème (clair)
  *
  * Les captures du site vitrine sont copiées dans `public/marketing/phone-*.png`
- * (sombre) et `public/marketing/phone-*-light.png` (clair).
+ * (sombre) et `public/marketing/phone-*-light.png` (clair), avec leur version
+ * WebP 540 px servie par le site (ffmpeg requis).
  */
 import { chromium } from 'playwright'
+import { execFileSync } from 'node:child_process'
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -451,7 +453,14 @@ async function main() {
     const marketingName = MARKETING_SHOTS[screen.id]
     if (marketingName) {
       const suffix = MODE === 'light' ? '-light' : ''
-      await copyFile(out, path.join(MARKETING, `${marketingName}${suffix}.png`))
+      const marketingPng = path.join(MARKETING, `${marketingName}${suffix}.png`)
+      await copyFile(out, marketingPng)
+      // Version servie par le site : affichée ~260 px de large, 540 px suffit en 2x.
+      execFileSync('ffmpeg', [
+        '-y', '-loglevel', 'error', '-i', marketingPng,
+        '-vf', 'scale=540:-1:flags=lanczos', '-c:v', 'libwebp', '-quality', '82',
+        marketingPng.replace(/\.png$/, '.webp'),
+      ])
     }
   }
 
