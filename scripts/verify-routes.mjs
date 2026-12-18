@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
@@ -121,7 +121,21 @@ async function main() {
 
     console.log('OK: All routes respond with HTTP 200 via preview server.')
   } finally {
-    preview.kill('SIGTERM')
+    stopPreview(preview)
+  }
+}
+
+/**
+ * Arrête le preview et ses enfants. Sous Windows, `shell: true` interpose un
+ * cmd.exe : `kill()` ne tuerait que lui et laisserait vite tourner (port et
+ * fichiers natifs de node_modules verrouillés).
+ */
+function stopPreview(child) {
+  if (child.exitCode !== null || child.pid === undefined) return
+  if (process.platform === 'win32') {
+    spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' })
+  } else {
+    child.kill('SIGTERM')
   }
 }
 
