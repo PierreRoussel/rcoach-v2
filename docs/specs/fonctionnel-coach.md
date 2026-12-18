@@ -129,7 +129,10 @@
 
 ### SPEC-COACH-010 — Bilan hebdomadaire automatique
 
-- **Priorité** : P1 | **Statut** : à faire
+- **Priorité** : P1 | **Statut** : partiel. Le bilan par client existe sur la fiche, calculé à la volée ; la vue de tous les clients et l'envoi in-app restent à faire.
+  - Tuile « Bilan de la semaine » de la fiche client : `src/components/coach/insights/ClientWeeklyReviewTile.tsx`, calcul pur testé `src/lib/coach/client-weekly-review.ts` (réutilise `client-insights`). Semaine navigable (15 semaines en arrière), séances réalisées vs prévues (et à venir), régularité, volume et variation, records (1RM estimé vs 4 mois d'historique), FC moyenne ; calories et protéines vs objectifs et évolution du poids **uniquement si l'athlète les partage**, sinon « Non partagé par l'athlète ».
+  - « Copier le bilan » (texte français prêt à coller) et « Envoyer par email » (`mailto:` prérempli si une adresse est connue). Aucune requête dédiée : données de `useCoachClientInsights` (seul ajout : `protein_pct`, déjà lisible par le coach sous opt-in nutrition).
+  - Choix documenté : génération **à la volée** à l'ouverture de la fiche, pas de cron ni de table. Restent : vue « Bilans de la semaine » multi-clients, commentaire du coach envoyé en `coach_event`, réponses au check-in (SPEC-COACH-014).
 - **Description** : chaque lundi, un bilan est préparé pour chaque client actif à partir des données déjà calculées dans `ClientInsightTiles`. Il contient :
   - les séances réalisées par rapport aux séances prescrites ;
   - le volume de la semaine et sa variation ;

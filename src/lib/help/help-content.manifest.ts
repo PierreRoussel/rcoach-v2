@@ -305,7 +305,7 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
     ]
   },
   "coach/fiche-client": {
-    "readingMinutes": 5,
+    "readingMinutes": 7,
     "headings": [
       {
         "id": "ouvrir-une-fiche-client",
@@ -318,6 +318,10 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
       {
         "id": "identite-et-facturation",
         "title": "Identité et facturation"
+      },
+      {
+        "id": "le-bilan-de-la-semaine",
+        "title": "Le bilan de la semaine"
       },
       {
         "id": "les-tuiles-de-suivi",

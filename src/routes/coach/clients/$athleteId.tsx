@@ -27,12 +27,13 @@ import { CoachDeadEnd } from '@/components/coach/CoachDeadEnd'
 import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
 import { CoachPageSkeleton } from '@/components/coach/CoachPageSkeleton'
 import { BodyMetricsDialog, MaintenanceTile, type BodyView } from '@/components/coach/insights/BodyMetricsDialog'
+import { ClientWeeklyReviewTile } from '@/components/coach/insights/ClientWeeklyReviewTile'
 import { PrescriptionOutcomesTile } from '@/components/coach/insights/PrescriptionOutcomesTile'
 import { ClientBillingTile } from '@/components/coach/client-record/ClientBillingTile'
 import { ClientIdentityTile } from '@/components/coach/client-record/ClientIdentityTile'
 import { ClientSharingRequestCard } from '@/components/coach/client-record/ClientSharingRequestCard'
 import { Button } from '@/components/ui/button'
-import { PageHeader, Pill } from '@/design-system'
+import { PageHeader, Pill, QueryErrorState } from '@/design-system'
 import { useCoachClients } from '@/hooks/useCoach'
 import { useCoachClientInsights } from '@/hooks/useCoachClientInsights'
 import { useCoachEvents, useMarkCoachEventsRead } from '@/hooks/useCoachEvents'
@@ -54,7 +55,6 @@ import {
 import { estimateBmr, estimateMaintenance } from '@/lib/coach/body-metrics'
 import { ageFromBirthDate, clientFullName } from '@/lib/coach/client-identity'
 import { scheduledDateForSession } from '@/lib/coach/program-builder'
-import { describeActionError } from '@/lib/ui/query-error'
 
 export const Route = createFileRoute('/coach/clients/$athleteId')({
   component: CoachClientDetailPage,
@@ -68,7 +68,7 @@ const RISK_TONE: Record<RiskLevel, 'secondary' | 'accent' | 'purple'> = {
 
 function CoachClientDetailPage() {
   const { athleteId } = Route.useParams()
-  const { data, isLoading, error } = useCoachClientInsights(athleteId)
+  const { data, isLoading, error, refetch } = useCoachClientInsights(athleteId)
   const { data: clients } = useCoachClients()
   const { user } = useAuth()
   // Profil sportif du coach : même fiche, sans suivi client (identité, facturation, décrochage).
@@ -173,9 +173,11 @@ function CoachClientDetailPage() {
 
       {isLoading ? <CoachPageSkeleton variant="record" /> : null}
       {error ? (
-        <p className="text-sm text-destructive">
-          {describeActionError(error, 'Erreur de chargement')}
-        </p>
+        <QueryErrorState
+          error={error}
+          onRetry={() => void refetch()}
+          fallbackMessage="Impossible de charger la fiche de ce client."
+        />
       ) : null}
       {data?.profile && !isSelf ? (
         <CoachClientActions athleteId={athleteId} clientLinkId={clientLink?.id ?? null} clientName={name} />
@@ -205,6 +207,19 @@ function CoachClientDetailPage() {
             <AdherenceTile adherence={insights.adherence} />
             <FrequencyTile risk={insights.risk} lastWorkoutAt={insights.lastWorkoutAt} />
             <HeartRateTile workouts={data.workouts} />
+
+            <ClientWeeklyReviewTile
+              clientName={name}
+              email={isSelf ? null : relation?.contact_email ?? relation?.invited_email ?? null}
+              workouts={data.workouts}
+              planned={insights.planned}
+              meals={data.meals}
+              weights={data.weights}
+              calorieTarget={data.calorieTarget}
+              proteinTargetG={data.proteinTargetG}
+              access={access}
+              now={insights.now}
+            />
 
             <ProgramCalendarTile
               programName={insights.program?.name ?? null}
