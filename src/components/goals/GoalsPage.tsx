@@ -3,6 +3,7 @@ import { fr } from 'date-fns/locale'
 import { Target } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
+import { AdaptiveCalorieTargetCard } from '@/components/goals/AdaptiveCalorieTargetCard'
 import { GoalCoachingDevTools } from '@/components/goals/GoalCoachingDevTools'
 import { GoalProjectionPremiumBlur } from '@/components/goals/GoalProjectionPremiumBlur'
 import { WaistAdjustTile } from '@/components/goals/WaistAdjustTile'
@@ -377,6 +378,14 @@ export function GoalsPage({
                 l’objectif » pour afficher une projection.
               </CardContent>
             </Card>
+          ) : null}
+
+          {nutritionSettings ? (
+            <AdaptiveCalorieTargetCard
+              goal={goal}
+              weightEntries={weightEntries}
+              nutritionSettings={nutritionSettings}
+            />
           ) : null}
 
           <Card className="overflow-hidden">
