@@ -1,6 +1,13 @@
-import { createFileRoute, Link, Outlet, useRouterState } from '@tanstack/react-router'
+import {
+  createFileRoute,
+  Link,
+  Outlet,
+  useNavigate,
+  useRouterState,
+} from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
+import { toast } from 'sonner'
 
 import { CatalogImportToastEffect } from '@/components/app/CatalogImportToastEffect'
 import { GoalCoachingProvider } from '@/components/goals/GoalCoachingProvider'
@@ -25,6 +32,7 @@ import { PendingWorkoutSyncBanner } from '@/components/workout/PendingWorkoutSyn
 import { recoverSavingDraft } from '@/lib/workout/finished-draft-sync'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
+import { describeResumedWorkout } from '@/lib/workout/resumed-workout-message'
 import { useExerciseMergeRemap } from '@/hooks/useExerciseMergeRemap'
 import { useMyProfile } from '@/hooks/useProfile'
 import { useFocusMainOnNavigation } from '@/hooks/useFocusMainOnNavigation'
@@ -52,6 +60,7 @@ const APP_MAIN_ID = 'app-main'
 function AppLayout() {
   const { nhost, user } = useAuth()
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const { data: profile } = useMyProfile()
   const hydrate = useActiveWorkoutStore((state) => state.hydrate)
   const pathname = useRouterState({ select: (state) => state.location.pathname })
@@ -86,7 +95,24 @@ function AppLayout() {
   useRefreshFriendMotivationsOnAppResume()
 
   useEffect(() => {
-    void hydrate()
+    void hydrate().then((restored) => {
+      if (!restored) return
+      // Séance restaurée après fermeture de l'app : rassurer et proposer d'y revenir.
+      const { title, description } = describeResumedWorkout(
+        useActiveWorkoutStore.getState().exercises,
+      )
+      const onWorkoutScreen = window.location.pathname.startsWith('/app/workout/active')
+      toast(title, {
+        id: 'workout-resumed',
+        description,
+        action: onWorkoutScreen
+          ? undefined
+          : {
+              label: 'Reprendre',
+              onClick: () => void navigate({ to: '/app/workout/active' }),
+            },
+      })
+    })
     // RS-P0-02 : séance terminée dont l'enregistrement a été interrompu (app tuée).
     void recoverSavingDraft(nhost)
       .then((status) => {
@@ -95,7 +121,7 @@ function AppLayout() {
         }
       })
       .finally(() => flushSyncQueue(nhost))
-  }, [hydrate, nhost, queryClient])
+  }, [hydrate, navigate, nhost, queryClient])
 
   const showCoachLink =
     profile?.role === 'coach' || profile?.role === 'both'

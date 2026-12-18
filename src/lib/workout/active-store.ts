@@ -209,7 +209,8 @@ type ActiveWorkoutState = {
   holdTargetSeconds: number
   holdEndsAt: number | null
   holdingStep: CircuitStep | null
-  hydrate: () => Promise<void>
+  /** `true` si un brouillon vient d'être restauré (séance reprise après fermeture). */
+  hydrate: () => Promise<boolean>
   /** Remap d'ids fusionnés sur l'état en mémoire (pas de relecture Dexie en pleine séance). */
   applyExerciseRemap: (
     remap: (draft: {
@@ -627,34 +628,35 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
     try {
       draft = await db.activeDraft.get('current')
     } catch {
-      return
+      return false
     }
     if (!draft) {
-      return
+      return false
     }
     if (!isRestorableDraft(draft)) {
       // Brouillon corrompu (écriture interrompue, ancien schéma) : on le jette plutôt que
       // de faire planter la page séance à chaque ouverture.
       await db.activeDraft.delete('current').catch(() => undefined)
-      return
+      return false
     }
     if (get().startedAt && get().startedAt !== draft.startedAt) {
       // Une autre séance a démarré pendant la lecture : ne pas l'écraser.
-      return
+      return false
     }
     if (draft.userId && draftOwnerUserId && draft.userId !== draftOwnerUserId) {
       // RS-P1-01 : brouillon d'un autre compte (session expirée sans déconnexion).
       await db.activeDraft.delete('current').catch(() => undefined)
-      return
+      return false
     }
     const saving = await db.activeDraft.get('saving').catch(() => undefined)
     if (saving?.clientId && draft.clientId && saving.clientId === draft.clientId) {
       // RS-P0-02 : app tuée entre « Terminer » et l'effacement du brouillon en cours ;
       // la séance est déjà en attente d'enregistrement, ne pas la reproposer.
       await db.activeDraft.delete('current').catch(() => undefined)
-      return
+      return false
     }
 
+    const alreadyLoaded = get().startedAt === draft.startedAt
     const missingLineKey = draft.exercises.some((exercise) => !exercise.lineKey)
     const exercises = ensureLineKeys(draft.exercises)
     if (missingLineKey) {
@@ -697,6 +699,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
         },
       })
     }
+    return !alreadyLoaded
   },
 
   startWorkout: async (title, options) => {
