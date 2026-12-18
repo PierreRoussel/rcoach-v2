@@ -7,6 +7,7 @@ import {
   countArchivedClients,
   filterClientsByArchive,
   findLiveClientByEmail,
+  isClientRecordClosed,
   isDuplicateInviteError,
   isValidInviteEmail,
   normalizeInviteEmail,
@@ -35,6 +36,27 @@ describe('client invitations', () => {
     expect(filterClientsByArchive(clients, false).map((c) => c.id)).toEqual(['2', '3'])
     expect(filterClientsByArchive(clients, true)).toHaveLength(3)
     expect(countArchivedClients(clients)).toBe(1)
+  })
+
+  it('keeps archived clients retained by the predicate (unread notification)', () => {
+    expect(filterClientsByArchive(clients, false, (c) => c.id === '1').map((c) => c.id)).toEqual([
+      '1',
+      '2',
+      '3',
+    ])
+    expect(filterClientsByArchive(clients, false, () => false).map((c) => c.id)).toEqual(['2', '3'])
+  })
+
+  it('closes the client record once the athlete left or was archived', () => {
+    const base = { isSelf: false, hasProfile: true }
+    expect(isClientRecordClosed({ ...base, relationStatus: 'active' })).toBe(false)
+    expect(isClientRecordClosed({ ...base, relationStatus: 'archived' })).toBe(true)
+    // Relation introuvable une fois la liste chargée (ex. profil visible en tant qu'ami).
+    expect(isClientRecordClosed({ ...base, relationStatus: null })).toBe(true)
+    // Liste pas encore chargée : on n'affiche pas l'impasse trop tôt.
+    expect(isClientRecordClosed({ ...base, relationStatus: undefined })).toBe(false)
+    expect(isClientRecordClosed({ isSelf: false, hasProfile: false, relationStatus: undefined })).toBe(true)
+    expect(isClientRecordClosed({ isSelf: true, hasProfile: true, relationStatus: null })).toBe(false)
   })
 
   it('recognizes the unique index violation', () => {
