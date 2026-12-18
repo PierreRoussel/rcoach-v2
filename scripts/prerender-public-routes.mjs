@@ -116,6 +116,11 @@ const distDir = path.resolve(__dirname, '../dist')
 const previewPort = Number(process.env.PRERENDER_PORT ?? 4173)
 const previewOrigin = `http://127.0.0.1:${previewPort}`
 const prerenderConcurrency = Math.max(1, Number(process.env.PRERENDER_CONCURRENCY ?? 8))
+/**
+ * Au-delà de ce nombre de pages en échec (après essais), on arrête le rendu :
+ * Nhost ou l'app est cassé, inutile d'attendre la fin pour échouer.
+ */
+const maxPrerenderFailures = Math.max(1, Number(process.env.PRERENDER_MAX_FAILURES ?? 20))
 
 function waitForServer(url, timeoutMs = 60_000) {
   const started = Date.now()
@@ -306,6 +311,11 @@ async function main() {
   loadEnvLocal()
   const routes = await listPublicPrerenderPathsAsync()
   const graphqlOrigin = publicGraphqlOrigin()
+  // Sans les fiches du catalogue (Nhost injoignable au build), le site serait
+  // déployé sans elles et sans erreur : on échoue plutôt.
+  if (graphqlOrigin && !routes.some((routePath) => /^\/exercices\/[^/]+\/[^/]+$/.test(routePath))) {
+    throw new Error('Exercise catalog unavailable: no exercise sheet to prerender (Nhost unreachable?).')
+  }
   const initialRoutes = new Set(routes)
   const queued = new Set(routes)
   let preview = null
@@ -314,6 +324,7 @@ async function main() {
   const skipped = []
   const unlisted = []
   const calculators = []
+  const failures = []
 
   try {
     await waitForServer(`${previewOrigin}/`)
@@ -343,9 +354,16 @@ async function main() {
       let next = 0
       let done = 0
       const worker = async () => {
-        while (next < routes.length) {
+        while (next < routes.length && failures.length < maxPrerenderFailures) {
           const routePath = routes[next++]
-          const result = await prerenderRoute(context, routePath)
+          let result
+          try {
+            result = await prerenderRoute(context, routePath)
+          } catch (error) {
+            console.error(`Failed ${routePath}: ${error.message}`)
+            failures.push({ routePath, message: error.message })
+            continue
+          }
           if (result.calculator) {
             calculators.push(result.calculator)
           }
@@ -376,6 +394,16 @@ async function main() {
           `(${stats.hits} served from cache, ${stats.retries} retries), ` +
           `${network.counters.passthroughExternal} other external requests, ` +
           `${network.counters.blocked} fonts/images blocked.`,
+      )
+    }
+
+    // Site partiel interdit : une page en échec fait échouer le build (code non
+    // nul), avec la liste des routes concernées.
+    if (failures.length > 0) {
+      const stopped = failures.length >= maxPrerenderFailures ? ' (stopped early)' : ''
+      throw new Error(
+        `Prerender failed for ${failures.length} routes${stopped}:\n` +
+          failures.map(({ routePath, message }) => `  - ${routePath}: ${message}`).join('\n'),
       )
     }
 

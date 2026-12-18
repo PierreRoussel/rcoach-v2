@@ -4,6 +4,7 @@ import {
   CATALOG_PAGE_SIZE,
   exerciseDetailPaths,
   fetchAllGroupRows,
+  withRetries,
 } from '../../../scripts/lib/exercise-catalog-paths.mjs'
 
 describe('exerciseDetailPaths (prérendu des fiches exercices)', () => {
@@ -43,5 +44,37 @@ describe('fetchAllGroupRows (prérendu : toutes les pages d’un groupe)', () =>
 
     expect(rows).toHaveLength(279)
     expect(offsets).toEqual([0, 200])
+  })
+})
+
+describe('withRetries (liste des fiches au build)', () => {
+  it('rejoue une page de la RPC en échec passager', async () => {
+    let calls = 0
+    const result = await withRetries(
+      async () => {
+        calls += 1
+        if (calls < 3) throw new Error('fetch failed')
+        return 'ok'
+      },
+      3,
+      0,
+    )
+    expect(result).toBe('ok')
+    expect(calls).toBe(3)
+  })
+
+  it('abandonne après le dernier essai', async () => {
+    let calls = 0
+    await expect(
+      withRetries(
+        async () => {
+          calls += 1
+          throw new Error('fetch failed')
+        },
+        2,
+        0,
+      ),
+    ).rejects.toThrow('fetch failed')
+    expect(calls).toBe(2)
   })
 })
