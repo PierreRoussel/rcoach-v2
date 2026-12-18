@@ -69,6 +69,20 @@ const FOOD_SEARCH_SYNONYM_RULES: FoodSearchSynonymRule[] = [
   { terms: ['pain complet'], expansions: ['pain de mie complet'] },
   { terms: ["blanc d'oeuf", "blancs d'oeufs", "blancs d'oeuf"], expansions: ['oeuf blanc'] },
   { terms: ["jaune d'oeuf", "jaunes d'oeufs"], expansions: ['oeuf jaune'] },
+  // Aliments du sportif (catalogue générique RCoach, noms « Whey isolat », « Purée d'amande »…).
+  {
+    terms: ['proteine de lactoserum', 'proteines de lactoserum', 'lactoserum'],
+    expansions: ['whey'],
+    unless: ['whey'],
+  },
+  { terms: ['isolate'], expansions: ['isolat'] },
+  { terms: ["beurre d'amande", "beurre d'amandes"], expansions: ["puree d'amande"] },
+  { terms: ['beurre de noisette', 'beurre de noisettes'], expansions: ['puree de noisette'] },
+  { terms: ['beurre de cajou'], expansions: ['puree de cajou'] },
+  { terms: ['cream of rice'], expansions: ['creme de riz'] },
+  { terms: ['malto'], expansions: ['maltodextrine'] },
+  { terms: ['mass gainer', 'prise de masse'], expansions: ['gainer'] },
+  { terms: ['barre de proteine', 'barre de proteines', 'barre proteine'], expansions: ['barre proteinee'] },
 ]
 
 export const FOOD_SEARCH_SYNONYM_MAX_EXPANSIONS = 2
