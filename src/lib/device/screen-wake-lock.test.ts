@@ -101,4 +101,38 @@ describe('screen wake lock', () => {
     await flush()
     expect(request).not.toHaveBeenCalled()
   })
+
+  it('reprend le verrou si le retour au premier plan arrive pendant une requête qui échoue (F4)', async () => {
+    const sentinel = createSentinel()
+    let rejectFirst: (error: Error) => void = () => {}
+    const request = vi
+      .fn()
+      .mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) => {
+            rejectFirst = reject
+          }),
+      )
+      .mockResolvedValueOnce(sentinel)
+    const doc = createDoc()
+    const release = holdScreenWakeLock({ wakeLock: { request } }, doc)
+
+    doc.fire()
+    expect(request).toHaveBeenCalledTimes(1)
+
+    rejectFirst(new Error('NotAllowedError'))
+    await flush()
+    await flush()
+    expect(request).toHaveBeenCalledTimes(2)
+    release()
+    expect(sentinel.release).toHaveBeenCalled()
+  })
+
+  it('ne relance pas sans retour au premier plan pendant la requête', async () => {
+    const request = vi.fn().mockRejectedValueOnce(new Error('NotAllowedError'))
+    holdScreenWakeLock({ wakeLock: { request } }, createDoc())
+    await flush()
+    await flush()
+    expect(request).toHaveBeenCalledTimes(1)
+  })
 })
