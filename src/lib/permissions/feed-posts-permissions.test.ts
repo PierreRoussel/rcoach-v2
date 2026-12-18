@@ -56,6 +56,25 @@ describe('feed_posts permissions', () => {
     expect(canInsert(db, 'feed_posts', { ...own, user_id: FRIEND }, AUTHOR)).toBe(false)
   })
 
+  it('photo : seulement un fichier du fil téléversé par l’auteur', () => {
+    const db: FixtureDb = {
+      ...fixture(),
+      feed_posts: [],
+      files: [
+        { id: 'own-photo', bucket_id: 'feed-photos', uploaded_by_user_id: AUTHOR },
+        { id: 'friend-photo', bucket_id: 'feed-photos', uploaded_by_user_id: FRIEND },
+        { id: 'own-avatar', bucket_id: 'avatars', uploaded_by_user_id: AUTHOR },
+      ],
+    }
+    const photo = { id: 'new', workout_id: 'w1', format: 'photo', caption: '', snapshot: {} }
+    expect(canInsert(db, 'feed_posts', { ...photo, photo_file_id: 'own-photo' }, AUTHOR)).toBe(true)
+    // Photo d'un ami (identifiant connu par son fil) : la republier l'exposerait à d'autres.
+    expect(canInsert(db, 'feed_posts', { ...photo, photo_file_id: 'friend-photo' }, AUTHOR)).toBe(false)
+    expect(canInsert(db, 'feed_posts', { ...photo, photo_file_id: 'own-avatar' }, AUTHOR)).toBe(false)
+    expect(canInsert(db, 'feed_posts', { ...photo, photo_file_id: 'missing' }, AUTHOR)).toBe(false)
+    expect(canInsert(db, 'feed_posts', { ...photo, format: 'gauges', photo_file_id: null }, AUTHOR)).toBe(true)
+  })
+
   it('pas de modification ; suppression réservée à l’auteur', () => {
     expect(getPermission('feed_posts', 'update')).toBeNull()
     expect(getPermission('feed_posts', 'delete')?.filter).toEqual({

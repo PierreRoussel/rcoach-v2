@@ -10,7 +10,8 @@ import { graphqlRequest } from '@/lib/graphql/request'
 export const HEALTH_DATA_CONSENT_LABEL =
   'J’accepte que RCoach traite mes données de santé issues de Health Connect (séances et fréquence cardiaque) pour mon suivi sportif. Ce consentement explicite (RGPD, art. 9) peut être retiré à tout moment en déconnectant Health Connect.'
 
-const HEALTH_DATA_CONSENT_AT_KEY = 'rcoach:health_data_consent_at'
+/** Copie locale, purgée à la déconnexion (`USER_SCOPED_LOCAL_STORAGE_KEYS`). */
+export const HEALTH_DATA_CONSENT_AT_KEY = 'rcoach:health_data_consent_at'
 
 /** États où l'utilisateur peut lancer la connexion (le consentement est alors demandé). */
 const CONNECTABLE_STATES = new Set(['disconnected', 'permissions_missing'])
