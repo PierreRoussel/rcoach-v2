@@ -4,6 +4,7 @@
  * un domaine absent de `ALLOWED_DOMAINS` fait échouer le test. Les fichiers de test
  * ne sont pas livrés et ne sont pas scannés.
  */
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -32,6 +33,21 @@ const SCANNED_FILES = [
 const SCANNED_EXTENSIONS = /\.(ts|tsx|mts|js|mjs|css|html|mdx?|json|xml|java|kt)$/
 const IGNORED_FILES = /\.(test|spec)\.[a-z]+$|routeTree\.gen\.ts$/
 
+/**
+ * Fichiers suivis par git : exclut les fichiers générés et ignorés (ex. `res/xml/config.xml`
+ * écrit par `cap sync`), qui ne sont pas des sources livrées. `null` si git est indisponible.
+ */
+function trackedFiles(): Set<string> | null {
+  try {
+    const output = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+    return new Set(output.split('\n').filter(Boolean).map((file) => path.normalize(file)))
+  } catch {
+    return null
+  }
+}
+
+const TRACKED_FILES = trackedFiles()
+
 function listFiles(directory: string): string[] {
   const absolute = path.join(ROOT, directory)
   if (!fs.existsSync(absolute)) return []
@@ -40,6 +56,7 @@ function listFiles(directory: string): string[] {
     .filter((entry) => entry.isFile())
     .map((entry) => path.relative(ROOT, path.join(entry.parentPath, entry.name)))
     .filter((file) => SCANNED_EXTENSIONS.test(file) && !IGNORED_FILES.test(file))
+    .filter((file) => TRACKED_FILES === null || TRACKED_FILES.has(path.normalize(file)))
 }
 
 /**
