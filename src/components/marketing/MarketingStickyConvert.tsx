@@ -33,7 +33,9 @@ export function MarketingStickyConvert() {
         'transition-[transform,opacity] duration-300',
         visible ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-full opacity-0',
       )}
-      aria-hidden={!visible}
+      // Masquée : hors de l'arbre d'accessibilité et du parcours clavier (pas de lien
+      // focalisable sous aria-hidden).
+      inert={!visible}
     >
       <div className="mx-auto flex max-w-lg gap-2">
         <Button variant="pill" className="h-12 min-w-0 flex-1 text-sm" asChild>

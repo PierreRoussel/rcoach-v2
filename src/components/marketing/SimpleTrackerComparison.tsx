@@ -22,7 +22,13 @@ export function SimpleTrackerComparison() {
         </MarketingReveal>
 
         <MarketingReveal variant="up" delayMs={60}>
-          <div className="overflow-x-auto rounded-[20px] bg-surface">
+          {/* Défilement horizontal sur mobile : zone focalisable pour le clavier (WCAG 2.1.1). */}
+          <div
+            className="overflow-x-auto rounded-[20px] bg-surface"
+            role="region"
+            aria-labelledby="aeo-compare-title"
+            tabIndex={0}
+          >
             <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-line">

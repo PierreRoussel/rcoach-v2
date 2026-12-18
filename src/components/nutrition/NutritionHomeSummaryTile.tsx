@@ -86,6 +86,7 @@ export function NutritionHomeSummaryTile() {
 
           <HomeSummaryProgress
             value={progress}
+            label="Calories consommées par rapport à l’objectif"
             className="[&_[data-slot=progress-indicator]]:bg-secondary"
           />
 

@@ -84,9 +84,14 @@ export function GoalProjectionPremiumBlur({
             isInline ? 'inline-block max-w-full shrink-0' : 'w-full rounded-xl',
           )}
           onClick={openDialog}
-          aria-label="Débloquer la projection Premium"
         >
+          {/* Nom accessible tiré du contenu : texte masqué + pastille « Premium » visible
+              (WCAG 2.5.3). Les chiffres floutés restent hors de l'arbre d'accessibilité. */}
+          <span className="sr-only">
+            {isInline ? 'Débloquer la projection Premium' : 'Débloquer la projection'}
+          </span>
           <div
+            aria-hidden
             className={cn(
               'pointer-events-none select-none blur-md opacity-50',
               isInline && 'whitespace-nowrap',

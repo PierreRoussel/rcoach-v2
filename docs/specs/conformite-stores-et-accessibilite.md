@@ -125,17 +125,17 @@ Constat sur la base `a308d29` (17/12/2026), mis à jour sur `chore/nightly-qol-2
 
 ### SPEC-A11Y-001 — Audit automatisé dans les tests e2e
 
-- **Priorité** : P1 | **Statut** : à faire (seuls des e2e ciblés existent, voir l'état constaté)
+- **Priorité** : P1 | **Statut** : partiel — `e2e/a11y/axe.spec.ts` (helper `e2e/helpers/axe.ts`), 18 pages × clair/sombre × desktop/mobile, vert le 18/12/2026
 - **Critères d'acceptation** :
-  - [ ] `@axe-core/playwright` est exécuté sur les parcours e2e critiques : inscription, connexion, accueil athlète, séance active, ajout d'aliment, paiement, suppression de compte, tableau de bord coach, fiche client.
-  - [ ] Zéro violation `serious` ou `critical` (règles `wcag2a`, `wcag2aa`, `wcag21aa`). Une violation fait échouer le test.
+  - [ ] `@axe-core/playwright` est exécuté sur les parcours e2e critiques : inscription, connexion, accueil athlète, séance active, ajout d'aliment, paiement, suppression de compte, tableau de bord coach, fiche client. Couverts : connexion, accueil athlète, suppression de compte (page publique), tableau de bord coach, plus accueil marketing, tarifs, pour les coachs, aide (sommaire et guide), fiche exercice, calculateur, confidentialité, diète, objectif poids, historique, profil, liste clients, statistiques coach. **Restent** : inscription, séance active, ajout d'aliment, paiement, fiche client.
+  - [x] Zéro violation (tous niveaux d'impact, règles `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`) : une violation fait échouer le test. Aucune exclusion n'est nécessaire aujourd'hui ; le mécanisme n'autorise que des exclusions ciblées (règle + sélecteur + raison), jamais une règle désactivée globalement. Mutations GraphQL interceptées pendant l'audit.
 
 ### SPEC-A11Y-002 — Critères WCAG 2.1 AA prioritaires
 
 - **Priorité** : P1 | **Statut** : partiel
 - **Critères d'acceptation** :
   - [x] Contrastes : texte normal ≥ 4,5:1, grand texte et composants d'interface ≥ 3:1, dans les deux thèmes (Obsidienne et Crème, `src/design-system/themes/`). Test unitaire `src/design-system/themes/contrast-guard.test.ts` : interdit le champagne CTA (`primary`) en texte, lien ou picto (remplacé par `brand-accent`), et vérifie les séries `chart-1…5` ≥ 3:1 sur les fonds, pour chaque thème et chaque accent.
-  - [ ] Tous les boutons composés uniquement d'une icône ont un `aria-label` en français (libellés des primitives UI traduits). Une règle ESLint `jsx-a11y` est activée en erreur : **absente**.
+  - [ ] Tous les boutons composés uniquement d'une icône ont un `aria-label` en français (libellés des primitives UI traduits). Une règle ESLint `jsx-a11y` est activée en erreur : `eslint-plugin-jsx-a11y` (règles recommandées) est **activé en warn** dans `eslint.config.js` depuis le 18/12/2026 ; **22 avertissements restants** (`no-static-element-interactions` 9, `no-autofocus` 7, `click-events-have-key-events` 4, `no-noninteractive-element-interactions` 2 : fonds cliquables de modales et autofocus des dialogues). Passage en erreur une fois résorbés.
   - [ ] Cibles tactiles ≥ 44×44 px dans l'espace athlète (WCAG 2.5.5 AAA, retenu comme règle maison mobile). Fait sur les écrans corrigés cette nuit (validation de série, switch, favoris, « + » des aliments, menu marketing…), vérifié par `expectTouchTarget` ; pas d'audit exhaustif.
   - [x] Navigation clavier dans l'espace coach : lien d'évitement, focus placé sur le contenu au changement de page, focus rendu au déclencheur à la fermeture des modales, Tab bouclé et Échap pour les célébrations (e2e `e2e/coach/a11y-keyboard.spec.ts`). Le clavier virtuel ne compte plus comme navigation clavier.
   - [x] Les graphiques Recharts ont une alternative textuelle : `src/design-system/components/chart-figure.tsx` (résumé lu par les lecteurs d'écran) côté athlète, tableau « Voir les données » côté coach.

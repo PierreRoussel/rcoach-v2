@@ -22,10 +22,9 @@ type CalorieStatProps = {
   label: string
   value: number
   to?: string
-  linkAriaLabel?: string
 }
 
-function CalorieStat({ label, value, to, linkAriaLabel }: CalorieStatProps) {
+function CalorieStat({ label, value, to }: CalorieStatProps) {
   const content = (
     <>
       <div className="text-xs text-text2">{label}</div>
@@ -40,7 +39,6 @@ function CalorieStat({ label, value, to, linkAriaLabel }: CalorieStatProps) {
       <Link
         to={to}
         className="block transition-opacity hover:opacity-80 active:opacity-70"
-        aria-label={linkAriaLabel ?? label}
       >
         {content}
       </Link>
@@ -134,7 +132,6 @@ export function DietDayPanel({
               label="Objectif"
               value={daySummary.targets.calories}
               to="/app/goals/"
-              linkAriaLabel="Voir mon objectif"
             />
           </div>
         </div>
