@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
+import { GoalCoachingDevContext } from '@/components/goals/goal-coaching-dev-context'
 import { GoalCoachingGuidanceOverlay } from '@/components/goals/GoalCoachingGuidanceOverlay'
 import { GoalCoachingOptOutOverlay } from '@/components/goals/GoalCoachingOptOutOverlay'
 import { GoalCoachingPromptOverlay } from '@/components/goals/GoalCoachingPromptOverlay'
@@ -13,7 +14,7 @@ import { useMyProfile, useUpdateProfile } from '@/hooks/useProfile'
 import { useSubscriptionSummary } from '@/hooks/useSubscription'
 import { useUserMeasurements } from '@/hooks/useUserMeasurements'
 import { useResolvedWeightGoal } from '@/hooks/useWeightGoal'
-import { useSubscriptionOverlay } from '@/components/subscription/SubscriptionLifecycleProvider'
+import { useSubscriptionOverlay } from '@/components/subscription/subscription-overlay-context'
 import {
   computeObservedAvgKcal14d,
   resolveDietAdherence14d,
@@ -36,19 +37,6 @@ import { WEIGHT_GOAL_TYPE_LABELS } from '@/lib/goals/weight-goal'
 import { addDays, toDateKey } from '@/lib/nutrition/dates'
 
 type OverlayPhase = 'prompt' | 'guidance' | 'opt-out' | null
-
-const GoalCoachingDevContext = createContext<{
-  forcePrompt: () => void
-  resetDevState: () => void
-} | null>(null)
-
-export function useGoalCoachingDevTools() {
-  const context = useContext(GoalCoachingDevContext)
-  if (!context) {
-    return null
-  }
-  return context
-}
 
 export function GoalCoachingProvider({
   children,

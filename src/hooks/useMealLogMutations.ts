@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
-import { useOptionalNutritionStreakGamificationActions } from '@/components/nutrition/NutritionStreakGamificationProvider'
+import { useOptionalNutritionStreakGamificationActions } from '@/components/nutrition/nutrition-streak-gamification-context'
 import {
   DELETE_MEAL_LOG_ENTRY,
   INSERT_MEAL_LOG_ENTRY,

@@ -34,7 +34,7 @@ import {
 } from '@/lib/stats/scroll-to-featured'
 import { summarizeTrend } from '@/lib/ui/chart-summary'
 import { cn } from '@/lib/utils'
-import { useTabPanelActive } from '@/components/sessions/SwipeableTabPanels'
+import { useTabPanelActive } from '@/components/sessions/tab-panel-active-context'
 import { describeActionError } from '@/lib/ui/query-error'
 
 type StatsDashboardProps = {

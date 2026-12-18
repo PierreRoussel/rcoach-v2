@@ -8,7 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { useGoalCoachingDevTools } from '@/components/goals/GoalCoachingProvider'
+import { useGoalCoachingDevTools } from '@/components/goals/goal-coaching-dev-context'
 
 export function GoalCoachingDevTools() {
   const devTools = useGoalCoachingDevTools()
