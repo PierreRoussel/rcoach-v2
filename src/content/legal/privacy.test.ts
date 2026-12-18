@@ -29,6 +29,10 @@ describe('privacy policy — corrections factuelles (SPEC-RGPD-007 / 011)', () =
     expect(section('sous-traitants')).toMatch(/Resend/)
   })
 
+  it('liste wger, consulté par les functions pour enrichir les exercices', () => {
+    expect(section('sous-traitants')).toMatch(/wger/)
+  })
+
   it('mentionne les données saisies par le coach', () => {
     const data = section('donnees')
     expect(data).toMatch(/date de naissance/)
