@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Exercise } from '@/lib/graphql/operations'
 import { EN_EXERCISE_ALIASES } from '@/lib/session-import/exercise-name-aliases'
+import { buildExerciseMergeMap } from '@/lib/workout/exercise-merge-map'
 import {
   CONFIRM_SCORE,
   equipmentForChoice,
@@ -16,6 +17,7 @@ import {
   scoreExercise,
   singularizeToken,
   sortedMatchKey,
+  type ImportAlias,
 } from '@/lib/session-import/resolve-exercises'
 
 function exercise(id: string, name: string, nameFr: string, equipment = 'barbell', options?: string[]): Exercise {
@@ -187,7 +189,7 @@ describe('correspondance Hevy / Strong', () => {
   })
 
   it('une entrée du dictionnaire qui écrit un équipement ne répond qu’au nom complet', () => {
-    expect(lookupDictionaryTarget('Rowing Machine')).toBe('Rowing (Machine)')
+    expect(lookupDictionaryTarget('Rowing Machine')).toBe('Indoor Rower')
     expect(lookupDictionaryTarget('Rowing')).toBeNull()
     expect(resolve('Rowing Machine').exercise?.id).toBe('rameur')
     expect(resolve('Dumbbell Row').exercise?.id).toBe('row-db')
@@ -234,11 +236,41 @@ describe('correspondance Hevy / Strong', () => {
   })
 })
 
+describe('alias vers une fiche fusionnée', () => {
+  const survivor = exercise('curl', 'Bicep Curl', 'Curl biceps', 'dumbbell', ['barbell', 'dumbbell', 'cable'])
+  const mergeMap = buildExerciseMergeMap([{ old_id: 'cable-curls', new_id: 'curl', old_equipment: 'cable' }])
+  const alias: ImportAlias = { alias_normalized: 'curl special', exercise_id: 'cable-curls', equipment: null }
+
+  it('suit la fusion et garde l’équipement de l’ancienne fiche', () => {
+    const result = resolveImportedExercise(
+      { raw_name: 'Curl spécial', normalized_name_en: '', equipment_hint: null },
+      [survivor],
+      [alias],
+      mergeMap,
+    )
+    expect(result.via).toBe('alias')
+    expect(result.exercise?.id).toBe('curl')
+    expect(result.equipment).toBe('cable')
+  })
+
+  it('un équipement fixé par l’alias reste prioritaire', () => {
+    const result = resolveImportedExercise(
+      { raw_name: 'Curl spécial', normalized_name_en: '', equipment_hint: null },
+      [survivor],
+      [{ ...alias, equipment: 'barbell' }],
+      mergeMap,
+    )
+    expect(result.equipment).toBe('barbell')
+  })
+})
+
 describe('dictionnaire EN', () => {
   it('n’a ni cible vide ni clé ambiguë', () => {
-    const seen = new Map<string, string>()
+    const seen = new Map<string, string | readonly string[]>()
     for (const [source, target] of Object.entries(EN_EXERCISE_ALIASES)) {
-      expect(target.trim()).not.toBe('')
+      const targets = typeof target === 'string' ? [target] : target
+      expect(targets.length).toBeGreaterThan(0)
+      for (const name of targets) expect(name.trim()).not.toBe('')
       const key = normalizeImportName(source)
       expect(seen.has(key), `clé en double : ${source}`).toBe(false)
       seen.set(key, target)

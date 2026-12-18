@@ -59,7 +59,7 @@ select_permissions:
                     _eq: accepted
   - role: public
     permission:
-  # Compat APK <= version actuelle, retirer en phase 2 (docs/deploiement-securite-2026-12.md).
+      # Compat APK <= version actuelle, retirer en phase 2 (docs/deploiement-securite-2026-12.md).
       # Colonnes réduites à celles de l'ancienne requête GetSharedWorkoutByToken.
       columns:
         - id

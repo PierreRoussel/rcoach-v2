@@ -41,6 +41,7 @@
     "ingest:exercise-demos": "tsx scripts/ingest-exercise-demos.mjs",
     "import:wger-exercises": "tsx scripts/import-wger-exercises.mjs",
     "backfill:exercise-name-fr": "tsx scripts/backfill-exercise-name-fr.mjs",
+    "generate:exercise-name-cleanup": "tsx --tsconfig tsconfig.app.json scripts/generate-exercise-name-cleanup.ts",
     "check:postgres": "node scripts/check-postgres-connection.mjs",
     "test": "vitest run",
     "test:watch": "vitest",

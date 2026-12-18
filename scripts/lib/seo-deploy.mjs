@@ -156,6 +156,12 @@ export function checkPrerenderedHtml(routePath, html) {
     problems.push(`expected exactly 1 meta description, found ${descriptions.length}`)
   }
 
+  // Ressource figée avec l'origine du serveur de prérendu : injoignable en production.
+  const localUrls = html.match(/\b(?:href|src)="https?:\/\/(?:127\.0\.0\.1|localhost)[:/][^"]*"/g) ?? []
+  if (localUrls.length > 0) {
+    problems.push(`${localUrls.length} local URL(s), e.g. ${localUrls[0]}`)
+  }
+
   return problems
 }
 
@@ -186,7 +192,8 @@ export function buildLlmsTxt(baseText, siteUrl, posts) {
   const baseUrl = siteUrl.replace(/\/$/, '')
   const lines = [...posts]
     .sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)) || a.slug.localeCompare(b.slug))
-    .map((post) => `- ${post.title}: ${baseUrl}/blog/${post.slug} — ${post.description}`)
+    // Format llms.txt : `- [titre](url): notes` (liens Markdown lus par les agents).
+    .map((post) => `- [${post.title}](${baseUrl}/blog/${post.slug}): ${post.description}`)
   const section = `${LLMS_BLOG_HEADING}\n\n${lines.join('\n')}\n`
 
   const normalized = baseText.replace(/\r\n/g, '\n')
@@ -280,7 +287,7 @@ export function appendLlmsHelpSection(text, siteUrl, articles, audience = 'coach
   const { heading, intro } = LLMS_HELP_SECTIONS[audience]
   const baseUrl = siteUrl.replace(/\/$/, '')
   const lines = articles.map(
-    (article) => `- ${article.title}: ${baseUrl}${article.path} — ${article.description}`,
+    (article) => `- [${article.title}](${baseUrl}${article.path}): ${article.description}`,
   )
   const section = `${heading}\n\n${intro}: ${baseUrl}/help/${audience}\n\n${lines.join('\n')}\n`
 

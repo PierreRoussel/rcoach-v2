@@ -388,7 +388,14 @@
 }
 
 /* Bouton « Valider la série » : onde d'invitation au repos + ripple au clic */
-.mkt-demo-validate.is-inviting {
+/* Onde d'invitation : halo derrière le bouton, animé en transform/opacity (composé, sans repaint). */
+.mkt-demo-validate-halo {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  background: var(--mkt-demo-cta-bg, var(--mkt-demo-accent));
+  opacity: 0;
+  pointer-events: none;
   animation: mkt-validate-invite 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
@@ -399,12 +406,15 @@
 
 @keyframes mkt-validate-invite {
   0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--mkt-demo-cta-bg, var(--mkt-demo-accent)) 55%, transparent);
+    opacity: 0.55;
+    transform: scale(1);
   }
 
+  /* ≈ ancienne onde box-shadow de 14 px autour d'un bouton ~220 × 56 px. */
   70%,
   100% {
-    box-shadow: 0 0 0 14px color-mix(in srgb, var(--mkt-demo-cta-bg, var(--mkt-demo-accent)) 0%, transparent);
+    opacity: 0;
+    transform: scale(1.12, 1.45);
   }
 }
 
@@ -492,7 +502,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mkt-demo-validate.is-inviting,
+  .mkt-demo-validate-halo,
   .mkt-demo-ripple {
     animation: none !important;
   }

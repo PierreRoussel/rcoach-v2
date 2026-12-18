@@ -249,41 +249,44 @@ export function DemoLogSet() {
             </div>
           </div>
 
-          <button
-            type="button"
-            className={cn(
-              'mkt-demo-validate relative mt-3 flex w-full items-center justify-center gap-2 overflow-hidden rounded-[22px] py-3 text-[13px] font-bold transition-transform active:scale-[0.98]',
-              !validated && 'is-inviting',
-              validated
-                ? 'bg-[color:var(--mkt-demo-sage)] text-[color:var(--mkt-demo-bg)]'
-                : 'bg-[color:var(--mkt-demo-cta-bg)] text-[color:var(--mkt-demo-cta-fg)]',
-            )}
-            onPointerDown={spawnRipple}
-            onClick={validateSet}
-            disabled={validated}
-            data-testid="demo-validate-set"
-          >
-            {ripples.map((ripple) => (
-              <span
-                key={ripple.id}
-                className="mkt-demo-ripple"
-                style={{ left: ripple.x, top: ripple.y, width: ripple.size, height: ripple.size }}
-                aria-hidden
-              />
-            ))}
-            <span
+          <div className="relative mt-3">
+            {/* Halo d'invitation hors du bouton (overflow masqué pour le ripple), animé en transform/opacity. */}
+            {!validated ? <span className="mkt-demo-validate-halo" aria-hidden /> : null}
+            <button
+              type="button"
               className={cn(
-                'mkt-demo-check flex size-7 items-center justify-center rounded-full',
+                'mkt-demo-validate relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-[22px] py-3 text-[13px] font-bold transition-transform active:scale-[0.98]',
                 validated
-                  ? 'bg-[color:color-mix(in_srgb,var(--mkt-demo-bg)_18%,transparent)]'
-                  : 'bg-[color:color-mix(in_srgb,var(--mkt-demo-cta-fg)_12%,transparent)]',
-                bursting && 'is-burst',
+                  ? 'bg-[color:var(--mkt-demo-sage)] text-[color:var(--mkt-demo-bg)]'
+                  : 'bg-[color:var(--mkt-demo-cta-bg)] text-[color:var(--mkt-demo-cta-fg)]',
               )}
+              onPointerDown={spawnRipple}
+              onClick={validateSet}
+              disabled={validated}
+              data-testid="demo-validate-set"
             >
-              <Check className="size-4" strokeWidth={2.5} aria-hidden />
-            </span>
-            {validated ? 'Série validée' : 'Valider la série'}
-          </button>
+              {ripples.map((ripple) => (
+                <span
+                  key={ripple.id}
+                  className="mkt-demo-ripple"
+                  style={{ left: ripple.x, top: ripple.y, width: ripple.size, height: ripple.size }}
+                  aria-hidden
+                />
+              ))}
+              <span
+                className={cn(
+                  'mkt-demo-check flex size-7 items-center justify-center rounded-full',
+                  validated
+                    ? 'bg-[color:color-mix(in_srgb,var(--mkt-demo-bg)_18%,transparent)]'
+                    : 'bg-[color:color-mix(in_srgb,var(--mkt-demo-cta-fg)_12%,transparent)]',
+                  bursting && 'is-burst',
+                )}
+              >
+                <Check className="size-4" strokeWidth={2.5} aria-hidden />
+              </span>
+              {validated ? 'Série validée' : 'Valider la série'}
+            </button>
+          </div>
         </div>
       </div>
 

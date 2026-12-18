@@ -4,11 +4,13 @@
  *
  * Clé : nom lu, sans équipement (« Bench Press (Dumbbell) » → « bench press »,
  * l'équipement part sur la ligne). Une clé qui écrit un équipement (« dumbbell
- * row », « rowing machine ») ne répond qu'à ce nom complet. Valeur : nom exact au catalogue, vérifié
- * contre `list_public_exercises` (déc. 2026). Une cible absente du catalogue
- * chargé est simplement ignorée : jamais de fausse correspondance.
+ * row », « rowing machine ») ne répond qu'à ce nom complet. Valeur : nom au catalogue
+ * (noms sans équipement de la migration 1766220000000), comparé par clé de mouvement :
+ * « Bent Over Row » vise aussi bien l'ancienne fiche « Bent Over Row (Barbell) ».
+ * Une liste donne des cibles par ordre de préférence (nom renommé, puis ancien nom).
+ * Une cible absente du catalogue chargé est simplement ignorée : jamais de fausse correspondance.
  */
-export const EN_EXERCISE_ALIASES: Readonly<Record<string, string>> = {
+export const EN_EXERCISE_ALIASES: Readonly<Record<string, string | readonly string[]>> = {
   // Pectoraux
   'flat bench press': 'Bench Press (Barbell)',
   'barbell bench': 'Bench Press (Barbell)',
@@ -20,8 +22,8 @@ export const EN_EXERCISE_ALIASES: Readonly<Record<string, string>> = {
   'chest fly': 'Chest Fly (Dumbbell)',
   'pec fly': 'Chest Fly (Dumbbell)',
   fly: 'Chest Fly (Dumbbell)',
-  'cable crossover': 'Cable Fly',
-  'cable fly crossover': 'Cable Fly',
+  'cable crossover': 'Cable Cross-over',
+  'cable fly crossover': 'Cable Cross-over',
   'pec deck': 'Butterfly',
   'butterfly pec deck': 'Butterfly',
   'incline chest fly': 'Incline Dumbbell Fly',
@@ -41,22 +43,27 @@ export const EN_EXERCISE_ALIASES: Readonly<Record<string, string>> = {
   'lat pulldown': 'Lat Pulldown (Cable)',
   'wide grip lat pulldown': 'Wide-grip lat pulldown (Cable)',
   'close grip lat pulldown': 'Close-grip lat pulldown (Cable)',
-  'seated cable row': 'Seated Cable Row',
-  'low row': 'Seated Cable Row',
-  'seated row v grip': 'Seated Cable Row',
-  'bent over row': 'Bent Over Rowing (Barbell)',
-  'barbell row': 'Bent Over Rowing (Barbell)',
-  'dumbbell row': 'Bent Over Dumbbell Rows',
-  'cable row': 'Seated Cable Row',
+  'seated cable row': 'Seated Row',
+  'low row': 'Seated Row',
+  'seated row v grip': 'Seated Row',
+  'bent over row': 'Bent Over Row',
+  'barbell row': 'Bent Over Row',
+  'bb row': 'Bent Over Row',
+  'rowing barre': 'Bent Over Row',
+  'machine row': 'Seated Row',
+  'dumbbell row': 'Bent Over Row',
+  'cable row': 'Seated Row',
   'pendlay row': 'Pendelay Rows (Barbell)',
-  'one arm row': 'Bent Over Dumbbell Rows',
-  'single arm row': 'Bent Over Dumbbell Rows',
+  'one arm row': 'One-Arm Heavy Row',
+  'single arm row': 'One-Arm Heavy Row',
   't bar row': 'T-Bar row',
   'chest supported row': 'Incline Chest-Supported Dumbbell Row',
   'iso lateral row': 'Leverage Machine Iso Row',
   'pull up': 'Pull Up',
   'wide grip pull up': 'Pull-Ups (Wide Grip)',
-  'assisted pull up': 'Assisted Pull-Up (Band)',
+  'assisted pull up': 'Assisted Pull-Up',
+  'machine pull up': 'Assisted Pull-Up',
+  'pull up on machine': 'Assisted Pull-Up',
   'chin up': 'Chin Up',
   'straight arm pulldown': 'Straight-Arm Pulldown (Cable)',
   'back extension': 'Hyperextensions',
@@ -114,8 +121,8 @@ export const EN_EXERCISE_ALIASES: Readonly<Record<string, string>> = {
   'seated leg curl': 'Leg Curls (sitting)',
   'standing leg curl': 'Leg Curls (standing)',
   'nordic hamstring curl': 'Nordic Curl',
-  'calf raise': 'Standing Calf Raises',
-  'standing calf raise': 'Standing Calf Raises',
+  'calf raise': ['Standing Calf Raises', 'Calf Raise'],
+  'standing calf raise': ['Standing Calf Raises', 'Calf Raise'],
   lunge: 'Lunges',
   'forward lunge': 'Lunges',
   'walking lunge': 'Lunges',
@@ -146,8 +153,8 @@ export const EN_EXERCISE_ALIASES: Readonly<Record<string, string>> = {
   'mountain climber': 'Mountain climbers',
 
   // Corps entier, haltérophilie
-  'farmers walk': 'Farmer Walk (Dumbbell)',
-  'farmer carry': 'Farmer Walk (Dumbbell)',
+  'farmers walk': "Farmer's Carry",
+  'farmer carry': "Farmer's Carry",
   burpee: '4-count burpees',
   thruster: 'Thruster',
   'power clean': 'Power Clean (Barbell)',
@@ -163,9 +170,9 @@ export const EN_EXERCISE_ALIASES: Readonly<Record<string, string>> = {
   'stationary bike': 'Stationary Bike',
   'indoor cycling': 'Stationary Bike',
   'spin bike': 'Stationary Bike',
-  'rowing machine': 'Rowing (Machine)',
-  rower: 'Rowing (Machine)',
-  'indoor row': 'Rowing (Machine)',
+  'rowing machine': ['Indoor Rower', 'Rowing (Machine)'],
+  rower: ['Indoor Rower', 'Rowing (Machine)'],
+  'indoor row': ['Indoor Rower', 'Rowing (Machine)'],
   elliptical: 'Elliptical',
   'elliptical trainer': 'Elliptical',
   'cross trainer': 'Elliptical',

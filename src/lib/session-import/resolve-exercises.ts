@@ -7,9 +7,12 @@
 import type { Exercise } from '@/lib/graphql/operations'
 import { defaultLineEquipment } from '@/lib/workout/exercise-instance-key'
 import {
+  getCurrentExerciseMergeMap,
   inferEquipmentFromLegacyName,
   resolveHevyExerciseMatch,
+  resolveMergeRoot,
   toCurrentSchemaEquipment,
+  type ExerciseMergeMap,
 } from '@/lib/workout/exercise-merge-map'
 import { canonicalizeExerciseName } from '@/lib/workout/exercise-canonical-name'
 import type { ImportedExercise } from '@/lib/session-import/schema'
@@ -84,7 +87,7 @@ export const FR_ABBREVIATIONS: Record<string, string> = {
 
 const EQUIPMENT_WORDS: Array<[RegExp, string]> = [
   [/\b(halteres?|haltere|halt\.?|dumbbells?|db)\b/, 'dumbbell'],
-  [/\b(barre|barbell|bb)\b/, 'barbell'],
+  [/\b((?:ez|sz)[- ]?bar|ez|sz|barre|barbell|bb)\b/, 'barbell'],
   [/\b(poulie|cable|vis-a-vis)\b/, 'cable'],
   [/\b(machine|smith|guidee)\b/, 'machine'],
   [/\b(kettlebell|kb)\b/, 'kettlebell'],
@@ -120,7 +123,7 @@ function stripEquipmentWords(normalized: string) {
   for (const [pattern] of EQUIPMENT_WORDS) {
     value = value.replace(new RegExp(pattern.source, 'g'), ' ')
   }
-  return value.replace(/\b(avec|aux?|a la|au|en|with|the)\b/g, ' ').replace(/\s+/g, ' ').trim()
+  return value.replace(/\b(avec|aux?|a la|au|en|sur|with|the|on|using)\b/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
 /** Mots soudés ou variantes d'orthographe ramenés à une forme unique. */
@@ -256,7 +259,7 @@ function movementMismatch(query: Set<string>, candidate: Set<string>): boolean {
   return true
 }
 
-type DictionaryIndex = { full: Map<string, string>; stripped: Map<string, string> }
+type DictionaryIndex = { full: Map<string, readonly string[]>; stripped: Map<string, readonly string[]> }
 
 let dictionaryIndex: DictionaryIndex | null = null
 
@@ -266,9 +269,10 @@ let dictionaryIndex: DictionaryIndex | null = null
  */
 function getDictionary(): DictionaryIndex {
   if (dictionaryIndex) return dictionaryIndex
-  const full = new Map<string, string>()
-  const stripped = new Map<string, string>()
-  for (const [source, target] of Object.entries(EN_EXERCISE_ALIASES)) {
+  const full = new Map<string, readonly string[]>()
+  const stripped = new Map<string, readonly string[]>()
+  for (const [source, value] of Object.entries(EN_EXERCISE_ALIASES)) {
+    const target = typeof value === 'string' ? [value] : value
     const fullKey = fullMatchKey(source)
     full.set(fullKey, target)
     full.set([...fullKey.split(' ')].sort().join(' '), target)
@@ -281,8 +285,8 @@ function getDictionary(): DictionaryIndex {
   return dictionaryIndex
 }
 
-/** Nom du catalogue visé par le dictionnaire EN pour un nom lu, ou null. */
-export function lookupDictionaryTarget(rawName: string): string | null {
+/** Noms du catalogue visés par le dictionnaire EN pour un nom lu (ordre de préférence), ou null. */
+export function lookupDictionaryTargets(rawName: string): readonly string[] | null {
   const { full, stripped } = getDictionary()
   const fullKey = fullMatchKey(rawName)
   return (
@@ -292,6 +296,11 @@ export function lookupDictionaryTarget(rawName: string): string | null {
     stripped.get(sortedMatchKey(rawName)) ??
     null
   )
+}
+
+/** Premier nom du catalogue visé par le dictionnaire EN pour un nom lu, ou null. */
+export function lookupDictionaryTarget(rawName: string): string | null {
+  return lookupDictionaryTargets(rawName)?.[0] ?? null
 }
 
 function supportsEquipment(exercise: Exercise, equipment: string | null): boolean {
@@ -319,6 +328,7 @@ function pickInFamily(
 ): Exercise | null {
   const preferred = options.preferredName ? normalizeImportName(stripEquipmentSuffix(options.preferredName)) : null
   const queries = new Set(options.queries.map((query) => normalizeImportName(stripEquipmentSuffix(query))))
+  const orderedKeys = new Set(options.queries.map((query) => matchKey(query)).filter(Boolean))
   let best: Exercise | null = null
   let bestScore = -1
   for (const exercise of family) {
@@ -327,6 +337,8 @@ function pickInFamily(
       (supportsEquipment(exercise, options.hint) ? 8 : 0) +
       (preferred && names.some((name) => name.full === preferred) ? 4 : 0) +
       (names.some((name) => queries.has(name.full)) ? 2 : 0) +
+      // Mots dans le même ordre (« Développé épaules » plutôt qu'« Épaulé-développé »).
+      (names.some((name) => orderedKeys.has(name.key)) ? 1.5 : 0) +
       (names.some((name) => name.neutral) ? 1 : 0) +
       (exercise.is_public ? 0.5 : 0)
     if (score > bestScore) {
@@ -508,14 +520,27 @@ export function resolveImportedExercise(
   imported: Pick<ImportedExercise, 'raw_name' | 'normalized_name_en' | 'equipment_hint'>,
   catalog: Exercise[],
   aliases: ImportAlias[] = [],
+  mergeMap: ExerciseMergeMap = getCurrentExerciseMergeMap(),
 ): ExerciseResolution {
   const byId = new Map(catalog.map((exercise) => [exercise.id, exercise]))
   const aliasKey = normalizeImportName(imported.raw_name)
 
+  // Alias vers une fiche fusionnée depuis (copie locale, ou serveur pas encore relu) :
+  // la fiche gardée, avec l'équipement de l'ancienne fiche si l'alias n'en fixait pas.
   const alias = aliases.find((item) => item.alias_normalized === aliasKey)
-  const aliasExercise = alias ? byId.get(alias.exercise_id) : undefined
+  const aliasExercise = alias
+    ? (byId.get(alias.exercise_id) ?? byId.get(resolveMergeRoot(alias.exercise_id, mergeMap)))
+    : undefined
   if (alias && aliasExercise) {
-    return sure(aliasExercise, imported, 'alias', alias.equipment ?? pickEquipment(aliasExercise, imported))
+    const mergedEquipment =
+      aliasExercise.id === alias.exercise_id ? null : (mergeMap.get(alias.exercise_id)?.oldEquipment ?? null)
+    const writtenEquipment = imported.equipment_hint ?? detectEquipmentHint(imported.raw_name)
+    return sure(
+      aliasExercise,
+      imported,
+      'alias',
+      alias.equipment ?? pickEquipment(aliasExercise, imported, writtenEquipment ?? mergedEquipment),
+    )
   }
 
   const queries = [imported.raw_name, imported.normalized_name_en].filter(
@@ -534,16 +559,22 @@ export function resolveImportedExercise(
   // 2. Dictionnaire des noms Hevy / Strong courants, puis 3. même mouvement :
   // l'équipement se règle sur la ligne (« DC haltères », « Curl (barbell) »),
   // pluriels, mots soudés et ordre des mots ignorés (« Pull-Ups » = « Pull Up »).
-  const target = queries.map((query) => lookupDictionaryTarget(query)).find(Boolean) ?? null
-  const dictionaryPick = target
-    ? pickInFamily(movementFamily([target], catalog), { hint, preferredName: target, queries })
-    : null
+  const targets = queries.map((query) => lookupDictionaryTargets(query)).find(Boolean) ?? []
+  let dictionaryPick: Exercise | null = null
+  for (const target of targets) {
+    dictionaryPick = pickInFamily(movementFamily([target], catalog), { hint, preferredName: target, queries })
+    if (dictionaryPick) break
+  }
   const movementPick = pickInFamily(movementFamily(queries, catalog), { hint, queries })
   // Mouvement net (équipement lu pris en charge, ou nom sans équipement) d'abord ;
   // sinon le dictionnaire (« Crunch » → Crunch abdominal plutôt que Crunch à la poulie).
+  // Un nom nu ne passe pas devant le dictionnaire quand seul ce dernier prend l'équipement lu
+  // (« Seated Cable Row - V Grip » : Seated Row à la poulie, pas la variante à l'élastique).
+  const dictionaryTakesHint = dictionaryPick != null && supportsEquipment(dictionaryPick, hint)
   const movementIsClean =
     movementPick != null &&
-    (supportsEquipment(movementPick, hint) || prepareExercise(movementPick).some((name) => name.neutral))
+    (supportsEquipment(movementPick, hint) ||
+      (!dictionaryTakesHint && prepareExercise(movementPick).some((name) => name.neutral)))
   if (movementPick && movementIsClean) return sure(movementPick, imported, 'exact')
   if (dictionaryPick) return sure(dictionaryPick, imported, 'dictionary')
   if (movementPick) return sure(movementPick, imported, 'exact')

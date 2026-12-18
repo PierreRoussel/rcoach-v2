@@ -8,7 +8,10 @@ import { RouteErrorFallback } from '@/components/app/RouteErrorFallback'
 import { ThemeProvider } from '@/design-system'
 import { AuthProvider } from '@/lib/nhost/AuthProvider'
 import { queryClient } from '@/lib/query-client'
-import { preloadInitialRouteChunks } from '@/lib/router/preload-initial-route-chunks'
+import {
+  preloadInitialRouteChunks,
+  waitForPrerenderedRouteChunks,
+} from '@/lib/router/preload-initial-route-chunks'
 import { resolveViewTransitionTypes } from '@/lib/router/view-transition-types'
 import { installViewTransitionErrorGuard } from '@/lib/router/view-transition-guard'
 // En mode android, vite.config.ts redirige cet import vers routeTree.android.gen :
@@ -49,7 +52,7 @@ const router = createRouter({
 })
 
 // Chunks de la page demandée téléchargés pendant les gardes d'auth (et non après).
-preloadInitialRouteChunks(router)
+const initialRouteChunks = preloadInitialRouteChunks(router)
 
 declare module '@tanstack/react-router' {
   interface Register {
@@ -57,16 +60,21 @@ declare module '@tanstack/react-router' {
   }
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <HelmetProvider>
-      <ThemeProvider>
-        <AuthProvider>
-          <QueryClientProvider client={queryClient}>
-            <RouterProvider router={router} />
-          </QueryClientProvider>
-        </AuthProvider>
-      </ThemeProvider>
-    </HelmetProvider>
-  </StrictMode>,
-)
+const rootElement = document.getElementById('root')!
+
+// Page prérendue : le HTML figé reste affiché jusqu'à ce que React puisse rendre la route.
+void waitForPrerenderedRouteChunks(rootElement, initialRouteChunks).then(() => {
+  createRoot(rootElement).render(
+    <StrictMode>
+      <HelmetProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <QueryClientProvider client={queryClient}>
+              <RouterProvider router={router} />
+            </QueryClientProvider>
+          </AuthProvider>
+        </ThemeProvider>
+      </HelmetProvider>
+    </StrictMode>,
+  )
+})

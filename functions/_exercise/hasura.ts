@@ -331,3 +331,31 @@ export async function updateExerciseNameFr(
     { id: exerciseId, nameFr },
   )
 }
+
+/**
+ * Ids wger des fiches fusionnées puis supprimées (`exercise_merge_map.old_wger_exercise_id`) :
+ * l'import wger ne doit pas les recréer. Colonne absente (migration pas encore passée) : aucun.
+ */
+export async function listMergedWgerIds(): Promise<Set<number>> {
+  try {
+    const data = await graphqlAdminRequest<{
+      exercise_merge_map: Array<{ old_wger_exercise_id: number | null }>
+    }>(
+      `query ListMergedWgerIds {
+        exercise_merge_map(where: { old_wger_exercise_id: { _is_null: false } }) {
+          old_wger_exercise_id
+        }
+      }`,
+    )
+    return new Set(
+      data.exercise_merge_map
+        .map((row) => row.old_wger_exercise_id)
+        .filter((id): id is number => id != null),
+    )
+  } catch (error) {
+    if (error instanceof Error && /old_wger_exercise_id/.test(error.message)) {
+      return new Set()
+    }
+    throw error
+  }
+}

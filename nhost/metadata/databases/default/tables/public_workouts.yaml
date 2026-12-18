@@ -79,7 +79,7 @@ select_permissions:
                   _eq: accepted
   - role: public
     permission:
-  # Compat APK <= version actuelle, retirer en phase 2 (docs/deploiement-securite-2026-12.md).
+      # Compat APK <= version actuelle, retirer en phase 2 (docs/deploiement-securite-2026-12.md).
       # Ancienne page /share/workout et ancienne edge OG : lecture directe par jeton.
       # Le nouveau front passe par get_shared_workout.
       columns:

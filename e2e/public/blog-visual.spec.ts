@@ -41,7 +41,7 @@ test.describe('blog SEO visuel', () => {
     await prepareStablePage(page)
 
     await expect(page.getByRole('navigation', { name: /Sommaire/i })).toBeVisible()
-    await expect(page.locator('img[src="/marketing/phone-diet-light.png"]')).toBeVisible()
+    await expect(page.locator('img[src="/marketing/phone-diet-light.webp"]')).toBeVisible()
     await expect(page.locator('meta[property="og:image"][content*="blog/covers"]')).toHaveAttribute(
       'content',
       /comment-suivre-ses-macros\.webp/,

@@ -263,6 +263,17 @@ async function prerenderRouteOnce(context, routePath) {
         defaultTitle.textContent = pageTitle.textContent
         for (const title of pageTitles) title.remove()
       }
+      // Le préchargement des imports dynamiques de Vite pose des `modulepreload`
+      // en URL absolue (origine du serveur preview local) : relatives, elles
+      // pointent vers le site déployé au lieu d'échouer (console, CSP, LCP).
+      for (const element of document.querySelectorAll('[href], [src]')) {
+        for (const name of ['href', 'src']) {
+          const value = element.getAttribute(name)
+          if (value?.startsWith(`${location.origin}/`)) {
+            element.setAttribute(name, value.slice(location.origin.length))
+          }
+        }
+      }
     },
     { selector: PAGE_META_HEAD_SELECTOR, attribute: STATIC_HEAD_ATTRIBUTE },
   )

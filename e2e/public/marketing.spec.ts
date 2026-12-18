@@ -119,8 +119,8 @@ test.describe('marketing landing', () => {
     await expect(recap.getByRole('button', { name: /historique/i })).toHaveCount(0)
 
     await page.locator('#demo').scrollIntoViewIfNeeded()
-    await expect(page.locator('#demo img[src="/marketing/phone-home-light.png"]')).toBeVisible()
-    await expect(page.locator('#demo img[src="/marketing/phone-stats-light.png"]')).toBeVisible()
+    await expect(page.locator('#demo img[src="/marketing/phone-home-light.webp"]')).toBeVisible()
+    await expect(page.locator('#demo img[src="/marketing/phone-stats-light.webp"]')).toBeVisible()
   })
 
   test('theme toggle switches site, hero demo and product screens to dark', async ({ page }) => {
@@ -143,12 +143,12 @@ test.describe('marketing landing', () => {
     await expect(demo).toHaveCSS('background-color', 'rgb(30, 35, 44)')
 
     await page.locator('#demo').scrollIntoViewIfNeeded()
-    await expect(page.locator('#demo img[src="/marketing/phone-home.png"]')).toBeVisible()
-    await expect(page.locator('#demo img[src="/marketing/phone-stats.png"]')).toBeVisible()
+    await expect(page.locator('#demo img[src="/marketing/phone-home.webp"]')).toBeVisible()
+    await expect(page.locator('#demo img[src="/marketing/phone-stats.webp"]')).toBeVisible()
 
     // Préférence conservée au rechargement.
     await page.reload()
     await expect(html).toHaveClass(/\bdark\b/)
-    await expect(page.locator('#demo img[src="/marketing/phone-home.png"]')).toBeAttached()
+    await expect(page.locator('#demo img[src="/marketing/phone-home.webp"]')).toBeAttached()
   })
 })
