@@ -10,6 +10,8 @@ import {
 import { reprobeSchemaFlags } from '@/lib/graphql/schema-fallback-reprobe'
 import {
   buildExerciseMergeMap,
+  canRunMergeRemap,
+  mergeRemapNeedsCatalog,
   remapActiveWorkoutDraft,
   remapExerciseIdsDeep,
   resolveHevyExerciseMatch,
@@ -162,5 +164,23 @@ describe('resolveHevyExerciseMatch', () => {
 
   it('nom inconnu → null', () => {
     expect(resolveHevyExerciseMatch('Nordic Curl', [curl])).toBeNull()
+  })
+})
+
+describe('catalogue du remap de fusion (chargé seulement si utile)', () => {
+  it('pas de brouillon de séance ni de modèle en édition : catalogue non requis', () => {
+    expect(mergeRemapNeedsCatalog({ draftExerciseIds: '', hasTemplateEditorDrafts: false })).toBe(false)
+  })
+
+  it('brouillon de séance ou modèle en édition : catalogue requis (noms à jour)', () => {
+    expect(mergeRemapNeedsCatalog({ draftExerciseIds: 'a|b', hasTemplateEditorDrafts: false })).toBe(true)
+    expect(mergeRemapNeedsCatalog({ draftExerciseIds: '', hasTemplateEditorDrafts: true })).toBe(true)
+  })
+
+  it('remap lancé dès que la map est là, en attendant le catalogue seulement s’il est requis', () => {
+    expect(canRunMergeRemap({ mergeMapSize: 0, needsCatalog: false, catalogSize: 0 })).toBe(false)
+    expect(canRunMergeRemap({ mergeMapSize: 2, needsCatalog: false, catalogSize: 0 })).toBe(true)
+    expect(canRunMergeRemap({ mergeMapSize: 2, needsCatalog: true, catalogSize: 0 })).toBe(false)
+    expect(canRunMergeRemap({ mergeMapSize: 2, needsCatalog: true, catalogSize: 800 })).toBe(true)
   })
 })

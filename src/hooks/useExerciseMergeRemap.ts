@@ -12,12 +12,17 @@ import { IMPORT_DRAFT_TTL_MS } from '@/lib/session-import/import-draft-store'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 import {
   buildExerciseMergeMap,
+  canRunMergeRemap,
+  mergeRemapNeedsCatalog,
   remapActiveWorkoutDraft,
   remapExerciseIdsDeep,
   remapTemplateExerciseDraft,
   setCurrentExerciseMergeMap,
 } from '@/lib/workout/exercise-merge-map'
-import { remapTemplateEditorExerciseCache } from '@/lib/workout/template-editor-exercise-cache'
+import {
+  hasTemplateEditorExercises,
+  remapTemplateEditorExerciseCache,
+} from '@/lib/workout/template-editor-exercise-cache'
 
 /**
  * Remap des anciens ids (fusion d'exercices) dans tous les stores locaux :
@@ -27,13 +32,17 @@ import { remapTemplateEditorExerciseCache } from '@/lib/workout/template-editor-
  */
 export function useExerciseMergeRemap() {
   const queryClient = useQueryClient()
-  const { data: exercises = [] } = useAllExercises()
-  const { data: mergeRows = [], dataUpdatedAt, refetch } = useExerciseMergeMap()
   const hydrate = useActiveWorkoutStore((state) => state.hydrate)
   const applyExerciseRemap = useActiveWorkoutStore((state) => state.applyExerciseRemap)
   const draftExerciseIds = useActiveWorkoutStore((state) =>
     state.exercises.map((entry) => entry.exerciseId).join('|'),
   )
+  const needsCatalog = mergeRemapNeedsCatalog({
+    draftExerciseIds,
+    hasTemplateEditorDrafts: hasTemplateEditorExercises(),
+  })
+  const { data: exercises = [] } = useAllExercises({ enabled: needsCatalog })
+  const { data: mergeRows = [], dataUpdatedAt, refetch } = useExerciseMergeMap()
   const refetchedForIdsRef = useRef<string | null>(null)
 
   const mergeMap = useMemo(() => buildExerciseMergeMap(mergeRows), [mergeRows])
@@ -67,21 +76,35 @@ export function useExerciseMergeRemap() {
   }, [draftExerciseIds, exercises, mergeMap, refetch])
 
   useEffect(() => {
-    if (exercises.length === 0 || mergeMap.size === 0) {
+    if (
+      !canRunMergeRemap({
+        mergeMapSize: mergeMap.size,
+        needsCatalog,
+        catalogSize: exercises.length,
+      })
+    ) {
       return
     }
     const catalogById = new Map(exercises.map((exercise) => [exercise.id, exercise]))
+    // Sans catalogue (aucun brouillon de séance ni modèle en édition) : seuls les brouillons
+    // d'import sont remappés. Un brouillon de séance hydraté ensuite rend le catalogue requis
+    // et relance cet effet avec les noms à jour.
+    const withCatalog = catalogById.size > 0
 
-    remapTemplateEditorExerciseCache((draft) =>
-      remapTemplateExerciseDraft(draft, catalogById, mergeMap),
-    )
+    if (withCatalog) {
+      remapTemplateEditorExerciseCache((draft) =>
+        remapTemplateExerciseDraft(draft, catalogById, mergeMap),
+      )
+    }
 
     void (async () => {
       // Séance chargée en mémoire : remap sur l'état du store (les saisies en cours ne sont pas écrasées).
-      const remappedInMemory = await applyExerciseRemap((draft) =>
-        remapActiveWorkoutDraft(draft, catalogById, mergeMap),
-      )
-      if (!remappedInMemory && !useActiveWorkoutStore.getState().startedAt) {
+      const remappedInMemory =
+        withCatalog &&
+        (await applyExerciseRemap((draft) =>
+          remapActiveWorkoutDraft(draft, catalogById, mergeMap),
+        ))
+      if (withCatalog && !remappedInMemory && !useActiveWorkoutStore.getState().startedAt) {
         // Pas encore hydraté : brouillon Dexie remappé puis chargé.
         const draftRow = await db.activeDraft.get('current')
         if (draftRow?.exercises?.length) {
@@ -103,5 +126,5 @@ export function useExerciseMergeRemap() {
         }
       }
     })()
-  }, [exercises, mergeMap, dataUpdatedAt, hydrate, applyExerciseRemap])
+  }, [exercises, mergeMap, needsCatalog, dataUpdatedAt, hydrate, applyExerciseRemap])
 }

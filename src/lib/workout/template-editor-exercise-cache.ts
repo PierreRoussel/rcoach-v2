@@ -15,6 +15,11 @@ export function recallTemplateEditorExercises(
   return cache.get(templateId) ?? null
 }
 
+/** Un modèle est en cours d'édition (lignes à remapper avec les noms du catalogue). */
+export function hasTemplateEditorExercises(): boolean {
+  return cache.size > 0
+}
+
 export function forgetTemplateEditorExercises(templateId: string) {
   cache.delete(templateId)
 }
