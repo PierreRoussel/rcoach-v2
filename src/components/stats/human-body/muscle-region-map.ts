@@ -21,7 +21,7 @@ export const SVG_MUSCLE_LABELS: Record<string, string> = {
   chest: 'Pectoraux',
   abdominals: 'Abdos',
   obliques: 'Obliques',
-  shoulders: 'Epaules',
+  shoulders: 'Épaules',
   traps: 'Trapèzes',
   biceps: 'Biceps',
   triceps: 'Triceps',

@@ -3,7 +3,7 @@ import type { MuscleGroup } from '@/lib/workout/exercise-meta'
 export const MUSCLE_GROUP_LABELS: Record<MuscleGroup, string> = {
   chest: 'Pectoraux',
   back: 'Dos',
-  shoulders: 'Epaules',
+  shoulders: 'Épaules',
   biceps: 'Biceps',
   triceps: 'Triceps',
   legs: 'Jambes',
