@@ -77,7 +77,9 @@ test.describe('centre d’aide coach depuis l’espace coach', () => {
     )
 
     if (isMobile) {
-      await page.getByRole('link', { name: 'Aide : centre d’aide coach' }).click()
+      // Mobile : l'aide coach est dans le menu du compte (pas de doublon dans l'en-tête).
+      await page.getByRole('button', { name: 'Menu du compte' }).click()
+      await page.getByRole('dialog', { name: 'Mon compte' }).getByTestId('coach-menu-help').click()
     } else {
       await page.getByTestId('coach-sidebar-help').click()
     }

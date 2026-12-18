@@ -76,7 +76,7 @@ export function HelpArticleLayout({ article }: { article: HelpArticle }) {
           <BlogTableOfContents headings={article.headings} />
         </div>
 
-        <div className="prose prose-neutral mt-8 max-w-none dark:prose-invert prose-headings:font-bold prose-a:text-primary">
+        <div className="prose prose-neutral mt-8 max-w-none dark:prose-invert prose-headings:font-bold prose-a:text-brand-accent">
           <Content />
         </div>
 

@@ -19,7 +19,7 @@ export function AppReturnNav({ className }: AppReturnNavProps) {
     <Link
       to="/app/profile"
       className={cn(
-        'inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-2 hover:underline',
+        'inline-flex items-center gap-1.5 text-sm font-medium text-brand-accent underline-offset-2 hover:underline',
         className,
       )}
     >
