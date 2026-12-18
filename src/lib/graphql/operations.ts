@@ -4372,6 +4372,7 @@ ${COACH_INSIGHT_WORKOUT_FIELDS}
     }
     nutrition_settings_by_pk(user_id: $athleteId) {
       daily_calorie_target
+      protein_pct
     }
     weight_entries(
       where: { user_id: { _eq: $athleteId }, logged_at: { _gte: $weightSince } }
