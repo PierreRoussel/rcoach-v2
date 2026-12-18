@@ -1,6 +1,7 @@
 import useEmblaCarousel from 'embla-carousel-react'
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 
+import { expandMountedIndices, setsAreEqual } from '@/components/sessions/swipeable-tab-mount'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
@@ -9,32 +10,6 @@ const TabPanelActiveContext = createContext(true)
 
 export function useTabPanelActive() {
   return useContext(TabPanelActiveContext)
-}
-
-function expandMountedIndices(indices: Set<number>, centerIndex: number, slideCount: number) {
-  const next = new Set(indices)
-  const start = Math.max(0, centerIndex - 1)
-  const end = Math.min(slideCount - 1, centerIndex + 1)
-
-  for (let index = start; index <= end; index += 1) {
-    next.add(index)
-  }
-
-  return next
-}
-
-function setsAreEqual(left: Set<number>, right: Set<number>) {
-  if (left.size !== right.size) {
-    return false
-  }
-
-  for (const value of left) {
-    if (!right.has(value)) {
-      return false
-    }
-  }
-
-  return true
 }
 
 export type SwipeableTabDefinition<T extends string> = {
@@ -60,8 +35,10 @@ export function SwipeableTabPanels<T extends string>({
   const activeIndex = tabs.findIndex((tab) => tab.id === value)
   const resolvedIndex = activeIndex >= 0 ? activeIndex : 0
   const [activeTabId, setActiveTabId] = useState(value)
+  // Voisins montés à la première interaction (appui sur le carrousel, changement d'onglet).
+  const [neighborsReady, setNeighborsReady] = useState(false)
   const [mountedIndices, setMountedIndices] = useState(
-    () => expandMountedIndices(new Set(), resolvedIndex, tabs.length),
+    () => expandMountedIndices(new Set(), resolvedIndex, tabs.length, false),
   )
 
   const [carouselRef, api] = useEmblaCarousel({
@@ -79,10 +56,22 @@ export function SwipeableTabPanels<T extends string>({
 
   useEffect(() => {
     setMountedIndices((current) => {
-      const next = expandMountedIndices(current, resolvedIndex, tabs.length)
+      const next = expandMountedIndices(current, resolvedIndex, tabs.length, neighborsReady)
       return setsAreEqual(current, next) ? current : next
     })
-  }, [resolvedIndex, tabs.length])
+  }, [resolvedIndex, tabs.length, neighborsReady])
+
+  useEffect(() => {
+    if (!api || neighborsReady) {
+      return
+    }
+
+    const prepareSwipe = () => setNeighborsReady(true)
+    api.on('pointerDown', prepareSwipe)
+    return () => {
+      api.off('pointerDown', prepareSwipe)
+    }
+  }, [api, neighborsReady])
 
   const syncFromSwipe = useCallback(() => {
     if (!api) {
@@ -135,6 +124,7 @@ export function SwipeableTabPanels<T extends string>({
     }
 
     const index = tabs.findIndex((item) => item.id === tab.id)
+    setNeighborsReady(true)
     setActiveTabId(tab.id)
     api?.scrollTo(index, !prefersReducedMotion)
     if (tab.id !== value) {
