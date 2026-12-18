@@ -6,6 +6,7 @@ import { importedSessionSchema, parseImportedSession } from '@/lib/session-impor
 import {
   buildImportedTemplateDraft,
   buildReviewItems,
+  collectAliasCorrections,
   collectReviewAlerts,
   hasBlockingAlerts,
 } from '@/lib/session-import/to-template-draft'
@@ -67,5 +68,18 @@ Squat 4x6-8 @100kg tempo 3110 RPE 8`)
       })),
     })
     expect(() => parseImportedSession(session)).toThrow(/40 au maximum/)
+  })
+
+  it('apprend seulement les corrections, jamais les correspondances sûres ni les alias', () => {
+    const exercise = catalog[2]!
+    const base = { imported: { raw_name: 'Squat' }, decision: { kind: 'catalog' as const, exerciseId: 'squat', equipment: 'barbell' } }
+    expect(
+      collectAliasCorrections([
+        { ...base, resolution: { status: 'sure', via: 'exact', exercise } },
+        { ...base, resolution: { status: 'sure', via: 'alias', exercise } },
+        { ...base, imported: { raw_name: 'Sqat' }, resolution: { status: 'confirm', via: 'fuzzy', exercise } },
+        { ...base, imported: { raw_name: 'Zz' }, resolution: { status: 'unknown', via: 'none', exercise: null }, decision: { kind: 'ignore' } },
+      ]),
+    ).toEqual([{ rawName: 'Sqat', exerciseId: 'squat', equipment: 'barbell' }])
   })
 })
