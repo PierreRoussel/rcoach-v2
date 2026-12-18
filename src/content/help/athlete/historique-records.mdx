@@ -7,6 +7,7 @@ export const meta = {
   screens: [
     { label: 'Historique', path: '/app/sessions?tab=history' },
     { label: 'Statistiques', path: '/app/sessions?tab=stats' },
+    { label: 'Importer un historique', path: '/app/import' },
   ],
   howTo: {
     name: 'Suivre sa progression sur un exercice',
@@ -19,6 +20,7 @@ export const meta = {
   faq: [
     { question: 'Comment RCoach calcule-t-il le 1RM estimé ?', answer: 'Avec la formule d’Epley : charge × (1 + répétitions ÷ 30), à partir de vos séries de travail. Les séries d’échauffement ne comptent pas.' },
     { question: 'Pourquoi je ne vois que mes dernières semaines ?', answer: 'Sans abonnement Premium, l’historique affiche les quatre dernières semaines. Premium débloque l’historique illimité et les statistiques avancées.' },
+    { question: 'Puis-je récupérer mes séances Hevy ou Strong ?', answer: 'Oui. Exportez votre historique en CSV depuis Hevy ou Strong, puis ouvrez Profil → Paramètres → Importer mon historique. RCoach rapproche chaque exercice du catalogue, y compris les noms anglais, et vous montre ce qu’il n’a pas reconnu : vous choisissez, créez un exercice perso ou ignorez, rien n’est écarté sans vous.' },
     { question: 'Comment refaire une séance passée ?', answer: 'Ouvrez-la depuis l’historique, puis dans le menu des actions touchez Enregistrer comme modèle : elle apparaîtra dans Mes modèles, prête à démarrer.' },
   ],
   relatedSlugs: ['seance-active', 'social-partage'],
@@ -65,3 +67,17 @@ Touchez un exercice dans les statistiques (ou **Statistiques** dans le menu d’
 Si vous faites un exercice avec plusieurs équipements (barre, haltères…), des pastilles permettent de les comparer séparément.
 
 Pour progresser, l’essentiel est de noter chaque série pendant la [séance active](/help/athlete/seance-active).
+
+## Importer un historique Hevy ou Strong
+
+1. Dans Hevy ou Strong, exportez vos séances au format **CSV**.
+2. Dans RCoach, ouvrez **Profil**, **Paramètres**, puis **Importer mon historique**, et choisissez le fichier.
+3. RCoach liste les exercices du fichier, avec un statut pour chacun :
+   - **Reconnu** : l’exercice correspond au catalogue, même écrit en anglais (« Bench Press (Dumbbell) » devient Développé couché, équipement haltères) ;
+   - **À vérifier** : un exercice proche est présélectionné, touchez **C’est le bon** ou une autre suggestion ;
+   - **Non reconnu** : choisissez parmi les suggestions, cherchez dans le catalogue, créez un exercice perso ou ignorez-le.
+4. Touchez **Importer**. Le rapport final indique les séances importées et les exercices ignorés.
+
+> **Bon à savoir** : vos choix sont retenus. Au prochain import, un exercice que vous avez déjà associé est reconnu directement.
+
+Les charges en livres et les distances en miles de Hevy sont converties en kg et en km. Pour Strong, les charges sont lues en kg.

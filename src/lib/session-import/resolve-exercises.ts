@@ -1,15 +1,20 @@
 /**
- * Résolution d'un exercice lu (« DC halt incliné ») vers le catalogue.
- * Ordre : alias utilisateur → exact (resolveHevyExerciseMatch) → abréviations FR → flou.
+ * Résolution d'un exercice lu (« DC halt incliné », « Bench Press (Dumbbell) ») vers le catalogue.
+ * Ordre : alias utilisateur → exact (resolveHevyExerciseMatch) → même mouvement
+ * (pluriels, ordre des mots, équipement retiré) → dictionnaire EN (Hevy / Strong)
+ * → abréviations FR → flou (Jaro-Winkler, garde-fou sur le mouvement).
  */
 import type { Exercise } from '@/lib/graphql/operations'
 import { defaultLineEquipment } from '@/lib/workout/exercise-instance-key'
 import {
   inferEquipmentFromLegacyName,
   resolveHevyExerciseMatch,
+  toCurrentSchemaEquipment,
 } from '@/lib/workout/exercise-merge-map'
+import { canonicalizeExerciseName } from '@/lib/workout/exercise-canonical-name'
 import type { ImportedExercise } from '@/lib/session-import/schema'
 import { stripEquipmentSuffix } from '@/lib/workout/exercise-equipment-family'
+import { EN_EXERCISE_ALIASES } from '@/lib/session-import/exercise-name-aliases'
 
 export type ResolutionStatus = 'sure' | 'confirm' | 'unknown'
 
@@ -23,7 +28,7 @@ export type ExerciseResolution = {
   exercise: Exercise | null
   equipment: string | null
   candidates: ExerciseCandidate[]
-  via: 'alias' | 'exact' | 'abbreviation' | 'fuzzy' | 'none'
+  via: 'alias' | 'exact' | 'dictionary' | 'abbreviation' | 'fuzzy' | 'none'
 }
 
 export type ImportAlias = {
@@ -118,6 +123,220 @@ function stripEquipmentWords(normalized: string) {
   return value.replace(/\b(avec|aux?|a la|au|en|with|the)\b/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
+/** Mots soudés ou variantes d'orthographe ramenés à une forme unique. */
+const WORD_FORMS: Record<string, string> = {
+  pullup: 'pull up',
+  chinup: 'chin up',
+  pushup: 'push up',
+  situp: 'sit up',
+  stepup: 'step up',
+  deadbug: 'dead bug',
+  flye: 'fly',
+  flie: 'fly',
+  bicep: 'biceps',
+  tricep: 'triceps',
+}
+
+const PHRASE_FORMS: Array<[RegExp, string]> = [
+  [/\bpull down\b/g, 'pulldown'],
+  [/\bpush down\b/g, 'pushdown'],
+  [/\bskull crusher\b/g, 'skullcrusher'],
+]
+
+/** Modificateurs de charge : la charge va sur la série, pas sur l'exercice. */
+const LOAD_MODIFIERS = /\b(weighted|lestee?s?)\b/g
+
+/** Pluriels qui changent le sens ou ne se réduisent pas. */
+const KEEP_PLURAL = new Set(['biceps', 'triceps', 'press', 'cross', 'abs', 'dos', 'bras', 'corps'])
+
+/** Singulier naïf, appliqué des deux côtés (lu et catalogue) : seule la symétrie compte. */
+export function singularizeToken(token: string): string {
+  if (token.length <= 2 || KEEP_PLURAL.has(token)) return token
+  if (/(ss|sh|ch|x)es$/.test(token)) return token.slice(0, -2)
+  if (token.endsWith('ies') && token.length > 4) return `${token.slice(0, -3)}y`
+  if (token.endsWith('s') && !token.endsWith('ss')) return token.slice(0, -1)
+  return token
+}
+
+function toTokens(normalized: string): string[] {
+  let value = normalized
+    .replace(LOAD_MODIFIERS, ' ')
+    .replace(/[-_/+&]/g, ' ')
+    .split(' ')
+    .filter(Boolean)
+    .map((token) => {
+      const singular = singularizeToken(token)
+      return WORD_FORMS[singular] ?? WORD_FORMS[token] ?? singular
+    })
+    .join(' ')
+  for (const [pattern, replacement] of PHRASE_FORMS) value = value.replace(pattern, replacement)
+  return value.split(' ').filter(Boolean)
+}
+
+/**
+ * Jetons comparables d'un nom : accents, casse, ponctuation, équipement et
+ * lest retirés, singulier, mots soudés (« Pull-Ups (Weighted) » → pull up).
+ */
+export function matchTokens(name: string): string[] {
+  return toTokens(equipmentFreeName(name))
+}
+
+/** Clé ordonnée sans équipement (« hammer curl »). */
+export function matchKey(name: string): string {
+  return matchTokens(name).join(' ')
+}
+
+/** Clé insensible à l'ordre des mots (« curl hammer » = « hammer curl »). */
+export function sortedMatchKey(name: string): string {
+  return [...matchTokens(name)].sort().join(' ')
+}
+
+/** Clé qui garde l'équipement écrit (« rowing machine » ≠ « rowing »). */
+function fullMatchKey(name: string): string {
+  return toTokens(normalizeImportName(name)).join(' ')
+}
+
+type PreparedName = {
+  key: string
+  sorted: string
+  tokens: Set<string>
+  /** Nom normalisé sans suffixe d'équipement entre parenthèses. */
+  full: string
+  /** Ni équipement ni lest écrits dans le nom (« Squat », pas « Cable Crunch »). */
+  neutral: boolean
+}
+
+const preparedNames = new WeakMap<Exercise, PreparedName[]>()
+
+/** Noms d'un exercice prétraités une seule fois (le catalogue fait ~1 000 lignes). */
+function prepareExercise(exercise: Exercise): PreparedName[] {
+  const cached = preparedNames.get(exercise)
+  if (cached) return cached
+  const prepared = [exercise.name, exercise.name_fr]
+    .filter((name): name is string => Boolean(name?.trim()))
+    .map((name) => {
+      const tokens = matchTokens(name)
+      return {
+        key: tokens.join(' '),
+        sorted: [...tokens].sort().join(' '),
+        tokens: new Set(tokens),
+        full: normalizeImportName(stripEquipmentSuffix(name)),
+        neutral: detectEquipmentHint(name) == null && !/\b(weighted|lestee?s?)\b/.test(normalizeImportName(name)),
+      }
+    })
+  preparedNames.set(exercise, prepared)
+  return prepared
+}
+
+/**
+ * Verbe de mouvement : deux noms qui ne partagent aucun de ces mots ne sont pas
+ * le même exercice (« Leg Curl » ≠ « Leg Press », « Tirage » ≠ « Développé »).
+ */
+const MOVEMENT_TOKENS = new Set([
+  'curl', 'press', 'extension', 'raise', 'row', 'fly', 'pulldown', 'pushdown', 'squat',
+  'deadlift', 'lunge', 'thrust', 'kickback', 'crunch', 'shrug', 'dip', 'pull', 'push',
+  'swing', 'plank', 'bridge', 'twist', 'abduction', 'adduction', 'pullover', 'jump',
+  'carry', 'walk', 'clean', 'snatch', 'jerk', 'step', 'sit', 'rollout', 'skullcrusher',
+  'developpe', 'tirage', 'rowing', 'ecarte', 'elevation', 'fente', 'traction', 'pompe',
+  'souleve', 'presse', 'gainage', 'oiseau', 'releve', 'pont',
+])
+
+function movementTokens(tokens: Iterable<string>): Set<string> {
+  const found = new Set<string>()
+  for (const token of tokens) if (MOVEMENT_TOKENS.has(token)) found.add(token)
+  return found
+}
+
+/** Pénalité si les deux noms désignent des mouvements différents. */
+export const MOVEMENT_MISMATCH_FACTOR = 0.7
+
+function movementMismatch(query: Set<string>, candidate: Set<string>): boolean {
+  if (query.size === 0 || candidate.size === 0) return false
+  for (const token of query) if (candidate.has(token)) return false
+  return true
+}
+
+type DictionaryIndex = { full: Map<string, string>; stripped: Map<string, string> }
+
+let dictionaryIndex: DictionaryIndex | null = null
+
+/**
+ * Dictionnaire EN indexé comme les noms lus. Une entrée qui écrit un équipement
+ * (« rowing machine », « dumbbell row ») ne répond qu'à ce nom complet.
+ */
+function getDictionary(): DictionaryIndex {
+  if (dictionaryIndex) return dictionaryIndex
+  const full = new Map<string, string>()
+  const stripped = new Map<string, string>()
+  for (const [source, target] of Object.entries(EN_EXERCISE_ALIASES)) {
+    const fullKey = fullMatchKey(source)
+    full.set(fullKey, target)
+    full.set([...fullKey.split(' ')].sort().join(' '), target)
+    if (matchKey(source) === fullKey) {
+      stripped.set(fullKey, target)
+      stripped.set(sortedMatchKey(source), target)
+    }
+  }
+  dictionaryIndex = { full, stripped }
+  return dictionaryIndex
+}
+
+/** Nom du catalogue visé par le dictionnaire EN pour un nom lu, ou null. */
+export function lookupDictionaryTarget(rawName: string): string | null {
+  const { full, stripped } = getDictionary()
+  const fullKey = fullMatchKey(rawName)
+  return (
+    full.get(fullKey) ??
+    full.get([...fullKey.split(' ')].sort().join(' ')) ??
+    stripped.get(matchKey(rawName)) ??
+    stripped.get(sortedMatchKey(rawName)) ??
+    null
+  )
+}
+
+function supportsEquipment(exercise: Exercise, equipment: string | null): boolean {
+  if (!equipment) return false
+  const options = exercise.equipment_options ?? []
+  return options.length === 0 ? exercise.equipment === equipment : options.includes(equipment)
+}
+
+/** Exercices du même mouvement (clé sans équipement, ordre des mots indifférent). */
+function movementFamily(names: string[], catalog: Exercise[]): Exercise[] {
+  const keys = new Set(names.flatMap((name) => [matchKey(name), sortedMatchKey(name)]).filter(Boolean))
+  if (keys.size === 0) return []
+  return catalog.filter((exercise) =>
+    prepareExercise(exercise).some((name) => keys.has(name.key) || keys.has(name.sorted)),
+  )
+}
+
+/**
+ * Meilleur exercice d'un même mouvement : équipement lu pris en charge, puis
+ * nom visé, puis même nom hors suffixe, nom sans équipement, public.
+ */
+function pickInFamily(
+  family: Exercise[],
+  options: { hint: string | null; preferredName?: string | null; queries: string[] },
+): Exercise | null {
+  const preferred = options.preferredName ? normalizeImportName(stripEquipmentSuffix(options.preferredName)) : null
+  const queries = new Set(options.queries.map((query) => normalizeImportName(stripEquipmentSuffix(query))))
+  let best: Exercise | null = null
+  let bestScore = -1
+  for (const exercise of family) {
+    const names = prepareExercise(exercise)
+    const score =
+      (supportsEquipment(exercise, options.hint) ? 8 : 0) +
+      (preferred && names.some((name) => name.full === preferred) ? 4 : 0) +
+      (names.some((name) => queries.has(name.full)) ? 2 : 0) +
+      (names.some((name) => name.neutral) ? 1 : 0) +
+      (exercise.is_public ? 0.5 : 0)
+    if (score > bestScore) {
+      best = exercise
+      bestScore = score
+    }
+  }
+  return best
+}
+
 /** Développe une abréviation en tête de nom (« DC halt incliné » → « développé couché halt incliné »). */
 export function expandAbbreviation(rawName: string): string | null {
   const normalized = normalizeImportName(rawName)
@@ -171,17 +390,55 @@ export function jaroWinkler(a: string, b: string): number {
   return jaro + prefix * 0.1 * (1 - jaro)
 }
 
-/** Score entre un nom lu et un exercice : max sur name / name_fr, avec et sans équipement. */
-export function scoreExercise(query: string, exercise: Exercise): number {
-  const base = stripEquipmentWords(normalizeImportName(query))
-  const names = [exercise.name, exercise.name_fr].filter(Boolean) as string[]
+/** Part des mots de `from` qui ont un équivalent proche dans `to` (fautes de frappe tolérées). */
+function tokenCoverage(from: Iterable<string>, to: Iterable<string>): number {
+  const source = [...from]
+  const target = [...to]
+  if (source.length === 0 || target.length === 0) return 0
+  const covered = source.filter((token) => target.some((other) => jaroWinkler(token, other) >= 0.88)).length
+  return covered / source.length
+}
+
+type PreparedQuery = { tokens: string[]; key: string; sorted: string; full: string; movements: Set<string> }
+
+function prepareQuery(query: string): PreparedQuery {
+  const tokens = matchTokens(query)
+  return {
+    tokens,
+    key: tokens.join(' '),
+    sorted: [...tokens].sort().join(' '),
+    full: normalizeImportName(query),
+    movements: movementTokens(tokens),
+  }
+}
+
+/** La moitié des mots en commun plafonne sous le seuil de confirmation : suggestion seulement. */
+const COVERAGE_FLOOR = 0.4
+
+function scorePrepared(query: PreparedQuery, exercise: Exercise): number {
   let best = 0
-  for (const name of names) {
-    const normalized = normalizeImportName(stripEquipmentSuffix(name))
-    const stripped = stripEquipmentWords(normalized)
-    best = Math.max(best, jaroWinkler(base, stripped), jaroWinkler(normalizeImportName(query), normalized))
+  for (const name of prepareExercise(exercise)) {
+    let score = Math.max(
+      jaroWinkler(query.key, name.key),
+      jaroWinkler(query.sorted, name.sorted),
+      jaroWinkler(query.full, name.full),
+    )
+    const coverage = Math.min(tokenCoverage(query.tokens, name.tokens), tokenCoverage(name.tokens, query.tokens))
+    score = Math.min(score, COVERAGE_FLOOR + (1 - COVERAGE_FLOOR) * coverage)
+    if (movementMismatch(query.movements, movementTokens(name.tokens))) score *= MOVEMENT_MISMATCH_FACTOR
+    best = Math.max(best, score)
   }
   return best
+}
+
+/**
+ * Score entre un nom lu et un exercice (0..1) : max sur name / name_fr, en
+ * Jaro-Winkler sur la clé ordonnée, la clé triée et le nom complet.
+ * Plafonné par la part de mots communs (« Zzkx Wombat Press » ≠ « Press »)
+ * et réduit si les mouvements diffèrent (« Leg Curl » ≠ « Leg Press »).
+ */
+export function scoreExercise(query: string, exercise: Exercise): number {
+  return scorePrepared(prepareQuery(query), exercise)
 }
 
 function pickEquipment(
@@ -201,6 +458,29 @@ function pickEquipment(
   return defaultLineEquipment(exercise)
 }
 
+/** Équipement de la ligne quand l'utilisateur choisit lui-même l'exercice. */
+export function equipmentForChoice(
+  exercise: Exercise,
+  rawName: string,
+  equipmentHint: ImportedExercise['equipment_hint'] = null,
+) {
+  return pickEquipment(exercise, { raw_name: rawName, equipment_hint: equipmentHint })
+}
+
+/**
+ * Exercice perso créé depuis un nom lu : mouvement nu (« Dumbbell Curl » → « Curl »),
+ * l'équipement va sur la ligne. Base actuelle : pas de barre EZ / guidée / trap bar.
+ */
+export function placeholderExerciseInput(rawName: string, equipmentHint: string | null = null) {
+  const canonical = canonicalizeExerciseName(rawName)
+  return {
+    name: (canonical.protected ? rawName : canonical.name || rawName).trim().slice(0, 120),
+    muscle_group: 'other',
+    equipment: toCurrentSchemaEquipment(equipmentHint ?? detectEquipmentHint(rawName) ?? 'other'),
+    is_public: false,
+  }
+}
+
 function sure(
   exercise: Exercise,
   imported: Pick<ImportedExercise, 'equipment_hint' | 'raw_name'>,
@@ -217,8 +497,9 @@ function sure(
 }
 
 export function rankCandidates(query: string, catalog: Exercise[], limit = 3) {
+  const prepared = prepareQuery(query)
   return catalog
-    .map((exercise) => ({ exercise, score: scoreExercise(query, exercise) }))
+    .map((exercise) => ({ exercise, score: scorePrepared(prepared, exercise) }))
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
 }
@@ -240,26 +521,32 @@ export function resolveImportedExercise(
   const queries = [imported.raw_name, imported.normalized_name_en].filter(
     (value): value is string => Boolean(value?.trim()),
   )
-  for (const query of queries) {
-    const match = resolveHevyExerciseMatch(query, catalog)
-    if (match) return sure(match.exercise, imported, 'exact', pickEquipment(match.exercise, imported))
-  }
+  const hint =
+    imported.equipment_hint ?? detectEquipmentHint(imported.raw_name) ?? inferEquipmentFromLegacyName(imported.raw_name)
 
-  // L'équipement se règle sur la ligne : « DC haltères », « Curl (barbell) » ou
-  // « Rowing barre » correspondent à l'exercice sans mention d'équipement.
-  const baseQueries = queries.map((query) => equipmentFreeName(query)).filter(Boolean)
-  const exactBase = catalog.filter((exercise) =>
-    [exercise.name, exercise.name_fr]
-      .filter((name): name is string => Boolean(name))
-      .some((name) => baseQueries.includes(equipmentFreeName(name))),
+  // 1. Nom identique au catalogue (casse et accents ignorés, équipement compris).
+  const normalizedQueries = new Set(queries.map((query) => normalizeImportName(query)))
+  const exactName = catalog.find((exercise) =>
+    [exercise.name, exercise.name_fr].some((name) => name && normalizedQueries.has(normalizeImportName(name))),
   )
-  if (exactBase.length > 0) {
-    const hint = detectEquipmentHint(imported.raw_name)
-    const best =
-      exactBase.find((exercise) => hint && (exercise.equipment_options ?? [exercise.equipment]).includes(hint)) ??
-      exactBase[0]!
-    return sure(best, imported, 'exact')
-  }
+  if (exactName) return sure(exactName, imported, 'exact')
+
+  // 2. Dictionnaire des noms Hevy / Strong courants, puis 3. même mouvement :
+  // l'équipement se règle sur la ligne (« DC haltères », « Curl (barbell) »),
+  // pluriels, mots soudés et ordre des mots ignorés (« Pull-Ups » = « Pull Up »).
+  const target = queries.map((query) => lookupDictionaryTarget(query)).find(Boolean) ?? null
+  const dictionaryPick = target
+    ? pickInFamily(movementFamily([target], catalog), { hint, preferredName: target, queries })
+    : null
+  const movementPick = pickInFamily(movementFamily(queries, catalog), { hint, queries })
+  // Mouvement net (équipement lu pris en charge, ou nom sans équipement) d'abord ;
+  // sinon le dictionnaire (« Crunch » → Crunch abdominal plutôt que Crunch à la poulie).
+  const movementIsClean =
+    movementPick != null &&
+    (supportsEquipment(movementPick, hint) || prepareExercise(movementPick).some((name) => name.neutral))
+  if (movementPick && movementIsClean) return sure(movementPick, imported, 'exact')
+  if (dictionaryPick) return sure(dictionaryPick, imported, 'dictionary')
+  if (movementPick) return sure(movementPick, imported, 'exact')
 
   const expanded = expandAbbreviation(imported.raw_name)
   if (expanded) {

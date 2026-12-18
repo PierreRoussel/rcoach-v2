@@ -10,18 +10,25 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import type { Exercise } from '@/lib/graphql/operations'
-import { rankCandidates } from '@/lib/session-import/resolve-exercises'
-import type { ReviewItem } from '@/lib/session-import/to-template-draft'
+import { rankCandidates, type ExerciseCandidate } from '@/lib/session-import/resolve-exercises'
 import { resolveExerciseDisplayName } from '@/lib/workout/translate-exercise-name'
 
+/** Ligne à résoudre : import de séance (`ReviewItem`) ou d'historique CSV. */
+export type ChoiceSheetItem = {
+  imported: { raw_name: string }
+  resolution: { candidates: ExerciseCandidate[] }
+}
+
 type Props = {
-  item: ReviewItem | null
+  item: ChoiceSheetItem | null
   catalog: Exercise[]
   isCreating: boolean
   onClose: () => void
   onPick: (exercise: Exercise) => void
   onCreate: (name: string) => void
   onIgnore: () => void
+  /** Libellé du bouton d'abandon (« Ignorer cette ligne » par défaut). */
+  ignoreLabel?: string
 }
 
 export function ImportExerciseChoiceSheet({
@@ -32,6 +39,7 @@ export function ImportExerciseChoiceSheet({
   onPick,
   onCreate,
   onIgnore,
+  ignoreLabel = 'Ignorer cette ligne',
 }: Props) {
   const [query, setQuery] = useState('')
   const effectiveQuery = query.trim() || item?.imported.raw_name || ''
@@ -94,7 +102,7 @@ export function ImportExerciseChoiceSheet({
             {isCreating ? 'Création…' : `Créer « ${item?.imported.raw_name ?? ''} » (exercice perso)`}
           </Button>
           <Button variant="ghost" onClick={onIgnore}>
-            Ignorer cette ligne
+            {ignoreLabel}
           </Button>
         </div>
       </SheetContent>

@@ -1,7 +1,9 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { useState } from 'react'
-import { Upload } from 'lucide-react'
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
+import { useMemo, useState } from 'react'
+import { ArrowRight, Check, Search, Upload } from 'lucide-react'
 
+import { ImportExerciseChoiceSheet } from '@/components/session-import/ImportExerciseChoiceSheet'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -10,75 +12,184 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { FormMessage } from '@/components/ui/form'
+import { FeedbackMessage } from '@/components/ui/feedback-message'
 import { PageHeader, Pill } from '@/design-system'
-import { usePublicExercises } from '@/hooks/useProfile'
+import { useAllExercises, useCreateExercise } from '@/hooks/useExercises'
+import { useImportAliases, useSaveImportAliases } from '@/hooks/useSessionImport'
 import {
-  buildExerciseLookup,
-  mapHevyWorkoutToInsertInput,
-  parseHevyCsv,
+  buildHistoryReviewItems,
+  historyChoices,
+  historyItemStatus,
+  sortHistoryItemsForReview,
+  summarizeHistoryReview,
+  type HistoryReviewItem,
+  type HistoryReviewStatus,
+} from '@/lib/hevy/history-review'
+import {
+  buildHistoryWorkoutInsert,
+  collectHistoryExercises,
+  parseHistoryCsv,
+  type ParsedHistoryCsv,
 } from '@/lib/hevy/import'
-import { INSERT_WORKOUT } from '@/lib/graphql/operations'
+import { INSERT_WORKOUT, type Exercise } from '@/lib/graphql/operations'
 import { graphqlRequest } from '@/lib/graphql/request'
+import { countLabel } from '@/lib/i18n/plural'
 import { useAuth } from '@/lib/nhost/AuthProvider'
-import { countLabel, pluralWord } from '@/lib/i18n/plural'
+import {
+  equipmentForChoice,
+  placeholderExerciseInput,
+} from '@/lib/session-import/resolve-exercises'
+import {
+  collectAliasCorrections,
+  type ReviewDecision,
+} from '@/lib/session-import/to-template-draft'
 import { describeActionError } from '@/lib/ui/query-error'
+import { formatEquipmentLabel } from '@/lib/workout/exercise-labels'
+import { resolveExerciseDisplayName } from '@/lib/workout/translate-exercise-name'
 
 export const Route = createFileRoute('/app/import')({
   component: ImportPage,
 })
 
+type ImportReport = {
+  imported: number
+  emptyWorkouts: number
+  ignoredExercises: string[]
+  failedAt: number | null
+}
+
+const STATUS_PILL: Record<HistoryReviewStatus, { label: string; tone: 'primary' | 'accent' | 'streak' | 'default' }> = {
+  ok: { label: 'Reconnu', tone: 'primary' },
+  check: { label: 'À vérifier', tone: 'accent' },
+  unknown: { label: 'Non reconnu', tone: 'streak' },
+  ignored: { label: 'Ignoré', tone: 'default' },
+}
+
 function ImportPage() {
   const { nhost } = useAuth()
-  const { data: exercises } = usePublicExercises()
+  const queryClient = useQueryClient()
+  const { data: catalogData, isLoading: isCatalogLoading } = useAllExercises()
+  const { data: aliases = [] } = useImportAliases()
+  const saveAliases = useSaveImportAliases()
+  const createExercise = useCreateExercise()
+  const [createdExercises, setCreatedExercises] = useState<Exercise[]>([])
+  const catalog = useMemo(() => {
+    const base = catalogData ?? []
+    const known = new Set(base.map((exercise) => exercise.id))
+    return [...base, ...createdExercises.filter((exercise) => !known.has(exercise.id))]
+  }, [catalogData, createdExercises])
+  const catalogById = useMemo(() => new Map(catalog.map((exercise) => [exercise.id, exercise])), [catalog])
+
   const [fileName, setFileName] = useState<string | null>(null)
+  const [parsed, setParsed] = useState<ParsedHistoryCsv | null>(null)
+  const [items, setItems] = useState<HistoryReviewItem[]>([])
+  const [choiceKey, setChoiceKey] = useState<string | null>(null)
   const [progress, setProgress] = useState<string | null>(null)
+  const [report, setReport] = useState<ImportReport | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [isImporting, setIsImporting] = useState(false)
 
+  const summary = summarizeHistoryReview(items)
+  const choiceItem = items.find((item) => item.key === choiceKey) ?? null
+  const workoutCount = parsed?.workouts.length ?? 0
+
+  function reset() {
+    setFileName(null)
+    setParsed(null)
+    setItems([])
+    setChoiceKey(null)
+    setProgress(null)
+    setReport(null)
+    setError(null)
+  }
+
   async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
-    if (!file || !exercises?.length) {
+    event.target.value = ''
+    if (!file || catalog.length === 0) {
       return
     }
 
-    setError(null)
-    setProgress(null)
-    setIsImporting(true)
+    reset()
     setFileName(file.name)
-
     try {
-      const content = await file.text()
-      const parsedWorkouts = parseHevyCsv(content)
-      const catalog = buildExerciseLookup(exercises)
-      let imported = 0
-      let skipped = 0
+      const result = parseHistoryCsv(await file.text())
+      if (result.workouts.length === 0) {
+        setError('Aucune séance lisible dans ce fichier.')
+        return
+      }
+      setParsed(result)
+      setItems(
+        sortHistoryItemsForReview(
+          buildHistoryReviewItems(collectHistoryExercises(result.workouts), catalog, aliases),
+        ),
+      )
+    } catch (parseError) {
+      setError(describeActionError(parseError, 'Fichier illisible.'))
+    }
+  }
 
-      for (const [index, workout] of parsedWorkouts.entries()) {
-        setProgress(
-          `Import ${index + 1}/${parsedWorkouts.length} — ${workout.title}`,
-        )
+  function setDecision(key: string, decision: ReviewDecision | null) {
+    setItems((current) =>
+      current.map((item) => (item.key === key ? { ...item, decision, confirmed: true } : item)),
+    )
+    setChoiceKey(null)
+  }
 
-        const object = mapHevyWorkoutToInsertInput(workout, catalog)
+  function pickExercise(item: HistoryReviewItem, exercise: Exercise) {
+    setDecision(item.key, {
+      kind: 'catalog',
+      exerciseId: exercise.id,
+      equipment: equipmentForChoice(exercise, item.imported.raw_name),
+    })
+  }
+
+  async function createPersonalExercise(item: HistoryReviewItem) {
+    try {
+      const input = placeholderExerciseInput(item.imported.raw_name)
+      const created = await createExercise.mutateAsync(input)
+      if (!created) throw new Error('Création impossible.')
+      await queryClient.invalidateQueries({ queryKey: ['exercises'] })
+      setCreatedExercises((current) => [...current, created])
+      setDecision(item.key, { kind: 'catalog', exerciseId: created.id, equipment: input.equipment })
+    } catch (createError) {
+      setError(describeActionError(createError, 'Création impossible.'))
+    }
+  }
+
+  async function runImport() {
+    if (!parsed || summary.unknown > 0) return
+    setIsImporting(true)
+    setError(null)
+    // Les correspondances choisies ou validées servent aux imports suivants (local + compte).
+    const corrections = collectAliasCorrections(items.filter((item) => item.confirmed))
+    void saveAliases.mutateAsync(corrections).catch(() => undefined)
+
+    const choose = historyChoices(items)
+    const ignoredExercises = items
+      .filter((item) => item.decision?.kind === 'ignore')
+      .map((item) => item.imported.raw_name)
+    let imported = 0
+    let emptyWorkouts = 0
+    try {
+      for (const [index, workout] of parsed.workouts.entries()) {
+        setProgress(`Import ${index + 1}/${parsed.workouts.length} — ${workout.title}`)
+        const { object } = buildHistoryWorkoutInsert(workout, choose)
         if (!object) {
-          skipped += 1
+          emptyWorkouts += 1
           continue
         }
-
         await graphqlRequest(nhost, INSERT_WORKOUT, { object })
         imported += 1
       }
-
-      setProgress(
-        `Terminé : ${countLabel(imported, 'séance importée', 'séances importées')}, ${skipped} ${pluralWord(skipped, 'ignorée')}.`,
-      )
+      setReport({ imported, emptyWorkouts, ignoredExercises, failedAt: null })
     } catch (importError) {
-      setError(
-        describeActionError(importError, 'Import impossible.'),
-      )
+      setReport({ imported, emptyWorkouts, ignoredExercises, failedAt: imported + emptyWorkouts + 1 })
+      setError(describeActionError(importError, 'Import interrompu.'))
     } finally {
       setIsImporting(false)
-      event.target.value = ''
+      setProgress(null)
+      await queryClient.invalidateQueries({ queryKey: ['workouts'] })
     }
   }
 
@@ -86,65 +197,242 @@ function ImportPage() {
     <div className="space-y-4">
       <PageHeader
         eyebrow="Migration"
-        title="Import Hevy"
-        description="Importez un export CSV Hevy en rapprochant les exercices par nom exact."
+        title="Importer un historique"
+        description="Export CSV Hevy ou Strong. Vous vérifiez la correspondance des exercices avant l’import."
       />
 
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <CardTitle className="font-display font-bold">Fichier CSV</CardTitle>
-              <CardDescription>
-                Sélectionnez votre export Hevy au format CSV.
-              </CardDescription>
+      {!parsed ? (
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <CardTitle className="font-display font-bold">Fichier CSV</CardTitle>
+                <CardDescription>
+                  Hevy : Profil → Paramètres → Exporter les données. Strong : Paramètres → Exporter les données.
+                </CardDescription>
+              </div>
+              <Pill tone="primary">
+                <Upload className="size-3" />
+                Hevy · Strong
+              </Pill>
             </div>
-            <Pill tone="primary">
-              <Upload className="size-3" />
-              Hevy
-            </Pill>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl bg-surface2 px-4 py-8 text-center transition-colors hover:bg-surface2/80">
-            <Upload className="mb-2 size-6 text-brand-accent" />
-            <span className="text-sm font-semibold text-foreground">
-              Choisir un fichier CSV
-            </span>
-            <span className="mt-1 text-xs text-muted-foreground">
-              {isImporting ? 'Import en cours…' : 'Cliquez pour parcourir'}
-            </span>
-            <input
-              type="file"
-              accept=".csv,text/csv"
-              disabled={isImporting || !exercises?.length}
-              className="sr-only"
-              onChange={(event) => void handleFileChange(event)}
-            />
-          </label>
-          {fileName ? (
-            <p className="font-data text-sm text-muted-foreground">
-              Fichier : {fileName}
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl bg-surface2 px-4 py-8 text-center transition-colors hover:bg-surface2/80">
+              <Upload className="mb-2 size-6 text-brand-accent" />
+              <span className="text-sm font-semibold text-foreground">Choisir un fichier CSV</span>
+              <span className="mt-1 text-xs text-muted-foreground">
+                {isCatalogLoading ? 'Chargement du catalogue…' : 'Cliquez pour parcourir'}
+              </span>
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                disabled={catalog.length === 0}
+                className="sr-only"
+                data-testid="history-import-file"
+                onChange={(event) => void handleFileChange(event)}
+              />
+            </label>
+            {fileName ? <p className="font-data text-sm text-muted-foreground">Fichier : {fileName}</p> : null}
+            {error ? <FeedbackMessage>{error}</FeedbackMessage> : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {parsed && !report ? (
+        <div className="animate-in fade-in slide-in-from-top-2 space-y-4 duration-300 motion-reduce:animate-none">
+          <Card className="rounded-[20px] p-5" data-testid="history-import-summary">
+            <p className="text-base font-bold">
+              {countLabel(workoutCount, 'séance', 'séances')}, {countLabel(items.length, 'exercice', 'exercices')}{' '}
+              ({parsed.format === 'strong' ? 'Strong' : 'Hevy'}).
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Pill tone="primary">{summary.ok} reconnu{summary.ok > 1 ? 's' : ''}</Pill>
+              {summary.check > 0 ? <Pill tone="accent">{summary.check} à vérifier</Pill> : null}
+              {summary.unknown > 0 ? (
+                <Pill tone="streak">
+                  {summary.unknown} non reconnu{summary.unknown > 1 ? 's' : ''}
+                </Pill>
+              ) : null}
+              {summary.ignored > 0 ? (
+                <Pill>
+                  {summary.ignored} ignoré{summary.ignored > 1 ? 's' : ''}
+                </Pill>
+              ) : null}
+            </div>
+            <p className="mt-3 text-sm text-text2">
+              {summary.unknown > 0
+                ? 'Choisissez un exercice pour chaque nom non reconnu, ou ignorez-le explicitement.'
+                : 'Vos choix sont retenus pour vos prochains imports.'}
+            </p>
+            {parsed.invalidDateCount > 0 ? (
+              <FeedbackMessage variant="info" className="mt-2">
+                {countLabel(parsed.invalidDateCount, 'séance sans date lisible ne sera pas importée.', 'séances sans date lisible ne seront pas importées.')}
+              </FeedbackMessage>
+            ) : null}
+          </Card>
+
+          <ul className="space-y-3">
+            {items.map((item) => (
+              <HistoryReviewRow
+                key={item.key}
+                item={item}
+                catalogById={catalogById}
+                onPick={(exercise) => pickExercise(item, exercise)}
+                onConfirm={() => setDecision(item.key, item.decision)}
+                onOpenChoice={() => setChoiceKey(item.key)}
+              />
+            ))}
+          </ul>
+
+          {error ? <FeedbackMessage>{error}</FeedbackMessage> : null}
+          {progress ? (
+            <p className="text-sm text-secondary-foreground" aria-live="polite">
+              {progress}
             </p>
           ) : null}
-          {progress ? (
-            <p className="text-sm text-secondary-foreground">{progress}</p>
+          <div className="flex flex-col gap-2">
+            <Button
+              variant="pill"
+              disabled={summary.unknown > 0 || isImporting}
+              onClick={() => void runImport()}
+              data-testid="history-import-submit"
+            >
+              {isImporting ? 'Import en cours…' : `Importer ${countLabel(workoutCount, 'séance', 'séances')}`}
+            </Button>
+            <Button variant="ghost" disabled={isImporting} onClick={reset}>
+              Changer de fichier
+            </Button>
+          </div>
+
+          <ImportExerciseChoiceSheet
+            item={choiceItem}
+            catalog={catalog}
+            isCreating={createExercise.isPending}
+            ignoreLabel="Ignorer cet exercice"
+            onClose={() => setChoiceKey(null)}
+            onPick={(exercise) => choiceItem && pickExercise(choiceItem, exercise)}
+            onCreate={() => choiceItem && void createPersonalExercise(choiceItem)}
+            onIgnore={() => choiceItem && setDecision(choiceItem.key, { kind: 'ignore' })}
+          />
+        </div>
+      ) : null}
+
+      {report ? (
+        <Card className="animate-in fade-in zoom-in-95 rounded-[20px] p-5 duration-300 motion-reduce:animate-none" data-testid="history-import-report">
+          <p className="text-base font-bold">
+            {report.failedAt ? 'Import interrompu : ' : 'Terminé : '}
+            {countLabel(report.imported, 'séance importée', 'séances importées')}.
+          </p>
+          {report.emptyWorkouts > 0 ? (
+            <p className="mt-1 text-sm text-text2">
+              {countLabel(report.emptyWorkouts, 'séance non importée : tous ses exercices étaient ignorés.', 'séances non importées : tous leurs exercices étaient ignorés.')}
+            </p>
           ) : null}
-          {error ? <FormMessage>{error}</FormMessage> : null}
-          <Button
-            type="button"
-            variant="soft"
-            disabled={isImporting}
-            onClick={() => {
-              setFileName(null)
-              setProgress(null)
-              setError(null)
-            }}
-          >
-            Réinitialiser
-          </Button>
-        </CardContent>
-      </Card>
+          {report.ignoredExercises.length > 0 ? (
+            <p className="mt-1 text-sm text-text2">
+              Exercices ignorés : {report.ignoredExercises.join(', ')}.
+            </p>
+          ) : null}
+          {error ? <FeedbackMessage className="mt-2">{error}</FeedbackMessage> : null}
+          <div className="mt-4 flex flex-col gap-2">
+            <Button variant="pill" asChild>
+              <Link to="/app/workouts">
+                Voir mon historique
+                <ArrowRight className="size-4" />
+              </Link>
+            </Button>
+            <Button variant="ghost" onClick={reset}>
+              Importer un autre fichier
+            </Button>
+          </div>
+        </Card>
+      ) : null}
     </div>
+  )
+}
+
+function HistoryReviewRow({
+  item,
+  catalogById,
+  onPick,
+  onConfirm,
+  onOpenChoice,
+}: {
+  item: HistoryReviewItem
+  catalogById: Map<string, Exercise>
+  onPick: (exercise: Exercise) => void
+  onConfirm: () => void
+  onOpenChoice: () => void
+}) {
+  const status = historyItemStatus(item)
+  const pill = STATUS_PILL[status]
+  const chosen = item.decision?.kind === 'catalog' ? catalogById.get(item.decision.exerciseId) : null
+  const equipment = item.decision?.kind === 'catalog' ? formatEquipmentLabel(item.decision.equipment) : null
+  const suggestions =
+    status === 'unknown' || status === 'check'
+      ? item.resolution.candidates.map((candidate) => candidate.exercise).filter((exercise) => exercise.id !== chosen?.id)
+      : []
+
+  return (
+    <li>
+      <Card
+        className={`rounded-[20px] p-4 transition-opacity ${status === 'ignored' ? 'opacity-60' : ''}`}
+        data-testid="history-review-item"
+        data-status={status}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="truncate text-base font-bold">{item.imported.raw_name}</h2>
+            <p className="text-xs text-text2">
+              {countLabel(item.workoutCount, 'séance', 'séances')} · {countLabel(item.setCount, 'série', 'séries')}
+            </p>
+          </div>
+          <Pill tone={pill.tone}>{pill.label}</Pill>
+        </div>
+
+        {chosen ? (
+          <p className="mt-2 text-sm">
+            <ArrowRight className="mr-1 inline size-3.5 text-text2" aria-hidden />
+            <span className="font-semibold">{resolveExerciseDisplayName(chosen, 'fr')}</span>
+            {equipment ? <span className="text-text2"> · {equipment}</span> : null}
+          </p>
+        ) : null}
+
+        {suggestions.length > 0 ? (
+          <div className="mt-3">
+            <p className="text-xs font-semibold text-text2">
+              {status === 'unknown' ? 'Suggestions' : 'Autres possibilités'}
+            </p>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {suggestions.map((exercise) => (
+                <Button
+                  key={exercise.id}
+                  variant="soft"
+                  size="sm"
+                  onClick={() => onPick(exercise)}
+                  data-testid="history-suggestion"
+                >
+                  {resolveExerciseDisplayName(exercise, 'fr')}
+                </Button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        <div className="mt-3 flex flex-wrap gap-2">
+          {status === 'check' ? (
+            <Button variant="tonal" size="sm" onClick={onConfirm} data-testid="history-confirm">
+              <Check className="size-4" />
+              C’est le bon
+            </Button>
+          ) : null}
+          <Button variant="ghost" size="sm" onClick={onOpenChoice}>
+            <Search className="size-4" />
+            {status === 'unknown' ? 'Rechercher ou créer' : 'Changer'}
+          </Button>
+        </div>
+      </Card>
+    </li>
   )
 }

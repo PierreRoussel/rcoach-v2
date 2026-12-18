@@ -9,8 +9,6 @@ import { FeedbackMessage } from '@/components/ui/feedback-message'
 import { Textarea } from '@/components/ui/textarea'
 import { TemplateEditorForm } from '@/components/workout/TemplateEditorForm'
 import type { TemplateEditorSessionConfig } from '@/components/workout/TemplateEditorForm'
-import { canonicalizeExerciseName } from '@/lib/workout/exercise-canonical-name'
-import { toCurrentSchemaEquipment } from '@/lib/workout/exercise-merge-map'
 import { useAllExercises, useCreateExercise } from '@/hooks/useExercises'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 import { AI_IMPORT_QUOTA_KEY, useAiImportQuota, useImportAliases, useSaveImportAliases } from '@/hooks/useSessionImport'
@@ -48,7 +46,7 @@ import {
   SPREADSHEET_ACCEPT,
   type SpreadsheetSheet,
 } from '@/lib/session-import/read-spreadsheet'
-import { detectEquipmentHint } from '@/lib/session-import/resolve-exercises'
+import { equipmentForChoice, placeholderExerciseInput } from '@/lib/session-import/resolve-exercises'
 import {
   IMPORT_MAX_IMAGES,
   IMPORT_MAX_TEXT_LENGTH,
@@ -60,13 +58,13 @@ import {
 import {
   buildImportedTemplateDraft,
   buildReviewItems,
+  collectAliasCorrections,
   collectReviewAlerts,
   hasBlockingAlerts,
   type ReviewDecision,
   type ReviewItem,
 } from '@/lib/session-import/to-template-draft'
 import { duplicateWorkoutTemplate } from '@/lib/workout/duplicate-workout-template'
-import { defaultLineEquipment } from '@/lib/workout/exercise-instance-key'
 
 type Step = 'source' | 'input' | 'analyzing' | 'choose' | 'review' | 'editor'
 
@@ -363,27 +361,16 @@ export function SessionImportFlow({
 
   function pickExercise(exercise: Exercise) {
     if (!choiceItem) return
-    const hint = detectEquipmentHint(choiceItem.imported.raw_name)
-    const options = exercise.equipment_options ?? []
-    const equipment = hint && options.includes(hint) ? hint : defaultLineEquipment(exercise)
+    const equipment = equipmentForChoice(exercise, choiceItem.imported.raw_name, choiceItem.imported.equipment_hint)
     setDecision(choiceItem.key, { kind: 'catalog', exerciseId: exercise.id, equipment })
   }
 
   async function createPersonalExercise(name: string) {
     if (!choiceItem) return
     try {
-      // Placeholder : mouvement nu (« Dumbbell Curl » → « Curl »), l'équipement va sur la ligne.
-      const canonical = canonicalizeExerciseName(name)
-      // Base actuelle : pas de barre EZ / guidée / trap bar sur un exercice créé.
-      const equipment = toCurrentSchemaEquipment(
-        choiceItem.imported.equipment_hint ?? detectEquipmentHint(name) ?? 'other',
-      )
-      const created = await createExercise.mutateAsync({
-        name: (canonical.protected ? name : canonical.name || name).trim().slice(0, 120),
-        muscle_group: 'other',
-        equipment,
-        is_public: false,
-      })
+      const input = placeholderExerciseInput(name, choiceItem.imported.equipment_hint)
+      const equipment = input.equipment
+      const created = await createExercise.mutateAsync(input)
       if (!created) throw new Error('Création impossible.')
       await queryClient.invalidateQueries({ queryKey: ['exercises'] })
       setCreatedExercises((current) => [...current, created])
@@ -438,16 +425,7 @@ export function SessionImportFlow({
         })
 
         // Apprentissage : seules les corrections manuelles deviennent des alias.
-        const corrections = items.flatMap((item) => {
-          const decision = item.decision
-          if (decision?.kind !== 'catalog' || item.resolution.via === 'alias') return []
-          const changed =
-            item.resolution.status !== 'sure' || item.resolution.exercise?.id !== decision.exerciseId
-          return changed
-            ? [{ rawName: item.imported.raw_name, exerciseId: decision.exerciseId, equipment: decision.equipment }]
-            : []
-        })
-        void saveAliases.mutateAsync(corrections).catch(() => undefined)
+        void saveAliases.mutateAsync(collectAliasCorrections(items)).catch(() => undefined)
 
         await deleteImportDraft(draftIdRef.current)
         await queryClient.invalidateQueries({ queryKey: ['workout-templates'] })

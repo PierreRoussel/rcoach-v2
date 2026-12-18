@@ -106,12 +106,12 @@ function AccountSettingsPage() {
         <CardHeader>
           <CardTitle className="text-base">Import</CardTitle>
           <CardDescription className="text-sm">
-            Export CSV Hevy.
+            Export CSV Hevy ou Strong : vous vérifiez la correspondance des exercices avant l’import.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Button variant="soft" asChild>
-            <Link to="/app/import">Importer mon historique (Hevy)</Link>
+            <Link to="/app/import">Importer mon historique (Hevy, Strong)</Link>
           </Button>
         </CardContent>
       </Card>

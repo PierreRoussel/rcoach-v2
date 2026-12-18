@@ -43,11 +43,16 @@ La partie A récapitule l'existant de façon synthétique : une exigence par dom
 - **Priorité** : P1 | **Statut** : existant
   - Modèles : `src/routes/app/sessions/**`, avec un quota gratuit (`useFreeTemplateQuota`).
   - Historique : `src/routes/app/workouts/**`.
-  - Import Hevy CSV : `src/lib/hevy/import.ts`.
+  - Import d'historique CSV Hevy / Strong : `src/routes/app/import.tsx`, lecture `src/lib/hevy/import.ts`, revue `src/lib/hevy/history-review.ts`.
+  - Correspondance des exercices (partagée avec l'import de séance) : `src/lib/session-import/resolve-exercises.ts`, dictionnaire anglais → catalogue `src/lib/session-import/exercise-name-aliases.ts`, correspondances mémorisées `src/lib/session-import/local-import-aliases.ts` (copie locale) et `exercise_import_aliases` (copie serveur).
   - Import IA (photo, texte, tableur) : `src/routes/app/sessions/import.tsx`, `functions/session-import`. Quota : 1 import à vie en gratuit, 30 par mois en Premium.
 - **Critères d'acceptation** :
   - [ ] Si un quota IA est dépassé, l'application affiche un message clair et ne débite rien (`reserve_session_import` est atomique).
-  - [ ] Import Hevy : les exercices qui ne correspondent à aucun exercice connu sont signalés à l'utilisateur, jamais ignorés en silence. Statut **partiel** : la correspondance se fait sur le nom exact uniquement.
+  - [x] Import Hevy / Strong : les exercices qui ne correspondent à aucun exercice connu sont signalés à l'utilisateur, jamais ignorés en silence. Chaque nom distinct du fichier passe par une revue avant l'import (statuts Reconnu, À vérifier, Non reconnu, Ignoré) ; l'import reste bloqué tant qu'un exercice non reconnu n'est ni choisi ni ignoré explicitement, et le rapport final liste les exercices ignorés (tests `history-review.test.ts`, `e2e/athlete/history-import.spec.ts`).
+  - [x] Correspondance robuste : casse, accents, ponctuation, pluriels, mots soudés (« Pull-Ups »), ordre des mots, équipement entre parenthèses reporté sur la ligne (« Bench Press (Dumbbell) » → Développé couché, haltères), dictionnaire d'environ 150 noms anglais courants vers des exercices réels du catalogue, puis similarité Jaro-Winkler avec seuils (`SURE_SCORE` 0,92 et écart 0,08 ; `CONFIRM_SCORE` 0,75). Garde-fous contre les faux positifs : deux mouvements différents ne se confondent pas (« Leg Curl » ≠ « Leg Press »), un nom court du catalogue ne capte pas un nom long inconnu. Un exercice non reconnu n'est jamais présélectionné (tests `resolve-exercises.test.ts`).
+  - [x] Pour chaque exercice non reconnu ou à faible confiance : 3 suggestions au plus, recherche manuelle dans le catalogue, création d'un exercice perso, ou ignorer. Les choix et validations sont mémorisés (copie locale par compte, purgée à la déconnexion, et copie serveur) et appliqués aux imports suivants.
+  - [x] Formats lus : Hevy (dates françaises ou anglaises, kg ou lb, km ou miles), Strong (charges lues en kg), export RCoach `seances-series.csv`. Une séance sans date lisible est comptée et signalée.
+  - [ ] Doublons : réimporter le même fichier crée de nouvelles séances. À faire : ignorer une séance déjà présente (même date de début).
 
 ### SPEC-ATH-004 — Statistiques et records
 

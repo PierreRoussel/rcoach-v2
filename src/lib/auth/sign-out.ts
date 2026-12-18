@@ -33,7 +33,11 @@ export const USER_SCOPED_LOCAL_STORAGE_KEYS = [
   'trial-last-ended-at',
   'rcoach:health_connect_enabled',
 ]
-export const USER_SCOPED_LOCAL_STORAGE_PREFIXES = ['trial-notification-opened:']
+export const USER_SCOPED_LOCAL_STORAGE_PREFIXES = [
+  'trial-notification-opened:',
+  // Correspondances d'import d'exercices (copie locale, la copie serveur reste).
+  'rcoach:import-aliases:',
+]
 
 export function purgeUserScopedLocalStorage(
   store: Pick<Storage, 'removeItem' | 'key' | 'length'> | null | undefined,

@@ -39,7 +39,8 @@ export type ReviewAlert = {
   message: string
 }
 
-function preselect(resolution: ExerciseResolution): ReviewDecision | null {
+/** Décision par défaut : le plus proche, à vérifier si la résolution n'est pas sûre. */
+export function preselect(resolution: ExerciseResolution): ReviewDecision | null {
   const exercise = resolution.exercise ?? resolution.candidates[0]?.exercise ?? null
   if (!exercise) return null
   return {
@@ -245,4 +246,26 @@ export function summarizeImport(items: ReviewItem[]) {
     exerciseCount: kept.length,
     setCount: kept.reduce((total, item) => total + item.imported.sets.length, 0),
   }
+}
+
+type AliasSource = {
+  imported: { raw_name: string }
+  resolution: Pick<ExerciseResolution, 'status' | 'via' | 'exercise'>
+  decision: ReviewDecision | null
+}
+
+/**
+ * Apprentissage : seules les corrections (choix différent de l'automatique, ou
+ * résolution qui n'était pas sûre) deviennent des alias pour les imports suivants.
+ */
+export function collectAliasCorrections(items: AliasSource[]) {
+  return items.flatMap((item) => {
+    const decision = item.decision
+    if (decision?.kind !== 'catalog' || item.resolution.via === 'alias') return []
+    const changed =
+      item.resolution.status !== 'sure' || item.resolution.exercise?.id !== decision.exerciseId
+    return changed
+      ? [{ rawName: item.imported.raw_name, exerciseId: decision.exerciseId, equipment: decision.equipment }]
+      : []
+  })
 }
