@@ -25,6 +25,7 @@
     "verify:graphql": "node scripts/verify-graphql-schema.mjs",
     "verify:routes": "npm run build && node scripts/verify-routes.mjs",
     "check:bundle": "node scripts/check-bundle-budget.mjs",
+    "check:android-versions": "node scripts/check-android-versions.mjs",
     "sync:blog-content": "node scripts/sync-blog-content-manifest.mjs",
     "filter:off-france": "node scripts/filter-off-france-jsonl.mjs",
     "filter:off-france:fast": "node scripts/filter-off-france-jsonl-fast.mjs",
