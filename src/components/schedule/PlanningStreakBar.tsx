@@ -3,6 +3,7 @@ import { Dumbbell, Flame, ListChecks } from 'lucide-react'
 import { useNutritionSettings } from '@/hooks/useNutritionSettings'
 import { useNutritionStreak } from '@/hooks/useNutritionStreak'
 import { useWorkoutWeeklyStreak } from '@/hooks/useWorkouts'
+import { shouldShowStreaks } from '@/lib/app/athlete-first-run'
 import { cn } from '@/lib/utils'
 
 type PlanningStreakBarProps = {
@@ -24,46 +25,52 @@ export function PlanningStreakBar({
     isFrozen,
     isLoading: nutritionStreakLoading,
   } = useNutritionStreak(dailyTarget)
+  // Premier lancement : pas de tuiles « 0 semaine / 0 jour » ni de « 0 planification ».
+  const showStreaks =
+    nutritionStreakLoading || shouldShowStreaks({ workoutStreak: weeklyStreak, nutritionStreak })
+  const showPlanningRow = activePlanningCount != null && activePlanningCount > 0 && onPlanningClick
+
+  if (!showStreaks && !showPlanningRow) return null
 
   return (
     <div className={cn('space-y-3', className)}>
-      <div className="grid grid-cols-2 gap-3">
-        <div className="flex flex-col gap-0.5 rounded-[20px] bg-surface p-4">
-          <div className="mb-2 flex size-10 items-center justify-center rounded-full bg-surface2 text-brand-accent">
-            <Dumbbell className="size-5" strokeWidth={1.75} aria-hidden />
-          </div>
-          <div className="text-[28px] leading-[1.1] font-bold tabular-nums text-foreground">
-            {weeklyStreak}
-          </div>
-          <div className="text-sm font-semibold text-foreground">Sport</div>
-          <div className="text-[13px] text-text2">Semaines avec séance</div>
-        </div>
-
-        {nutritionStreakLoading ? (
-          <div className="h-[8.5rem] animate-pulse rounded-[20px] bg-surface2" />
-        ) : (
+      {showStreaks ? (
+        <div className="grid grid-cols-2 gap-3" data-testid="planning-streaks">
           <div className="flex flex-col gap-0.5 rounded-[20px] bg-surface p-4">
-            <div className="mb-2 flex size-10 items-center justify-center rounded-full bg-surface2 text-sage">
-              <Flame
-                className={cn('size-5 fill-current', isFrozen && 'text-text2')}
-                strokeWidth={1.75}
-                aria-hidden
-              />
+            <div className="mb-2 flex size-10 items-center justify-center rounded-full bg-surface2 text-brand-accent">
+              <Dumbbell className="size-5" strokeWidth={1.75} aria-hidden />
             </div>
             <div className="text-[28px] leading-[1.1] font-bold tabular-nums text-foreground">
-              {nutritionStreak}
+              {weeklyStreak}
             </div>
-            <div className="text-sm font-semibold text-foreground">Diète</div>
-            <div className="text-[13px] text-text2">
-              {isFrozen
-                ? 'Série gelée — jours objectif validés'
-                : 'Jours objectif validés'}
-            </div>
+            <div className="text-sm font-semibold text-foreground">Sport</div>
+            <div className="text-[13px] text-text2">Semaines avec séance</div>
           </div>
-        )}
-      </div>
 
-      {activePlanningCount != null && onPlanningClick ? (
+          {nutritionStreakLoading ? (
+            <div className="h-[8.5rem] animate-pulse rounded-[20px] bg-surface2" />
+          ) : (
+            <div className="flex flex-col gap-0.5 rounded-[20px] bg-surface p-4">
+              <div className="mb-2 flex size-10 items-center justify-center rounded-full bg-surface2 text-sage">
+                <Flame
+                  className={cn('size-5 fill-current', isFrozen && 'text-text2')}
+                  strokeWidth={1.75}
+                  aria-hidden
+                />
+              </div>
+              <div className="text-[28px] leading-[1.1] font-bold tabular-nums text-foreground">
+                {nutritionStreak}
+              </div>
+              <div className="text-sm font-semibold text-foreground">Diète</div>
+              <div className="text-[13px] text-text2">
+                {isFrozen ? 'Série gelée — jours objectif validés' : 'Jours objectif validés'}
+              </div>
+            </div>
+          )}
+        </div>
+      ) : null}
+
+      {showPlanningRow ? (
         <button
           type="button"
           onClick={onPlanningClick}

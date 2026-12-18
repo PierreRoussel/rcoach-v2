@@ -17,6 +17,7 @@ import {
 import { useNutritionStreak } from '@/hooks/useNutritionStreak'
 import { useMyProfile } from '@/hooks/useProfile'
 import { useWorkoutWeeklyStreak } from '@/hooks/useWorkouts'
+import { shouldShowStreaks } from '@/lib/app/athlete-first-run'
 import type { BadgeDefinition } from '@/lib/gamification/badges'
 
 export function ProfileIdentitySection() {
@@ -69,17 +70,19 @@ export function ProfileIdentitySection() {
             <h2 className="truncate text-xl font-bold leading-tight">
               {profile.display_name}
             </h2>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              <Pill tone="default" className="gap-1 py-0.5 text-[10px]">
-                <WorkoutStreakIcon className="size-3" />
-                {workoutStreak} sem.
-              </Pill>
-              <NutritionStreakPill
-                streak={nutritionStreak}
-                format="compact"
-                className="gap-1 py-0.5 text-[10px]"
-              />
-            </div>
+            {shouldShowStreaks({ workoutStreak, nutritionStreak }) ? (
+              <div className="mt-2 flex flex-wrap gap-1.5" data-testid="profile-streaks">
+                <Pill tone="default" className="gap-1 py-0.5 text-[10px]">
+                  <WorkoutStreakIcon className="size-3" />
+                  {workoutStreak} sem.
+                </Pill>
+                <NutritionStreakPill
+                  streak={nutritionStreak}
+                  format="compact"
+                  className="gap-1 py-0.5 text-[10px]"
+                />
+              </div>
+            ) : null}
           </div>
         </header>
 
