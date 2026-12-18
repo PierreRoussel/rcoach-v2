@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -24,6 +27,7 @@ jobs:
   build:
     # Compilation web (sans prérendu, qui exige Playwright et le catalogue en ligne)
     # et du shell Android embarqué par l'APK : attrape les régressions de build.
+    # Budget de bundle gzip (SPEC-PERF-002) : plafonds versionnés dans bundle-budgets.json.
     runs-on: ubuntu-latest
     env:
       VITE_NHOST_SUBDOMAIN: ci-build
@@ -36,5 +40,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx vite build
+      - run: npm run check:bundle -- web
       - run: npx vite build --mode android
       - run: node scripts/verify-android-shell-dist.mjs
+      - run: npm run check:bundle -- android

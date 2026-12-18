@@ -1,0 +1,16 @@
+{
+  "web": {
+    "entryJs": 190464,
+    "initialJs": 386048,
+    "entryCss": 44032,
+    "largestChunk": 504832,
+    "totalJs": 2167808
+  },
+  "android": {
+    "entryJs": 151552,
+    "initialJs": 302080,
+    "entryCss": 44032,
+    "largestChunk": 504832,
+    "totalJs": 1956864
+  }
+}
