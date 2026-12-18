@@ -13,24 +13,58 @@ Constat sur la base `a308d29` (17/12/2026), mis à jour sur `chore/nightly-qol-2
 
 **État constaté**
 
-- Permissions Health Connect déclarées : `READ_EXERCISE`, `WRITE_EXERCISE`, `READ_HEART_RATE` (`android/app/src/main/AndroidManifest.xml`).
+- Permissions Health Connect déclarées : `WRITE_EXERCISE`, `READ_HEART_RATE` (`android/app/src/main/AndroidManifest.xml`). `READ_EXERCISE` a été retirée le 18/12/2026 (branche `nightly/health-connect-legal`) : aucun `readRecords(ExerciseSessionRecord)` dans le code.
 - L'application écrit des sessions d'exercice et lit la fréquence cardiaque (`packages/capacitor-health-connect`, `src/lib/health/`).
 - Activité de justification `HealthConnectPermissionsRationaleActivity` et alias `ViewPermissionUsageActivity` présents.
-- La justification ouvre seulement l'URL de la politique de confidentialité.
+- La justification ouvre `https://rcoach.fr/legal/health-connect` (`health_connect_privacy_policy_url` dans `android/app/src/main/res/values/strings.xml`, qui prime sur celle du plugin).
+
+**Inventaire des permissions Android (manifest fusionné, `:app:assembleDebug` du 18/12/2026)**
+
+Source : `android/app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml` et `android/app/build/outputs/logs/manifest-merger-debug-report.txt`.
+
+| Permission | Déclarée par | Écran / fonction qui l'utilise | Justification |
+|------------|--------------|--------------------------------|---------------|
+| `health.WRITE_EXERCISE` | `android/app` | Fin de séance (`src/routes/app/workout/active.tsx` → `pushWorkoutSession` → `HealthConnectPlugin.writeExerciseSession`) | Écrit la séance terminée (type musculation, titre, début, fin) dans Health Connect. |
+| `health.READ_HEART_RATE` | `android/app` | Fin de séance → `readHeartRateSummary` (`readHeartRateSummary` / `readHeartRateSamples` natifs) ; affichage : récapitulatif de séance, fiche client coach, publication du fil, lien de partage | FC moyenne, max, par minute et zones de la séance. Lecture bornée à la plage début → fin de la séance. |
+| `INTERNET` | `android/app`, `transport-backend-cct` (ML Kit) | Toute l'application (Nhost, Stripe, Open Food Facts) | Service en ligne. |
+| `CAMERA` | `android/app` | Diète → ajout d'aliment → scan code-barres (`NativeBarcodeScannerOverlay`) | Lecture du code-barres d'un produit. |
+| `POST_NOTIFICATIONS` | `android/app`, `@capacitor/local-notifications` | Rappels de fin d'essai Premium (`trial-reminder-scheduler.ts`, `useNotificationPermissions`) | Notifications locales, demandées à l'usage. |
+| `RECEIVE_BOOT_COMPLETED` | `@capacitor/local-notifications` | Idem | Replanifie les notifications locales après redémarrage. |
+| `WAKE_LOCK` | `android/app` (miroir du module Wear), `@capacitor/local-notifications` | Notifications locales | Déclarée aussi par le plugin : la ligne du manifest app est redondante mais sans effet (voir ci-dessous). |
+| `VIBRATE` | `android/app`, `@capacitor/haptics`, `capacitor-wear-bridge` | Retours haptiques (`@capacitor/haptics`) | Normale, sans dialogue. |
+| `com.android.vending.BILLING` | `billing:9.0.0` (plugin d'achat Cordova) | Profil → Abonnement (Google Play Billing) | Abonnement Premium. |
+| `ACCESS_NETWORK_STATE` | `transport-runtime` / `transport-backend-cct` (ML Kit) | Scan code-barres (télémétrie interne ML Kit) | Ajoutée par la dépendance, non utilisée par le code RCoach. |
+| `com.rcoach.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | `androidx.core` | — | Permission de signature générée par AndroidX, sans dialogue. |
+
+Module Wear (`android/wear/src/main/AndroidManifest.xml`) : `WAKE_LOCK`, `VIBRATE` (`WearHaptics.kt`).
+
+**Déclarées mais non utilisées par leur propre module** (signalées, pas retirées : permissions normales sans dialogue, déjà apportées par une autre dépendance, aucun gain pour la déclaration Play) :
+
+- `VIBRATE` dans `packages/capacitor-wear-bridge/android/src/main/AndroidManifest.xml` : aucun appel de vibration dans le Kotlin du plugin.
+- `WAKE_LOCK` et `VIBRATE` dans `android/app` (« miroir » du module Wear) : déjà apportées par `@capacitor/local-notifications` et `@capacitor/haptics`.
+
+**Données Health Connect, accès réels (vérifiés dans le code et la metadata Hasura)**
+
+- Stockage serveur : table `workout_heart_rate` (FC par minute, minutes par zone, moyenne, max, FC max de référence), pas d'échantillons bruts. Suppression en cascade avec la séance (`ON DELETE CASCADE`) et le compte.
+- Coach : `select` sur `workout_heart_rate` pour le coach dont la relation `coach_clients` est `active`, **sans opt-in séparé** (contrairement à `share_body_metrics` / `share_nutrition`). Écart avec SPEC-RGPD-009, que la page publique décrit tel quel.
+- Amis : `feed_posts.snapshot.avgBpm` si l'athlète publie la séance dans le fil.
+- Public : `get_shared_workout_jsonb` renvoie la FC de la séance si un lien de partage existe ; pas d'option pour l'exclure, pas de désactivation du lien dans l'interface.
+- Agents IA (MCP, `functions/_agent`) : aucune requête sur `workout_heart_rate`.
+- Export : `EXPORT_MY_WORKOUTS` inclut `heart_rate`.
 
 ### SPEC-STORE-001 — Déclaration Health Connect cohérente avec l'usage réel
 
-- **Priorité** : P0 | **Statut** : partiel — `docs/play-store-compliance.md`
+- **Priorité** : P0 | **Statut** : fait dans le code (18/12/2026), reste le test manuel de refus — `docs/play-store-compliance.md`, test `src/content/legal/health-connect.test.ts`
 - **Description** : chaque permission Health Connect déclarée est utilisée par une fonctionnalité visible et justifiée dans la déclaration Play Console (*Contenu de l'application → Santé*). Aucune permission n'est demandée « au cas où ».
 - **Critères d'acceptation** :
-  - [ ] Le tableau permission → fonctionnalité → écran est tenu dans `docs/play-store-compliance.md`. Exemple : `READ_HEART_RATE` → FC de la séance → récapitulatif de séance et fiche client coach.
-  - [ ] `READ_EXERCISE` n'est déclarée que si une fonctionnalité lit des séances externes. Si aucun appel `readRecords(ExerciseSession)` n'est trouvé, la permission est retirée. Une vérification grep doit faire partie de la checklist de release.
-  - [ ] La permission est demandée au moment de l'usage (Profil → Santé Connect → Connecter), jamais au démarrage de l'application.
+  - [x] Le tableau permission → fonctionnalité → écran est tenu dans `docs/play-store-compliance.md`. Exemple : `READ_HEART_RATE` → FC de la séance → récapitulatif de séance et fiche client coach.
+  - [x] `READ_EXERCISE` n'est déclarée que si une fonctionnalité lit des séances externes. Aucun `readRecords(ExerciseSessionRecord)` : retirée du manifest et du set `healthPermissions` du plugin. La vérification est automatisée : `health-connect.test.ts` compare manifest, plugin et page publique, et échoue si une permission de lecture n'a pas de `readRecords` correspondant.
+  - [x] La permission est demandée au moment de l'usage (Profil → Appareils → Santé Connect → Connecter), jamais au démarrage de l'application.
   - [ ] Le refus de permission laisse l'application pleinement fonctionnelle, sans FC. Test manuel documenté dans `docs/wear-os-testing.md` ou équivalent.
 
 ### SPEC-STORE-002 — Écran de justification Health Connect in-app
 
-- **Priorité** : P1 | **Statut** : partiel — `HealthConnectPermissionsRationaleActivity.kt`
+- **Priorité** : P1 | **Statut** : fait (18/12/2026) — page `src/routes/legal/health-connect.tsx`, contenu `src/content/legal/health-connect.ts`
 - **Description** : l'intent `ACTION_SHOW_PERMISSIONS_RATIONALE` affiche un écran natif ou web de l'application. Cet écran explique :
   - les données lues et écrites ;
   - leur finalité ;
@@ -40,9 +74,10 @@ Constat sur la base `a308d29` (17/12/2026), mis à jour sur `chore/nightly-qol-2
   
   La politique de confidentialité générale ne suffit pas.
 - **Critères d'acceptation** :
-  - [ ] Route dédiée `/legal/health-connect` (ou section ancrée de la politique) qui répond 200 et est prérendue.
-  - [ ] Elle est ouverte depuis l'activité de justification et depuis le bouton « Connecter » de `HealthConnectProfileCard`.
-  - [ ] Le contenu est cohérent avec SPEC-RGPD-009 (visibilité de la FC par le coach).
+  - [x] Route dédiée `/legal/health-connect` qui répond 200 et est prérendue (sitemap, `verify:routes`, e2e `e2e/public/health-connect-legal.spec.ts`).
+  - [x] Elle est ouverte depuis l'activité de justification (`strings.xml`) et depuis la carte `HealthConnectProfileCard`, à côté du lien vers la politique. Liens aussi depuis la politique de confidentialité (§2) et le pied de page du site.
+  - [x] Le contenu décrit l'état réel de la FC côté coach : visible du coach actif sans opt-in séparé. Il faudra le mettre à jour quand SPEC-RGPD-009 (`share_heart_rate`) sera livrée.
+  - ⚖️ À valider par un juriste/DPO : texte de la page (notamment « ni vendues, ni utilisées à des fins publicitaires » et la description des accès coach, amis, lien public).
 
 ### SPEC-STORE-003 — Conformité à la politique « Health apps » de Google Play
 
@@ -50,8 +85,8 @@ Constat sur la base `a308d29` (17/12/2026), mis à jour sur `chore/nightly-qol-2
 - **Critères d'acceptation** :
   - [ ] Le formulaire *Health apps declaration* est rempli dans Play Console : catégories « Fitness », « Nutrition », « Suivi de poids ».
   - [ ] Aucune allégation médicale dans la fiche store ni dans l'application (cf. SPEC-LEGAL-004).
-  - [ ] Les données Health Connect ne sont ni utilisées pour la publicité ni vendues. Cet engagement figure dans la politique de confidentialité (exigence *Limited Use* de Health Connect).
-  - [ ] Les données Health Connect ne sont transmises à aucun tiers non nécessaire. Point à trancher : les agents MCP (`src/lib/agent/scopes.ts`) peuvent-ils lire la FC ? Si oui, ce transfert à un tiers choisi par l'utilisateur doit être déclaré et conforme à *Limited Use*. ⚖️
+  - [x] Les données Health Connect ne sont ni utilisées pour la publicité ni vendues. Cet engagement figure dans la politique de confidentialité (§2) et sur `/legal/health-connect` (exigence *Limited Use* de Health Connect). ⚖️
+  - [ ] Les données Health Connect ne sont transmises à aucun tiers non nécessaire. Agents MCP : aucune requête sur `workout_heart_rate` dans `functions/_agent` (vérifié le 18/12/2026), donc pas de transfert. Restent à arbitrer : la FC moyenne dans les publications du fil (amis) et la FC sur la page d'un lien de partage public, sans option d'exclusion (SPEC-RGPD-009). ⚖️
 
 ## 2. Google Play — Data safety, suppression de compte, abonnements
 
