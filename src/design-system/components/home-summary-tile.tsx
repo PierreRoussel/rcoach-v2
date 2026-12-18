@@ -171,11 +171,7 @@ export function HomeSummaryProgress({
   return (
     <Progress
       value={value}
-      className={cn(
-        'mt-3 h-2 bg-surface2',
-        '[&_[data-slot=progress-indicator]]:bg-accent-ui',
-        className,
-      )}
+      className={cn('mt-3 h-2', className)}
     />
   )
 }
