@@ -62,12 +62,12 @@ select_permissions:
         _or:
           - user_id:
               _eq: X-Hasura-User-Id
+          # rcoach : catalogue générique RCoach (migration 1766209100002_rcoach_foods_seed).
           - source:
               _in:
                 - open_food_facts
                 - ciqual
                 - user
-                # Catalogue générique RCoach (migration 1766209100002_rcoach_foods_seed).
                 - rcoach
 insert_permissions:
   - role: user

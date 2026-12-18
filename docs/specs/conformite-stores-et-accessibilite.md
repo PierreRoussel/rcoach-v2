@@ -261,7 +261,7 @@ Module Wear (`android/wear/src/main/AndroidManifest.xml`) : `WAKE_LOCK`, `VIBRAT
 - `android:allowBackup="true"`, mais la session est exclue des sauvegardes depuis le 18/12/2026 (`CapacitorStorage.xml` et `app_webview/` exclus dans `android/app/src/main/res/xml/backup_rules.xml` et `data_extraction_rules.xml`).
 - Session Nhost recopiée dans Capacitor Preferences (SharedPreferences, non chiffré) : `src/lib/auth/native-session-storage.ts`.
 - `public/_headers` : `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Strict-Transport-Security: max-age=31536000`, `Permissions-Policy` et une CSP en **`Content-Security-Policy-Report-Only`**, sans point de collecte.
-- Introspection GraphQL encore ouverte au rôle `public`. Sa fermeture par `nhost/metadata/graphql_schema_introspection.yaml` bloquait le déploiement Nhost (la CLI Hasura échouait à appliquer les métadonnées). Elle a été retirée le 18/12/2026 et reste à faire, en validant d'abord avec la CLI Hasura en local.
+- Introspection GraphQL fermée au rôle `public` (`nhost/metadata/graphql_schema_introspection.yaml`).
 - CORS des fonctions : il renvoie l'`Origin` de la requête quelle qu'elle soit (`functions/_shared/cors.ts`).
 - `functions/open-food-facts` n'exige pas d'authentification.
 
@@ -318,7 +318,7 @@ Module Wear (`android/wear/src/main/AndroidManifest.xml`) : `WAKE_LOCK`, `VIBRAT
   - JSON-LD échappé (`serializeJsonLd`), exercices créés par un utilisateur jamais publics, enrichissement d'exercice réservé à l'auteur ;
   - JWT HS256 accepté seulement si `NHOST_JWT_SECRET` est de type `HS256` (`functions/_billing/auth.ts`) ;
   - invitations coach plafonnées, nom affiché assaini ; fiches Open Food Facts partagées liées à un produit identifié ;
-  - en-têtes HSTS, `Permissions-Policy`, CSP Report-Only (introspection fermée au rôle `public` : retirée, voir « État constaté ») ;
+  - introspection fermée au rôle `public`, en-têtes HSTS, `Permissions-Policy`, CSP Report-Only ;
   - données locales du compte (consentement santé, historique de recherche d'aliments, décision d'objectif adaptatif) purgées à la déconnexion (`src/lib/auth/sign-out.ts`).
   - Droits de compatibilité gardés pour l'ancien APK, figés par `src/lib/permissions/security-compat-phase1.test.ts`.
 - **Critères d'acceptation** :

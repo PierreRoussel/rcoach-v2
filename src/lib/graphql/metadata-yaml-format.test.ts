@@ -14,25 +14,20 @@ function yamlFiles(dir: string): string[] {
 }
 
 describe('métadonnées Hasura', () => {
-  // La CLI Hasura du déploiement Nhost (lecture YAML via CUE) échoue sur certains commentaires
-  // (« cue: marshal error: expected 'EOF', found '}' ») et n'applique alors aucune métadonnée.
-  it('aucun fichier ne commence par un commentaire', () => {
-    const offenders = yamlFiles(METADATA)
-      .filter((path) => readFileSync(path, 'utf8').trimStart().startsWith('#'))
-      .map((path) => relative(ROOT, path).replaceAll('\\', '/'))
-    expect(offenders).toEqual([])
-  })
-
-  it('aucun commentaire moins indenté que la ligne qu\'il précède', () => {
+  // La CLI Hasura v2.48 du déploiement Nhost échoue sur un commentaire placé dans la liste
+  // d'un opérateur de filtre (« cue: marshal error: expected 'EOF', found '}' ») et n'applique
+  // alors aucune métadonnée (cas réel : `_in` de public_foods.yaml, 18/12/2026, reproduit avec
+  // la CLI v2.48.10). Mettre le commentaire au-dessus de la condition.
+  it('aucun commentaire dans la liste d’un opérateur de filtre', () => {
     const indent = (line: string) => line.length - line.trimStart().length
     const offenders: string[] = []
     for (const path of yamlFiles(METADATA)) {
       const lines = readFileSync(path, 'utf8').replace(/\r/g, '').split('\n')
       lines.forEach((line, index) => {
         if (!line.trimStart().startsWith('#')) return
-        let next = index + 1
-        while (next < lines.length && (lines[next].trimStart().startsWith('#') || !lines[next].trim())) next++
-        if (next < lines.length && indent(line) < indent(lines[next])) {
+        let parent = index - 1
+        while (parent >= 0 && (!lines[parent].trim() || lines[parent].trimStart().startsWith('#') || indent(lines[parent]) >= indent(line))) parent--
+        if (parent >= 0 && /^\s*_(n?in|has_keys_any|has_keys_all)\s*:\s*$/.test(lines[parent])) {
           offenders.push(`${relative(ROOT, path).replaceAll('\\', '/')}:${index + 1}`)
         }
       })
