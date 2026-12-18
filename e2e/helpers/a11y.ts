@@ -52,7 +52,18 @@ export async function graphicContrastRatio(mark: Locator, property: 'fill' | 'st
   return contrastWithBackground(mark, property)
 }
 
-async function contrastWithBackground(target: Locator, property: 'color' | 'fill' | 'stroke'): Promise<number> {
+/**
+ * Contraste WCAG 1.4.11 d'un aplat (remplissage de jauge…) : `background-color` calculé de
+ * l'élément contre le premier fond opaque de ses ancêtres (la piste de la jauge).
+ */
+export async function fillContrastRatio(fill: Locator): Promise<number> {
+  return contrastWithBackground(fill, 'backgroundColor')
+}
+
+async function contrastWithBackground(
+  target: Locator,
+  property: 'color' | 'fill' | 'stroke' | 'backgroundColor',
+): Promise<number> {
   return target.evaluate((element, colorProperty) => {
     const parse = (value: string): number[] | null => {
       const nums = value.match(/[\d.]+/g)?.map(Number)
@@ -65,7 +76,7 @@ async function contrastWithBackground(target: Locator, property: 'color' | 'fill
       const [r, g, b] = rgb.map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
       return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
     }
-    let node: Element | null = element
+    let node: Element | null = colorProperty === 'backgroundColor' ? element.parentElement : element
     let background: number[] | null = null
     while (node && !background) {
       background = parse(getComputedStyle(node).backgroundColor)

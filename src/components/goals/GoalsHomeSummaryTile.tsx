@@ -111,11 +111,7 @@ export function GoalsHomeSummaryTile() {
             />
           </HomeSummaryMetricsRow>
 
-          <HomeSummaryProgress
-            value={goalProgressPercent(goal)}
-            label="Progression vers la cible"
-            className="[&_[data-slot=progress-indicator]]:bg-accent-ui"
-          />
+          <HomeSummaryProgress value={goalProgressPercent(goal)} label="Progression vers la cible" />
 
           <HomeSummaryTileFooter
             left={WEIGHT_GOAL_TYPE_LABELS[goal.goal_type]}

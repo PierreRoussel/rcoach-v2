@@ -307,3 +307,25 @@ export function setCurrentExerciseMergeMap(map: ExerciseMergeMap) {
 export function getCurrentExerciseMergeMap(): ExerciseMergeMap {
   return currentMergeMap
 }
+
+/**
+ * Le catalogue complet (~140 ko) ne sert au remap qu'à renommer les lignes d'un brouillon de
+ * séance ou d'un modèle en cours d'édition, et à détecter un id inconnu dans le brouillon.
+ * Sans eux, inutile de le télécharger à chaque ouverture de l'app (accueil, diète…).
+ */
+export function mergeRemapNeedsCatalog(input: {
+  draftExerciseIds: string
+  hasTemplateEditorDrafts: boolean
+}): boolean {
+  return input.draftExerciseIds.length > 0 || input.hasTemplateEditorDrafts
+}
+
+/** Remap prêt : une map non vide et, si le catalogue est requis, le catalogue chargé. */
+export function canRunMergeRemap(input: {
+  mergeMapSize: number
+  needsCatalog: boolean
+  catalogSize: number
+}): boolean {
+  if (input.mergeMapSize === 0) return false
+  return !input.needsCatalog || input.catalogSize > 0
+}

@@ -28,6 +28,11 @@ const FORBIDDEN: Array<{ name: string; pattern: RegExp }> = [
     pattern: /(?<![\w-])(?:[\w[\]&>=-]+:)*(?:fill|stroke)-primary(?![\w-])/,
   },
   {
+    // Jauges (`Progress`) : remplissage = élément graphique porteur d'information (≥ 3:1).
+    name: 'champagne CTA (primary / cta / accent-fill) comme remplissage de jauge',
+    pattern: /progress-indicator[^\s"'`]*:bg-(?:primary|cta|cta-bg|accent-fill)(?![\w-])/,
+  },
+  {
     // Séries de graphique (barres, lignes, anneaux, secteurs) : `var(--chart-1…5)`, pas le champagne CTA.
     name: 'champagne CTA (primary / cta-bg / accent-fill) comme couleur de série de graphique',
     pattern:
@@ -138,6 +143,27 @@ describe('contraste des couleurs d’accent', () => {
       }
     }
     expect(new Set(series.map((color) => color.toLowerCase())).size).toBe(series.length)
+  })
+
+  // WCAG 1.4.11 : remplissage de la jauge générique et de ses surcharges `[data-slot=progress-indicator]`.
+  it.each(themeVariants())('remplissages de jauge ≥ 3:1 sur bg / surface / surface2 et sur la piste ($label)', ({ tokens }) => {
+    const progressSource = readFileSync(join(SRC_DIR, 'components', 'ui', 'progress.tsx'), 'utf8')
+    const track = /className=\{cn\(\s*"([^"]*)"/.exec(progressSource)?.[1]?.match(/(?<![\w-])bg-([\w-]+)(?![\w/-])/)?.[1]
+    const indicator = /data-slot="progress-indicator"[\s\S]*?cn\("([^"]*)"/.exec(progressSource)?.[1]?.match(/(?<![\w-])bg-([\w-]+)(?![\w/-])/)?.[1]
+    expect(track, 'piste par défaut de Progress').toBeTruthy()
+    expect(indicator, 'remplissage par défaut de Progress').toBeTruthy()
+
+    const overrides = listSourceFiles(SRC_DIR).flatMap((file) =>
+      [...readFileSync(file, 'utf8').matchAll(/progress-indicator[^\s"'`]*:bg-([\w-]+)(?![\w/-])/g)].map(([, token]) => token!),
+    )
+    const fills = [...new Set([indicator!, ...overrides])]
+    const surfaces = ['bg', 'surface', 'surface2'].map((token) => resolveHex(tokens, token))
+    for (const fill of fills) {
+      const hex = resolveHex(tokens, fill)
+      for (const surface of [...surfaces, resolveHex(tokens, track!)]) {
+        expect(contrastRatio(hex, surface), `--${fill} ${hex} sur ${surface}`).toBeGreaterThanOrEqual(3)
+      }
+    }
   })
 
   it('cta-bg (primary) reste illisible en texte sur Crème : justifie l’interdiction', () => {

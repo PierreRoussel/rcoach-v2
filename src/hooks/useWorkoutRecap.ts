@@ -191,7 +191,7 @@ export function useStoredWorkoutRecap(workout: WorkoutDetail | WorkoutSummary, e
     workouts: history,
     isLoadingAll: historyLoading,
     error: historyError,
-  } = useStatsWorkouts('all')
+  } = useStatsWorkouts('all', { enabled })
   const bodyWeightKg = useCurrentWeightKg()
   const maxHeartRate = useMaxHeartRate()
 

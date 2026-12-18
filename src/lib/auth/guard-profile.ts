@@ -21,6 +21,14 @@ export async function loadMyProfileCached(
   })
 }
 
+/**
+ * Profil déjà lu (ex. `ensureUserProfile` au démarrage) : on l'inscrit dans le cache pour que
+ * le garde d'onboarding et `useMyProfile` ne relancent pas `GetMyProfile` juste après.
+ */
+export function primeMyProfileCache(userId: string, profile: Profile) {
+  queryClient.setQueryData(profileQueryKey(userId), profile)
+}
+
 let ensuredProfileUserId: string | null = null
 
 export function resetAuthenticatedProfileSession() {
