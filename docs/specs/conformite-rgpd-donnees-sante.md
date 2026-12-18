@@ -165,17 +165,24 @@ Le registre de l'art. 30 RGPD n'existe pas dans le dépôt. Le tableau ci-dessou
 | Stripe | Paiement web | UE / États-Unis | Oui (DPF / CCT) | Oui |
 | Anthropic | IA (modèle `claude-haiku-5-5`, `functions/_shared/anthropic.ts`) | États-Unis | Oui (CCT) | Oui |
 | **Resend** | Emails transactionnels coach (`functions/_coach/invite-email.ts`) | États-Unis | Oui | Oui (depuis le 18/12/2026) |
-| Open Food Facts | Recherche produits (proxy `functions/open-food-facts.ts`, sans donnée personnelle) | France | Non | Oui |
+| Open Food Facts | Recherche produits (proxy `functions/open-food-facts.ts`, sans donnée personnelle) ; images produits chargées par le navigateur | France | Non | Oui |
+| **Gravatar** (Automattic) | Image de profil par défaut des comptes email, attribuée par Nhost Auth (empreinte MD5 de l'email) et chargée par le navigateur | États-Unis | Oui ⚖️ | Oui (depuis le 18/12/2026) |
+| **wger** | Catalogue d'exercices (`functions/_exercise/wger.ts`), appel serveur sans donnée personnelle | — | Non (aucune donnée personnelle) | Oui (depuis le 18/12/2026) |
+
+Inventaire complet des domaines (appels de données, liens, références) : [`src/lib/privacy/allowed-domains.ts`](../../src/lib/privacy/allowed-domains.ts).
 
 ### SPEC-RGPD-007 — Liste des sous-traitants exacte et contrats
 
-- **Priorité** : P0 | **Statut** : partiel
+- **Priorité** : P0 | **Statut** : partiel (liste blanche et tests faits le 18/12/2026 ; restent région Nhost, DPA, Data safety)
 - **Description** : la politique liste tous les sous-traitants, avec leur pays et le mécanisme de transfert, et un DPA est signé avec chacun.
 - **Critères d'acceptation** :
   - [ ] Resend ajouté dans `src/content/legal/privacy.ts` (**fait**, ⚖️ à valider DPO) et dans le formulaire Data safety (à faire : absent de `docs/play-store-compliance.md`).
   - [ ] La région Nhost effective est vérifiée et écrite dans la politique (ex. « Francfort, Allemagne »).
   - [ ] Un DPA ou les conditions de traitement sont archivés pour chaque sous-traitant (hors dépôt). La date de vérification est notée dans le registre.
-  - [ ] Test unitaire : les domaines appelés par `functions/**` (`fetch('https://…')`) font partie d'une liste blanche documentée. Ce test échoue si un nouveau domaine apparaît sans mise à jour de la liste.
+  - [x] Test unitaire : les domaines appelés par `functions/**` (`fetch('https://…')`) font partie d'une liste blanche documentée. Ce test échoue si un nouveau domaine apparaît sans mise à jour de la liste. **Fait** : `src/lib/privacy/allowed-domains.ts` (domaine → sous-traitant → finalité → cité dans la politique ; usage `data`, `navigation` ou `reference`) et `allowed-domains.test.ts`, qui scanne aussi `src`, le shell Android, `index.html`, `capacitor.config.ts` et `public/_headers`, et vérifie l'accord avec la politique et la CSP Report-Only.
+  - [x] Test e2e : `e2e/public/third-party-domains.spec.ts` (pages publiques et parcours athlète en lecture) échoue si une requête part vers un domaine hors liste blanche. Il a révélé Gravatar, ajouté à la politique et à `img-src`.
+  - [ ] Gravatar : désactiver l'option de Nhost Auth (`auth.user.gravatar.enabled: false`, absente de `nhost/config.yaml`, donc active par défaut) et vider les `avatar_url` Gravatar existants, puis retirer Gravatar de la politique. Sans compte Gravatar, l'image par défaut renvoyée se charge et masque les initiales de `UserAvatar` ; l'option transmet une empreinte de l'email aux États-Unis. ⚖️
+  - [ ] CSP : `fonts.googleapis.com`, `fonts.gstatic.com` (police auto-hébergée) et Cloudflare Web Analytics (aucun script injecté sur rcoach.fr) sont autorisés sans appel constaté : les retirer, ou citer la mesure d'audience dans la politique si Web Analytics est activé.
 
 ## 7. Hébergement de données de santé (HDS)
 
@@ -245,7 +252,7 @@ L'article L.1111-8 du Code de la santé publique impose un hébergeur certifié 
   - [x] Les données saisies par le coach (identité, date de naissance, téléphone) sont mentionnées.
   - [ ] Liste des sous-traitants à jour (RGPD-007 : Resend ajouté, région Nhost encore imprécise). Durées chiffrées (RGPD-006). Les « journaux techniques : quelques semaines à quelques mois » deviennent une durée précise.
   - [ ] Point de contact vie privée identifié (adresse dédiée ou DPO), et droit de définir des directives post-mortem (loi Informatique et Libertés, art. 85).
-  - [ ] Test unitaire : chaque sous-traitant de la liste blanche (RGPD-007) apparaît dans le texte de la politique.
+  - [x] Test unitaire : chaque sous-traitant de la liste blanche (RGPD-007) apparaît dans le texte de la politique (`allowed-domains.test.ts`).
 
 ## 9. Mineurs
 
