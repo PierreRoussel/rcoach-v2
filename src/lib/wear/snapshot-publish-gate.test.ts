@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import {
   createSnapshotPublishGate,
+  publishThroughGate,
   sameWatchStatus,
   snapshotContentKey,
 } from '@/lib/wear/snapshot-publish-gate'
@@ -87,5 +88,27 @@ describe('snapshot-publish-gate', () => {
     const base = { available: true, paired: true, hasRcoachWear: true }
     expect(sameWatchStatus(base, { ...base })).toBe(true)
     expect(sameWatchStatus(base, { ...base, available: false })).toBe(false)
+  })
+})
+
+describe('publishThroughGate (F6)', () => {
+  it('republie le même snapshot après un envoi raté', async () => {
+    const gate = createSnapshotPublishGate()
+    const publish = vi
+      .fn<(s: WorkoutSnapshot) => Promise<void>>()
+      .mockRejectedValueOnce(new Error('Data Layer indisponible'))
+      .mockResolvedValue(undefined)
+
+    await expect(publishThroughGate(gate, snapshot(), publish)).rejects.toThrow('Data Layer')
+    await expect(publishThroughGate(gate, snapshot(), publish)).resolves.toBe(true)
+    expect(publish).toHaveBeenCalledTimes(2)
+  })
+
+  it('n’envoie pas un snapshot inchangé après un envoi réussi', async () => {
+    const gate = createSnapshotPublishGate()
+    const publish = vi.fn(async () => {})
+    await publishThroughGate(gate, snapshot(), publish)
+    await expect(publishThroughGate(gate, snapshot(), publish)).resolves.toBe(false)
+    expect(publish).toHaveBeenCalledTimes(1)
   })
 })

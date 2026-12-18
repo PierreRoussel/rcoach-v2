@@ -4,7 +4,11 @@ import {
 } from '../_account/account-deletion.ts'
 import { deleteStorageFile, listPersonalStorageFileIds } from '../_account/storage.ts'
 import { readBearerToken, readUserIdFromAccessToken } from '../_billing/auth.ts'
-import { cancelActiveStripeSubscriptions } from '../_billing/stripe.ts'
+import {
+  cancelStripeSubscriptionNow,
+  listCancellableStripeSubscriptionIds,
+  setStripeCancelAtPeriodEnd,
+} from '../_billing/stripe.ts'
 import { fetchSubscriptionByUserId } from '../_billing/subscription.ts'
 import { graphqlUserRequest } from '../_exercise/hasura.ts'
 import { applyFunctionCors, handleFunctionCorsPreflight } from '../_shared/cors.ts'
@@ -27,9 +31,9 @@ type FunctionResponse = {
 const DELETE_MY_ACCOUNT = `mutation DeleteMyAccount { delete_my_account { value } }`
 
 /**
- * Suppression de compte complète : résilie l'abonnement Stripe, supprime le
- * compte (cascade SQL via `delete_my_account`, jeton de l'utilisateur) puis les
- * fichiers personnels du stockage (avatars, photos du fil).
+ * Suppression de compte complète : programme la résiliation Stripe, supprime le
+ * compte (cascade SQL via `delete_my_account`, jeton de l'utilisateur), résilie
+ * Stripe immédiatement puis supprime les fichiers personnels (avatars, photos du fil).
  */
 export default async function accountDelete(req: FunctionRequest, res: FunctionResponse) {
   if (handleFunctionCorsPreflight(req, res)) {
@@ -58,7 +62,9 @@ export default async function accountDelete(req: FunctionRequest, res: FunctionR
   try {
     const result = await runAccountDeletion(userId, {
       fetchSubscription: fetchSubscriptionByUserId,
-      cancelStripeSubscriptions: cancelActiveStripeSubscriptions,
+      listStripeSubscriptions: listCancellableStripeSubscriptionIds,
+      setStripeCancelAtPeriodEnd,
+      cancelStripeSubscriptionNow,
       listPersonalStorageFileIds,
       deleteStorageFile,
       deleteAccount: async () => {
@@ -70,7 +76,11 @@ export default async function accountDelete(req: FunctionRequest, res: FunctionR
     res.status(200).json({ deleted: true, ...result })
   } catch (error) {
     if (error instanceof AccountDeletionError) {
-      res.status(502).json({ error: error.message, code: error.code })
+      res.status(error.code === 'stripe_cancel_failed' ? 502 : 500).json({
+        error: error.message,
+        code: error.code,
+        subscriptionCancelScheduled: error.subscriptionCancelScheduled,
+      })
       return
     }
 

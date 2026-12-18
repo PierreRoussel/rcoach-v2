@@ -59,4 +59,31 @@ describe('findFriendProfile', () => {
     expect(await findFriendProfile(nhost, { code: '  ', email: '' })).toBeNull()
     expect(request).not.toHaveBeenCalled()
   })
+
+  it('accepte la réponse réduite à l’identifiant pour une recherche par email (S2)', async () => {
+    request.mockResolvedValueOnce({ find_friend_profile: { value: { id: 'u5' } } })
+    expect(await findFriendProfile(nhost, { email: 'zoe@exemple.fr' })).toEqual({
+      id: 'u5',
+      display_name: '',
+      avatar_url: null,
+      friend_code: null,
+    })
+  })
+})
+
+describe('migration find_friend_profile', () => {
+  it('ne renvoie que l’identifiant pour une recherche par email', async () => {
+    const { readFileSync } = await import('node:fs')
+    const sql = readFileSync(
+      new URL(
+        '../../../nhost/migrations/default/1766190100000_find_friend_profile/up.sql',
+        import.meta.url,
+      ),
+      'utf8',
+    )
+    const emailBranch = sql.slice(sql.indexOf('ELSE'), sql.indexOf('END IF;', sql.indexOf('ELSE')))
+    expect(emailBranch).toContain("jsonb_build_object('id', p.id)")
+    expect(emailBranch).not.toContain('friend_code')
+    expect(emailBranch).not.toContain('avatar_url')
+  })
 })

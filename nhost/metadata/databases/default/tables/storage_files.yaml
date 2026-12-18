@@ -159,13 +159,23 @@ select_permissions:
         - created_at
         - updated_at
         - uploaded_by_user_id
-      # Pas de feed-photos en anonyme (audit sécurité H4).
+      # Pas de feed-photos en anonyme (audit sécurité H4), sauf compat ci-dessous.
       filter:
-        bucket_id:
-          _in:
-            - avatars
-            - catalog-media
-            - exercise-illustrations
+        _or:
+          - bucket_id:
+              _in:
+                - avatars
+                - catalog-media
+                - exercise-illustrations
+          # Compat APK <= version actuelle, retirer en phase 2 (docs/deploiement-securite-2026-12.md).
+          # L'ancien front affiche les photos du fil par URL anonyme (<img src>). Limité aux
+          # photos rattachées à une publication : les fichiers orphelins restent privés.
+          - _and:
+              - bucket_id:
+                  _eq: feed-photos
+              - feed_posts:
+                  id:
+                    _is_null: false
 update_permissions:
   - role: user
     permission:

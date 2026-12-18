@@ -52,7 +52,9 @@ async function deleteViaGraphql(nhost: NhostClient) {
  * cascade SQL, fichiers du stockage), avec repli sur la mutation seule.
  */
 export async function deleteMyAccount(nhost: NhostClient) {
-  const session = nhost.getUserSession()
+  // Jeton frais : après un long passage en arrière-plan (Android), l'ancien est
+  // expiré et la function répondrait 401 (revue D2).
+  const session = (await nhost.refreshSession(60).catch(() => null)) ?? nhost.getUserSession()
   const accessToken = session?.accessToken
   if (!accessToken) {
     throw new Error('Session expirée. Reconnectez-vous.')

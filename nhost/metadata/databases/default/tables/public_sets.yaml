@@ -49,6 +49,24 @@ select_permissions:
                       _eq: X-Hasura-User-Id
                     status:
                       _eq: accepted
+  - role: public
+    permission:
+  # Compat APK <= version actuelle, retirer en phase 2 (docs/deploiement-securite-2026-12.md).
+      # Colonnes réduites à celles de l'ancienne requête GetSharedWorkoutByToken
+      # (sans completed_at : l'ancien front tolère l'échec de la requête « story »).
+      columns:
+        - set_index
+        - set_type
+        - weight_kg
+        - reps
+        - distance_km
+        - duration_seconds
+        - rpe
+      filter:
+        workout_exercise:
+          workout:
+            share_token:
+              _is_null: false
 insert_permissions:
   - role: user
     permission:

@@ -30,6 +30,12 @@ describe('classifyRouteError', () => {
     expect(classifyRouteError(error)).toBe('chunk')
   })
 
+  it('détecte une feuille CSS de route disparue après déploiement (F5)', () => {
+    const error = new Error('Unable to preload CSS for /assets/diet-Ab12.css')
+    expect(isChunkLoadError(error)).toBe(true)
+    expect(classifyRouteError(error)).toBe('chunk')
+  })
+
   it('détecte une erreur réseau', () => {
     vi.stubGlobal('navigator', { onLine: true })
     expect(classifyRouteError(new TypeError('Failed to fetch'))).toBe('offline')

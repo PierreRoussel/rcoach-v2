@@ -20,6 +20,7 @@ Ces specs complètent les documents existants sans les remplacer :
 
 - [`docs/play-store-compliance.md`](../play-store-compliance.md) : checklist opérationnelle Play Console ;
 - [`docs/wear-os-testing.md`](../wear-os-testing.md) : procédure de test de la montre ;
+- [`docs/deploiement-securite-2026-12.md`](../deploiement-securite-2026-12.md) : ordre de déploiement des correctifs de sécurité (phases 1 et 2, actions Nhost et Cloudflare) ;
 - les règles d'implémentation dans [`.cursor/rules/`](../../.cursor/rules/).
 
 ## Conventions

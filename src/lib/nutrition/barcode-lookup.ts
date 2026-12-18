@@ -82,12 +82,12 @@ export async function findFoodByBarcodeInDatabase(
 
   if (nhost) {
     try {
-      const data = await graphqlRequest<{ foods: Food[] }>(
+      const data = await graphqlRequest<{ by_barcode: Food[]; by_off_product_id: Food[] }>(
         nhost,
         GET_FOODS_BY_BARCODE_VARIANTS,
         { variants },
       )
-      const match = pickBarcodeMatch(data.foods, variants)
+      const match = pickBarcodeMatch([...data.by_barcode, ...data.by_off_product_id], variants)
       if (match) {
         return match
       }

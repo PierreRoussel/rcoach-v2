@@ -8,6 +8,7 @@ import type { FoodSearchResult } from '@/hooks/useFoodSearch'
 import {
   COMMUNITY_FOOD_LABEL,
   RCOACH_FOOD_LABEL,
+  foodSearchResultPreviewFood,
   formatFoodDisplayName,
   formatPer100gPreview,
 } from '@/lib/nutrition/food-search-result'
@@ -37,7 +38,9 @@ type FoodSearchListProps = {
 }
 
 function formatPortionLine(result: FoodSearchResult) {
-  const food = result.food
+  // Résultat Open Food Facts pas encore enregistré : aperçu avec les valeurs qui
+  // serviront à créer la fiche, pour afficher la portion réellement ajoutée.
+  const food = result.food ?? (result.offDraft ? foodSearchResultPreviewFood(result) : null)
 
   if (!food) {
     return formatPer100gPreview(result)

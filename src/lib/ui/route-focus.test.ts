@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { shouldFocusMainAfterNavigation } from './route-focus'
+import { selectSettledPathname, shouldFocusMainAfterNavigation } from './route-focus'
 
 const body = { id: 'body' }
 const input = { id: 'search' }
@@ -25,5 +25,20 @@ describe('shouldFocusMainAfterNavigation', () => {
     expect(
       shouldFocusMainAfterNavigation({ activeElement: navLink, main, body, activeInOverlay: true }),
     ).toBe(false)
+  })
+})
+
+describe('selectSettledPathname', () => {
+  it('suit la page résolue, pas la navigation en cours (chunk en chargement)', () => {
+    expect(
+      selectSettledPathname({
+        location: { pathname: '/app/diet' },
+        resolvedLocation: { pathname: '/app' },
+      }),
+    ).toBe('/app')
+  })
+
+  it('retombe sur location avant la première résolution', () => {
+    expect(selectSettledPathname({ location: { pathname: '/app' } })).toBe('/app')
   })
 })

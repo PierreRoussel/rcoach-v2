@@ -187,10 +187,16 @@ export function detectFoodCookingState(text: string): FoodCookingState | null {
   return null
 }
 
-/** Mots de cuisson tapés dans la requête : servent au classement, pas au motif SQL. */
+/** « cru » / « cuit » et leurs accords, seuls mots d'état retirés du motif SQL. */
+const GENERIC_STATE_WORD_PATTERN = /^(crue?s?|cuite?s?)$/
+
+/**
+ * Mots de cuisson tapés dans la requête : servent au classement, pas au motif SQL.
+ * Seulement « cru » / « cuit » : « frites », « grillé », « vapeur » ou « rôti » font
+ * partie du nom (« pommes frites » ne doit pas devenir `%pomme%`, revue F7).
+ */
 export function isFoodCookingStateWord(word: string) {
-  const folded = buildFoodSearchHaystack(word)
-  return RAW_STATE_PATTERN.test(folded) || COOKED_STATE_PATTERN.test(folded)
+  return GENERIC_STATE_WORD_PATTERN.test(buildFoodSearchHaystack(word).trim())
 }
 
 const CIQUAL_REQUESTED_STATE_BONUS = 40

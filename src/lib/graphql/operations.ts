@@ -3045,13 +3045,23 @@ export const GET_FOOD_BY_OFF_ID = `
 `
 
 /** Code-barres : toutes les variantes EAN (avec / sans 0) en une requête. */
+/**
+ * Deux listes distinctes : les correspondances par `off_product_id` ne peuvent plus
+ * évincer celles par `barcode` d'une fenêtre unique non triée (revue F9).
+ */
 export const GET_FOODS_BY_BARCODE_VARIANTS = `
   query GetFoodsByBarcodeVariants($variants: [String!]!) {
-    foods(
-      where: {
-        _or: [{ barcode: { _in: $variants } }, { off_product_id: { _in: $variants } }]
-      }
-      limit: 10
+    by_barcode: foods(
+      where: { barcode: { _in: $variants } }
+      order_by: [{ barcode: asc }, { id: asc }]
+      limit: 20
+    ) {
+${FOOD_SEARCH_FIELDS}
+    }
+    by_off_product_id: foods(
+      where: { off_product_id: { _in: $variants } }
+      order_by: [{ off_product_id: asc }, { id: asc }]
+      limit: 20
     ) {
 ${FOOD_SEARCH_FIELDS}
     }

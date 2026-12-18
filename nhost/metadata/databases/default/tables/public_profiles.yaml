@@ -107,11 +107,16 @@ select_permissions:
         _or:
           - id:
               _eq: X-Hasura-User-Id
-          # Coach : ses athlètes, y compris demandes en attente et relations archivées
-          # (liste clients, programmes et prescriptions historiques).
+          # Coach : ses athlètes actifs et invitations en attente. Plus de lecture du
+          # profil d'un ancien athlète (relation archivée) : minimisation RGPD, l'UI
+          # retombe sur l'email d'invitation.
           - coach_clients_as_athlete:
               coach_id:
                 _eq: X-Hasura-User-Id
+              status:
+                _in:
+                  - pending
+                  - active
           # Athlète : profil de son coach actif ou en attente (nom « Par X », audit P2-01).
           - coach_clients_as_coach:
               athlete_id:
@@ -120,15 +125,29 @@ select_permissions:
                 _in:
                   - pending
                   - active
-          # Amis acceptés et demandes d'ami envoyées / reçues (liste « Amis »).
-          # Plus d'annuaire global (audit sécurité H1) : la recherche par code ami
-          # ou email passe par la fonction find_friend_profile.
+          # Amis acceptés (liste « Amis »). Plus d'annuaire global (audit sécurité H1) :
+          # la recherche par code ami ou email passe par la fonction find_friend_profile.
+          # Destinataire d'une de mes demandes : seulement une fois acceptée. Une demande
+          # en attente vers un UUID connu ne doit pas ouvrir le profil (code ami compris).
           - friendships_as_addressee:
               requester_id:
                 _eq: X-Hasura-User-Id
+              status:
+                _eq: accepted
+          # Auteur d'une demande reçue : visible tant qu'elle est en attente (écran
+          # « demandes reçues », nom et avatar) ou acceptée ; plus après un refus.
           - friendships_as_requester:
               addressee_id:
                 _eq: X-Hasura-User-Id
+              status:
+                _in:
+                  - pending
+                  - accepted
+          # Compat APK <= version actuelle, retirer en phase 2 (docs/deploiement-securite-2026-12.md).
+          # L'ancien front cherche un ami par code avec profiles(where friend_code) : sans
+          # cette branche, « Code ami introuvable ». Rouvre l'annuaire tant qu'elle existe.
+          - friend_code:
+              _is_null: false
   - role: public
     permission:
       columns:
@@ -137,9 +156,15 @@ select_permissions:
       # Auteurs des modèles partagés. Les séances partagées passent par la fonction
       # get_shared_workout (audit sécurité H2).
       filter:
-        workout_templates:
-          share_token:
-            _is_null: false
+        _or:
+          - workout_templates:
+              share_token:
+                _is_null: false
+          # Compat APK <= version actuelle, retirer en phase 2 (docs/deploiement-securite-2026-12.md).
+          # Auteur des séances partagées lues directement par l'ancien front.
+          - workouts:
+              share_token:
+                _is_null: false
 update_permissions:
   - role: user
     permission:

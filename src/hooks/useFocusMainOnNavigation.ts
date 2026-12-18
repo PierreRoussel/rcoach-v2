@@ -1,20 +1,20 @@
 import { useRouterState } from '@tanstack/react-router'
 import { useEffect, useRef, type RefObject } from 'react'
 
-import { shouldFocusMainAfterNavigation } from '@/lib/ui/route-focus'
+import { selectSettledPathname, shouldFocusMainAfterNavigation } from '@/lib/ui/route-focus'
 
 const RETRY_MS = 120
 /** ≈ 1,4 s : le temps qu'une page chargée à la demande affiche son h1. */
 const MAX_ATTEMPTS = 12
 
 /**
- * Après un changement de page (pathname), place le focus sur le titre `h1` de la page,
+ * Après un changement de page (une fois la nouvelle page résolue), place le focus sur le titre `h1` de la page,
  * à défaut sur `<main>`, sans défiler : le lecteur d'écran annonce la nouvelle page et
  * la touche Tab repart du contenu plutôt que de la navigation (WCAG 2.4.3).
  * Ne fait rien au premier rendu ni si la page a déjà placé le focus.
  */
 export function useFocusMainOnNavigation(mainRef: RefObject<HTMLElement | null>) {
-  const pathname = useRouterState({ select: (state) => state.location.pathname })
+  const pathname = useRouterState({ select: selectSettledPathname })
   const previousPathname = useRef(pathname)
 
   useEffect(() => {

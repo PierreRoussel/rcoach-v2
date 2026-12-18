@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { cancelActiveStripeSubscriptions } from './stripe.ts'
+import { cancelActiveStripeSubscriptions, setStripeCancelAtPeriodEnd } from './stripe.ts'
 
 type Call = { url: string; method: string }
 
@@ -85,5 +85,41 @@ describe('cancelActiveStripeSubscriptions', () => {
 
   it('ne fait rien sans référence', async () => {
     await expect(cancelActiveStripeSubscriptions(null)).resolves.toBe(0)
+  })
+})
+
+describe('setStripeCancelAtPeriodEnd', () => {
+  beforeEach(() => {
+    vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_x')
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  it('programme puis annule la résiliation en fin de période', async () => {
+    const bodies: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        expect(url).toBe('https://api.stripe.com/v1/subscriptions/sub_1')
+        expect(init?.method).toBe('POST')
+        bodies.push(String(init?.body))
+        return new Response(JSON.stringify({ id: 'sub_1', status: 'active' }), { status: 200 })
+      }),
+    )
+
+    await setStripeCancelAtPeriodEnd('sub_1', true)
+    await setStripeCancelAtPeriodEnd('sub_1', false)
+    expect(bodies).toEqual(['cancel_at_period_end=true', 'cancel_at_period_end=false'])
+  })
+
+  it('remonte une erreur Stripe', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ error: { message: 'nope' } }), { status: 400 })),
+    )
+    await expect(setStripeCancelAtPeriodEnd('sub_1', true)).rejects.toThrow('nope')
   })
 })

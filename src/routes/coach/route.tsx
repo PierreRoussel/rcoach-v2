@@ -3,10 +3,11 @@ import {
   Link,
   Navigate,
   Outlet,
+  useNavigate,
   useRouterState,
 } from '@tanstack/react-router'
 import { CircleHelp, LogOut } from 'lucide-react'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { CoachAccountMenu } from '@/components/coach/CoachAccountMenu'
@@ -16,6 +17,8 @@ import { requireCoachProfile } from '@/lib/auth/guards'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { signOutAndClearLocalData } from '@/lib/auth/sign-out'
 import { confirmSignOutWithActiveWorkout } from '@/lib/workout/replace-active-workout'
+import { confirmSignOutWithPendingNutrition } from '@/lib/nutrition/sign-out-pending-nutrition'
+import { runNutritionSync } from '@/hooks/useNutritionSync'
 import { GlobalConfirmDialog } from '@/components/ui/GlobalConfirmDialog'
 import { queryClient } from '@/lib/query-client'
 import { COACH_LANDING_PATH, resolveCoachAccess } from '@/lib/coach/coach-access'
@@ -30,7 +33,6 @@ import { useMyProfile } from '@/hooks/useProfile'
 import { useFocusMainOnNavigation } from '@/hooks/useFocusMainOnNavigation'
 import { PageMeta } from '@/lib/seo/PageMeta'
 import { createSectionNotFoundRedirect } from '@/lib/router/section-not-found-redirect'
-import { CoachHelpLink } from '@/components/help/CoachHelpLink'
 import { StandaloneDocumentLink } from '@/components/legal/StandaloneDocumentLink'
 import { COACH_HELP_PATH } from '@/lib/help/help-meta'
 
@@ -43,19 +45,36 @@ export const Route = createFileRoute('/coach')({
 const COACH_MAIN_ID = 'coach-main'
 
 function CoachLayout() {
-  const { nhost, isAuthenticated, isLoading: authLoading } = useAuth()
+  const { nhost, isAuthenticated, isLoading: authLoading, user } = useAuth()
+  const navigate = useNavigate()
   const { data: profile, isLoading: profileLoading } = useMyProfile()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const mainRef = useRef<HTMLElement>(null)
   useFocusMainOnNavigation(mainRef)
 
+  // Pendant la déconnexion, la garde d'accès verrait un visiteur anonyme et renverrait
+  // vers la page commerciale coach avant la navigation vers la connexion.
+  const [signingOut, setSigningOut] = useState(false)
+
   async function handleSignOut() {
     if (!(await confirmSignOutWithActiveWorkout())) return
-    await signOutAndClearLocalData({ nhost, queryClient })
-    // Rechargement complet, comme côté athlète : la perte de session invalide le routeur
-    // (AuthQuerySync) et la garde coach renverrait un visiteur vers la landing coach
-    // avant qu'une navigation SPA vers le login n'aboutisse.
-    window.location.href = '/auth/login'
+    // Les modifications nutrition non envoyées sont effacées à la déconnexion.
+    if (
+      !(await confirmSignOutWithPendingNutrition({
+        userId: user?.id ?? null,
+        sync: () => runNutritionSync(nhost, queryClient),
+      }))
+    ) {
+      return
+    }
+    setSigningOut(true)
+    try {
+      await signOutAndClearLocalData({ nhost, queryClient })
+      await navigate({ to: '/auth/login' })
+    } catch (error) {
+      setSigningOut(false)
+      throw error
+    }
   }
 
   const access = resolveCoachAccess({
@@ -66,7 +85,7 @@ function CoachLayout() {
   const showAdminNav = isAdminProfile(profile)
   const sidebarItems = showAdminNav ? [...COACH_NAV_ITEMS, ...COACH_ADMIN_NAV_ITEMS] : COACH_NAV_ITEMS
 
-  if (access === 'loading') {
+  if (access === 'loading' || signingOut) {
     // Coque du layout pendant le chargement du profil (plutôt qu'un écran vide).
     return (
       <div className="min-h-svh bg-background md:grid md:grid-cols-[260px_1fr]" aria-busy="true">
@@ -146,7 +165,6 @@ function CoachLayout() {
           <BrandLogo compact />
           <div className="flex items-center gap-1">
             <ThemeToggle />
-            <CoachHelpLink label="centre d’aide coach" />
             <Button variant="soft" size="sm" asChild>
               <Link to="/app">Vue athlète</Link>
             </Button>

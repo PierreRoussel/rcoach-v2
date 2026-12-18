@@ -28,6 +28,24 @@ export function getFriendProfile(
   return null
 }
 
+/**
+ * Libellé d'une demande d'ami envoyée et pas encore acceptée. Le profil du destinataire
+ * n'est lisible qu'après acceptation (audit sécurité S1) : à défaut de nom, on affiche
+ * l'email invité ou la date d'envoi pour distinguer les demandes.
+ */
+export function getPendingInvitationLabel(
+  friendship: Friendship,
+  currentUserId: string,
+): string {
+  const name = getFriendProfile(friendship, currentUserId)?.display_name?.trim()
+  if (name) return name
+  if (friendship.invited_email) return friendship.invited_email
+  const sentAt = new Date(friendship.created_at)
+  if (Number.isNaN(sentAt.getTime())) return 'Demande d’ami'
+  const day = sentAt.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+  return `Demande d’ami du ${day}`
+}
+
 export type FriendRecapItem = {
   friendshipId: string
   friend: FriendProfileSummary

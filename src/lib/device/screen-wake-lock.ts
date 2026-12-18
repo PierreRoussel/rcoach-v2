@@ -38,6 +38,7 @@ export function holdScreenWakeLock(
   let sentinel: WakeLockSentinelLike | null = null
   let disposed = false
   let pending = false
+  let retryAfterPending = false
 
   async function acquire() {
     if (disposed || pending || doc?.visibilityState !== 'visible') {
@@ -59,10 +60,22 @@ export function holdScreenWakeLock(
     } finally {
       pending = false
     }
+    // Un retour au premier plan arrivé pendant la requête a été ignoré (`pending`) :
+    // si elle a échoué ou que le verrou a déjà été relâché, on retente une fois
+    // maintenant que la page est visible (revue F4).
+    const shouldRetry = retryAfterPending
+    retryAfterPending = false
+    if (shouldRetry && !disposed && doc?.visibilityState === 'visible' && (!sentinel || sentinel.released)) {
+      void acquire()
+    }
   }
 
   function onVisibilityChange() {
     if (doc?.visibilityState === 'visible') {
+      if (pending) {
+        retryAfterPending = true
+        return
+      }
       void acquire()
     }
   }

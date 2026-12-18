@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Friendship, FriendMotivation } from '@/lib/graphql/operations'
-import { buildFriendRecapList } from '@/lib/social/friend-utils'
+import { buildFriendRecapList, getPendingInvitationLabel } from '@/lib/social/friend-utils'
 
 const friendA = {
   id: 'friend-a',
@@ -117,5 +117,33 @@ describe('buildFriendRecapList', () => {
 
     const recap = buildFriendRecapList(friendships, [], [], 'me', 1)
     expect(recap).toHaveLength(1)
+  })
+})
+
+describe('getPendingInvitationLabel', () => {
+  const base: Friendship = {
+    id: 'f1',
+    requester_id: 'me',
+    addressee_id: 'target',
+    invited_email: null,
+    status: 'pending',
+    created_at: '2026-12-18T10:00:00Z',
+    addressee: null,
+  }
+
+  it('affiche le nom du destinataire quand il est lisible', () => {
+    expect(
+      getPendingInvitationLabel({ ...base, addressee: { ...friendA, id: 'target' } }, 'me'),
+    ).toBe('Alice')
+  })
+
+  it('retombe sur l’email invité', () => {
+    expect(
+      getPendingInvitationLabel({ ...base, addressee_id: null, invited_email: 'a@b.fr' }, 'me'),
+    ).toBe('a@b.fr')
+  })
+
+  it('date la demande quand le profil n’est pas lisible (demande en attente)', () => {
+    expect(getPendingInvitationLabel(base, 'me')).toBe('Demande d’ami du 18 déc.')
   })
 })

@@ -23,11 +23,16 @@ function messageOf(error: unknown) {
   return String(error ?? '').toLowerCase()
 }
 
-/** Module JS introuvable après un déploiement (ancien onglet) : un rechargement suffit. */
+/**
+ * Module JS ou CSS de route introuvable après un déploiement (ancien onglet) : un
+ * rechargement suffit. Vite lève « Unable to preload CSS » pour une feuille de route
+ * disparue (revue F5).
+ */
 export function isChunkLoadError(error: unknown) {
   const message = messageOf(error)
   return (
     message.includes('failed to fetch dynamically imported module') ||
+    message.includes('unable to preload css') ||
     message.includes('error loading dynamically imported module') ||
     message.includes('importing a module script failed') ||
     message.includes('chunkloaderror')
