@@ -169,6 +169,8 @@ async function mockOffLive(page: Page) {
 for (const colorMode of COLOR_MODES) {
   test.describe(`audit axe — parcours athlète (${colorMode})`, () => {
     test.skip(!account, 'Pas de compte de test dans .local/test-account.md')
+    // Connexion + recherche catalogue réelle : plus long qu'un simple chargement de page.
+    test.slow()
 
     test.beforeEach(async ({ page }) => {
       await useColorMode(page, colorMode)
