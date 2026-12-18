@@ -25,9 +25,12 @@ export function useCalendarData(options?: CalendarDataOptions) {
   const visibleMonth = options?.visibleMonth ?? now
   const nutritionEnabled =
     options?.nutritionDailyTarget != null && options.nutritionDailyTarget > 0
+  const visibleYear = visibleMonth.getFullYear()
+  const visibleMonthIndex = visibleMonth.getMonth()
+  // Clé année/mois : la plage ne dépend que du mois affiché (startOfMonth/endOfMonth).
   const monthRange = useMemo(
-    () => monthCalendarRange(visibleMonth),
-    [visibleMonth.getFullYear(), visibleMonth.getMonth()],
+    () => monthCalendarRange(new Date(visibleYear, visibleMonthIndex, 1)),
+    [visibleYear, visibleMonthIndex],
   )
 
   const {
@@ -50,13 +53,13 @@ export function useCalendarData(options?: CalendarDataOptions) {
     isLoading: nutritionLoading,
     error: nutritionError,
   } = useNutritionCalendarMonth(
-    visibleMonth.getFullYear(),
-    visibleMonth.getMonth(),
+    visibleYear,
+    visibleMonthIndex,
     options?.nutritionDailyTarget ?? 2000,
     nutritionEnabled,
   )
 
-  const sessions = sessionsResult?.sessions ?? []
+  const sessions = useMemo(() => sessionsResult?.sessions ?? [], [sessionsResult])
   const coachOccurrences = useCoachPlanOccurrences(monthRange.start, monthRange.end)
   const scheduleDeployed = sessionsResult?.deployed ?? true
 

@@ -103,9 +103,11 @@ export function useHomeMotivationNotifications() {
     [incoming.data, replies.data],
   )
 
+  const { refetch: refetchIncoming } = incoming
+  const { refetch: refetchReplies } = replies
   const refetch = useCallback(
-    () => Promise.all([incoming.refetch(), replies.refetch()]),
-    [incoming.refetch, replies.refetch],
+    () => Promise.all([refetchIncoming(), refetchReplies()]),
+    [refetchIncoming, refetchReplies],
   )
 
   return {

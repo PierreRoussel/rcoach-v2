@@ -390,17 +390,19 @@ function ActiveWorkoutPage() {
       ),
     [activeExercises],
   )
+  const overloadUserId = user?.id
   const dailyOverloadExerciseId = useMemo(() => {
-    if (!user?.id || exerciseInstanceKeys.length === 0) {
+    if (!overloadUserId || exerciseInstanceKeys.length === 0) {
       return null
     }
-    return resolveDailyOverloadExerciseId(user.id, exerciseInstanceKeys)
-  }, [exerciseInstanceKeys, user?.id])
+    return resolveDailyOverloadExerciseId(overloadUserId, exerciseInstanceKeys)
+  }, [exerciseInstanceKeys, overloadUserId])
   const freeOverloadAdviceState = useMemo(() => {
     if (!user?.id) {
       return null
     }
     return getFreeOverloadAdviceState(user.id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- overloadQuotaVersion force la relecture du quota stocké hors React.
   }, [user?.id, overloadQuotaVersion])
 
   const wearSyncEnabled =

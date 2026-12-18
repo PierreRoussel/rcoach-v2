@@ -1,6 +1,6 @@
 import { Clock, Pencil, Repeat, Trash2 } from 'lucide-react'
 
-import { describeScheduledSession } from '@/components/schedule/ScheduleSessionForm'
+import { describeScheduledSession } from '@/lib/schedule/describe-scheduled-session'
 import { Switch } from '@/components/ui/switch'
 import type { ScheduledSessionRecord } from '@/lib/graphql/operations'
 import { cn } from '@/lib/utils'

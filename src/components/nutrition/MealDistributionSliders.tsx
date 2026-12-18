@@ -82,10 +82,3 @@ function MealPctSlider({
     </div>
   )
 }
-
-export const DEFAULT_MEAL_DISTRIBUTION: Record<MealDistributionKey, number> = {
-  breakfast: 20,
-  lunch: 35,
-  snack: 10,
-  dinner: 35,
-}

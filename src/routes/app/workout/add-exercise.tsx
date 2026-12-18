@@ -8,9 +8,9 @@ import { EditExerciseDialog } from '@/components/workout/EditExerciseDialog'
 import { ExerciseDetailDrawer } from '@/components/workout/ExerciseDetailDrawer'
 import {
   ExerciseSearchList,
-  exerciseToDetailTarget,
   type ExerciseQuickAddState,
 } from '@/components/workout/ExerciseSearchList'
+import { exerciseToDetailTarget } from '@/lib/workout/exercise-detail-target'
 import { Button } from '@/components/ui/button'
 import { exerciseSearchRowKey } from '@/lib/workout/exercise-search-row'
 import { FeedbackMessage } from '@/components/ui/feedback-message'

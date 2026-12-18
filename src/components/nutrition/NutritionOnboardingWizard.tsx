@@ -20,12 +20,14 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import {
+  DEFAULT_MACRO_DISTRIBUTION,
   DEFAULT_MEAL_DISTRIBUTION,
+} from '@/components/nutrition/distribution-defaults'
+import {
   MealDistributionSliders,
   type MealDistributionKey,
 } from '@/components/nutrition/MealDistributionSliders'
 import {
-  DEFAULT_MACRO_DISTRIBUTION,
   MacroDistributionSliders,
   type MacroDistributionKey,
 } from '@/components/nutrition/MacroDistributionSliders'

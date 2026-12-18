@@ -350,7 +350,7 @@ export function HomeSessionsSummaryTiles() {
     data: sessionsResult,
     isLoading: sessionsLoading,
   } = useScheduledSessions()
-  const sessions = sessionsResult?.sessions ?? []
+  const sessions = useMemo(() => sessionsResult?.sessions ?? [], [sessionsResult])
   const scheduleAvailable = sessionsResult?.deployed ?? true
 
   const isLoading = lastWorkoutLoading || sessionsLoading

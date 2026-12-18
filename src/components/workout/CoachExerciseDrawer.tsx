@@ -31,12 +31,13 @@ export function CoachExerciseDrawer({
     exercise?.exerciseId,
   )
 
+  const illustrationFileId = overlay?.illustrationFileId
   const imageUrl = useMemo(() => {
-    if (!overlay?.illustrationFileId) {
+    if (!illustrationFileId) {
       return null
     }
-    return getExerciseDemoFileUrl(nhost, overlay.illustrationFileId)
-  }, [nhost, overlay?.illustrationFileId])
+    return getExerciseDemoFileUrl(nhost, illustrationFileId)
+  }, [nhost, illustrationFileId])
 
   if (!exercise || !overlay) {
     return null

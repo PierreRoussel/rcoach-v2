@@ -3,14 +3,16 @@ import { useEffect, useRef, useState } from 'react'
 import { CalorieTargetHealthNotice } from '@/components/goals/CalorieTargetHealthNotice'
 import { WeightGoalCalorieDialog } from '@/components/goals/WeightGoalCalorieDialog'
 import {
-  createDefaultNutritionWizardState,
   NutritionBodyStep,
   NutritionMacroStep,
   NutritionMealStep,
+} from '@/components/goals/NutritionWizardSteps'
+import {
+  createDefaultNutritionWizardState,
   patchMacroDistribution,
   patchMealDistribution,
   type NutritionWizardFormState,
-} from '@/components/goals/NutritionWizardSteps'
+} from '@/components/goals/nutrition-wizard-state'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,

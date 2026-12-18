@@ -1,16 +1,11 @@
 import useEmblaCarousel from 'embla-carousel-react'
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 
 import { expandMountedIndices, setsAreEqual } from '@/components/sessions/swipeable-tab-mount'
+import { TabPanelActiveContext } from '@/components/sessions/tab-panel-active-context'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
-
-const TabPanelActiveContext = createContext(true)
-
-export function useTabPanelActive() {
-  return useContext(TabPanelActiveContext)
-}
 
 export type SwipeableTabDefinition<T extends string> = {
   id: T

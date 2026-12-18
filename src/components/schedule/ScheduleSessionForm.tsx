@@ -6,19 +6,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
 import type { ScheduledSessionRecord } from '@/lib/graphql/operations'
+import { SCHEDULE_WEEKDAY_OPTIONS } from '@/lib/schedule/describe-scheduled-session'
 import { resolveScheduleTitle } from '@/lib/schedule/resolve-schedule-title'
-import { cn } from '@/lib/utils'
 import { describeActionError } from '@/lib/ui/query-error'
-
-const WEEKDAY_LABELS = [
-  { value: 1, label: 'Lun' },
-  { value: 2, label: 'Mar' },
-  { value: 3, label: 'Mer' },
-  { value: 4, label: 'Jeu' },
-  { value: 5, label: 'Ven' },
-  { value: 6, label: 'Sam' },
-  { value: 7, label: 'Dim' },
-] as const
 
 export type ScheduleFormValues = {
   title: string
@@ -342,7 +332,7 @@ export function ScheduleSessionForm({
             <div className="space-y-2">
               <Label>Jours</Label>
               <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
-                {WEEKDAY_LABELS.map((day) => (
+                {SCHEDULE_WEEKDAY_OPTIONS.map((day) => (
                   <Button
                     key={day.value}
                     type="button"
@@ -418,32 +408,5 @@ export function ScheduleSessionForm({
         ) : null}
       </div>
     </form>
-  )
-}
-
-export function describeScheduledSession(session: ScheduledSessionRecord): string {
-  if (session.recurrence_type === 'once') {
-    return `Le ${session.scheduled_date ?? session.start_date}`
-  }
-
-  const labels = WEEKDAY_LABELS.filter((day) =>
-    session.weekdays?.includes(day.value),
-  )
-    .map((day) => day.label)
-    .join(', ')
-
-  if (session.recurrence_type === 'aba') {
-    const nameA = session.workout_template?.name ?? 'A'
-    const nameB = session.workout_template_b?.name ?? 'B'
-    return `Alterne ${labels || 'chaque semaine'} · ${nameA} / ${nameB}`
-  }
-
-  return `Chaque ${labels || 'semaine'}`
-}
-
-export function sessionListItemClass(active: boolean) {
-  return cn(
-    'rounded-2xl border px-4 py-3',
-    active ? 'border-border bg-card' : 'border-dashed border-border/70 bg-muted/20 opacity-70',
   )
 }

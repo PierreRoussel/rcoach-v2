@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
-import { useOptionalNutritionStreakGamification } from '@/components/nutrition/NutritionStreakGamificationProvider'
+import { useOptionalNutritionStreakGamification } from '@/components/nutrition/nutrition-streak-gamification-context'
 import { fetchNutritionHintRangeEntries } from '@/lib/nutrition/fetch-nutrition-day-entries'
 import {
   aggregateNutritionDays,

@@ -19,8 +19,6 @@ import { useCalendarData } from '@/hooks/useCalendarData'
 import { useCreateSimpleWorkout } from '@/hooks/useWorkouts'
 import { useNutritionSettings } from '@/hooks/useNutritionSettings'
 import {
-  formatDayMarkerTitle,
-  getDayMarker,
   WorkoutCalendar,
   type WorkoutCalendarProps,
 } from '@/components/schedule/WorkoutCalendar'
@@ -33,6 +31,8 @@ import { MEAL_LABELS, MEAL_TYPES } from '@/lib/nutrition/types'
 import {
   allWorkoutsFromMarkers,
   canStartPlannedOccurrence,
+  formatDayMarkerTitle,
+  getDayMarker,
   isPastCalendarDay,
   type CalendarMarkers,
 } from '@/lib/schedule/calendar-markers'

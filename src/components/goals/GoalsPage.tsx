@@ -118,7 +118,7 @@ export function GoalsPage({
   const openCelebration = useCallback((nextGoal: WeightGoal) => {
     setCelebrationGoal(nextGoal)
     setCelebrationOpen(true)
-  }, [])
+  }, [setCelebrationGoal, setCelebrationOpen])
 
   const { adjustWeight, isPending: adjustPending, error: adjustError } =
     useAdjustWeightGoal({

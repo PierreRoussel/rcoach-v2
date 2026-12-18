@@ -45,7 +45,7 @@ function AppHomePage() {
 
   const { data: sessionsResult } = useScheduledSessions()
   const { data: lastWorkout, isLoading: lastWorkoutLoading } = useMyLastCompletedWorkout()
-  const sessions = sessionsResult?.sessions ?? []
+  const sessions = useMemo(() => sessionsResult?.sessions ?? [], [sessionsResult])
 
   // P1-04 : les séances du plan coach rejoignent l'accueil.
   const [coachRangeStart, coachRangeEnd] = useMemo(() => {

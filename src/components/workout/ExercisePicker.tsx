@@ -4,7 +4,7 @@ import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import {
-  openExercisePicker,
+  launchExercisePickerPage,
   type ExercisePickerContext,
   type ExercisePickerPresentLine,
   type ExercisePickerReturnTo,
@@ -71,39 +71,4 @@ export function ExercisePicker({
       {triggerLabel}
     </Button>
   )
-}
-
-export function launchExercisePickerPage(options: {
-  presentLines?: ExercisePickerPresentLine[]
-  mode?: 'add' | 'replace'
-  replaceIndex?: number
-  context?: ExercisePickerContext
-  returnTo: ExercisePickerReturnTo
-  programId?: string
-  programDayId?: string
-  templateId?: string
-  navigate: (options: {
-    to: string
-    search?: { context?: ExercisePickerContext }
-    viewTransition?: boolean
-  }) => void
-}) {
-  const context = options.context ?? 'active'
-
-  openExercisePicker({
-    presentLines: options.presentLines ?? [],
-    mode: options.mode ?? 'add',
-    replaceIndex: options.replaceIndex,
-    context,
-    returnTo: options.returnTo,
-    programId: options.programId,
-    programDayId: options.programDayId,
-    templateId: options.templateId,
-  })
-
-  options.navigate({
-    to: '/app/workout/add-exercise',
-    search: { context },
-    viewTransition: false,
-  })
 }

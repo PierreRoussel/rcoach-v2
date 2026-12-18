@@ -1,4 +1,5 @@
 import { format, isAfter, isBefore, parseISO, startOfDay, endOfMonth, startOfMonth } from 'date-fns'
+import { fr } from 'date-fns/locale'
 
 import type { CalendarWorkoutSummary } from '@/lib/graphql/operations'
 import {
@@ -208,4 +209,16 @@ export function calendarDayTimestamp(date: Date, hour = 12): Date {
   const day = startOfDay(date)
   day.setHours(hour, 0, 0, 0)
   return day
+}
+
+export function formatDayMarkerTitle(_marker: DayMarker | undefined, date: Date) {
+  return format(date, 'EEEE d MMMM', { locale: fr })
+}
+
+export function getDayMarker(
+  markers: CalendarMarkers,
+  date: Date,
+): DayMarker | undefined {
+  const key = format(date, 'yyyy-MM-dd')
+  return markers.get(key)
 }

@@ -1,4 +1,3 @@
-/* eslint-disable */
 // Fichier généré par scripts/sync-blog-content-manifest.mjs — ne pas éditer à la main.
 import type { BlogHeading } from '@/lib/seo/blog-headings'
 

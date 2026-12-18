@@ -5,10 +5,8 @@ import { ExerciseOverloadHint } from '@/components/workout/ExerciseOverloadHint'
 import { SetOptionsDrawer } from '@/components/workout/SetOptionsDrawer'
 import { QuickSetSchemeInput } from '@/components/workout/QuickSetSchemeInput'
 import { RestSecondsInput } from '@/components/workout/RestSecondsInput'
-import {
-  getSetPerformanceColumnLabels,
-  SetPerformanceInputs,
-} from '@/components/workout/SetPerformanceInputs'
+import { getSetPerformanceColumnLabels } from '@/components/workout/set-performance-fields'
+import { SetPerformanceInputs } from '@/components/workout/SetPerformanceInputs'
 import { SetPrescriptionExtras } from '@/components/workout/SetPrescriptionExtras'
 import { SetPrescriptionFields } from '@/components/workout/SetPrescriptionFields'
 import { Input } from '@/components/ui/input'
