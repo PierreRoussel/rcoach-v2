@@ -4448,6 +4448,39 @@ ${COACH_INSIGHT_WORKOUT_FIELDS}
   }
 `
 
+/**
+ * SPEC-COACH-015 — rétention (page Statistiques). Une seule requête bornée
+ * (clients actifs, 12 derniers mois, plafond `limit`) aux champs minimaux :
+ * ni contenu des séances, ni nutrition, ni poids.
+ */
+export const GET_COACH_RETENTION = `
+  query GetCoachRetention($athleteIds: [uuid!]!, $workoutsSince: timestamptz!, $limit: Int!) {
+    workouts(
+      where: { user_id: { _in: $athleteIds }, started_at: { _gte: $workoutsSince } }
+      order_by: { started_at: desc }
+      limit: $limit
+    ) {
+      user_id
+      started_at
+      program_session_id
+    }
+    programs(where: { athlete_id: { _in: $athleteIds }, is_template: { _eq: false } }) {
+      id
+      name
+      athlete_id
+      start_date
+      duration_weeks
+      status
+      is_template
+      program_sessions {
+        id
+        week_index
+        day_of_week
+      }
+    }
+  }
+`
+
 /** P1-12 — préférence email du coach (pas de ligne = activé). */
 export const GET_COACH_NOTIFICATION_SETTINGS = `
   query CoachNotificationSettings($coachId: uuid!) {

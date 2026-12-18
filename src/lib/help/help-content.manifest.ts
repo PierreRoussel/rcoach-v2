@@ -537,7 +537,7 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
     ]
   },
   "coach/statistiques": {
-    "readingMinutes": 5,
+    "readingMinutes": 7,
     "headings": [
       {
         "id": "la-page-statistiques",

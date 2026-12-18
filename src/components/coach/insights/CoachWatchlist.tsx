@@ -116,8 +116,9 @@ export function CoachWatchlist({ items, isLoading, error, onRetry }: CoachWatchl
 
   return (
     <section
+      id="qui-a-besoin-de-vous"
       aria-labelledby="coach-watchlist-title"
-      className="rounded-[20px] bg-surface p-5"
+      className="scroll-mt-20 rounded-[20px] bg-surface p-5"
       data-testid="coach-watchlist"
     >
       <div className="flex items-start justify-between gap-3 pb-3">

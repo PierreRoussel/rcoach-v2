@@ -18,6 +18,7 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { CoachRecentSessions } from '@/components/coach/CoachRecentSessions'
+import { CoachRetentionSection } from '@/components/coach/insights/CoachRetentionSection'
 import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
 import { useIsMobile } from '@/components/ui/use-mobile'
 import { ChartFigure, PageHeader, Pill, StatCard } from '@/design-system'
@@ -66,7 +67,7 @@ function CoachAnalyticsPage() {
         eyebrow="Coach"
         title="Statistiques"
         titleAction={<CoachHelpLink slug="statistiques" label="statistiques des clients" />}
-        description="Volume et activité récente de vos clients actifs."
+        description="Rétention, volume et activité récente de vos clients."
       />
 
       <div className="grid gap-3 sm:grid-cols-3">
@@ -116,6 +117,8 @@ function CoachAnalyticsPage() {
           ))}
         </CardContent>
       </Card>
+
+      <CoachRetentionSection />
 
       <Card className="rounded-2xl border-0">
         <CardHeader>

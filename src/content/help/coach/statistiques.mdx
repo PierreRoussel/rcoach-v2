@@ -1,7 +1,7 @@
 export const meta = {
   title: 'Suivre la progression de vos clients : statistiques coach',
-  description: 'Repérez les clients à relancer, comparez le volume de vos clients et analysez un programme : séries par groupe musculaire, prévu contre réalisé, tonnage.',
-  updatedAt: '2026-12-17',
+  description: 'Suivez la rétention de vos clients, repérez ceux à relancer, comparez leur volume et analysez un programme : séries par groupe musculaire, prévu contre réalisé, tonnage.',
+  updatedAt: '2026-12-18',
   section: 'suivi',
   order: 11,
   screens: [
@@ -19,6 +19,8 @@ export const meta = {
   },
   faq: [
     { question: 'À partir de quand un client apparaît-il dans « Clients à relancer » ?', answer: 'Dès qu’un client actif n’a enregistré aucune séance depuis 7 jours ou plus. Un client qui n’a encore jamais fait de séance y figure aussi, avec la mention « Aucune séance ».' },
+    { question: 'Comment est calculé le taux de rétention à 90 jours ?', answer: 'Parmi les clients arrivés il y a au moins 90 jours, c’est la part de ceux qui étaient encore suivis 90 jours après leur arrivée. L’arrivée est la date d’invitation, le départ la date d’archivage. Les invitations sans réponse ne comptent pas.' },
+    { question: 'Pourquoi un ancien client apparaît-il en « Activité non visible » ?', answer: 'Quand vous archivez un client, vous perdez l’accès à ses séances. Ses mois de suivi restent comptés, mais RCoach ne peut plus dire s’il s’entraînait.' },
     { question: 'Pourquoi le réalisé de mon programme reste à zéro ?', answer: 'Seules les séances lancées depuis le programme sont comptées dans le réalisé. Une séance libre faite par le client n’y apparaît pas.' },
     { question: 'Les séries d’échauffement sont-elles comptées ?', answer: 'Non. Le volume par client, les séries et le tonnage des analyses de programme ne prennent en compte que les séries de travail.' },
   ],
@@ -29,7 +31,7 @@ RCoach vous donne deux niveaux de lecture : la page **Statistiques**, qui compar
 
 ## La page Statistiques
 
-Ouvrez **Statistiques** dans la navigation coach. La page présente l’activité récente de vos clients actifs.
+Ouvrez **Statistiques** dans la navigation coach. La page présente la rétention de vos clients et l’activité récente de vos clients actifs.
 
 ### Les trois chiffres clés
 
@@ -44,6 +46,26 @@ La carte **Clients à relancer** liste les clients actifs sans séance depuis 7 
 Touchez un nom pour ouvrir sa fiche et comprendre la situation. Quand tout le monde s’entraîne, la carte affiche **Tous vos clients actifs s’entraînent.**
 
 > **Astuce** : passez sur cette carte une fois par semaine. Un message court envoyé au bon moment évite souvent un décrochage. Voir [Communiquer avec vos athlètes](/help/coach/messages-athletes).
+
+### Rétention
+
+La section **Rétention** répond à une question simple : vos clients restent-ils ? Elle couvre les 12 derniers mois et ne lit que vos relations clients, les séances et les programmes. La nutrition et le poids de vos clients ne sont jamais utilisés.
+
+- **Rétention à 90 jours** : parmi les clients arrivés il y a au moins 90 jours, la part de ceux qui étaient encore suivis 90 jours après leur arrivée. Les taux à 30 et 60 jours sont affichés juste en dessous.
+- **Durée moyenne de suivi** : de l’invitation jusqu’à l’archivage, ou jusqu’à aujourd’hui pour les clients encore suivis.
+- **Adhérence moyenne** : la part des séances prévues dans vos programmes datés qui ont été faites. Une séance libre faite le même jour, la veille ou le lendemain compte comme faite.
+- **Clients à risque** : le nombre de clients signalés par le bloc **Qui a besoin de vous** du tableau de bord. Le lien **Voir qui a besoin de vous** vous y emmène.
+
+Le graphique **Clients par mois** répartit chaque mois vos clients suivis :
+
+- **Actifs** : au moins une séance dans le mois ;
+- **En pause** : toujours suivis, mais aucune séance dans le mois ;
+- **Activité non visible** : clients archivés depuis, dont vous ne voyez plus les séances ;
+- **Partis** : clients archivés dans le mois.
+
+Le graphique **Adhérence par mois** suit le pourcentage de séances prévues faites. Sous chaque graphique, **Voir les données** affiche le tableau des chiffres.
+
+> **Astuce** : une rétention à 90 jours qui baisse signale souvent un creux après le premier programme. Préparez le programme suivant avant la fin du précédent.
 
 ### Volume par client
 
