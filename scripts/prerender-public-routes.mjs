@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import http from 'node:http'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -115,7 +116,15 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const distDir = path.resolve(__dirname, '../dist')
 const previewPort = Number(process.env.PRERENDER_PORT ?? 4173)
 const previewOrigin = `http://127.0.0.1:${previewPort}`
-const prerenderConcurrency = Math.max(1, Number(process.env.PRERENDER_CONCURRENCY ?? 8))
+/**
+ * Pages rendues en parallèle : chaque page passe surtout du temps à attendre
+ * (`networkidle`), on dépasse donc le nombre de cœurs. 8 au minimum (machines
+ * de build Cloudflare), 12 au plus (au-delà, plus lent en local sur 20 cœurs).
+ */
+const prerenderConcurrency = Math.max(
+  1,
+  Number(process.env.PRERENDER_CONCURRENCY ?? Math.min(12, Math.max(8, os.availableParallelism()))),
+)
 /**
  * Au-delà de ce nombre de pages en échec (après essais), on arrête le rendu :
  * Nhost ou l'app est cassé, inutile d'attendre la fin pour échouer.
@@ -326,8 +335,10 @@ async function main() {
   const calculators = []
   const failures = []
 
+  // Simple sonde : un preview déjà lancé répond tout de suite. Attendre ici le
+  // délai complet (60 s) retardait d'autant chaque build où on le lance nous-mêmes.
   try {
-    await waitForServer(`${previewOrigin}/`)
+    await waitForServer(`${previewOrigin}/`, 1_000)
   } catch {
     preview = startPreview()
     startedPreview = true
