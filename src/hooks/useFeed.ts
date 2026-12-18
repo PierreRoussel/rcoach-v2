@@ -23,12 +23,16 @@ import {
   type FeedPostSnapshot,
 } from '@/lib/social/feed-post'
 import {
+  FEED_QUERY_KEY,
+  feedRefreshPredicateAfterPublish,
+  myFeedPostQueryKey,
+} from '@/lib/social/feed-query-keys'
+import {
   deleteFeedPhoto,
   fetchFeedPhotoObjectUrl,
   uploadFeedPhoto,
 } from '@/lib/storage/upload-feed-photo'
 
-const FEED_QUERY_KEY = ['feed-posts']
 const FEED_PAGE_SIZE = 30
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -71,7 +75,7 @@ export function useMyFeedPostId(workoutId: string | null | undefined, enabled = 
   const isServerWorkout = Boolean(workoutId && UUID_PATTERN.test(workoutId))
 
   return useQuery({
-    queryKey: [...FEED_QUERY_KEY, 'workout', workoutId],
+    queryKey: myFeedPostQueryKey(workoutId),
     enabled: isAuthenticated && enabled && isServerWorkout,
     queryFn: async () => {
       try {
@@ -145,7 +149,19 @@ export function usePublishFeedPost() {
         throw error
       }
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: FEED_QUERY_KEY }),
+    onSuccess: (postId, input) => {
+      // État « publiée » immédiat sur le récap, sans attendre le rechargement.
+      // L'identifiant vient de la réponse d'insertion : pas de relecture de cette clé, qui
+      // pourrait revenir vide (réplication, cache) et réactiver le bouton « Publier ».
+      if (!postId) {
+        return queryClient.invalidateQueries({ queryKey: FEED_QUERY_KEY })
+      }
+      queryClient.setQueryData(myFeedPostQueryKey(input.workoutId), postId)
+      return queryClient.invalidateQueries({
+        queryKey: FEED_QUERY_KEY,
+        predicate: feedRefreshPredicateAfterPublish(input.workoutId),
+      })
+    },
   })
 }
 

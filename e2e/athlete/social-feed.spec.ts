@@ -67,7 +67,7 @@ async function mockFeed(
   page: Page,
   posts: unknown[] = [],
   coachPosts: unknown[] = [],
-  options: { includeOwnPost?: boolean } = {},
+  options: { includeOwnPost?: boolean; ownPostLookupEmpty?: boolean } = {},
 ): Promise<FeedMock> {
   const state: FeedMock = { posts: [...posts], inserts: [], deletes: [] }
 
@@ -86,7 +86,9 @@ async function mockFeed(
       return
     }
     if (query.includes('GetMyFeedPostForWorkout')) {
-      const feed_posts = state.inserts.length > 0 ? [{ id: 'mine' }] : []
+      // ownPostLookupEmpty : la relecture ne voit pas encore la publication (cas signalé).
+      const feed_posts =
+        state.inserts.length > 0 && !options.ownPostLookupEmpty ? [{ id: 'mine' }] : []
       await route.fulfill({ json: { data: { feed_posts } } })
       return
     }
@@ -271,7 +273,7 @@ test.describe('fil Social', () => {
   test('fin de séance : rien n’est publié sans action, puis publication manuelle', async ({
     page,
   }) => {
-    const feed = await mockFeed(page)
+    const feed = await mockFeed(page, [], [], { ownPostLookupEmpty: true })
     await loginWithLocalAccount(page, account!)
     await page.goto('/app/workout/active?previewRecap=nowear')
     await prepareStablePage(page)
@@ -295,11 +297,19 @@ test.describe('fil Social', () => {
     await drawer.getByTestId('feed-publish-submit').click()
 
     await expect(drawer).toBeHidden()
+    await expect(
+      page.locator('[data-sonner-toast]').filter({ hasText: 'Séance publiée dans votre fil' }),
+    ).toBeVisible()
     await expect(publish).toHaveText('Publiée dans mon fil')
     await expect(publish).toBeDisabled()
     expect(feed.inserts).toHaveLength(1)
     expect(feed.inserts[0]).toMatchObject({ format: 'gauges', caption: 'Belle séance' })
     expect(feed.inserts[0].photo_file_id).toBeNull()
+
+    // Fermer le récap : retour à l'accueil, pas au formulaire « Nouvelle séance ».
+    await page.getByTestId('workout-recap-screen').getByRole('button', { name: 'Fermer' }).click()
+    await expect(page).toHaveURL(/\/app\/?$/)
+    await expect(page.getByRole('heading', { name: 'Nouvelle séance' })).toHaveCount(0)
   })
 
   // Déploiement sécurité (docs/deploiement-securite-2026-12.md) : en phase 2, le stockage

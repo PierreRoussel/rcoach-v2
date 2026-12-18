@@ -1,5 +1,6 @@
 import { Camera, Loader2 } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
+import { toast } from 'sonner'
 
 import { FeedPostTile } from '@/components/social/feed/FeedPostTile'
 import { Button } from '@/components/ui/button'
@@ -70,6 +71,9 @@ export function FeedPublishDrawer({ open, onOpenChange, workoutId, model }: Feed
         photo: format === 'photo' ? photo?.file : null,
       })
       onOpenChange(false)
+      toast.success('Séance publiée dans votre fil', {
+        description: 'Visible par vos amis.',
+      })
     } catch (publishError) {
       setError(
         describeActionError(publishError, 'Impossible de publier la séance.'),

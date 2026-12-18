@@ -827,6 +827,8 @@ function ActiveWorkoutPage() {
             setPublishOpen(false)
             setIsRecapFlow(false)
             setCelebrationQueue([])
+            // La séance est terminée : retour à l'accueil, pas au formulaire « Nouvelle séance ».
+            void navigate({ to: '/app', replace: true })
           }}
           onShare={() => setShareOpen(true)}
           onPublishToFeed={feedPostId.isSuccess ? () => setPublishOpen(true) : undefined}
