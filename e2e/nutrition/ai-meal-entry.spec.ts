@@ -123,6 +123,10 @@ test.describe('nutrition — saisie de repas assistée IA', () => {
     await expect(unknown.getByRole('link', { name: 'Créer l’aliment' })).toHaveAttribute('href', /name=plat/)
 
     await expect(page.getByTestId('ai-meal-add')).toHaveText('Ajouter (2 aliments · 387 kcal)')
+    // SPEC-LEGAL-004 : mention « estimation » sous les aliments estimés.
+    await expect(page.getByTestId('estimate-notice')).toHaveText(
+      'Estimation, ne remplace pas l’avis d’un professionnel de santé.',
+    )
     await prepareStablePage(page)
     await expect(page.locator('[data-slot="full-page-dialog"]')).toHaveScreenshot('ai-meal-entry-review.png')
 
@@ -135,6 +139,11 @@ test.describe('nutrition — saisie de repas assistée IA', () => {
 
     await chicken.getByRole('checkbox').click()
     await expect(page.getByTestId('ai-meal-add')).toHaveText('Ajouter (2 aliments · 710 kcal)')
+
+    // Recherche catalogue : champ focalisé à l'ouverture (focus géré, sans autoFocus).
+    await rice.getByRole('button', { name: 'Autre aliment' }).click()
+    await expect(page.getByRole('heading', { name: 'Choisir un aliment' })).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Rechercher un aliment' })).toBeFocused()
   })
 
   test('0 analyse restante : bouton désactivé et message de quota', async () => {

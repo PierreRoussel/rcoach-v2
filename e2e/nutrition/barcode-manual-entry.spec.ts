@@ -30,6 +30,8 @@ test.describe('scanner : saisie manuelle du code', () => {
     await manual.click()
 
     const input = page.getByLabel('Code-barres')
+    // Champ focalisé dès l'ouverture de la saisie manuelle.
+    await expect(input).toBeFocused()
     await input.fill('123')
     await page.getByRole('button', { name: 'Valider' }).click()
     await expect(page.getByText('Saisissez les 8 à 14 chiffres sous le code-barres.')).toBeVisible()

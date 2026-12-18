@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { FeedbackMessage } from '@/components/ui/feedback-message'
 import { FullPageDialog } from '@/components/ui/full-page-dialog'
 import { Textarea } from '@/components/ui/textarea'
+import { EstimateNotice } from '@/design-system'
 import { useAiMealUsageToday, useAnalyzeMealText } from '@/hooks/useAiMealEntry'
 import { useFoodMutations } from '@/hooks/useFoodFavorites'
 import type { FoodSearchResult } from '@/hooks/useFoodSearch'
@@ -203,16 +204,19 @@ export function AiMealEntrySheet({
           {message ? <FeedbackMessage variant={message.variant}>{message.text}</FeedbackMessage> : null}
 
           {reviewing ? (
-            <AiMealReviewList
-              matches={matches}
-              date={date}
-              mealType={mealType}
-              onToggle={(key, selected) => updateMatch(key, (match) => ({ ...match, selected }))}
-              onGramsChange={(key, grams) => updateMatch(key, (match) => setMatchGrams(match, grams))}
-              onPickFood={(key, food) => updateMatch(key, (match) => setMatchFood(match, food))}
-              onSearch={setSearchKey}
-              onQuickEntry={(key) => updateMatch(key, setMatchQuickEntry)}
-            />
+            <>
+              <AiMealReviewList
+                matches={matches}
+                date={date}
+                mealType={mealType}
+                onToggle={(key, selected) => updateMatch(key, (match) => ({ ...match, selected }))}
+                onGramsChange={(key, grams) => updateMatch(key, (match) => setMatchGrams(match, grams))}
+                onPickFood={(key, food) => updateMatch(key, (match) => setMatchFood(match, food))}
+                onSearch={setSearchKey}
+                onQuickEntry={(key) => updateMatch(key, setMatchQuickEntry)}
+              />
+              <EstimateNotice />
+            </>
           ) : (
             <>
               <label htmlFor="ai-meal-text" className="block text-[13px] font-semibold text-foreground">

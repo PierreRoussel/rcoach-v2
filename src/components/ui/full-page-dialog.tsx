@@ -1,9 +1,10 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { ArrowLeft } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { useOverlayReturnFocus } from '@/hooks/useOverlayReturnFocus'
+import { focusOnOpen } from '@/lib/ui/initial-focus'
 import { cn } from '@/lib/utils'
 
 type FullPageDialogProps = {
@@ -17,6 +18,8 @@ type FullPageDialogProps = {
   /** Libellé du bouton retour (« Fermer » par défaut, « Retour » pour une vue imbriquée). */
   closeLabel?: string
   className?: string
+  /** Champ focalisé à l'ouverture (sinon : bouton retour, premier élément focalisable). */
+  initialFocusRef?: RefObject<HTMLElement | null>
 }
 
 /**
@@ -32,8 +35,11 @@ export function FullPageDialog({
   footer,
   closeLabel = 'Fermer',
   className,
+  initialFocusRef,
 }: FullPageDialogProps) {
-  const returnFocus = useOverlayReturnFocus()
+  const returnFocus = useOverlayReturnFocus({
+    onOpenAutoFocus: initialFocusRef ? focusOnOpen(initialFocusRef) : undefined,
+  })
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>

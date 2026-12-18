@@ -1,7 +1,8 @@
-import { useEffect } from 'react'
 import { Flame, Snowflake, Sparkles } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { OverlayBackdropButton } from '@/components/ui/overlay-backdrop-button'
+import { useOverlayFocus } from '@/hooks/useOverlayFocus'
 import { cn } from '@/lib/utils'
 
 type NutritionStreakRecoveryCelebrationOverlayProps = {
@@ -35,20 +36,7 @@ export function NutritionStreakRecoveryCelebrationOverlay({
   streak,
   onClose,
 }: NutritionStreakRecoveryCelebrationOverlayProps) {
-  useEffect(() => {
-    if (!open) {
-      return
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        onClose()
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [open, onClose])
+  const overlayRef = useOverlayFocus<HTMLDivElement>(open, { onEscape: onClose })
 
   if (!open) {
     return null
@@ -60,11 +48,13 @@ export function NutritionStreakRecoveryCelebrationOverlay({
         'fixed inset-0 z-[60] flex items-center justify-center px-6',
         'animate-nutrition-recovery-bg-melt',
       )}
+      ref={overlayRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label="Série récupérée"
-      onClick={onClose}
     >
+      <OverlayBackdropButton onClick={onClose} />
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         {COLD_BLOBS.map((blob, index) => (
           <span
@@ -98,10 +88,7 @@ export function NutritionStreakRecoveryCelebrationOverlay({
         ))}
       </div>
 
-      <div
-        className="pointer-events-auto relative flex w-full max-w-sm flex-col items-center text-center"
-        onClick={(event) => event.stopPropagation()}
-      >
+      <div className="pointer-events-auto relative flex w-full max-w-sm flex-col items-center text-center">
         <div className="relative mb-8 flex size-36 items-center justify-center animate-nutrition-celebration-pop">
           <span className="absolute inset-0 animate-nutrition-recovery-glow rounded-full blur-xl" />
           <span className="absolute inset-3 animate-nutrition-celebration-ring rounded-full border bg-white/40 animate-nutrition-recovery-ring-border" />

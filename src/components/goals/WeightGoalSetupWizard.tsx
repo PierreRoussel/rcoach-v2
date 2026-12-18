@@ -23,6 +23,7 @@ import {
 import { FeedbackMessage } from '@/components/ui/feedback-message'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { EstimateNotice } from '@/design-system'
 import { useInsertWeightEntry } from '@/hooks/useWeightEntries'
 import {
   useNutritionSettings,
@@ -685,9 +686,7 @@ export function WeightGoalSetupWizard({
                     kcal/j
                   </span>
                 </div>
-                <p className="mt-3 text-xs text-muted-foreground">
-                  Estimation, ne remplace pas l’avis d’un professionnel de santé.
-                </p>
+                <EstimateNotice className="mt-3" />
               </div>
               {goalHealthNotice}
               {calorieHealthNotice}

@@ -610,7 +610,7 @@ export function ProgramCalendarTile({
             <div key={day.dateKey} className={classes} data-status={day.status}>
               <span>{Number(day.dateKey.slice(8))}</span>
               {events.slice(0, 2).map((label, index) => (
-                <span key={index} className="rcp-cal-ev" style={{ background: style.bg, color: style.fg }} title={`${style.label} · ${label}`}>
+                <span key={index} className="rcp-cal-ev" style={{ background: style.bg, boxShadow: `inset 3px 0 0 ${style.fg}` }} title={`${style.label} · ${label}`}>
                   {label}
                 </span>
               ))}
@@ -664,10 +664,10 @@ export function RecentSessionsTile({
                   workout.title || 'Séance'
                 )}
                 {workout.program_session_id ? (
-                  <span style={{ color: RC.gold, fontWeight: 600 }}> · programme</span>
+                  <span style={{ color: RC.goldText, fontWeight: 600 }}> · programme</span>
                 ) : null}
                 {workout.coach_prescription_id ? (
-                  <span style={{ color: RC.gold, fontWeight: 600 }}> · prescription</span>
+                  <span style={{ color: RC.goldText, fontWeight: 600 }}> · prescription</span>
                 ) : null}
               </span>
               <span style={{ color: RC.text2 }}>

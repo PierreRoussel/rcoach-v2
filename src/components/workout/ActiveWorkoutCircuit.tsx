@@ -53,6 +53,7 @@ import { isPlateCalculatorEligible } from '@/lib/workout/plate-calculator'
 import { isWarmupGeneratorEligible } from '@/lib/workout/warmup-sets'
 import { isWorkingSet } from '@/lib/workout/progressive-overload'
 import { Button } from '@/components/ui/button'
+import { EventBoundary } from '@/components/ui/event-boundary'
 
 type ActiveWorkoutCircuitProps = {
   exercises: ActiveExerciseEntry[]
@@ -519,10 +520,8 @@ export function ActiveWorkoutCircuit({
           }
 
           return (
-            <div
+            <EventBoundary
               className="flex min-h-8 items-center gap-1 rounded-2xl border border-line-strong px-2.5"
-              onClick={(event) => event.stopPropagation()}
-              onKeyDown={(event) => event.stopPropagation()}
             >
               <Label
                 htmlFor={`rest-${lineKeyOf(exercise, index)}`}
@@ -537,7 +536,7 @@ export function ActiveWorkoutCircuit({
                 className="h-6 w-9 min-w-0 rounded-none border-0 bg-transparent p-0 text-center font-data text-xs font-semibold text-text2 shadow-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus focus-visible:ring-0 md:text-xs [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [appearance:textfield]"
               />
               <span className="text-xs font-semibold text-text2">s</span>
-            </div>
+            </EventBoundary>
           )
         }}
         renderCollapsedSummary={(index) => {

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { parsePortionGramsInput } from '@/lib/nutrition/parse-portion-grams'
 import { describeActionError } from '@/lib/ui/query-error'
+import { focusOnOpen } from '@/lib/ui/initial-focus'
 
 type FoodPortionTypeDialogProps = {
   open: boolean
@@ -27,6 +28,7 @@ export function FoodPortionTypeDialog({
   onConfirm,
   isPending = false,
 }: FoodPortionTypeDialogProps) {
+  const portionNameRef = useRef<HTMLInputElement>(null)
   const [portionName, setPortionName] = useState('')
   const [portionSizeG, setPortionSizeG] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -67,7 +69,7 @@ export function FoodPortionTypeDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="rounded-2xl">
+      <DialogContent onOpenAutoFocus={focusOnOpen(portionNameRef)} className="rounded-2xl">
         <DialogHeader>
           <DialogTitle className="font-display font-black">Ajouter un type de portion</DialogTitle>
           <DialogDescription>
@@ -82,7 +84,7 @@ export function FoodPortionTypeDialog({
               placeholder="Ex. Tasse, Tranche, Pot…"
               value={portionName}
               onChange={(event) => setPortionName(event.target.value)}
-              autoFocus
+              ref={portionNameRef}
             />
           </div>
           <div className="space-y-2">

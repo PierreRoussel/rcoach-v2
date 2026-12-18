@@ -6,6 +6,7 @@ import { Sparkles, Target, TrendingDown, TrendingUp } from 'lucide-react'
 
 import { WeightGoalProjectionMiniChart } from '@/components/goals/WeightGoalProjectionMiniChart'
 import { Button } from '@/components/ui/button'
+import { EstimateNotice } from '@/design-system'
 import { useOverlayFocus } from '@/hooks/useOverlayFocus'
 import {
   Carousel,
@@ -223,6 +224,7 @@ export function WeightGoalSetupCelebrationOverlay({
                     goalType={goalType}
                   />
                 </div>
+                <EstimateNotice className="text-center" />
               </div>
             </CarouselItem>
 

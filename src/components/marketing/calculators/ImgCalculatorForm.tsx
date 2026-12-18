@@ -6,6 +6,7 @@ import {
 } from '@/components/marketing/calculators/AnthropometricFields'
 import { CalculatorResultPanel } from '@/components/marketing/calculators/CalculatorResultPanel'
 import { Button } from '@/components/ui/button'
+import { ESTIMATE_NOTICE_TEXT } from '@/design-system/components/estimate-notice'
 import { anthropometricSchema, fieldErrorsFromZod } from '@/lib/marketing/calculators-schemas'
 import {
   calculateBmi,
@@ -68,7 +69,7 @@ export function ImgCalculatorForm() {
             {
               label: 'Masse grasse estimée (IMG)',
               value: result.img,
-              hint: 'Formule Deurenberg — valeur arrondie',
+              hint: `${ESTIMATE_NOTICE_TEXT} Formule Deurenberg, valeur arrondie.`,
             },
             {
               label: 'Indice de masse corporelle (BMI)',

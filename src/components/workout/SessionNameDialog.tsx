@@ -18,6 +18,7 @@ import {
   type SessionMode,
 } from '@/lib/workout/session-mode'
 import { describeActionError } from '@/lib/ui/query-error'
+import { focusOnOpen } from '@/lib/ui/initial-focus'
 
 export type SessionNameDialogSessionConfig = {
   sessionMode: SessionMode
@@ -69,6 +70,7 @@ export function SessionNameDialog({
   )
   const [error, setError] = useState<string | null>(null)
   /** Bloque un second envoi (Entrée) tant que `onConfirm` n'a pas répondu. */
+  const nameInputRef = useRef<HTMLInputElement>(null)
   const submittingRef = useRef(false)
   const isEmom = sessionMode === 'emom'
 
@@ -140,7 +142,7 @@ export function SessionNameDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="rounded-2xl">
+      <DialogContent onOpenAutoFocus={focusOnOpen(nameInputRef)} className="rounded-2xl">
         <DialogHeader>
           <DialogTitle className="font-display font-black">{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
@@ -165,7 +167,7 @@ export function SessionNameDialog({
                 void handleConfirm()
               }
             }}
-            autoFocus
+            ref={nameInputRef}
           />
           {error ? (
             <p className="text-sm text-destructive" role="alert">

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -11,6 +11,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from '@/components/ui/drawer'
+import { focusOnOpen } from '@/lib/ui/initial-focus'
 
 export type QuickAddValues = {
   name: string
@@ -38,6 +39,7 @@ export function QuickAddSheet({
   onConfirm,
   isSubmitting = false,
 }: QuickAddSheetProps) {
+  const nameInputRef = useRef<HTMLInputElement>(null)
   const [name, setName] = useState('')
   const [calories, setCalories] = useState('')
   const [proteinG, setProteinG] = useState('')
@@ -76,7 +78,7 @@ export function QuickAddSheet({
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="max-h-[85vh] rounded-t-2xl">
+      <DrawerContent onOpenAutoFocus={focusOnOpen(nameInputRef)} className="max-h-[85vh] rounded-t-2xl">
         <DrawerHeader>
           <DrawerTitle>Ajout rapide</DrawerTitle>
           <DrawerDescription>
@@ -92,7 +94,7 @@ export function QuickAddSheet({
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder="Ex. Salade maison"
-              autoFocus
+              ref={nameInputRef}
             />
           </div>
 

@@ -101,7 +101,7 @@ export function WeeklyReviewActionButtons({
       </Button>
       {email ? (
         <Button variant="soft" size="sm" asChild>
-          <a href={weeklyReviewMailto(email, clientName, review)} aria-label={`Envoyer le bilan par email à ${clientName}`}>
+          <a href={weeklyReviewMailto(email, clientName, review)} aria-label={`Envoyer par email le bilan à ${clientName}`}>
             <Mail className="size-4" aria-hidden />
             Envoyer par email
           </a>

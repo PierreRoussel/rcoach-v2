@@ -7,6 +7,8 @@ export const RC = {
   text2: 'var(--recap-text2)',
   text3: 'var(--recap-text3)',
   gold: 'var(--recap-gold)',
+  /** Or lisible en texte (AA) : à préférer à `gold` pour un libellé. */
+  goldText: 'var(--recap-gold-text)',
   orange: 'var(--recap-orange)',
   green: 'var(--recap-green)',
   blue: 'var(--recap-blue)',

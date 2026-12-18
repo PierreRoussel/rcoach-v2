@@ -8,6 +8,7 @@ import {
 } from '../helpers/auth'
 import { expectNoAxeViolations, type AxeExclusion } from '../helpers/axe'
 import { dismissAccountDialogs, NHOST_GRAPHQL_URL, prepareStablePage } from '../helpers/stable'
+import { writeActiveDraft } from '../helpers/workout-draft'
 
 /**
  * SPEC-A11Y-001 — audit axe-core (WCAG 2.1 A/AA) des pages clés, en Crème (clair)
@@ -33,6 +34,7 @@ const PUBLIC_PAGES: AuditedPage[] = [
   { name: 'confidentialité', path: '/legal/privacy' },
   { name: 'suppression de compte', path: '/legal/suppression-compte' },
   { name: 'connexion', path: '/auth/login' },
+  { name: 'inscription', path: '/auth/register' },
 ]
 
 const ATHLETE_PAGES: AuditedPage[] = [
@@ -41,6 +43,8 @@ const ATHLETE_PAGES: AuditedPage[] = [
   { name: 'objectif poids', path: '/app/goals' },
   { name: 'historique', path: '/app/workouts' },
   { name: 'profil', path: '/app/profile' },
+  { name: 'ajout d’aliment', path: '/app/diet/add?mealType=lunch' },
+  { name: 'offres premium', path: '/app/premium' },
 ]
 
 const COACH_PAGES: AuditedPage[] = [
@@ -121,6 +125,106 @@ for (const colorMode of COLOR_MODES) {
         await expectNoAxeViolations(page, target.exclusions)
       })
     }
+  })
+}
+
+/** Séance libre locale (brouillon IndexedDB) : rien n'est enregistré côté serveur. */
+const AUDIT_DRAFT = {
+  id: 'current',
+  title: 'Audit axe',
+  startedAt: new Date(Date.now() - 5 * 60_000).toISOString(),
+  sessionMode: 'circuit',
+  defaultRestSeconds: 90,
+  activeStepIndex: 0,
+  lastCompletedStep: null,
+  sourceTemplateId: null,
+  exercises: [
+    {
+      lineKey: 'axe-line',
+      exerciseId: '00000000-0000-4000-8000-0000000a11e1',
+      exerciseName: 'Développé couché',
+      exerciseNameFr: 'Développé couché',
+      muscleGroup: 'chest',
+      equipment: 'barbell',
+      trackingMode: 'auto',
+      defaultRestSeconds: 90,
+      sets: [0, 1].map((setIndex) => ({
+        setIndex,
+        setType: 'normal',
+        weightKg: 20,
+        reps: 10,
+        restSeconds: 90,
+        completedAt: null,
+      })),
+    },
+  ],
+}
+
+/** Pas d'appel Open Food Facts réel pendant l'audit de l'ajout d'aliment. */
+async function mockOffLive(page: Page) {
+  await page.route(/openfoodfacts\.org|\/api\/off/, (route) => route.fulfill({ json: { products: [], hits: [] } }))
+}
+
+/** Parcours qui demandent une interaction ou un état local (SPEC-A11Y-001). */
+for (const colorMode of COLOR_MODES) {
+  test.describe(`audit axe — parcours athlète (${colorMode})`, () => {
+    test.skip(!account, 'Pas de compte de test dans .local/test-account.md')
+    // Connexion + recherche catalogue réelle : plus long qu'un simple chargement de page.
+    test.slow()
+
+    test.beforeEach(async ({ page }) => {
+      await useColorMode(page, colorMode)
+      await blockGraphqlMutations(page)
+      await signIn(page, account!)
+    })
+
+    test('séance active (brouillon local)', async ({ page }) => {
+      await dismissAccountDialogs(page)
+      await writeActiveDraft(page, AUDIT_DRAFT)
+      try {
+        await page.goto('/app/workout/active')
+        await dismissAccountDialogs(page)
+        await expect(page.getByRole('button', { name: 'Terminer la séance' }).first()).toBeVisible({ timeout: 30_000 })
+        await prepareStablePage(page)
+        await expectNoAxeViolations(page)
+      } finally {
+        await writeActiveDraft(page, null)
+      }
+    })
+
+    test('ajout d’aliment : feuille de portion ouverte', async ({ page }) => {
+      await mockOffLive(page)
+      await page.goto('/app/diet/add?mealType=lunch')
+      await dismissAccountDialogs(page)
+      await page.locator('#food-search').fill('riz cuit')
+      const result = page.locator('button[title]').filter({ hasText: /riz/i }).first()
+      await expect(result).toBeVisible({ timeout: 20_000 })
+      await result.click()
+      await expect(page.getByRole('dialog').locator('label[for="portion-quantity"]')).toBeVisible()
+      await prepareStablePage(page)
+      await expectNoAxeViolations(page)
+    })
+  })
+
+  test.describe(`audit axe — fiche client coach (${colorMode})`, () => {
+    test.skip(!coachAccount, 'Pas de compte coach dans .local/test-account.md')
+
+    test('fiche client (/coach/clients/:id)', async ({ page }) => {
+      await useColorMode(page, colorMode)
+      await blockGraphqlMutations(page)
+      await signIn(page, coachAccount!)
+      await page.goto('/coach')
+      await dismissAccountDialogs(page)
+      // La ligne « Moi-même » (profil sportif du coach) n'est pas une fiche client.
+      const row = page.getByTestId('coach-portfolio-row').filter({ hasNotText: 'Moi-même' }).first()
+      await expect(page.getByTestId('coach-portfolio-row').first()).toBeVisible({ timeout: 30_000 })
+      test.skip((await row.count()) === 0, 'Aucun client actif sur le compte coach')
+      await row.click()
+      await expect(page).toHaveURL(/\/coach\/clients\/[^/]+$/)
+      await expect(page.getByTestId('client-tile-risk')).toBeVisible({ timeout: 30_000 })
+      await waitForContent(page)
+      await expectNoAxeViolations(page)
+    })
   })
 }
 

@@ -53,6 +53,8 @@ test.describe('public calculators', () => {
     const result = page.getByTestId('calculator-result')
     await expect(result).toBeVisible()
     await expect(result).toContainText(/%/)
+    // SPEC-LEGAL-004 : mention « estimation » à côté de la masse grasse estimée.
+    await expect(result).toContainText('Estimation, ne remplace pas l’avis d’un professionnel de santé.')
   })
 
   test('DEJ page explains the formula, activity multipliers and FAQ', async ({ page }) => {

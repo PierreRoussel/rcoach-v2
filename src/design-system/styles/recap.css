@@ -13,6 +13,8 @@
   --recap-text3: #b5b1a9;
   --recap-mute: #8b8a86;
   --recap-gold: #d8b26e;
+  /* Or en texte (libellés, mentions) : identique au picto sur Obsidienne, remappé en coach. */
+  --recap-gold-text: var(--recap-gold);
   --recap-orange: #e58f5f;
   --recap-green: #8dbfa3;
   --recap-chip-green: #2e3c3a;
@@ -91,7 +93,7 @@
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--recap-gold);
+  color: var(--recap-gold-text);
 }
 .rcp-chip {
   display: inline-flex;
@@ -394,6 +396,8 @@
   --recap-text3: var(--text3);
   --recap-mute: var(--text3);
   --recap-gold: var(--accent-ui);
+  /* `accent-ui` reste réservé aux pictos et anneaux (3:1) ; le texte passe en `brand-accent` (AA). */
+  --recap-gold-text: var(--brand-accent);
   --recap-orange: var(--flame);
   --recap-green: var(--sage);
   --recap-blue: var(--prot);
@@ -481,8 +485,13 @@
   color: var(--recap-text2);
   min-width: 0;
 }
+/* Jour hors du mois : sans fond et numéro atténué en couleur (pas d'opacité sur du texte). */
 .rcp-cal-d.is-out {
-  opacity: 0.35;
+  background: transparent;
+}
+.rcp-cal-d.is-out > span:first-child {
+  color: var(--recap-mute);
+  font-weight: 600;
 }
 .rcp-cal-d.is-today {
   box-shadow: inset 0 0 0 2px var(--recap-gold);
@@ -491,9 +500,11 @@
   font-weight: 700;
   color: var(--recap-text);
 }
+/* Statut porté par le fond teinté et le liseré (couleur passée en style) ; texte en clair. */
 .rcp-cal-ev {
   border-radius: 6px;
-  padding: 1px 6px;
+  padding: 1px 6px 1px 8px;
+  color: var(--recap-text);
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
