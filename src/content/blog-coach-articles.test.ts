@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest'
 import { blogContentManifest } from '@/lib/seo/blog-content.manifest'
 
 /**
- * Articles du blog destinés aux coachs : résumé citable en tête, FAQ du JSON-LD
- * aussi visible dans la page, maillage vers l’aide coach et couverture générée.
+ * Articles du blog destinés aux coachs : résumé citable en tête, FAQ (meta.faq,
+ * rendue par BlogArticleLayout), maillage vers l’aide coach et couverture générée.
  */
 const ROOT = process.cwd()
 const COACH_SLUGS = [
@@ -29,12 +29,9 @@ describe.each(COACH_SLUGS)('article coach %s', (slug) => {
     expect(body.startsWith('**En bref :**')).toBe(true)
   })
 
-  it('rend visibles toutes les questions de la FAQ (JSON-LD FAQPage)', () => {
+  it('a une FAQ dans meta.faq, rendue par le layout (pas en double dans le MDX)', () => {
     expect(questions.length).toBeGreaterThanOrEqual(3)
-    expect(body).toMatch(/^## Questions fréquentes$/m)
-    for (const question of questions) {
-      expect(body, question).toContain(`### ${question}`)
-    }
+    expect(body).not.toMatch(/^## Questions fréquentes$/m)
   })
 
   it('cite ses sources et renvoie vers l’aide coach, la page coachs et d’autres articles', () => {

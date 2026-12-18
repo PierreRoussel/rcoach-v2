@@ -29,3 +29,15 @@ export function extractMdxH2Headings(mdxSource: string): BlogHeading[] {
 
   return headings
 }
+export type BlogFaqItem = { question: string; answer: string }
+
+/** Titre de la FAQ rendue par le layout en fin d'article (depuis `meta.faq`). */
+export const BLOG_FAQ_HEADING: BlogHeading = {
+  id: 'questions-frequentes',
+  title: 'Questions fréquentes',
+}
+
+/** Sommaire de l'article : titres H2 du MDX, puis la FAQ si l'article en a une. */
+export function blogTocHeadings(headings: BlogHeading[], faq: BlogFaqItem[] | undefined): BlogHeading[] {
+  return faq && faq.length > 0 ? [...headings, BLOG_FAQ_HEADING] : headings
+}
