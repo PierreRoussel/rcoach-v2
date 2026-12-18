@@ -134,6 +134,26 @@ export default defineConfig(({ mode }) => {
       },
     })]),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        // Regroupement des micro-chunks (sans toucher au découpage par route) : sans
+        // groupes, Rolldown éclate le code commun en ~100 fichiers de quelques centaines
+        // d'octets (icônes, fonctions date-fns, hooks), soit autant de requêtes.
+        // - `$initial` : modules chargés au démarrage de toute façon → un chunk vendor
+        //   (node_modules, stable d'une version à l'autre) + le reste fusionné à l'entrée ;
+        // - icônes lucide et date-fns des routes paresseuses : un chunk chacun (< 10 Ko gzip).
+        codeSplitting: {
+          groups: [
+            { name: 'vendor', tags: ['$initial'], test: /node_modules[\\/]/, priority: 4 },
+            { name: 'app-initial', tags: ['$initial'], priority: 3 },
+            { name: 'lucide', test: /node_modules[\\/]lucide-react[\\/]/, priority: 2 },
+            { name: 'date-fns', test: /node_modules[\\/]date-fns[\\/]/, priority: 2 },
+          ],
+        },
+      },
+    },
+  },
   resolve: {
     dedupe: ['@capacitor/core'],
     alias: [
