@@ -8,6 +8,8 @@ import {
 } from '../../../scripts/lib/public-routes.mjs'
 import {
   CLOUDFLARE_ROUTES_MAX_RULES,
+  LLMS_FULL_CALCULATORS_HEADING,
+  appendLlmsFullCalculatorText,
   PRERENDER_DIR_WILDCARDS,
   buildCloudflareRoutesJson,
   buildLlmsFullTxt,
@@ -296,6 +298,36 @@ describe('llms-full.txt', () => {
       expect(out).toContain(`URL: https://rcoach.fr/blog/${post.slug}`)
     }
     expect(out).not.toMatch(/<AppScreenshot|export const meta/)
+  })
+})
+
+describe('llms-full.txt — calculators', () => {
+  const pages = [
+    {
+      path: '/outils/dej',
+      title: 'Dépense énergétique journalière',
+      description: 'Calculez votre DEJ.',
+      markdown: '### Exemple chiffré\n\n1. BMR = 1 698,75 kcal',
+      faq: [{ question: 'DEJ et TDEE ?', answer: 'Oui.' }],
+    },
+    { path: '/outils/bmr', title: 'Métabolisme de base (BMR)', description: 'BMR.', markdown: 'Formule.' },
+  ]
+
+  it('appends each calculator (sorted by path) with its URL, method and FAQ', () => {
+    const out = appendLlmsFullCalculatorText('# RCoach\n\n# Full text of blog articles (French)\n\nx\n', 'https://rcoach.fr/', pages)
+    expect(out).toContain(`${LLMS_FULL_CALCULATORS_HEADING}\n\n## Métabolisme de base (BMR)\n\nURL: https://rcoach.fr/outils/bmr`)
+    expect(out.indexOf('/outils/bmr')).toBeLessThan(out.indexOf('/outils/dej'))
+    expect(out).toContain('### Exemple chiffré\n\n1. BMR = 1 698,75 kcal\n\n### FAQ\n\n**DEJ et TDEE ?**\nOui.')
+    expect(out.startsWith('# RCoach\n\n# Full text of blog articles (French)\n\nx')).toBe(true)
+  })
+
+  it('replaces the section instead of duplicating it when the prerender runs again', () => {
+    const once = appendLlmsFullCalculatorText('# RCoach\n', 'https://rcoach.fr', pages)
+    const twice = appendLlmsFullCalculatorText(once, 'https://rcoach.fr', pages)
+    expect(twice).toBe(once)
+    const withTail = appendLlmsFullCalculatorText(`${once}\n# Full text of help center pages (French)\n\nh\n`, 'https://rcoach.fr', pages)
+    expect(withTail.split(LLMS_FULL_CALCULATORS_HEADING)).toHaveLength(2)
+    expect(withTail).toContain('# Full text of help center pages (French)\n\nh')
   })
 })
 

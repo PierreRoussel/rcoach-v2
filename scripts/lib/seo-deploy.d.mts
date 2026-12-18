@@ -53,3 +53,15 @@ export function buildLlmsFullTxt(
     faq?: ReadonlyArray<{ question: string; answer: string }>
   }>,
 ): string
+export const LLMS_FULL_CALCULATORS_HEADING: string
+export function appendLlmsFullCalculatorText(
+  llmsFullText: string,
+  siteUrl: string,
+  pages: ReadonlyArray<{
+    path: string
+    title: string
+    description: string
+    markdown: string
+    faq?: ReadonlyArray<{ question: string; answer: string }>
+  }>,
+): string
