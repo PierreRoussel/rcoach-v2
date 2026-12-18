@@ -80,9 +80,15 @@
   - import des modèles personnels du coach ;
   - instantanés (une modification du programme n'altère pas l'historique de l'athlète) ;
   - statistiques par programme (volume par muscle) ;
-  - prescriptions de séance avec commentaire du coach et suivi des écarts.
+  - prescriptions de séance avec commentaire du coach et suivi des écarts ;
+  - duplication d'un programme en brouillon sans client (mêmes séances figées, même durée, début aujourd'hui), via les mutations d'insertion existantes, sans migration ;
+  - modèles de séance : saisie rapide « séries × reps » (`4x8-12 @ 60 kg`, parseur de l'import de séance réutilisé) et réordonnancement des exercices par boutons Monter / Descendre (clavier, tactile).
 - **Critères d'acceptation** :
   - [ ] Modifier un programme déjà assigné ne modifie pas les séances déjà réalisées. Couvert par des tests unitaires sur les instantanés.
+  - [x] Un nom de programme manquant est signalé sous le champ (focus, `aria-invalid`) ; l'enregistrement de l'en-tête est confirmé par « Programme enregistré » ; quitter un programme dont l'en-tête est modifié demande « Quitter sans enregistrer ? » en nommant les champs. Unitaire `src/lib/coach/program-editor-form.test.ts`, e2e `e2e/coach/program-editor-ux.spec.ts`.
+  - [x] « Dupliquer » crée un brouillon sans client avec les séances du programme et l'ouvre. Mêmes tests.
+  - [x] La fiche client mène au programme en cours (« Modifier le programme ») et à son prévu / réalisé. e2e `e2e/coach/program-editor-ux.spec.ts`.
+  - [x] Saisie rapide des séries et réordonnancement sans glisser-déposer dans l'éditeur de modèle. Unitaires `src/lib/session-import/quick-sets.test.ts`, `src/lib/workout/reorder-move.test.ts`, e2e `e2e/coach/template-editor-quick-entry.spec.ts`.
 
 ### SPEC-COACH-006 — Notifications du coach
 
@@ -178,7 +184,7 @@
 
 ### SPEC-COACH-012 — Modèles de programmes réutilisables et marketplace interne
 
-- **Priorité** : P2 | **Statut** : partiel (bibliothèque de programmes et import de modèles personnels)
+- **Priorité** : P2 | **Statut** : partiel (bibliothèque de programmes, import de modèles personnels, duplication d'un programme en brouillon sans paramètres : SPEC-COACH-005)
 - **Critères d'acceptation** :
   - [ ] Un programme peut être dupliqué en « modèle », avec des paramètres : nombre de semaines, jours par semaine, niveau.
   - [ ] Une progression automatique peut être définie par semaine (+2,5 % de charge, +1 répétition, semaine de décharge toutes les N semaines). Un aperçu de la semaine N est affiché avant l'assignation.
