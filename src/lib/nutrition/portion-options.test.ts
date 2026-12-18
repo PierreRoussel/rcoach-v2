@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import {
   buildPortionOptions,
+  formatPortionOptionLabel,
+  portionQuantityLabel,
   portionInputFromOption,
   portionToStoredFields,
   resolveDefaultPortionSelection,
@@ -135,5 +137,23 @@ describe('portionToStoredFields', () => {
       quantity_g: 75,
       servings: null,
     })
+  })
+})
+
+describe('libellés des options de portion', () => {
+  const grams = { id: 'grams', label: 'Grammes', sizeG: null, kind: 'grams' } as const
+  const pot = { id: 'default', label: 'pot', sizeG: 125, kind: 'portion' } as const
+  const hundred = { id: 'default', label: '100 g', sizeG: 100, kind: 'portion' } as const
+
+  it('ne répète pas le poids quand le libellé est déjà « 100 g »', () => {
+    expect(formatPortionOptionLabel(hundred)).toBe('100 g')
+    expect(formatPortionOptionLabel(pot)).toBe('pot (125 g)')
+    expect(formatPortionOptionLabel(grams)).toBe('Grammes')
+  })
+
+  it('libellé du champ quantité : grammes ou nombre de portions', () => {
+    expect(portionQuantityLabel(grams)).toBe('Quantité (g)')
+    expect(portionQuantityLabel(pot)).toBe('Nombre de portions · pot (125 g)')
+    expect(portionQuantityLabel(hundred)).toBe('Nombre de portions · 100 g')
   })
 })

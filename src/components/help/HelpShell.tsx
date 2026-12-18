@@ -55,7 +55,7 @@ export function HelpContactCard({ subject }: { subject: string }) {
       </p>
       <a
         href={supportMailto(subject)}
-        className="mt-3 inline-flex text-sm font-semibold text-primary underline-offset-2 hover:underline"
+        className="mt-3 inline-flex text-sm font-semibold text-brand-accent underline-offset-2 hover:underline"
       >
         {SUPPORT_EMAIL}
       </a>

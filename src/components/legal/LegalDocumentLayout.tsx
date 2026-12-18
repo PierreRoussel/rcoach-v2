@@ -37,7 +37,7 @@ export function LegalDocumentLayout({
         <BrandLogo compact />
         <StandaloneDocumentLink
           path={LEGAL_PATHS.help}
-          className="text-sm font-medium text-primary underline-offset-2 hover:underline"
+          className="text-sm font-medium text-brand-accent underline-offset-2 hover:underline"
         >
           Aide & support
         </StandaloneDocumentLink>
@@ -74,7 +74,7 @@ export function LegalDocumentLayout({
       <footer className="mt-12 border-t border-border pt-6 text-sm text-muted-foreground">
         <p>
           Une question ?{' '}
-          <a className="font-medium text-primary underline-offset-2 hover:underline" href={supportMailto('Question RCoach')}>
+          <a className="font-medium text-brand-accent underline-offset-2 hover:underline" href={supportMailto('Question RCoach')}>
             Contactez le support
           </a>
         </p>

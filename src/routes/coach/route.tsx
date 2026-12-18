@@ -128,7 +128,7 @@ function CoachLayout() {
                 className={cn(
                   'flex min-h-10 items-center gap-2.5 rounded-xl px-3 py-2 focus-visible:outline-3 focus-visible:outline-offset-3',
                   isActive
-                    ? 'bg-sidebar-accent font-semibold text-sidebar-primary'
+                    ? 'bg-sidebar-accent font-bold text-brand-accent'
                     : 'text-sidebar-foreground hover:bg-sidebar-accent',
                 )}
               >

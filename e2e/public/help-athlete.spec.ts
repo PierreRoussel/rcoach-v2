@@ -25,6 +25,28 @@ test.describe('centre d’aide athlète (public)', () => {
     await expect(page.getByTestId('help-athlete-index')).toBeVisible()
   })
 
+  test('/help : liens lisibles (brand-accent) et carte contact sans contour', async ({ page }) => {
+    await page.goto('/help')
+    await prepareStablePage(page)
+
+    const brandAccent = await page.evaluate(() => {
+      const probe = document.createElement('span')
+      probe.className = 'text-brand-accent'
+      document.body.append(probe)
+      const color = getComputedStyle(probe).color
+      probe.remove()
+      return color
+    })
+    const mail = page.getByRole('link', { name: 'support@rcoach.fr' }).first()
+    await expect(mail).toHaveCSS('color', brandAccent)
+    await expect(page.getByRole('link', { name: 'Supprimer son compte et ses données' })).toHaveCSS(
+      'color',
+      brandAccent,
+    )
+    const card = page.getByRole('heading', { name: 'Nous contacter' }).locator('..')
+    await expect(card).toHaveCSS('border-top-width', '0px')
+  })
+
   test('sommaire : rubriques, 10 guides, un seul H1, canonical', async ({ page }) => {
     await page.goto('/help/athlete')
     await prepareStablePage(page)

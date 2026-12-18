@@ -12,7 +12,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { FormMessage } from '@/components/ui/form'
 import { LegalLinksRow } from '@/components/legal/LegalLinksRow'
 import { AccountDataExportSection } from '@/components/profile/AccountDataExportSection'
@@ -106,7 +106,7 @@ export function AccountLegalSupportSection() {
                   href={PLAY_SUBSCRIPTIONS_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-2 inline-flex font-medium text-primary underline-offset-2 hover:underline"
+                  className="mt-2 inline-flex font-medium text-brand-accent underline-offset-2 hover:underline"
                 >
                   Gérer mes abonnements Google Play
                 </a>
@@ -120,6 +120,7 @@ export function AccountLegalSupportSection() {
             <AlertDialogFooter>
               <AlertDialogCancel disabled={isDeleting}>Annuler</AlertDialogCancel>
               <AlertDialogAction
+                className={buttonVariants({ variant: 'destructive' })}
                 disabled={isDeleting}
                 onClick={(event) => {
                   event.preventDefault()

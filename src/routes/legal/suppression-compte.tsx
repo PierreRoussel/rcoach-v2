@@ -19,7 +19,7 @@ function AccountDeletionPage() {
       <div className="space-y-8">
         <section
           aria-labelledby="suppression-actions"
-          className="rounded-2xl border border-border bg-card p-6"
+          className="rounded-[20px] bg-surface p-5"
         >
           <h2 id="suppression-actions" className="font-display text-lg font-bold">
             Supprimer mon compte maintenant

@@ -36,6 +36,7 @@ import { useWeightEntries } from '@/hooks/useWeightEntries'
 import { useWeightGoalProjectionBackfill } from '@/hooks/useWeightGoalProjectionBackfill'
 import { useUpdateWeightGoal, useResolvedWeightGoal } from '@/hooks/useWeightGoal'
 import {
+  formatDailyCalorieGap,
   formatWeightKg,
   goalProgressPercent,
   hasTdeeProfileData,
@@ -348,8 +349,8 @@ export function GoalsPage({
                       </p>
                       <p className="text-muted-foreground">
                         Encore {formatWeightKg(projection.remainingKg)} à{' '}
-                        {goal.goal_type === 'lose' ? 'perdre' : 'gagner'} avec un
-                        déficit de {Math.abs(projection.dailyDeficitKcal)} kcal/j.
+                        {goal.goal_type === 'lose' ? 'perdre' : 'gagner'} avec un{' '}
+                        {formatDailyCalorieGap(projection.dailyDeficitKcal)}.
                       </p>
                       {projection.isStale ? (
                         <p className="text-xs text-muted-foreground">

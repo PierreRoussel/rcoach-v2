@@ -62,6 +62,8 @@ test.describe('suppression de compte : avertissement abonnement', () => {
     await page.getByRole('button', { name: 'Supprimer mon compte' }).click()
     const dialog = page.getByRole('alertdialog')
     await expect(dialog.getByText(/sera résilié automatiquement/)).toBeVisible()
+    // Action irréversible : bouton de confirmation au style destructif.
+    await expect(dialog.getByRole('button', { name: 'Confirmer la suppression' })).toHaveClass(/bg-destructive/)
     await dialog.getByRole('button', { name: 'Annuler' }).click()
   })
 })

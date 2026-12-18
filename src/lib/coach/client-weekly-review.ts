@@ -21,7 +21,7 @@ import {
   type PlannedSession,
 } from '@/lib/coach/client-insights'
 import { NOT_SHARED_HINT, type CoachDataAccess } from '@/lib/coach/data-sharing'
-import { countLabel } from '@/lib/i18n/plural'
+import { countLabel, pluralWord } from '@/lib/i18n/plural'
 import { estimateOneRepMax } from '@/lib/stats/strength-benchmarks'
 
 export type WeeklyRecord = {
@@ -295,7 +295,7 @@ export function sessionsSummary(review: ClientWeeklyReview): string {
   const done = countLabel(sessions.done, 'séance réalisée', 'séances réalisées')
   if (sessions.planned === 0) return `${done} (aucune séance planifiée)`
   const upcoming = sessions.upcoming > 0 ? `, ${sessions.upcoming} à venir` : ''
-  return `${done} · ${sessions.plannedDone} / ${sessions.planned} prévues faites${upcoming}`
+  return `${done} · ${sessions.plannedDone} / ${sessions.planned} ${pluralWord(sessions.planned, 'prévue faite', 'prévues faites')}${upcoming}`
 }
 
 export function volumeSummary(review: ClientWeeklyReview): string {

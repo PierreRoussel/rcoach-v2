@@ -47,29 +47,32 @@ export function CoachSharingNoticeBanner() {
       data-testid="coach-sharing-notice"
     >
       <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
-      <div className="min-w-0 flex-1 space-y-1">
-        <p className="text-sm font-bold text-foreground">
-          Poids, mensurations et nutrition : avec l’accord de vos athlètes
-        </p>
-        <p className="text-sm text-text2">
-          Ce sont des données de santé : chaque athlète choisit ce qu’il vous partage.{' '}
-          <span data-testid="coach-sharing-notice-count">
-            {summary.full} client{summary.full > 1 ? 's' : ''} sur {summary.active} partage
-            {summary.full > 1 ? 'nt' : ''} tout.
-          </span>{' '}
-          Demandez-leur depuis leur fiche.
-        </p>
+      {/* Mobile : texte puis bouton empilés (sinon le texte est écrasé en colonne étroite). */}
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-3 sm:flex-row">
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="text-sm font-bold text-foreground">
+            Poids, mensurations et nutrition : avec l’accord de vos athlètes
+          </p>
+          <p className="text-sm text-text2">
+            Ce sont des données de santé : chaque athlète choisit ce qu’il vous partage.{' '}
+            <span data-testid="coach-sharing-notice-count">
+              {summary.full} client{summary.full > 1 ? 's' : ''} sur {summary.active} partage
+              {summary.full > 1 ? 'nt' : ''} tout.
+            </span>{' '}
+            Demandez-leur depuis leur fiche.
+          </p>
+        </div>
+        <Button variant="tonal" size="sm" className="shrink-0 bg-surface" asChild>
+          <Link to="/coach/clients">
+            Voir les clients
+            <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        </Button>
       </div>
-      <Button variant="tonal" size="sm" className="shrink-0 bg-surface" asChild>
-        <Link to="/coach/clients">
-          Voir les clients
-          <ArrowRight className="size-4" aria-hidden />
-        </Link>
-      </Button>
       <Button
         variant="ghost"
         size="icon"
-        className="size-9 shrink-0 bg-transparent"
+        className="size-11 shrink-0 bg-transparent md:size-9"
         onClick={dismiss}
         aria-label="Masquer"
       >

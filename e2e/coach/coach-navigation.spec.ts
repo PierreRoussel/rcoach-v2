@@ -50,6 +50,19 @@ test.describe('navigation de l’espace coach', () => {
       await drawer.getByRole('button', { name: 'Déconnexion' }).click()
     } else {
       await expect(nav.getByRole('link', { name: 'Tableau de bord' })).toBeVisible()
+      // Page active : libellé en brand-accent (contraste AA), pas en champagne CTA.
+      const activeColor = await nav
+        .getByRole('link', { name: 'Clients' })
+        .evaluate((element) => getComputedStyle(element).color)
+      const brandAccent = await page.evaluate(() => {
+        const probe = document.createElement('span')
+        probe.className = 'text-brand-accent'
+        document.body.append(probe)
+        const color = getComputedStyle(probe).color
+        probe.remove()
+        return color
+      })
+      expect(activeColor).toBe(brandAccent)
       await page.getByRole('button', { name: 'Déconnexion' }).click()
     }
     await expect(page).toHaveURL(/\/auth\/login/, { timeout: 30_000 })

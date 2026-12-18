@@ -101,7 +101,7 @@ export function AccountDataExportSection() {
       <Button
         variant="soft"
         size="sm"
-        className="mt-3"
+        className="mt-3 bg-surface"
         disabled={isRunning || !user}
         onClick={() => void handleExport()}
       >

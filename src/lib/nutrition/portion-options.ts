@@ -1,5 +1,5 @@
 import type { FoodPortionType } from '@/hooks/useFoodRenameAndPortions'
-import type { PortionInput } from '@/lib/nutrition/nutrient-math'
+import { formatNutrient, type PortionInput } from '@/lib/nutrition/nutrient-math'
 import {
   findStandardPortions,
   hasGenericDefaultPortion,
@@ -17,6 +17,22 @@ export type PortionOption = {
   label: string
   sizeG: number | null
   kind: 'grams' | 'portion'
+}
+
+/**
+ * Libellé d'une option de portion : « pot (125 g) », « Grammes », et « 100 g » plutôt que
+ * « 100 g (100 g) » quand le libellé porte déjà le poids.
+ */
+export function formatPortionOptionLabel(option: PortionOption): string {
+  if (option.kind === 'grams') return option.label
+  const grams = `${formatNutrient(option.sizeG ?? 0)} g`
+  return option.label.trim() === grams ? grams : `${option.label} (${grams})`
+}
+
+/** Libellé du champ quantité : « Quantité (g) » ou « Nombre de portions · pot (125 g) ». */
+export function portionQuantityLabel(option: PortionOption): string {
+  if (option.kind === 'grams') return 'Quantité (g)'
+  return `Nombre de portions · ${formatPortionOptionLabel(option)}`
 }
 
 function isWholeNumberRatio(value: number) {

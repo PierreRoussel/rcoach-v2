@@ -114,6 +114,31 @@ test.describe('nutrition — recherche d’aliments', () => {
     }
   })
 
+  test('choix de portion : options lisibles en entier, cibles de 44 px', async () => {
+    await page.goto('/app/diet/add?mealType=lunch')
+    await dismissAccountDialogs(page)
+    await page.locator('#food-search').fill('riz cuit')
+    const result = page.locator('button[title]').filter({ hasText: /riz/i }).first()
+    await expect(result).toBeVisible({ timeout: 20_000 })
+    await result.click()
+
+    const sheet = page.getByRole('dialog')
+    const quantity = sheet.locator('label[for="portion-quantity"]')
+    await expect(quantity).toBeVisible()
+    const options = sheet.getByRole('radio')
+    expect(await options.count()).toBeGreaterThan(1)
+    for (const option of await options.all()) {
+      // Aucun libellé tronqué par la répartition en largeurs égales.
+      const clipped = await option.evaluate((element) => element.scrollWidth - element.clientWidth)
+      expect(clipped).toBeLessThanOrEqual(1)
+      expect((await option.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+      await expect(option).not.toHaveText(/(\d+) g \(\1 g\)/)
+    }
+    await options.last().click()
+    await expect(quantity).toHaveText(/^(Quantité \(g\)|Nombre de portions · .+)$/)
+    await page.keyboard.press('Escape')
+  })
+
   test('aucun résultat → « Créer « … » » préremplit la création', async () => {
     await page.goto('/app/diet/add?mealType=lunch')
     await dismissAccountDialogs(page)

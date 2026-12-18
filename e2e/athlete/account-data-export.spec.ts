@@ -21,6 +21,12 @@ test.describe('profil : export de mes données', () => {
     const section = page.getByTestId('account-data-export')
     await section.scrollIntoViewIfNeeded()
     await expect(section.getByRole('heading', { name: 'Exporter mes données' })).toBeVisible()
+    // Le bouton tonal ne se confond pas avec le fond surface2 du bloc.
+    const [buttonBg, sectionBg] = await section.evaluate((element) => [
+      getComputedStyle(element.querySelector('button')!).backgroundColor,
+      getComputedStyle(element).backgroundColor,
+    ])
+    expect(buttonBg).not.toBe(sectionBg)
 
     const downloadPromise = page.waitForEvent('download', { timeout: 90_000 })
     await section.getByRole('button', { name: 'Exporter mes données' }).click()

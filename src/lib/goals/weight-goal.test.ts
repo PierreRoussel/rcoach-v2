@@ -4,6 +4,7 @@ import {
   adjustWeightKg,
   buildProjectionPersistPayload,
   computeProjectionSnapshot,
+  formatDailyCalorieGap,
   inferWeightGoalType,
   institutionWeightSnapshot,
   isMaintainGoalInRange,
@@ -600,5 +601,13 @@ describe('refreshAndMergeProjection', () => {
     expect(merged.projectedDate!.getTime()).toBeLessThan(
       new Date(existing.projected_completion_at).getTime(),
     )
+  })
+})
+
+describe('formatDailyCalorieGap', () => {
+  it('déficit pour une perte, surplus pour une prise de masse', () => {
+    expect(formatDailyCalorieGap(300)).toBe('déficit de 300 kcal/j')
+    expect(formatDailyCalorieGap(-300)).toBe('surplus de 300 kcal/j')
+    expect(formatDailyCalorieGap(0)).toBe('déficit de 0 kcal/j')
   })
 })

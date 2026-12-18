@@ -32,6 +32,7 @@ import {
   type AdaptiveDecision,
 } from '@/lib/goals/adaptive-calorie-target'
 import type { WeightGoal } from '@/lib/goals/weight-goal'
+import { countLabel } from '@/lib/i18n/plural'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { TDEE_CONFIDENCE_LABELS, type WeighInEntry } from '@/lib/nutrition/adaptive-tdee'
 import { addDays, toDateKey } from '@/lib/nutrition/dates'
@@ -117,7 +118,7 @@ function InsufficientState({ result }: { result: Extract<AdaptiveCalorieTarget, 
   return (
     <div data-testid="adaptive-calorie-target-insufficient" className="space-y-3">
       <p className="font-semibold">
-        Pas encore assez de données ({result.loggedDays} jours sur {result.requiredLoggedDays})
+        Pas encore assez de données ({countLabel(result.loggedDays, 'jour')} sur {result.requiredLoggedDays})
       </p>
       <p className="text-muted-foreground">
         Pour estimer votre dépense réelle, RCoach compare ce que vous mangez à l’évolution de
@@ -130,7 +131,7 @@ function InsufficientState({ result }: { result: Extract<AdaptiveCalorieTarget, 
       <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
         {missingDays > 0 ? (
           <li>
-            Notez tous vos repas pendant encore {missingDays} jour{missingDays > 1 ? 's' : ''}.
+            Notez tous vos repas pendant encore {countLabel(missingDays, 'jour')}.
           </li>
         ) : null}
         {missingWeighIns > 0 ? (

@@ -142,5 +142,14 @@ test.describe('fiche client coach : bilan de la semaine', () => {
     await expect(tile.getByTestId('weekly-review-stats')).toBeVisible({ timeout: 30_000 })
     const overflow = await tile.evaluate((element) => element.scrollWidth - element.clientWidth)
     expect(overflow).toBeLessThanOrEqual(1)
+    // Grille des tuiles sur une seule colonne : aucune tuile écrasée ni chevauchée
+    // (une tuile « span 2 » ne doit pas créer de 2ᵉ colonne implicite).
+    const widths = await tile.evaluate((element) => {
+      const grid = element.parentElement!
+      const gridWidth = grid.getBoundingClientRect().width
+      return [...grid.children].map((child) => child.getBoundingClientRect().width / gridWidth)
+    })
+    expect(widths.length).toBeGreaterThan(3)
+    for (const ratio of widths) expect(ratio).toBeGreaterThan(0.97)
   })
 })
