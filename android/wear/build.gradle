@@ -91,4 +91,7 @@ dependencies {
     implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.4'
     implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.8.4'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0'
+
+    // Tests JVM de la logique pure (formatage, décompte) : même version que le module :app.
+    testImplementation "junit:junit:$junitVersion"
 }

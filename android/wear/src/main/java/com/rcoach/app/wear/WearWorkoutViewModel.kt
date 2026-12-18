@@ -1,6 +1,7 @@
 package com.rcoach.app.wear
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
@@ -43,6 +44,10 @@ data class WearUiState(
     // P2-07 : consignes éditables au poignet (renvoyées avec completeStep).
     val rpe: Double? = null,
     val setType: String = WearSetTypes.NORMAL,
+    // Dernière commande non transmise (téléphone hors de portée) ; effacé au prochain snapshot.
+    val commandFailed: Boolean = false,
+    // `false` si aucun téléphone n'est joignable (vérifié à l'ouverture / reprise de l'app).
+    val phoneReachable: Boolean = true,
 )
 
 /** P2-07 : types de série acceptés par le téléphone (sanitizeWatchSetEdits). */
@@ -73,6 +78,7 @@ object WearRpe {
 class WearWorkoutViewModel(
     private val repository: WearSyncRepository,
     private val defaultSessionTitle: String,
+    private val defaultExerciseName: String,
     private val appContext: Context,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(WearUiState())
@@ -84,7 +90,8 @@ class WearWorkoutViewModel(
     private var restCompleteHapticFired = false
 
     init {
-        repository.onSnapshot = { json -> applySnapshot(json) }
+        // Une seule source pour le ViewModel : le pont (qui rejoue le dernier snapshot connu).
+        repository.onSnapshot = { json -> WearSessionBridge.emitSnapshot(json) }
         repository.start()
         viewModelScope.launch {
             WearSessionBridge.snapshots.collect { json ->
@@ -94,8 +101,27 @@ class WearWorkoutViewModel(
     }
 
     override fun onCleared() {
+        repository.onSnapshot = null
         repository.stop()
         super.onCleared()
+    }
+
+    /** Vérifie la connexion au téléphone (ouverture / reprise de l'app). */
+    fun refreshPhoneConnection() {
+        viewModelScope.launch {
+            val reachable = repository.isPhoneReachable()
+            _uiState.value = _uiState.value.copy(phoneReachable = reachable)
+        }
+    }
+
+    private fun sendCommand(command: JSONObject) {
+        viewModelScope.launch {
+            val sent = repository.sendCommand(command.toString())
+            _uiState.value = _uiState.value.copy(
+                commandFailed = !sent,
+                phoneReachable = if (sent) true else _uiState.value.phoneReachable,
+            )
+        }
     }
 
     private fun applySnapshot(json: JSONObject) {
@@ -106,7 +132,7 @@ class WearWorkoutViewModel(
             restJob?.cancel()
             totalSteps = 0
             activeStepIndex = 0
-            _uiState.value = WearUiState()
+            _uiState.value = WearUiState(phoneReachable = _uiState.value.phoneReachable)
             return
         }
 
@@ -119,7 +145,7 @@ class WearWorkoutViewModel(
         val restTargetSeconds = json.optInt("restTargetSeconds", restSecondsLeft)
         val nextStepLabel = json.optString("nextStepLabel", "").ifBlank { null }
 
-        val exerciseName = currentStep?.optString("exerciseName", "Exercice") ?: "Exercice"
+        val exerciseName = currentStep?.optString("exerciseName", "")?.ifBlank { null } ?: defaultExerciseName
         val setNumber = currentStep?.optInt("setNumber", 1) ?: 1
         val totalSets = currentStep?.optInt("totalSets", 0) ?: 0
         val exerciseIndex = currentStep?.optInt("exerciseIndex", 0) ?: 0
@@ -186,7 +212,7 @@ class WearWorkoutViewModel(
 
         _uiState.value = WearUiState(
             sessionActive = true,
-            title = json.optString("title", defaultSessionTitle),
+            title = json.optString("title", "").ifBlank { defaultSessionTitle },
             exerciseName = exerciseName,
             setNumber = setNumber,
             totalSets = totalSets,
@@ -209,6 +235,8 @@ class WearWorkoutViewModel(
             canGoNext = totalSteps > 0 && activeStepIndex < totalSteps - 1,
             rpe = rpe,
             setType = setType,
+            // Un snapshot peut venir du cache local : il ne prouve pas que le téléphone est joignable.
+            phoneReachable = previous.phoneReachable,
         )
 
         if (isResting) {
@@ -237,14 +265,11 @@ class WearWorkoutViewModel(
     }
 
     fun adjustRest(deltaSeconds: Int) {
-        viewModelScope.launch {
-            repository.sendCommand(
-                JSONObject()
-                    .put("type", "adjustRest")
-                    .put("deltaSeconds", deltaSeconds)
-                    .toString(),
-            )
-        }
+        sendCommand(
+            JSONObject()
+                .put("type", "adjustRest")
+                .put("deltaSeconds", deltaSeconds),
+        )
     }
 
     fun logSet() {
@@ -260,39 +285,35 @@ class WearWorkoutViewModel(
             .put("rpe", current.rpe ?: JSONObject.NULL)
             .put("setType", current.setType)
 
-        viewModelScope.launch {
-            repository.sendCommand(command.toString())
-        }
+        sendCommand(command)
     }
 
     fun goToPreviousStep() {
         if (!_uiState.value.canGoPrev) return
-        viewModelScope.launch {
-            repository.sendCommand(JSONObject().put("type", "prevExercise").toString())
-        }
+        sendCommand(JSONObject().put("type", "prevExercise"))
     }
 
     fun goToNextStep() {
         if (!_uiState.value.canGoNext) return
-        viewModelScope.launch {
-            repository.sendCommand(JSONObject().put("type", "nextExercise").toString())
-        }
+        sendCommand(JSONObject().put("type", "nextExercise"))
     }
 
     fun skipRest() {
         restJob?.cancel()
         restCompleteHapticFired = false
-        viewModelScope.launch {
-            repository.sendCommand(JSONObject().put("type", "skipRest").toString())
-        }
+        sendCommand(JSONObject().put("type", "skipRest"))
     }
 
     private fun startLocalRestTimer(seconds: Int) {
         restJob?.cancel()
-        restCompleteHapticFired = false
+        // Le téléphone republie le repos toutes les 10 s : ne revibrer que si le repos a été
+        // relancé ou prolongé (secondes > 0), pas sur une republication à 0.
+        if (seconds > 0) restCompleteHapticFired = false
+        val deadline = SystemClock.elapsedRealtime() + seconds.coerceAtLeast(0) * 1000L
         restJob = viewModelScope.launch {
-            var remaining = seconds
-            while (remaining >= 0) {
+            while (true) {
+                val now = SystemClock.elapsedRealtime()
+                val remaining = WearRestClock.secondsRemaining(deadline, now)
                 _uiState.value = _uiState.value.copy(isResting = true, restSecondsLeft = remaining)
                 if (remaining == 0) {
                     if (!restCompleteHapticFired) {
@@ -301,8 +322,7 @@ class WearWorkoutViewModel(
                     }
                     break
                 }
-                delay(1000)
-                remaining -= 1
+                delay(WearRestClock.millisUntilNextTick(deadline, now))
             }
         }
     }
