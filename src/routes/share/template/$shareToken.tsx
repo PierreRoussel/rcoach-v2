@@ -5,6 +5,8 @@ import { SharedTemplateMenu } from '@/components/workout/SharedTemplateMenu'
 import { TemplatePreviewContent } from '@/components/workout/TemplatePreviewContent'
 import { BrandLogo, PageHeader, Pill } from '@/design-system'
 import { useSharedTemplateByToken } from '@/hooks/useTemplateSharing'
+import { PageMeta } from '@/lib/seo/PageMeta'
+import { sharedTemplateMeta } from '@/lib/seo/share-meta'
 import {
   formatEmomTemplateMeta,
   getTemplateSessionLabel,
@@ -19,10 +21,17 @@ export const Route = createFileRoute('/share/template/$shareToken')({
 function SharedTemplatePage() {
   const { shareToken } = Route.useParams()
   const { data: template, isLoading, error } = useSharedTemplateByToken(shareToken)
+  const meta = sharedTemplateMeta(
+    template ? { name: template.name, exerciseCount: template.workout_template_exercises.length } : null,
+  )
+  const pageMeta = (
+    <PageMeta noIndex title={meta.title} description={meta.description} path={`/share/template/${shareToken}`} />
+  )
 
   if (isLoading) {
     return (
       <div className="mx-auto min-h-svh max-w-lg bg-background p-4">
+        {pageMeta}
         <p className="text-sm text-muted-foreground">Chargement…</p>
       </div>
     )
@@ -31,6 +40,7 @@ function SharedTemplatePage() {
   if (error || !template) {
     return (
       <div className="mx-auto min-h-svh max-w-lg bg-background p-4">
+        {pageMeta}
         <BrandLogo compact />
         <p className="mt-6 text-sm text-destructive">
           {describeActionError(error, 'Modèle introuvable.')}
@@ -43,6 +53,7 @@ function SharedTemplatePage() {
 
   return (
     <div className="mx-auto min-h-svh max-w-lg bg-background p-4">
+      {pageMeta}
       <BrandLogo compact />
       <div className="mt-6 space-y-4">
         <div className="flex items-start justify-between gap-3">

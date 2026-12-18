@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 
 import { CalculatorDisclaimer } from '@/components/marketing/calculators/CalculatorDisclaimer'
+import { CalculatorMethodSection } from '@/components/marketing/calculators/CalculatorMethodSection'
 import { JsonLdScript } from '@/components/marketing/JsonLdScript'
 import { MarketingCta } from '@/components/marketing/MarketingCta'
 import { MarketingFaq } from '@/components/marketing/MarketingFaq'
@@ -66,6 +67,8 @@ export function CalculatorToolPage({ tool, children }: CalculatorToolPageProps) 
           </Button>
         </div>
       </section>
+
+      <CalculatorMethodSection tool={tool} />
 
       <MarketingFaq items={tool.faq} />
       <MarketingCta

@@ -1,0 +1,126 @@
+export const meta = {
+  title: 'Calculer ses macros pour la sèche ou la prise de masse',
+  description:
+    'Méthode pas à pas pour calculer ses macros en sèche ou en prise de masse : calories d’entretien, déficit ou surplus, protéines, lipides puis glucides, avec un exemple chiffré à 75 kg.',
+  publishedAt: '2026-12-18',
+  category: 'nutrition',
+  tags: ['macros', 'sèche', 'prise de masse', 'calories', 'protéines'],
+  coverImage: '/blog/covers/calculer-macros-seche-prise-de-masse.webp',
+  relatedSlugs: ['proteines-par-jour-musculation', 'maintien-calorique-estimation', 'comment-suivre-ses-macros'],
+  faq: [
+    {
+      question: 'Dans quel ordre calculer ses macros ?',
+      answer:
+        'D’abord les calories du jour (entretien, puis déficit ou surplus), ensuite les protéines en grammes par kilo de poids de corps, puis les lipides avec un minimum à respecter, et enfin les glucides, qui prennent les calories restantes.',
+    },
+    {
+      question: 'Combien de protéines en sèche et en prise de masse ?',
+      answer:
+        'Un repère courant en musculation est de 1,6 à 2,2 g par kilo de poids de corps et par jour en prise de masse, et un peu plus en sèche, souvent 2,0 à 2,4 g/kg, pour limiter la perte de muscle pendant le déficit.',
+    },
+    {
+      question: 'Quel déficit calorique pour une sèche ?',
+      answer:
+        'Un déficit modéré, de l’ordre de 300 à 500 kcal par jour, permet le plus souvent de perdre autour de 0,5 à 1 % du poids de corps par semaine tout en gardant de la force. Dans RCoach, l’objectif « perdre » propose l’entretien moins 500 kcal, modifiable.',
+    },
+    {
+      question: 'Quel surplus calorique pour une prise de masse ?',
+      answer:
+        'Un surplus léger, de l’ordre de 200 à 300 kcal par jour, limite la prise de gras. Dans RCoach, l’objectif « prendre » propose l’entretien plus 300 kcal. Visez une prise de poids lente, de l’ordre de 0,25 à 0,5 % du poids de corps par semaine.',
+    },
+    {
+      question: 'Faut-il recalculer ses macros en cours de route ?',
+      answer:
+        'Oui, quand la tendance de poids ne suit plus l’objectif pendant 2 à 3 semaines, ou après une variation de poids de quelques kilos. Ajustez les calories par paliers d’environ 100 à 200 kcal, en touchant d’abord aux glucides ou aux lipides et en gardant les protéines stables.',
+    },
+  ],
+}
+
+**En bref :** pour calculer ses macros, on fixe d’abord les **calories du jour** (entretien, moins un déficit en sèche ou plus un surplus en prise de masse), puis les **protéines** en grammes par kilo, les **lipides** avec un plancher, et les **glucides** avec le reste. Un gramme de protéines ou de glucides apporte 4 kcal, un gramme de lipides 9 kcal.
+
+Les macronutriments (« macros ») sont les protéines, les glucides et les lipides. Les compter sert à deux choses : atteindre un apport en protéines suffisant pour construire ou préserver le muscle, et contrôler les calories totales, qui décident de l’évolution du poids. La méthode ci-dessous tient en quatre étapes et un calcul de quelques minutes.
+
+## Étape 1 : estimer ses calories d’entretien
+
+Les calories d’entretien, ou DEJ (dépense énergétique journalière, TDEE en anglais), sont la quantité d’énergie qui garde le poids stable. Une première estimation se calcule avec le [calculateur DEJ](/outils/dej) : métabolisme de base selon l’équation de Mifflin-St Jeor, multiplié par un coefficient d’activité (1,2 pour un mode de vie sédentaire à 1,9 pour un sport intense quotidien).
+
+Exemple pour un homme de 30 ans, 175 cm, 75 kg, qui s’entraîne 3 à 5 fois par semaine (niveau « modéré », × 1,55) :
+
+- métabolisme de base : 10 × 75 + 6,25 × 175 − 5 × 30 + 5 = 1 698,75 kcal ;
+- calories d’entretien : 1 698,75 × 1,55 ≈ **2 633 kcal par jour**.
+
+Ce chiffre reste une estimation. Le vrai entretien se lit sur la durée, en comparant ce que vous mangez à la tendance de votre poids : c’est le sujet de l’article [Maintien calorique : l’estimer avec ses repas et son poids réels](/blog/maintien-calorique-estimation).
+
+## Étape 2 : appliquer un déficit ou un surplus
+
+<div className="overflow-x-auto">
+<table>
+  <thead>
+    <tr><th>Objectif</th><th>Ajustement courant</th><th>Proposé par RCoach</th><th>Rythme visé</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Sèche</td><td>−300 à −500 kcal/jour</td><td>Entretien − 500 kcal</td><td>≈ 0,5 à 1 % du poids par semaine</td></tr>
+    <tr><td>Maintien</td><td>0</td><td>Entretien</td><td>Poids stable</td></tr>
+    <tr><td>Prise de masse</td><td>+200 à +300 kcal/jour</td><td>Entretien + 300 kcal</td><td>≈ 0,25 à 0,5 % du poids par semaine</td></tr>
+  </tbody>
+</table>
+</div>
+
+Dans l’application, la proposition ne descend jamais sous 1 200 kcal par jour et reste modifiable. Un déficit plus agressif fait perdre du poids plus vite, mais au prix de la force à l’entraînement et d’une faim plus difficile à tenir. Pour un objectif de poids chiffré et une échéance, voir [Objectif poids : méthode progressive](/blog/objectif-poids-methode-progressive).
+
+Pour notre exemple : **2 133 kcal** en sèche, **2 933 kcal** en prise de masse.
+
+## Étape 3 : fixer les protéines, puis les lipides
+
+**Les protéines d’abord.** Elles se calculent en grammes par kilo de poids de corps, pas en pourcentage : c’est ce qui protège le muscle quand les calories baissent. Les repères détaillés sont dans [Combien de protéines par jour en musculation ?](/blog/proteines-par-jour-musculation) :
+
+- prise de masse : 1,6 à 2,2 g/kg ;
+- sèche : 2,0 à 2,4 g/kg, la fourchette haute aidant à préserver le muscle en déficit.
+
+**Les lipides ensuite.** Ils participent notamment au fonctionnement hormonal : en pratique, on évite de descendre durablement sous 0,6 à 0,8 g par kilo, soit environ 20 à 25 % des calories. En prise de masse, 0,8 à 1 g/kg laisse de la marge.
+
+## Étape 4 : compléter avec les glucides
+
+Les glucides prennent toutes les calories restantes. Ce sont eux qui alimentent les séances de musculation intenses : en sèche, c’est souvent la macro qui baisse le plus.
+
+Calcul : glucides (g) = [calories − (protéines × 4) − (lipides × 9)] ÷ 4.
+
+## Exemple complet pour 75 kg
+
+<div className="overflow-x-auto">
+<table>
+  <thead>
+    <tr><th></th><th>Sèche</th><th>Prise de masse</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Calories du jour</td><td>2 133 kcal</td><td>2 933 kcal</td></tr>
+    <tr><td>Protéines</td><td>2,0 g/kg → 150 g (600 kcal)</td><td>1,8 g/kg → 135 g (540 kcal)</td></tr>
+    <tr><td>Lipides</td><td>0,8 g/kg → 60 g (540 kcal)</td><td>1,0 g/kg → 75 g (675 kcal)</td></tr>
+    <tr><td>Glucides</td><td>(2 133 − 600 − 540) ÷ 4 ≈ 248 g</td><td>(2 933 − 540 − 675) ÷ 4 ≈ 430 g</td></tr>
+    <tr><td>Répartition en %</td><td>28 % P · 25 % L · 47 % G</td><td>18 % P · 23 % L · 59 % G</td></tr>
+  </tbody>
+</table>
+</div>
+
+La dernière ligne sert à saisir l’objectif dans une application qui raisonne en pourcentages : pourcentage = grammes × kcal par gramme ÷ calories du jour × 100, arrondi pour que le total fasse 100 %.
+
+## Saisir et suivre ses macros dans RCoach
+
+<AppScreenshot shot={3} alt="Journal nutrition RCoach avec calories et macros du jour" caption="Calories et macros du jour, repas après repas." />
+
+Dans RCoach, l’objectif se règle dans **Profil › Mon suivi › Objectifs nutrition** : calculateur TDEE, calories du jour et **Macros (% des kcal)**, soit la répartition glucides / protéines / lipides en pourcentage (40 / 30 / 30 par défaut). L’application convertit ensuite la répartition en grammes et affiche, à chaque repas enregistré, ce qu’il reste pour la journée. Le guide [Tenir son journal alimentaire](/help/athlete/journal-alimentaire) détaille la saisie, et [Comment suivre ses macros au quotidien](/blog/comment-suivre-ses-macros) les habitudes qui rendent le suivi tenable.
+
+## Les erreurs fréquentes
+
+1. **Calculer les protéines en pourcentage.** 30 % de 1 800 kcal ne donnent que 135 g : selon le poids, cela peut être trop peu en sèche. Partez des grammes par kilo.
+2. **Changer les macros tous les trois jours.** Le poids fluctue d’un jour à l’autre avec l’eau et le sel. Jugez sur la moyenne de 2 à 3 semaines.
+3. **Couper les lipides presque à zéro** pour garder des glucides : gardez le plancher indiqué plus haut.
+4. **Oublier les boissons et les sauces**, souvent la plus grosse source d’écart entre le journal et la réalité.
+
+Pour une sèche, l’article [Macros et sèche : garder la performance](/blog/macros-seche-performance) complète cette méthode ; pour une prise de masse, voir [Nutrition et prise de masse musculaire](/blog/conseils-nutrition-prise-de-masse).
+
+## Pour aller plus loin
+
+- [Calculateur de métabolisme de base (BMR)](/outils/bmr)
+- [Calculateur DEJ / TDEE](/outils/dej)
+- [Application nutrition RCoach](/application-nutrition)

@@ -54,4 +54,37 @@ test.describe('public calculators', () => {
     await expect(result).toBeVisible()
     await expect(result).toContainText(/%/)
   })
+
+  test('DEJ page explains the formula, activity multipliers and FAQ', async ({ page }) => {
+    await page.goto('/outils/dej')
+    await prepareStablePage(page)
+
+    const method = page.getByTestId('calculator-method')
+    await expect(method.getByRole('heading', { level: 2, name: 'Comment est-ce calculé ?' })).toBeVisible()
+    await expect(method.getByText('DEJ = BMR × coefficient d’activité')).toBeVisible()
+    const table = method.getByRole('table')
+    await expect(table.getByRole('row')).toHaveCount(6)
+    await expect(table).toContainText('1,375')
+    await expect(page.getByTestId('calculator-method-example')).toContainText('1,55')
+    await expect(method.getByRole('link', { name: /Maintien calorique/ })).toHaveAttribute(
+      'href',
+      '/blog/maintien-calorique-estimation',
+    )
+
+    const faqJsonLd = await page
+      .locator('script[type="application/ld+json"]')
+      .evaluateAll((nodes) => nodes.map((node) => node.textContent ?? '').join('\n'))
+    expect(faqJsonLd).toContain('"FAQPage"')
+    expect(faqJsonLd).toContain('Comment la DEJ est-elle calculée ?')
+  })
+
+  test('IMG page shows the Deurenberg worked example', async ({ page }) => {
+    await page.goto('/outils/img')
+    await prepareStablePage(page)
+
+    const method = page.getByTestId('calculator-method')
+    await expect(method).toContainText('1,2 × IMC + 0,23 × âge')
+    await expect(page.getByTestId('calculator-method-example')).toContainText('24,49')
+    await expect(method.getByRole('table')).toHaveCount(0)
+  })
 })

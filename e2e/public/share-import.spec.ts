@@ -25,6 +25,20 @@ test.describe('share import routes', () => {
     await expect(page.getByText(/modèle introuvable|erreur graphql|configuration/i)).toBeVisible()
     await expect(page.getByText(/something went wrong/i)).toHaveCount(0)
   })
+  for (const kind of ['workout', 'template'] as const) {
+    test(`shared ${kind} page is noindex with its own title`, async ({ page }) => {
+      await page.goto(`/share/${kind}/${UNKNOWN_SHARE_TOKEN}`)
+      await prepareStablePage(page)
+
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow')
+      await expect(page).toHaveTitle(kind === 'workout' ? /^Séance partagée — RCoach$/ : /^Modèle de séance partagé — RCoach$/)
+      await expect(page.locator('meta[property="og:image:alt"]')).toHaveCount(1)
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        `https://rcoach.fr/share/${kind}/${UNKNOWN_SHARE_TOKEN}`,
+      )
+    })
+  }
 
   test('shared template: raw Hasura error is replaced by a French message', async ({ page }) => {
     const rawMessage = 'database query error: invalid input syntax for type uuid'

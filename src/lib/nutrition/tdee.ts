@@ -1,6 +1,7 @@
 import type { ActivityLevel, NutritionGoal, NutritionSex } from '@/lib/nutrition/types'
 
-const ACTIVITY_MULTIPLIERS: Record<ActivityLevel, number> = {
+/** Coefficients d’activité appliqués au BMR (exportés pour la page méthode des calculateurs). */
+export const ACTIVITY_MULTIPLIERS: Record<ActivityLevel, number> = {
   sedentary: 1.2,
   light: 1.375,
   moderate: 1.55,
