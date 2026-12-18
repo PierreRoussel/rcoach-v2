@@ -74,9 +74,3 @@ function MacroPctSlider({
     </div>
   )
 }
-
-export const DEFAULT_MACRO_DISTRIBUTION: Record<MacroDistributionKey, number> = {
-  carbs: 40,
-  protein: 30,
-  fat: 30,
-}
