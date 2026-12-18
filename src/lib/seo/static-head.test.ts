@@ -32,6 +32,13 @@ describe('index.html SEO defaults', () => {
     }
   })
 
+  it('describes the default share image (size and alt) like PageMeta', () => {
+    expect(html).toMatch(/property="og:image:alt" content="[^"]+"/)
+    expect(html).toMatch(/name="twitter:image:alt" content="[^"]+"/)
+    expect(html).toContain('property="og:image:width" content="1200"')
+    expect(html).toContain('property="og:image:height" content="630"')
+  })
+
   it('keeps a fallback title for routes without PageMeta', () => {
     expect(html).toMatch(/<title data-default-title>[^<]+<\/title>/)
   })

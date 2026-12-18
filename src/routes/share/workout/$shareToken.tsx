@@ -10,6 +10,8 @@ import { WorkoutStoryData } from '@/components/workout/recap/WorkoutStories'
 import { BrandLogo, PageHeader, Pill } from '@/design-system'
 import { useSharedWorkoutStory } from '@/hooks/useWorkoutRecap'
 import { useSharedWorkoutByToken } from '@/hooks/useWorkoutSharing'
+import { PageMeta } from '@/lib/seo/PageMeta'
+import { sharedWorkoutMeta } from '@/lib/seo/share-meta'
 import {
   computeWorkoutVolume,
   formatWorkoutVolume,
@@ -23,10 +25,23 @@ function SharedWorkoutPage() {
   const { shareToken } = Route.useParams()
   const { data: workout, isLoading, error } = useSharedWorkoutByToken(shareToken)
   const story = useSharedWorkoutStory(workout, shareToken)
+  const meta = sharedWorkoutMeta(
+    workout
+      ? {
+          title: workout.title,
+          exerciseCount: workout.workout_exercises.length,
+          volumeLabel: formatWorkoutVolume(computeWorkoutVolume(workout)),
+        }
+      : null,
+  )
+  const pageMeta = (
+    <PageMeta noIndex title={meta.title} description={meta.description} path={`/share/workout/${shareToken}`} />
+  )
 
   if (isLoading) {
     return (
       <div className="mx-auto min-h-svh max-w-lg bg-background p-4">
+        {pageMeta}
         <p className="text-sm text-muted-foreground">Chargement...</p>
       </div>
     )
@@ -35,6 +50,7 @@ function SharedWorkoutPage() {
   if (error || !workout) {
     return (
       <div className="mx-auto min-h-svh max-w-lg bg-background p-4">
+        {pageMeta}
         <BrandLogo compact />
         <p className="mt-6 text-sm text-destructive">
           {error instanceof Error ? error.message : 'Séance introuvable.'}
@@ -58,6 +74,7 @@ function SharedWorkoutPage() {
 
   return (
     <div className="mx-auto min-h-svh max-w-lg bg-background p-4">
+      {pageMeta}
       <BrandLogo compact />
       <div className="mt-6 space-y-4">
         {story.model && !story.isLoading ? (
