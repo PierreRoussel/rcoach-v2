@@ -19,6 +19,8 @@ type RepsSelectProps = {
   variant?: 'default' | 'inline'
   rowState?: SetRowState
   onChange: (value: number) => void
+  /** Nom accessible du déclencheur (par défaut sans numéro de série). */
+  ariaLabel?: string
 }
 
 function buildRepOptions(value: number | null | undefined) {
@@ -44,6 +46,7 @@ export function RepsSelect({
   variant = 'default',
   rowState = 'todo',
   onChange,
+  ariaLabel = 'Choisir le nombre de répétitions',
 }: RepsSelectProps) {
   const [open, setOpen] = useState(false)
   const listRef = useRef<HTMLDivElement>(null)
@@ -77,7 +80,7 @@ export function RepsSelect({
       <button
         type="button"
         disabled={disabled}
-        aria-label="Choisir le nombre de répétitions"
+        aria-label={ariaLabel}
         className={triggerClassName(variant, rowState)}
         onClick={() => setOpen(true)}
       >

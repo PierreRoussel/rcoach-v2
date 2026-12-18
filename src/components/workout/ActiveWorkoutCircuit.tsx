@@ -377,6 +377,8 @@ export function ActiveWorkoutCircuit({
           type="button"
           className={cn(
             'flex size-8 shrink-0 items-center justify-center rounded-full bg-surface2 font-data text-[13px] font-bold transition-colors',
+            // Disque de 32 px (colonne #), zone tactile de 44 px.
+            "relative before:absolute before:-inset-1.5 before:rounded-full before:content-['']",
             isWarmup ? 'text-flame' : 'text-text2',
           )}
           aria-label={`Options série ${setIndex + 1}`}
@@ -398,6 +400,7 @@ export function ActiveWorkoutCircuit({
           kind={trackingKind}
           variant="inline"
           rowState={rowState}
+          setNumber={setIndex + 1}
           values={{
             weightKg: set.weightKg,
             reps: set.reps,
