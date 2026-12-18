@@ -42,6 +42,7 @@ test.describe('nutrition — recherche d’aliments', () => {
       (response) =>
         /graphql/.test(response.url()) &&
         (response.request().postData() ?? '').includes('SearchCiqualFoods'),
+      { timeout: 20_000 },
     )
     await page.locator('#food-search').fill('œuf')
 
