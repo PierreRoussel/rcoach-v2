@@ -89,5 +89,28 @@ test.describe('blog SEO visuel', () => {
       expect(faqCount).toBe(1)
     })
   }
+
+  for (const slug of [
+    'suivre-adherence-clients-coaching-distance',
+    'bilan-hebdomadaire-coaching-sportif',
+    'coach-sportif-nutrition-limites-legales',
+  ]) {
+    test(`article coach ${slug} : résumé, FAQ visible et liens vers l’aide coach`, async ({ page }) => {
+      await page.goto(`/blog/${slug}`)
+      await prepareStablePage(page)
+
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+      await expect(page.locator('article p strong', { hasText: 'En bref' }).first()).toBeVisible()
+      await expect(page.locator('article table tbody tr').first()).toBeVisible()
+      await expect(page.getByRole('heading', { level: 2, name: 'Questions fréquentes' })).toBeVisible()
+      await expect(page.locator('article a[href^="/help/coach/"]').first()).toBeVisible()
+      await expect(page.locator('article a[href="/pour-les-coachs"]').first()).toBeVisible()
+      await expect(page.getByTestId('blog-related').locator('h3 a')).toHaveCount(3)
+      await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+        'content',
+        new RegExp(`blog/covers/${slug}\\.webp`),
+      )
+    })
+  }
 })
 
