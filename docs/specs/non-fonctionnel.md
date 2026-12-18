@@ -28,7 +28,7 @@ Constat sur la base `a308d29` (17/12/2026), mis à jour sur `chore/nightly-qol-2
 
 ### SPEC-PERF-002 — Budget de bundle
 
-- **Priorité** : P1 | **Statut** : partiel — découpage des routes à la demande avec préchargement au survol (`autoCodeSplitting`, `vite.config.ts`, e2e `e2e/public/route-splitting-nav.spec.ts`), police Hanken Grotesk auto-hébergée (e2e `e2e/public/self-hosted-font.spec.ts`), moteur PDF exclu du précache PWA (`globIgnores`), corps MDX du blog chargé à la demande, silhouette musculaire chargée à la demande, shell Android sans l'arbre de routes web (`scripts/verify-android-shell-dist.mjs`). Aucun budget mesuré (`size-limit` absent).
+- **Priorité** : P1 | **Statut** : partiel — découpage des routes à la demande avec préchargement au survol (`autoCodeSplitting`, `vite.config.ts`, e2e `e2e/public/route-splitting-nav.spec.ts`), police Hanken Grotesk auto-hébergée (e2e `e2e/public/self-hosted-font.spec.ts`), moteur PDF exclu du précache PWA (`globIgnores`), corps MDX du blog chargé à la demande, silhouette musculaire chargée à la demande, shell Android sans l'arbre de routes web (`scripts/verify-android-shell-dist.mjs`). Budget gzip mesuré en CI (job `build`) par `scripts/check-bundle-budget.mjs` contre `bundle-budgets.json` (plafonds = mesure du 18/12/2026 + 10 %). Mesure du 18/12/2026 : web entrée 169,0 Ko, JS initial (entrée + modulepreload) 342,0 Ko, CSS 38,6 Ko, total JS 1 923,9 Ko ; shell Android entrée 133,9 Ko, JS initial 268,0 Ko, total JS 1 736,7 Ko ; plus gros chunk `session-pdf` 447,4 Ko (chargé à la demande). Le plafond « initial ≤ 150 Ko / 250 Ko » n'est pas atteint.
 - **Critères d'acceptation** :
   - [ ] JavaScript initial des pages marketing ≤ 150 Ko gzip. Coquille `/app` ≤ 250 Ko gzip.
   - [ ] Les modules lourds sont chargés à la demande, hors du chemin initial :
@@ -37,7 +37,7 @@ Constat sur la base `a308d29` (17/12/2026), mis à jour sur `chore/nightly-qol-2
     - ML Kit / scanner ;
     - génération PDF (`session-pdf.tsx`) ;
     - Dexie, pour les pages marketing.
-  - [ ] `size-limit` (ou un script équivalent sur `dist/assets`) tourne en CI et fait échouer une PR qui dépasse le budget de plus de 5 %.
+  - [x] `size-limit` (ou un script équivalent sur `dist/assets`) tourne en CI et fait échouer une PR qui dépasse le budget — **fait** avec une marge de 10 % au-dessus de la mesure courante (`npm run check:bundle -- web|android`, relèvement explicite par `--update`), et non 5 %.
 
 ### SPEC-PERF-003 — Réactivité de l'application
 
@@ -67,14 +67,14 @@ Constat sur la base `a308d29` (17/12/2026), mis à jour sur `chore/nightly-qol-2
 
 ### SPEC-DISP-003 — Pipeline CI complet
 
-- **Priorité** : P1 | **Statut** : partiel — `.github/workflows/ci.yml`
+- **Priorité** : P1 | **Statut** : partiel — `.github/workflows/ci.yml` : jobs `verify` (typecheck, lint, Vitest), `build` (web + shell Android + budget de bundle), `secrets` (gitleaks), `android` (APK debug téléphone et montre, tests JVM Wear, cohérence des versions). Restent : prérendu, e2e Playwright, durée Cloudflare Pages.
 - **Critères d'acceptation** :
   - [ ] La CI exécute :
     - `npm run lint` (**fait**, bloquant) ;
     - `npm run build:web` (prérendu compris) — seul `vite build` tourne, sans prérendu ni sitemap ;
     - les e2e Playwright sur les parcours critiques ;
-    - `./gradlew :app:assembleDebug :wear:assembleDebug`.
-  - [ ] Une étape vérifie que le `versionCode` Wear vaut `appVersionCode + 1000000` et que les `versionName` du téléphone et de la montre sont identiques (`android/variables.gradle`).
+    - `./gradlew :app:assembleDebug :wear:assembleDebug` (**fait**, job `android`, avec `:wear:testDebugUnitTest`).
+  - [x] (**fait** — `npm run check:android-versions`, `scripts/lib/android-versions.mjs`, tests `src/lib/ci/android-versions.test.ts` ; vérifie aussi le même applicationId, l'absence de numéros codés en dur et le non-chevauchement des plages) Une étape vérifie que le `versionCode` Wear vaut `appVersionCode + 1000000` et que les `versionName` du téléphone et de la montre sont identiques (`android/variables.gradle`).
   - [ ] Le build Cloudflare Pages tient dans la limite de temps de build (cf. commit `a308d29`). Sa durée est suivie.
 
 ## 3. Hors ligne
@@ -139,7 +139,7 @@ Exigences principales : [conformite-stores-et-accessibilite.md §7](conformite-s
 
 - **Priorité** : P0 | **Statut** : partiel
 - **Critères d'acceptation** :
-  - [ ] Aucun secret dans le dépôt. `.env.android` (versionné) ne contient que des valeurs publiques. Un scan de secrets (gitleaks) tourne en CI.
+  - [ ] Aucun secret dans le dépôt. `.env.android` (versionné) ne contient que des valeurs publiques. Un scan de secrets (gitleaks) tourne en CI — **fait** : job `secrets` (`gitleaks/gitleaks-action` épinglée par SHA, gitleaks 8.30.1, `.gitleaks.toml` = règles par défaut + faux positifs connus). Contrôle manuel du 18/12/2026 sur l'historique complet (motifs Stripe, Anthropic, AWS, Google, GitHub, clés privées, JWT, secrets admin) : aucun secret trouvé ; `.env.android` ne contient que des valeurs publiques.
   - [ ] Une procédure de rotation documentée existe pour : secret admin Nhost, clés Stripe et secret webhook, clé Anthropic, clé Resend, compte de service Play, secret JWT.
   - [ ] Le secret admin Hasura n'est utilisé que côté serveur (`functions/_exercise/hasura.ts`) et n'est jamais préfixé `VITE_`. Test : un grep sur `dist/` après le build ne trouve pas sa valeur.
 
