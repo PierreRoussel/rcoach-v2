@@ -390,12 +390,13 @@ function ActiveWorkoutPage() {
       ),
     [activeExercises],
   )
+  const overloadUserId = user?.id
   const dailyOverloadExerciseId = useMemo(() => {
-    if (!user?.id || exerciseInstanceKeys.length === 0) {
+    if (!overloadUserId || exerciseInstanceKeys.length === 0) {
       return null
     }
-    return resolveDailyOverloadExerciseId(user.id, exerciseInstanceKeys)
-  }, [exerciseInstanceKeys, user?.id])
+    return resolveDailyOverloadExerciseId(overloadUserId, exerciseInstanceKeys)
+  }, [exerciseInstanceKeys, overloadUserId])
   const freeOverloadAdviceState = useMemo(() => {
     if (!user?.id) {
       return null
