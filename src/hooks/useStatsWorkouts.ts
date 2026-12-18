@@ -21,14 +21,14 @@ import {
 
 const STATS_INITIAL_PAGE_SIZE = WORKOUTS_PAGE_SIZE
 
-function useStatsWorkoutsInfinite(period: StatsWorkoutFetchPeriod) {
+function useStatsWorkoutsInfinite(period: StatsWorkoutFetchPeriod, enabled: boolean) {
   const { nhost, isAuthenticated, user } = useAuth()
   const userId = user?.id
   const { since, until } = resolveStatsWorkoutRange(period)
 
   return useInfiniteQuery({
     queryKey: ['workouts', 'mine', 'stats', userId, period],
-    enabled: isAuthenticated && Boolean(userId),
+    enabled: enabled && isAuthenticated && Boolean(userId),
     staleTime: 2 * 60_000,
     initialPageParam: 0,
     queryFn: async ({ pageParam }): Promise<WorkoutsPageResult> => {
@@ -87,8 +87,15 @@ function useStatsWorkoutsInfinite(period: StatsWorkoutFetchPeriod) {
   })
 }
 
-export function useStatsWorkouts(period: StatsWorkoutFetchPeriod = '3m') {
-  const query = useStatsWorkoutsInfinite(period)
+/**
+ * Séances de la période, toutes pages enchaînées. `enabled: false` : rien n'est chargé (ex. récap
+ * d'une séance dans un dialogue fermé — sinon tout l'historique est paginé dès le montage).
+ */
+export function useStatsWorkouts(
+  period: StatsWorkoutFetchPeriod = '3m',
+  options?: { enabled?: boolean },
+) {
+  const query = useStatsWorkoutsInfinite(period, options?.enabled ?? true)
 
   const workouts = useMemo(
     () => query.data?.pages.flatMap((page) => page.workouts) ?? [],
