@@ -77,6 +77,7 @@ import {
   type SessionMode,
 } from '@/lib/workout/session-mode'
 import { countLabel } from '@/lib/i18n/plural'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export type TemplateEditorSessionConfig = {
   sessionMode: SessionMode
@@ -470,9 +471,7 @@ export const TemplateEditorForm = forwardRef<
       return true
     } catch (saveError) {
       setError(
-        saveError instanceof Error
-          ? saveError.message
-          : 'Impossible de sauvegarder la séance.',
+        describeActionError(saveError, 'Impossible de sauvegarder la séance.'),
       )
       return false
     }
@@ -504,9 +503,7 @@ export const TemplateEditorForm = forwardRef<
       await onStart(trimmedName, exercises, folderName.trim() || null, buildSessionConfig())
     } catch (startError) {
       setError(
-        startError instanceof Error
-          ? startError.message
-          : 'Impossible de démarrer la séance.',
+        describeActionError(startError, 'Impossible de démarrer la séance.'),
       )
     }
   }

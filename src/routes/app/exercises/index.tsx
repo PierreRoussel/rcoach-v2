@@ -32,6 +32,7 @@ import { useAuth } from '@/lib/nhost/AuthProvider'
 import { resolveUserExerciseCatalog } from '@/lib/workout/exercise-forks'
 
 import { EQUIPMENT_LABELS, formatEquipmentOptionsSubtitle } from '@/lib/workout/exercise-labels'
+import { describeActionError } from '@/lib/ui/query-error'
 
 /** Base actuelle : les valeurs v2 seraient refusées par la contrainte d'options. */
 const CREATABLE_EQUIPMENT = EQUIPMENT.filter(
@@ -219,7 +220,7 @@ function ExercisesPage() {
           ) : null}
           {error ? (
             <p className="text-sm text-destructive">
-              {error instanceof Error ? error.message : 'Erreur de chargement'}
+              {describeActionError(error, 'Erreur de chargement')}
             </p>
           ) : null}
           <ul className="max-h-[28rem] space-y-2 overflow-y-auto">

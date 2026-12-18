@@ -22,6 +22,7 @@ import { useBadgeCatalog } from '@/hooks/useBadgeCatalog'
 import { useFriendProfileSummary } from '@/hooks/useFriends'
 import type { FriendActivitySummary } from '@/lib/social/friend-activity'
 import type { SentMotivationDisplay } from '@/lib/social/sent-motivation'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export type FriendProfileSummaryTarget = {
   id: string
@@ -159,7 +160,7 @@ export function FriendProfileSummaryDrawer({
               {error ? (
                 <div className="mt-4">
                   <FeedbackMessage variant="error">
-                    {error instanceof Error ? error.message : 'Impossible de charger le profil.'}
+                    {describeActionError(error, 'Impossible de charger le profil.')}
                   </FeedbackMessage>
                 </div>
               ) : null}

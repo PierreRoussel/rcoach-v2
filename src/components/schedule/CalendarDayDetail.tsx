@@ -43,6 +43,7 @@ import {
 import type { CalendarWorkoutSummary } from '@/lib/graphql/operations'
 import type { ScheduleOccurrence } from '@/lib/schedule/expand-occurrences'
 import { cn } from '@/lib/utils'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type CalendarDayDetailProps = {
   markers: CalendarMarkers
@@ -81,9 +82,7 @@ function SimplePastActivityForm({ date }: { date: Date }) {
       setName('')
     } catch (submitError) {
       setError(
-        submitError instanceof Error
-          ? submitError.message
-          : "Impossible d'ajouter l'activité.",
+        describeActionError(submitError, "Impossible d'ajouter l'activité."),
       )
     }
   }
@@ -463,7 +462,7 @@ export function WorkoutCalendarPanel({
   if (error) {
     return (
       <p className="text-sm text-destructive">
-        {error instanceof Error ? error.message : 'Erreur de chargement'}
+        {describeActionError(error, 'Erreur de chargement')}
       </p>
     )
   }

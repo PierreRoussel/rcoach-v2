@@ -28,6 +28,7 @@ import { isGraphqlMissingFieldError } from '@/lib/graphql/schema-errors'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { postNhostFunction } from '@/lib/nhost/function-request'
 import { normalizeInviteEmail } from '@/lib/coach/client-invitations'
+import { describeActionError } from '@/lib/ui/query-error'
 
 /** Colonnes opt-in : absentes tant que la migration n'est pas appliquée. */
 const SHARING_FIELDS = ['share_body_metrics', 'share_nutrition', 'sharing_requested_at'] as const
@@ -99,7 +100,7 @@ async function sendCoachInviteEmail(
   } catch (error) {
     return {
       sent: false,
-      error: error instanceof Error ? error.message : "L'email n'a pas pu être envoyé.",
+      error: describeActionError(error, "L'email n'a pas pu être envoyé."),
     }
   }
 }

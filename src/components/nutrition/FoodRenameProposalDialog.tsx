@@ -12,6 +12,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { normalizeProposedFoodName } from '@/lib/nutrition/parse-portion-grams'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type FoodRenameProposalDialogProps = {
   open: boolean
@@ -57,9 +58,7 @@ export function FoodRenameProposalDialog({
       handleOpenChange(false)
     } catch (confirmError) {
       setError(
-        confirmError instanceof Error
-          ? confirmError.message
-          : 'Impossible d’envoyer la proposition.',
+        describeActionError(confirmError, 'Impossible d’envoyer la proposition.'),
       )
     }
   }

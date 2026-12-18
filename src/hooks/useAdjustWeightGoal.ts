@@ -9,6 +9,7 @@ import {
   progressKgSinceStart,
   type WeightGoal,
 } from '@/lib/goals/weight-goal'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type UseAdjustWeightGoalOptions = {
   onMilestone?: (milestoneCount: number) => void
@@ -54,9 +55,7 @@ export function useAdjustWeightGoal(options: UseAdjustWeightGoalOptions = {}) {
         }
       } catch (saveError) {
         setError(
-          saveError instanceof Error
-            ? saveError.message
-            : 'Impossible de mettre à jour le poids.',
+          describeActionError(saveError, 'Impossible de mettre à jour le poids.'),
         )
       }
     },

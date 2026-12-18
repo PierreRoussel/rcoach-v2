@@ -30,6 +30,7 @@ import {
 import { isBillingAvailable } from '@/lib/billing/billing-channel'
 import { subscriptionDisplayStatus } from '@/lib/subscription/subscription-labels'
 import { PREMIUM_PLAN, type BillingPeriod } from '@/lib/subscription/plans'
+import { describeActionError } from '@/lib/ui/query-error'
 
 const subscriptionSearchSchema = z.object({
   intent: z.enum(['upgrade']).optional(),
@@ -127,7 +128,7 @@ function SubscriptionManagementPage() {
       await purchasePremium.mutateAsync({ billingPeriod: upgradeBillingPeriod })
     } catch (error) {
       setMessage(
-        error instanceof Error ? error.message : 'Impossible d’activer l’abonnement.',
+        describeActionError(error, 'Impossible d’activer l’abonnement.'),
       )
     }
   }
@@ -139,7 +140,7 @@ function SubscriptionManagementPage() {
       setMessage('Essai annulé. Vous êtes repassé au plan Gratuit.')
     } catch (error) {
       setMessage(
-        error instanceof Error ? error.message : 'Impossible d’annuler l’essai.',
+        describeActionError(error, 'Impossible d’annuler l’essai.'),
       )
     }
   }
@@ -155,7 +156,7 @@ function SubscriptionManagementPage() {
       await openManagement.mutateAsync(provider)
     } catch (error) {
       setMessage(
-        error instanceof Error ? error.message : 'Impossible d’ouvrir la gestion du paiement.',
+        describeActionError(error, 'Impossible d’ouvrir la gestion du paiement.'),
       )
     }
   }
@@ -167,7 +168,7 @@ function SubscriptionManagementPage() {
       setMessage('Essai gratuit démarré.')
     } catch (error) {
       setMessage(
-        error instanceof Error ? error.message : 'Impossible de démarrer l’essai.',
+        describeActionError(error, 'Impossible de démarrer l’essai.'),
       )
     }
   }

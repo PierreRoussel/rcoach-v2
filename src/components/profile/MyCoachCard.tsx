@@ -29,6 +29,7 @@ import {
   type CoachDataSharing,
   type MyCoach,
 } from '@/hooks/useCoachInvitations'
+import { describeActionError } from '@/lib/ui/query-error'
 
 function formatSince(value: string): string {
   return new Date(value).toLocaleDateString('fr-FR', {
@@ -62,7 +63,7 @@ function CoachSharingControls({ coach }: { coach: MyCoach }) {
     try {
       await update.mutateAsync({ clientId: coach.id, sharing: { [key]: value } })
     } catch (toggleError) {
-      setError(toggleError instanceof Error ? toggleError.message : 'Action impossible.')
+      setError(describeActionError(toggleError, 'Action impossible.'))
     }
   }
 
@@ -117,7 +118,7 @@ export function MyCoachCard() {
     try {
       await respond.mutateAsync({ clientId: target.id, action: 'leave' })
     } catch (leaveError) {
-      setError(leaveError instanceof Error ? leaveError.message : 'Action impossible.')
+      setError(describeActionError(leaveError, 'Action impossible.'))
     }
   }
 

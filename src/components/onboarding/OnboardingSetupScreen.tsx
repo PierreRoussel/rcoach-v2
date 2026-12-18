@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { describeActionError } from '@/lib/ui/query-error'
 
 const SETUP_STEPS = [
   'Analyse de vos préférences',
@@ -56,9 +57,7 @@ export function OnboardingSetupScreen({
       } catch (error) {
         if (!cancelled) {
           setPersistError(
-            error instanceof Error
-              ? error.message
-              : 'Impossible de finaliser la configuration.',
+            describeActionError(error, 'Impossible de finaliser la configuration.'),
           )
           setIsPersisting(false)
         }
@@ -109,9 +108,7 @@ export function OnboardingSetupScreen({
       window.setTimeout(() => setPhase('welcome'), 420)
     } catch (error) {
       setPersistError(
-        error instanceof Error
-          ? error.message
-          : 'Impossible de finaliser la configuration.',
+        describeActionError(error, 'Impossible de finaliser la configuration.'),
       )
       setIsPersisting(false)
     }

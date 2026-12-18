@@ -12,6 +12,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { parsePortionGramsInput } from '@/lib/nutrition/parse-portion-grams'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type FoodPortionTypeDialogProps = {
   open: boolean
@@ -59,9 +60,7 @@ export function FoodPortionTypeDialog({
       handleOpenChange(false)
     } catch (confirmError) {
       setError(
-        confirmError instanceof Error
-          ? confirmError.message
-          : 'Impossible d’ajouter ce type de portion.',
+        describeActionError(confirmError, 'Impossible d’ajouter ce type de portion.'),
       )
     }
   }

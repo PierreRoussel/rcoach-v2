@@ -34,6 +34,7 @@ import {
   requiresHealthDataConsent,
 } from '@/lib/health/health-data-consent'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+import { describeActionError } from '@/lib/ui/query-error'
 
 const HEALTH_CONNECT_PLAY_STORE_URL =
   'https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata'
@@ -257,9 +258,7 @@ export function HealthConnectProfileCard() {
       await refreshStatus()
     } catch (connectError) {
       showMessage(
-        connectError instanceof Error
-          ? connectError.message
-          : 'Impossible de connecter Health Connect.',
+        describeActionError(connectError, 'Impossible de connecter Health Connect.'),
         'error',
       )
     } finally {

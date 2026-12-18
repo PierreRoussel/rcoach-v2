@@ -27,6 +27,7 @@ import { useSubscription } from '@/hooks/useSubscription'
 import { StandaloneDocumentLink } from '@/components/legal/StandaloneDocumentLink'
 import { LEGAL_PATHS, supportMailto } from '@/lib/legal/config'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export function AccountLegalSupportSection() {
   const { nhost } = useAuth()
@@ -46,9 +47,7 @@ export function AccountLegalSupportSection() {
       await navigate({ to: '/auth/login' })
     } catch (deleteError) {
       setError(
-        deleteError instanceof Error
-          ? deleteError.message
-          : 'Impossible de supprimer le compte. Réessayez ou contactez le support.',
+        describeActionError(deleteError, 'Impossible de supprimer le compte. Réessayez ou contactez le support.'),
       )
     } finally {
       setIsDeleting(false)

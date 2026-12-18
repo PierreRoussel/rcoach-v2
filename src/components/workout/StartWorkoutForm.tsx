@@ -35,6 +35,7 @@ import {
   type SessionMode,
 } from '@/lib/workout/session-mode'
 import { DEFAULT_EMOM_COUNTDOWN_SECONDS } from '@/lib/workout/emom-store'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type StartWorkoutFormProps = {
   initialTemplateId?: string
@@ -190,9 +191,7 @@ export function StartWorkoutForm({ initialTemplateId }: StartWorkoutFormProps) {
       })
     } catch (startError) {
       setFormError(
-        startError instanceof Error
-          ? startError.message
-          : 'Impossible de démarrer la séance.',
+        describeActionError(startError, 'Impossible de démarrer la séance.'),
       )
     } finally {
       setIsStarting(false)
@@ -292,7 +291,7 @@ export function StartWorkoutForm({ initialTemplateId }: StartWorkoutFormProps) {
           ) : null}
           {error && !templatesMissing ? (
             <p className="text-xs text-destructive">
-              {error instanceof Error ? error.message : 'Erreur de chargement'}
+              {describeActionError(error, 'Erreur de chargement')}
             </p>
           ) : null}
         </div>

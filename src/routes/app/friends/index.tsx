@@ -39,6 +39,7 @@ import { canShareText, shareFriendCode } from '@/lib/social/share-friend-code'
 import { requestConfirm } from '@/lib/ui/confirm-store'
 import { nextTabIndex } from '@/lib/ui/roving-tabs'
 import { cn } from '@/lib/utils'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export const Route = createFileRoute('/app/friends/')({
   validateSearch: (search: Record<string, unknown>): { tab?: SocialTab } =>
@@ -209,7 +210,7 @@ function FriendsPage() {
       setSuccessMessage('Invitation envoyée.')
     } catch (error) {
       setInviteError(
-        error instanceof Error ? error.message : 'Impossible d’envoyer l’invitation.',
+        describeActionError(error, 'Impossible d’envoyer l’invitation.'),
       )
     }
   }

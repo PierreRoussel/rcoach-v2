@@ -25,6 +25,7 @@ import { localTodayIso } from '@/lib/coach/program-builder'
 import { buildProgramOverview } from '@/lib/coach/program-overview'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { CoachHelpLink } from '@/components/help/CoachHelpLink'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type CoachProgramsTab = 'programmes' | 'modeles'
 
@@ -171,7 +172,7 @@ function CoachProgramsPage() {
           {isLoading ? <p className="text-sm text-text2">Chargement des programmes…</p> : null}
           {error ? (
             <p className="text-sm text-destructive" role="alert">
-              {error instanceof Error ? error.message : 'Impossible de charger les programmes.'}
+              {describeActionError(error, 'Impossible de charger les programmes.')}
             </p>
           ) : null}
 

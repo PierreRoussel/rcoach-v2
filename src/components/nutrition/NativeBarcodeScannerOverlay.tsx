@@ -6,6 +6,7 @@ import { BarcodeScannerShell } from '@/components/nutrition/BarcodeScannerShell'
 import { FOOD_BARCODE_FORMATS } from '@/lib/nutrition/barcode-formats'
 import { CAMERA_PERMISSION_DENIED_MESSAGE } from '@/lib/nutrition/pwa-barcode-scanner'
 import { vibrateSoftTick } from '@/lib/workout/timer-haptics'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type NativeBarcodeScannerOverlayProps = {
   open: boolean
@@ -105,7 +106,7 @@ export function NativeBarcodeScannerOverlay({
         if (!cancelled) {
           setStatus('error')
           setErrorMessage(
-            error instanceof Error ? error.message : "Impossible d'ouvrir le scanner.",
+            describeActionError(error, "Impossible d'ouvrir le scanner."),
           )
         }
       }

@@ -16,6 +16,7 @@ import {
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 import { templateExercisesToActive } from '@/lib/workout/template-mapper'
 import { DEFAULT_EMOM_COUNTDOWN_SECONDS } from '@/lib/workout/emom-store'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export const Route = createFileRoute('/app/sessions/$templateId')({
   component: EditSessionTemplatePage,
@@ -105,7 +106,7 @@ function EditSessionTemplatePage() {
   if (error || !template || !initial) {
     return (
       <p className="text-sm text-destructive" role="alert">
-        {error instanceof Error ? error.message : 'Modèle introuvable.'}
+        {describeActionError(error, 'Modèle introuvable.')}
       </p>
     )
   }

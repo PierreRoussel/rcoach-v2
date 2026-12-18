@@ -18,6 +18,7 @@ import { formatEquipmentLabel } from '@/lib/workout/exercise-labels'
 import { exercisePeriodToStatsWorkoutFetchPeriod } from '@/lib/stats/stats-workout-period'
 import { markStatsScrollToFeatured } from '@/lib/stats/scroll-to-featured'
 import { MUSCLE_GROUP_LABELS, normalizeMuscleGroup } from '@/lib/stats/muscle-groups'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type ExerciseStatsSearch = {
   period?: StatsPeriod
@@ -162,7 +163,7 @@ function ExerciseStatsDetailPage() {
 
       {error ? (
         <p className="text-sm text-destructive">
-          {error instanceof Error ? error.message : 'Erreur de chargement'}
+          {describeActionError(error, 'Erreur de chargement')}
         </p>
       ) : null}
 

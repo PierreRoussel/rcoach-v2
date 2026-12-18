@@ -17,6 +17,7 @@ import {
   DEFAULT_SESSION_MODE,
   type SessionMode,
 } from '@/lib/workout/session-mode'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export type SessionNameDialogSessionConfig = {
   sessionMode: SessionMode
@@ -130,9 +131,7 @@ export function SessionNameDialog({
     } catch (confirmError) {
       if (!keepOpenOnConfirm) onOpenChange(true)
       setError(
-        confirmError instanceof Error
-          ? confirmError.message
-          : 'Impossible de créer la séance.',
+        describeActionError(confirmError, 'Impossible de créer la séance.'),
       )
     } finally {
       submittingRef.current = false

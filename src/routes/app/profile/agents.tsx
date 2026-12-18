@@ -36,6 +36,7 @@ import {
   isWriteScope,
   type AgentScope,
 } from '@/lib/agent/scopes'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export const Route = createFileRoute('/app/profile/agents')({
   component: AgentConnectorsPage,
@@ -107,7 +108,7 @@ function AgentConnectorsPage() {
       ) : null}
       {error ? (
         <p className="text-sm text-destructive" role="alert">
-          {error instanceof Error ? error.message : 'Erreur de chargement'}
+          {describeActionError(error, 'Erreur de chargement')}
         </p>
       ) : null}
 

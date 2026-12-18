@@ -14,6 +14,7 @@ import {
 } from '@/lib/social/motivation-presets'
 import type { MotivationNotification } from '@/lib/social/motivation-notifications'
 import { cn } from '@/lib/utils'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type MotivationRevealOverlayProps = {
   notification: MotivationNotification | null
@@ -93,9 +94,7 @@ export function MotivationRevealOverlay({
       setReplyMessage('')
     } catch (replyError) {
       setError(
-        replyError instanceof Error
-          ? replyError.message
-          : 'Impossible d’envoyer votre réponse.',
+        describeActionError(replyError, 'Impossible d’envoyer votre réponse.'),
       )
     }
   }

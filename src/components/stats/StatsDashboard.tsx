@@ -32,6 +32,7 @@ import {
 import { summarizeTrend } from '@/lib/ui/chart-summary'
 import { cn } from '@/lib/utils'
 import { useTabPanelActive } from '@/components/sessions/SwipeableTabPanels'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type StatsDashboardProps = {
   className?: string
@@ -81,7 +82,7 @@ export function StatsDashboard({ className }: StatsDashboardProps) {
       ) : null}
       {error ? (
         <p className="text-sm text-destructive">
-          {error instanceof Error ? error.message : 'Erreur de chargement'}
+          {describeActionError(error, 'Erreur de chargement')}
         </p>
       ) : null}
 

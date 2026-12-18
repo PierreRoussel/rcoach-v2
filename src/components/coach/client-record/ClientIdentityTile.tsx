@@ -28,6 +28,7 @@ import {
 } from '@/lib/coach/client-identity'
 import type { CoachClient } from '@/lib/graphql/operations'
 import { fieldErrorProps } from '@/lib/ui/field-error'
+import { describeActionError } from '@/lib/ui/query-error'
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -122,7 +123,7 @@ function IdentityDialog({
       toast.success('Fiche client mise à jour')
       onOpenChange(false)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Enregistrement impossible')
+      toast.error(describeActionError(error, 'Enregistrement impossible'))
     }
   }
 

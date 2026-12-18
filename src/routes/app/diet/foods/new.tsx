@@ -35,6 +35,7 @@ import { LabelImagePrefillButton } from '@/components/nutrition/LabelImagePrefil
 import { FoodNutrientField } from '@/components/nutrition/FoodNutrientField'
 import type { FoodNutrientInputValues } from '@/lib/nutrition/food-nutrient-warnings'
 import type { Food } from '@/lib/nutrition/types'
+import { describeActionError } from '@/lib/ui/query-error'
 
 const newFoodSearchSchema = z.object({
   date: z.string().optional(),
@@ -203,9 +204,7 @@ function NewFoodPage() {
     } catch (labelError) {
       setFeedback({
         text:
-          labelError instanceof Error
-            ? labelError.message
-            : "Lecture de l'image impossible.",
+          describeActionError(labelError, "Lecture de l'image impossible."),
         variant: 'error',
       })
     } finally {
@@ -231,7 +230,7 @@ function NewFoodPage() {
       await prefillFromBarcode(code)
     } catch (scanError) {
       setFeedback({
-        text: scanError instanceof Error ? scanError.message : 'Scan impossible.',
+        text: describeActionError(scanError, 'Scan impossible.'),
         variant: 'error',
       })
     }
@@ -297,7 +296,7 @@ function NewFoodPage() {
       setCreatedFood(food)
     } catch (createError) {
       setFeedback({
-        text: createError instanceof Error ? createError.message : 'Création impossible.',
+        text: describeActionError(createError, 'Création impossible.'),
         variant: 'error',
       })
     }

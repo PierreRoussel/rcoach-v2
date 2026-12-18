@@ -10,6 +10,7 @@ import {
   getTemplateSessionLabel,
 } from '@/lib/workout/template-session-label'
 import { countLabel } from '@/lib/i18n/plural'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export const Route = createFileRoute('/share/template/$shareToken')({
   component: SharedTemplatePage,
@@ -32,7 +33,7 @@ function SharedTemplatePage() {
       <div className="mx-auto min-h-svh max-w-lg bg-background p-4">
         <BrandLogo compact />
         <p className="mt-6 text-sm text-destructive">
-          {error instanceof Error ? error.message : 'Modèle introuvable.'}
+          {describeActionError(error, 'Modèle introuvable.')}
         </p>
       </div>
     )

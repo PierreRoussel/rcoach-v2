@@ -35,6 +35,7 @@ import {
 import { adjustLinkedPercentages } from '@/lib/nutrition/linked-percentages'
 import { calculateTdee } from '@/lib/nutrition/tdee'
 import type { ActivityLevel, NutritionSex } from '@/lib/nutrition/types'
+import { describeActionError } from '@/lib/ui/query-error'
 
 const ACTIVITY_LABELS: Record<ActivityLevel, string> = {
   sedentary: 'Sédentaire',
@@ -166,7 +167,7 @@ export function NutritionSettingsForm() {
 
       setSuccessMessage('Objectifs nutrition mis à jour.')
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : 'Sauvegarde impossible.')
+      setError(describeActionError(saveError, 'Sauvegarde impossible.'))
     }
   }
 

@@ -12,6 +12,7 @@ import {
 import { PROGRAM_SESSION_DOT_CLASS, sessionColorToken } from '@/lib/coach/program-builder'
 import type { WorkoutTemplate } from '@/lib/graphql/operations'
 import { cn } from '@/lib/utils'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type CoachTemplatesPanelProps = {
   templates: WorkoutTemplate[]
@@ -75,7 +76,7 @@ export function CoachTemplatesPanel({
       {isLoading ? <p className="text-sm text-text2">Chargement des modèles…</p> : null}
       {error ? (
         <p className="text-sm text-destructive" role="alert">
-          {error instanceof Error ? error.message : 'Impossible de charger les modèles.'}
+          {describeActionError(error, 'Impossible de charger les modèles.')}
         </p>
       ) : null}
 

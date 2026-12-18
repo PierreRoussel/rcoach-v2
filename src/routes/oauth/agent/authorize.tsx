@@ -21,6 +21,7 @@ import {
 } from '@/lib/agent/scopes'
 import { requireAuthenticatedUser } from '@/lib/auth/guards'
 import { nhost, useAuth } from '@/lib/nhost/AuthProvider'
+import { describeActionError } from '@/lib/ui/query-error'
 
 const searchSchema = z.object({
   client_id: z.string().optional(),
@@ -102,7 +103,7 @@ function AgentOAuthAuthorizePage() {
       if (search.state) url.searchParams.set('state', search.state)
       window.location.assign(url.toString())
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Autorisation impossible.')
+      setError(describeActionError(err, 'Autorisation impossible.'))
       setBusy(false)
     }
   }

@@ -35,6 +35,7 @@ import {
   monthlyEquivalentFromAnnual,
   PREMIUM_PLAN,
 } from '@/lib/subscription/plans'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export function PremiumOfferPage() {
   const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>('annual')
@@ -68,9 +69,7 @@ export function PremiumOfferPage() {
       setShowCelebration(true)
     } catch (error) {
       setActionError(
-        error instanceof Error
-          ? error.message
-          : 'Impossible de démarrer l’essai pour le moment.',
+        describeActionError(error, 'Impossible de démarrer l’essai pour le moment.'),
       )
     }
   }
@@ -87,7 +86,7 @@ export function PremiumOfferPage() {
       }
     } catch (error) {
       setActionError(
-        error instanceof Error ? error.message : 'Impossible de lancer l’achat pour le moment.',
+        describeActionError(error, 'Impossible de lancer l’achat pour le moment.'),
       )
     }
   }
@@ -98,9 +97,7 @@ export function PremiumOfferPage() {
       await restorePurchases.mutateAsync()
     } catch (error) {
       setActionError(
-        error instanceof Error
-          ? error.message
-          : 'Impossible de restaurer les achats pour le moment.',
+        describeActionError(error, 'Impossible de restaurer les achats pour le moment.'),
       )
     }
   }

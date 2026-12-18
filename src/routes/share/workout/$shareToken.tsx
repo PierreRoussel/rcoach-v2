@@ -15,6 +15,7 @@ import {
   formatWorkoutVolume,
 } from '@/lib/stats/workout-metrics'
 import { countLabel } from '@/lib/i18n/plural'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export const Route = createFileRoute('/share/workout/$shareToken')({
   component: SharedWorkoutPage,
@@ -38,7 +39,7 @@ function SharedWorkoutPage() {
       <div className="mx-auto min-h-svh max-w-lg bg-background p-4">
         <BrandLogo compact />
         <p className="mt-6 text-sm text-destructive">
-          {error instanceof Error ? error.message : 'Séance introuvable.'}
+          {describeActionError(error, 'Séance introuvable.')}
         </p>
       </div>
     )

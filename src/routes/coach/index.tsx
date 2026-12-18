@@ -22,6 +22,7 @@ import { RISK_LABELS, type RiskLevel } from '@/lib/coach/client-insights'
 import { summarizePortfolio } from '@/lib/coach/client-portfolio'
 import { isAdminProfile } from '@/lib/profile/roles'
 import { CoachHelpLink } from '@/components/help/CoachHelpLink'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export const Route = createFileRoute('/coach/')({
   component: CoachHomePage,
@@ -129,7 +130,7 @@ function CoachHomePage() {
         </div>
         {error ? (
           <p className="pb-2 text-sm text-destructive">
-            {error instanceof Error ? error.message : 'Erreur de chargement'}
+            {describeActionError(error, 'Erreur de chargement')}
           </p>
         ) : null}
         {!isLoading && filter && visibleRows.length === 0 ? (

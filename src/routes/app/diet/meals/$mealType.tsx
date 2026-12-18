@@ -27,6 +27,7 @@ import {
 import { formatCalories } from '@/lib/nutrition/nutrient-math'
 import { MEAL_LABELS, type MealLogEntry, type MealType } from '@/lib/nutrition/types'
 import { APP_BOTTOM_NAV_OFFSET } from '@/lib/workout/fab-layout'
+import { describeActionError } from '@/lib/ui/query-error'
 
 const mealSearchSchema = z.object({
   date: z.string().optional(),
@@ -107,7 +108,7 @@ function MealDetailPage() {
       })
     } catch (error) {
       setDeleteError(
-        error instanceof Error ? error.message : 'Impossible de supprimer cet aliment.',
+        describeActionError(error, 'Impossible de supprimer cet aliment.'),
       )
     }
   }

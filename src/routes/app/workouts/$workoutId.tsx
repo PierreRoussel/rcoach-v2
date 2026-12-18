@@ -32,6 +32,7 @@ import { parseRecapSearchFlag } from '@/lib/workout/recap-history'
 import { MISSING_EXERCISE } from '@/lib/workout/translate-exercise-name'
 import { formatSetPerformanceSummary } from '@/lib/workout/format-set-performance'
 import { countLabel } from '@/lib/i18n/plural'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export const Route = createFileRoute('/app/workouts/$workoutId')({
   validateSearch: z.object({
@@ -66,7 +67,7 @@ function WorkoutDetailPage() {
   if (error || !workout) {
     return (
       <p className="text-sm text-destructive">
-        {error instanceof Error ? error.message : 'Séance introuvable.'}
+        {describeActionError(error, 'Séance introuvable.')}
       </p>
     )
   }

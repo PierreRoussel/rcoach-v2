@@ -18,6 +18,7 @@ import { PageHeader } from '@/design-system'
 import { isGoogleOnlyAccount, useMyAuthProviders } from '@/hooks/useAuthProviders'
 import { useMyProfile } from '@/hooks/useProfile'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export const Route = createFileRoute('/app/profile/settings')({
   component: AccountSettingsPage,
@@ -55,7 +56,7 @@ function AccountSettingsPage() {
 
       {error ? (
         <p className="text-sm text-destructive" role="alert">
-          {error instanceof Error ? error.message : 'Erreur de chargement'}
+          {describeActionError(error, 'Erreur de chargement')}
         </p>
       ) : null}
 

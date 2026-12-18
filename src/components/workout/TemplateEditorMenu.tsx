@@ -34,6 +34,7 @@ import {
 } from '@/lib/router/dialog-navigation'
 import { cn } from '@/lib/utils'
 import { toTemplateCreateError } from '@/lib/workout/template-create-errors'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type TemplateEditorMenuProps = {
   templateId: string
@@ -111,9 +112,7 @@ export function TemplateEditorMenu({
       })
     } catch (deleteError) {
       setError(
-        deleteError instanceof Error
-          ? deleteError.message
-          : 'Impossible de supprimer le modèle.',
+        describeActionError(deleteError, 'Impossible de supprimer le modèle.'),
       )
     }
   }

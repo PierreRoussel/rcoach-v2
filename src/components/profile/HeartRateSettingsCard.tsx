@@ -18,6 +18,7 @@ import {
 import type { HeartRateSettings } from '@/lib/graphql/operations'
 import { parseHeartRateSettingsForm } from '@/lib/workout/heart-rate-settings'
 import { resolveMaxHeartRate } from '@/lib/workout/recap-metrics'
+import { describeActionError } from '@/lib/ui/query-error'
 
 const SOURCE_LABELS = {
   manual: 'saisie manuelle',
@@ -73,7 +74,7 @@ function HeartRateSettingsForm({
       setInfo('FC max enregistrée.')
     } catch (submitError) {
       setError(
-        submitError instanceof Error ? submitError.message : "Impossible d'enregistrer la FC max.",
+        describeActionError(submitError, "Impossible d'enregistrer la FC max."),
       )
     }
   }

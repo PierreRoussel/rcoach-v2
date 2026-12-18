@@ -17,6 +17,7 @@ import {
   useEnableTemplateShare,
 } from '@/hooks/useTemplateSharing'
 import type { WorkoutTemplate } from '@/lib/graphql/operations'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type TemplateShareDialogProps = {
   open: boolean
@@ -64,7 +65,7 @@ export function TemplateShareDialog({
       }
 
       setError(
-        linkError instanceof Error ? linkError.message : 'Impossible de copier le lien.',
+        describeActionError(linkError, 'Impossible de copier le lien.'),
       )
     } finally {
       setIsBusy(false)

@@ -40,6 +40,7 @@ import {
   type CoachClientCharge,
 } from '@/lib/coach/client-billing'
 import { parseIsoDate } from '@/lib/coach/client-identity'
+import { describeActionError } from '@/lib/ui/query-error'
 
 const STATUS_TONE: Record<ChargeStatus, 'secondary' | 'accent' | 'purple'> = {
   paid: 'secondary',
@@ -64,7 +65,7 @@ export function ClientBillingTile({ coachClientId }: { coachClientId: string }) 
     try {
       await update.mutateAsync({ id: charge.id, set: { paid_at: charge.paid_at ? null : todayIso(new Date()) } })
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Mise à jour impossible')
+      toast.error(describeActionError(error, 'Mise à jour impossible'))
     }
   }
 
@@ -73,7 +74,7 @@ export function ClientBillingTile({ coachClientId }: { coachClientId: string }) 
     try {
       await remove.mutateAsync(charge.id)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Suppression impossible')
+      toast.error(describeActionError(error, 'Suppression impossible'))
     }
   }
 
@@ -232,7 +233,7 @@ function AddChargeDialog({
       reset()
       onOpenChange(false)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Ajout impossible')
+      setError(describeActionError(err, 'Ajout impossible'))
     }
   }
 

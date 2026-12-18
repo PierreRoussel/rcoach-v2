@@ -39,6 +39,7 @@ import { useAuth } from '@/lib/nhost/AuthProvider'
 import { signOutAndClearLocalData } from '@/lib/auth/sign-out'
 import { confirmSignOutWithActiveWorkout } from '@/lib/workout/replace-active-workout'
 import { queryClient } from '@/lib/query-client'
+import { describeActionError } from '@/lib/ui/query-error'
 export const Route = createFileRoute('/app/profile/')({
   component: ProfilePage,
 })
@@ -64,9 +65,7 @@ function RpePreferenceToggle({
       setSuccessMessage(checked ? 'Suivi RPE activé.' : 'Suivi RPE désactivé.')
     } catch (saveError) {
       setError(
-        saveError instanceof Error
-          ? saveError.message
-          : 'Impossible de mettre à jour la préférence.',
+        describeActionError(saveError, 'Impossible de mettre à jour la préférence.'),
       )
     }
   }

@@ -22,6 +22,7 @@ import { INSERT_WORKOUT } from '@/lib/graphql/operations'
 import { graphqlRequest } from '@/lib/graphql/request'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { countLabel, pluralWord } from '@/lib/i18n/plural'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export const Route = createFileRoute('/app/import')({
   component: ImportPage,
@@ -73,9 +74,7 @@ function ImportPage() {
       )
     } catch (importError) {
       setError(
-        importError instanceof Error
-          ? importError.message
-          : 'Import impossible.',
+        describeActionError(importError, 'Import impossible.'),
       )
     } finally {
       setIsImporting(false)

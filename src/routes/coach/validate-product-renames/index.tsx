@@ -19,6 +19,7 @@ import {
 import { useMyProfile } from '@/hooks/useProfile'
 import { requireAdmin } from '@/lib/auth/guards'
 import { isAdminProfile } from '@/lib/profile/roles'
+import { describeActionError } from '@/lib/ui/query-error'
 
 export const Route = createFileRoute('/coach/validate-product-renames/')({
   beforeLoad: requireAdmin,
@@ -46,9 +47,7 @@ function ValidateProductRenamesPage() {
       }
     } catch (reviewError) {
       setActionError(
-        reviewError instanceof Error
-          ? reviewError.message
-          : 'Impossible de traiter cette proposition.',
+        describeActionError(reviewError, 'Impossible de traiter cette proposition.'),
       )
     }
   }
@@ -97,7 +96,7 @@ function ValidateProductRenamesPage() {
       ) : null}
       {error ? (
         <p className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-          {error instanceof Error ? error.message : 'Impossible de charger les propositions.'}
+          {describeActionError(error, 'Impossible de charger les propositions.')}
         </p>
       ) : null}
 
