@@ -24,13 +24,8 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import type { AdminPlatformMetrics } from '@/lib/admin/platform-metrics'
 import { computeRollingActiveUsers, funnelStepRate } from '@/lib/admin/metrics-range'
 
-const PIE_COLORS = [
-  'var(--primary)',
-  'var(--accent)',
-  '#6b4fcc',
-  '#f59e0b',
-  '#10b981',
-]
+/** Séries de graphique : jetons `--chart-*` (≥ 3:1 sur les fonds dans les deux thèmes, distincts entre eux). */
+const PIE_COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)']
 
 function formatChartDate(dateKey: string): string {
   try {
@@ -112,7 +107,7 @@ export function AdminAnalyticsTab({ data }: AdminAnalyticsTabProps) {
         <AdminChartCard
           title="Croissance"
           description="Inscriptions par jour et cumul."
-          tooltip="Comptes créés chaque jour (ligne violette) et cumul des inscriptions sur la période filtrée (ligne accent). Les jours sans inscription affichent zéro."
+          tooltip="Comptes créés chaque jour et cumul des inscriptions sur la période filtrée (voir la légende). Les jours sans inscription affichent zéro."
         >
           {signupsChart.length === 0 ? (
             <p className="text-sm text-muted-foreground">Aucune inscription sur la période.</p>
@@ -124,8 +119,8 @@ export function AdminAnalyticsTab({ data }: AdminAnalyticsTabProps) {
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip />
                 <Legend />
-                <Line type="monotone" dataKey="inscriptions" stroke="var(--primary)" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="cumul" stroke="var(--accent)" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="inscriptions" stroke="var(--chart-1)" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="cumul" stroke="var(--chart-4)" strokeWidth={2} dot={false} />
               </LineChart>
             </ResponsiveContainer>
           )}
@@ -146,9 +141,9 @@ export function AdminAnalyticsTab({ data }: AdminAnalyticsTabProps) {
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip />
                 <Legend />
-                <Line type="monotone" dataKey="dau" stroke="var(--primary)" dot={false} />
-                <Line type="monotone" dataKey="wauApprox" name="WAU approx." stroke="#6b4fcc" dot={false} />
-                <Line type="monotone" dataKey="mauApprox" name="MAU approx." stroke="var(--accent)" dot={false} />
+                <Line type="monotone" dataKey="dau" stroke="var(--chart-1)" dot={false} />
+                <Line type="monotone" dataKey="wauApprox" name="WAU approx." stroke="var(--chart-4)" dot={false} />
+                <Line type="monotone" dataKey="mauApprox" name="MAU approx." stroke="var(--chart-2)" dot={false} />
               </LineChart>
             </ResponsiveContainer>
           )}
@@ -191,8 +186,8 @@ export function AdminAnalyticsTab({ data }: AdminAnalyticsTabProps) {
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip />
                 <Legend />
-                <Bar dataKey="seances" fill="var(--primary)" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="repas" fill="var(--accent)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="seances" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="repas" fill="var(--chart-2)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           )}
@@ -220,7 +215,7 @@ export function AdminAnalyticsTab({ data }: AdminAnalyticsTabProps) {
                   return [`${numeric}${index > 0 ? ` (${rate}% vs étape préc.)` : ''}`, 'Utilisateurs']
                 }}
               />
-              <Bar dataKey="value" fill="var(--primary)" radius={[0, 8, 8, 0]} />
+              <Bar dataKey="value" fill="var(--chart-1)" radius={[0, 8, 8, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </AdminChartCard>
@@ -238,7 +233,7 @@ export function AdminAnalyticsTab({ data }: AdminAnalyticsTabProps) {
                 <XAxis dataKey="reason" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
                 <Tooltip />
-                <Bar dataKey="count" fill="#6b4fcc" radius={[8, 8, 0, 0]} />
+                <Bar dataKey="count" fill="var(--chart-1)" radius={[8, 8, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           )}

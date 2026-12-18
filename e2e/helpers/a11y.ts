@@ -41,7 +41,19 @@ export async function expectTouchTarget(control: Locator, min = 44): Promise<voi
  * de ses ancêtres (body par défaut). Couleurs `rgb()` / `color(srgb …)` seulement.
  */
 export async function textContrastRatio(text: Locator): Promise<number> {
-  return text.evaluate((element) => {
+  return contrastWithBackground(text, 'color')
+}
+
+/**
+ * Contraste WCAG 1.4.11 d'un élément graphique SVG (barre, ligne, secteur…) : `fill` ou
+ * `stroke` calculé contre le premier fond opaque de ses ancêtres (la carte du graphique).
+ */
+export async function graphicContrastRatio(mark: Locator, property: 'fill' | 'stroke' = 'fill'): Promise<number> {
+  return contrastWithBackground(mark, property)
+}
+
+async function contrastWithBackground(target: Locator, property: 'color' | 'fill' | 'stroke'): Promise<number> {
+  return target.evaluate((element, colorProperty) => {
     const parse = (value: string): number[] | null => {
       const nums = value.match(/[\d.]+/g)?.map(Number)
       if (!nums || nums.length < 3) return null
@@ -59,8 +71,8 @@ export async function textContrastRatio(text: Locator): Promise<number> {
       background = parse(getComputedStyle(node).backgroundColor)
       node = node.parentElement
     }
-    const fg = luminance(parse(getComputedStyle(element).color)!)
+    const fg = luminance(parse(getComputedStyle(element)[colorProperty])!)
     const bg = luminance(background ?? [1, 1, 1])
     return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05)
-  })
+  }, property)
 }

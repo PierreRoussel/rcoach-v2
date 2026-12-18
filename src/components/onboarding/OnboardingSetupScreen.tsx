@@ -134,7 +134,7 @@ export function OnboardingSetupScreen({
                   cy="60"
                   r="52"
                   fill="none"
-                  stroke="var(--cta-bg)"
+                  stroke="var(--accent-ui)"
                   strokeWidth="8"
                   strokeLinecap="round"
                   strokeDasharray={`${(progress / 100) * 327} 327`}

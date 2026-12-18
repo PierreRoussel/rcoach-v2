@@ -1,0 +1,43 @@
+/*
+ * Graphiques Recharts — habillage commun aux deux thèmes (Obsidienne / Crème).
+ *
+ * Couleurs de série : jetons `--chart-1…5` (≥ 3:1 sur bg / surface / surface2, WCAG 1.4.11).
+ * Recharts colore par défaut le texte des infobulles, des légendes et des étiquettes de
+ * secteur avec la couleur de la série : `--chart-1` (= `accent-ui`) n'atteint que ~3:1 en
+ * Crème, insuffisant pour du texte (4,5:1). Le texte repasse donc en `text` / `text2` ; la
+ * série reste identifiée par la pastille de légende et le nom.
+ * L'infobulle par défaut (fond blanc codé en dur) suit le gabarit déjà utilisé côté athlète.
+ */
+.recharts-default-tooltip {
+  background-color: var(--surface2) !important;
+  border: 1px solid var(--line-strong) !important;
+  border-radius: 12px;
+  color: var(--text);
+}
+
+.recharts-tooltip-item {
+  color: var(--text) !important;
+}
+
+.recharts-legend-item-text {
+  color: var(--text2) !important;
+}
+
+.recharts-cartesian-axis-tick-value,
+.recharts-polar-angle-axis-tick-value,
+.recharts-pie-label-text {
+  fill: var(--text2);
+}
+
+.recharts-cartesian-grid line {
+  stroke: var(--line);
+}
+
+/* Survol : le curseur par défaut (#ccc) passe pour une barre de données en Obsidienne. */
+.recharts-rectangle.recharts-tooltip-cursor {
+  fill: var(--line);
+}
+
+.recharts-curve.recharts-tooltip-cursor {
+  stroke: var(--line-strong);
+}

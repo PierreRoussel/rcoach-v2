@@ -27,6 +27,12 @@ const FORBIDDEN: Array<{ name: string; pattern: RegExp }> = [
     name: 'fill-primary / stroke-primary sur un picto',
     pattern: /(?<![\w-])(?:[\w[\]&>=-]+:)*(?:fill|stroke)-primary(?![\w-])/,
   },
+  {
+    // Séries de graphique (barres, lignes, anneaux, secteurs) : `var(--chart-1…5)`, pas le champagne CTA.
+    name: 'champagne CTA (primary / cta-bg / accent-fill) comme couleur de série de graphique',
+    pattern:
+      /(?:(?:fill|stroke|color)(?:=\{?|:\s*)["'`]var\(--(?:primary|cta-bg|accent-fill)\)|^\s*["'`]var\(--(?:primary|cta-bg|accent-fill)\)["'`],?\s*$)/,
+  },
 ]
 
 function listSourceFiles(dir: string): string[] {
@@ -52,16 +58,46 @@ function contrastRatio(a: string, b: string): number {
   return (hi! + 0.05) / (lo! + 0.05)
 }
 
-/** Blocs `sélecteur { --token: #hex; }` d'un fichier de thème. */
+/** Blocs `sélecteur { --token: #hex | var(--autre); }` d'un fichier de thème. */
 function readThemeBlocks(file: string): Array<{ selector: string; tokens: Record<string, string> }> {
   const css = readFileSync(join(THEMES_DIR, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
   return [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, selector, body]) => ({
     selector: selector!.trim(),
     tokens: Object.fromEntries(
-      [...body!.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)].map(([, k, v]) => [k!, v!]),
+      [...body!.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6}|var\(--[\w-]+\))\s*;/g)].map(([, k, v]) => [k!, v!]),
     ),
   }))
 }
+
+/** Valeur hex d'un jeton, en suivant les alias `var(--autre)`. */
+function resolveHex(tokens: Record<string, string>, name: string): string {
+  let value = tokens[name]
+  for (let depth = 0; value?.startsWith('var(') && depth < 10; depth += 1) {
+    value = tokens[value.slice(6, -1)]
+  }
+  if (!value?.startsWith('#')) throw new Error(`--${name} ne se résout pas en hex`)
+  return value
+}
+
+/** Jetons résolus par thème (Crème / Obsidienne) × accent (champagne par défaut + accents.css). */
+function themeVariants(): Array<{ label: string; tokens: Record<string, string> }> {
+  const [light, dark] = readThemeBlocks('sports-candy.css')
+  const accents = readThemeBlocks('accents.css')
+  return [
+    { theme: 'Crème', base: light!, isDark: false },
+    { theme: 'Obsidienne', base: dark!, isDark: true },
+  ].flatMap(({ theme, base, isDark }) => [
+    { label: `${theme} champagne`, tokens: base.tokens },
+    ...accents
+      .filter((block) => block.selector.includes('.dark') === isDark)
+      .map((block) => ({
+        label: `${theme} ${/data-accent='(\w+)'/.exec(block.selector)?.[1] ?? block.selector}`,
+        tokens: { ...base.tokens, ...block.tokens },
+      })),
+  ])
+}
+
+const CHART_SERIES = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5']
 
 describe('contraste des couleurs d’accent', () => {
   it.each(FORBIDDEN)('aucun $name', ({ pattern }) => {
@@ -90,6 +126,18 @@ describe('contraste des couleurs d’accent', () => {
         expect(contrastRatio(accent, surface), `${accent} sur ${surface}`).toBeGreaterThanOrEqual(4.5)
       }
     }
+  })
+
+  // WCAG 1.4.11 : barres, lignes, anneaux et secteurs ≥ 3:1 sur les fonds de carte et de page.
+  it.each(themeVariants())('séries --chart-1…5 ≥ 3:1 sur bg / surface / surface2 et distinctes ($label)', ({ tokens }) => {
+    const surfaces = ['bg', 'surface', 'surface2'].map((token) => resolveHex(tokens, token))
+    const series = CHART_SERIES.map((token) => resolveHex(tokens, token))
+    for (const color of series) {
+      for (const surface of surfaces) {
+        expect(contrastRatio(color, surface), `${color} sur ${surface}`).toBeGreaterThanOrEqual(3)
+      }
+    }
+    expect(new Set(series.map((color) => color.toLowerCase())).size).toBe(series.length)
   })
 
   it('cta-bg (primary) reste illisible en texte sur Crème : justifie l’interdiction', () => {
