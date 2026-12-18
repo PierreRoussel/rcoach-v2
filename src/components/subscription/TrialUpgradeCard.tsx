@@ -170,7 +170,7 @@ export function TrialUpgradeCard({
         <ul className="grid gap-2 sm:grid-cols-2">
           {RETENTION_HIGHLIGHTS.map((highlight) => (
             <li key={highlight} className="flex items-start gap-2 text-sm text-foreground/90">
-              <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+              <Check className="mt-0.5 size-4 shrink-0 text-brand-accent" aria-hidden />
               <span>{highlight}</span>
             </li>
           ))}

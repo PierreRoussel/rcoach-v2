@@ -76,16 +76,16 @@ function AboutPage() {
       ))}
 
       <nav aria-label="Découvrir RCoach" className="mt-8 flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold">
-        <Link to="/fonctionnalites" className="text-primary hover:underline">
+        <Link to="/fonctionnalites" className="text-brand-accent hover:underline">
           Fonctionnalités
         </Link>
-        <Link to="/pour-les-coachs" className="text-primary hover:underline">
+        <Link to="/pour-les-coachs" className="text-brand-accent hover:underline">
           Espace coach
         </Link>
-        <Link to="/tarifs" className="text-primary hover:underline">
+        <Link to="/tarifs" className="text-brand-accent hover:underline">
           Tarifs
         </Link>
-        <Link to="/blog" className="text-primary hover:underline">
+        <Link to="/blog" className="text-brand-accent hover:underline">
           Blog
         </Link>
       </nav>
@@ -104,7 +104,7 @@ function AboutPage() {
           <div>
             <dt className="text-text3">Contact</dt>
             <dd>
-              <a href={supportMailto()} className="font-semibold text-primary hover:underline">
+              <a href={supportMailto()} className="font-semibold text-brand-accent hover:underline">
                 {SUPPORT_EMAIL}
               </a>
             </dd>
@@ -115,11 +115,11 @@ function AboutPage() {
           </div>
         </dl>
         <p className="text-sm text-muted-foreground">
-          <Link to={LEGAL_PATHS.help} className="text-primary underline-offset-2 hover:underline">
+          <Link to={LEGAL_PATHS.help} className="text-brand-accent underline-offset-2 hover:underline">
             Centre d’aide
           </Link>
           {' · '}
-          <Link to={LEGAL_PATHS.mentions} className="text-primary underline-offset-2 hover:underline">
+          <Link to={LEGAL_PATHS.mentions} className="text-brand-accent underline-offset-2 hover:underline">
             Mentions légales
           </Link>
         </p>

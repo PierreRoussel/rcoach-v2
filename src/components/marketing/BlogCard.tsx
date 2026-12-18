@@ -34,7 +34,7 @@ export function BlogCard({ post }: BlogCardProps) {
         </time>
       </div>
       <h3 className="mt-3 font-display text-xl font-black leading-tight">
-        <Link to="/blog/$slug" params={{ slug: post.slug }} className="hover:text-primary">
+        <Link to="/blog/$slug" params={{ slug: post.slug }} className="hover:text-brand-accent">
           {post.title}
         </Link>
       </h3>
@@ -42,7 +42,7 @@ export function BlogCard({ post }: BlogCardProps) {
       <Link
         to="/blog/$slug"
         params={{ slug: post.slug }}
-        className="mt-4 inline-flex text-sm font-semibold text-primary hover:underline"
+        className="mt-4 inline-flex text-sm font-semibold text-brand-accent hover:underline"
       >
         Lire l’article
       </Link>

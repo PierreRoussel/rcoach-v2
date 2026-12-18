@@ -56,7 +56,7 @@ export function OnboardingSlideImage({
                       )}
                     >
                       <div className="flex size-16 items-center justify-center rounded-2xl bg-soft-primary">
-                        <Icon className="size-8 text-primary" />
+                        <Icon className="size-8 text-brand-accent" />
                       </div>
                     </div>
                   ) : (

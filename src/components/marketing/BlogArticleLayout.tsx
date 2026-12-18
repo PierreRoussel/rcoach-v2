@@ -49,7 +49,7 @@ export function BlogArticleLayout({ post, Content }: BlogArticleLayoutProps) {
         ]}
       />
 
-      <Link to="/blog" className="text-sm font-semibold text-primary hover:underline">
+      <Link to="/blog" className="text-sm font-semibold text-brand-accent hover:underline">
         ← Retour au blog
       </Link>
 
@@ -86,7 +86,7 @@ export function BlogArticleLayout({ post, Content }: BlogArticleLayoutProps) {
         <BlogTableOfContents headings={headings} />
       </div>
 
-      <div className="prose prose-neutral mt-8 max-w-none dark:prose-invert prose-headings:font-display prose-headings:font-black prose-a:text-primary">
+      <div className="prose prose-neutral mt-8 max-w-none dark:prose-invert prose-headings:font-display prose-headings:font-black prose-a:text-brand-accent">
         <Content />
       </div>
 

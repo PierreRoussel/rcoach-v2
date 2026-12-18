@@ -85,7 +85,7 @@ export function BadgeDetailDrawer({ badge, open, onOpenChange }: BadgeDetailDraw
 
           <section className="rounded-2xl border border-border bg-card p-4">
             <div className="flex items-center gap-2">
-              <Sparkles className="size-4 text-primary" aria-hidden />
+              <Sparkles className="size-4 text-brand-accent" aria-hidden />
               <h3 className="font-display text-sm font-black">Comment l’obtenir</h3>
             </div>
             <p className="mt-2 text-sm text-muted-foreground">{unlockCondition}</p>
@@ -102,7 +102,7 @@ export function BadgeDetailDrawer({ badge, open, onOpenChange }: BadgeDetailDraw
             {badge.unlocked && badge.unlockedAt ? (
               <>
                 <div className="flex items-center gap-2">
-                  <CalendarCheck className="size-4 text-primary" aria-hidden />
+                  <CalendarCheck className="size-4 text-brand-accent" aria-hidden />
                   <h3 className="font-display text-sm font-black">Débloquée</h3>
                 </div>
                 <p className="mt-2 text-sm">

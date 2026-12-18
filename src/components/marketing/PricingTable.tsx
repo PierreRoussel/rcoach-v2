@@ -43,7 +43,7 @@ export function PricingTable() {
 
         <Card className="rounded-2xl border-primary/30 bg-primary/5">
           <CardHeader>
-            <CardTitle className="font-display font-black text-primary">
+            <CardTitle className="font-display font-black text-brand-accent">
               {PREMIUM_PLAN.name}
             </CardTitle>
             <CardDescription>{PREMIUM_PLAN.description}</CardDescription>

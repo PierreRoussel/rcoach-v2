@@ -2,6 +2,7 @@ import { test, expect, type Page, type Route } from '@playwright/test'
 
 import { loginWithLocalAccount, readLocalTestAccount } from '../helpers/auth'
 import { dismissAccountDialogs, prepareStablePage } from '../helpers/stable'
+import { expectTouchTarget } from '../helpers/a11y'
 
 const account = readLocalTestAccount()
 
@@ -109,6 +110,14 @@ test.describe('nutrition — recherche d’aliments', () => {
       )
       // Portion usuelle de la fiche : 1 dose de 30 g.
       await expect(result).toContainText('30 g · 117 kcal')
+
+      // Étoile favori et « + » : icônes de 32 px, zone tactile étendue à 44 px.
+      const row = result.locator('..')
+      const favorite = row.getByTestId('food-search-favorite')
+      await expect(favorite).toHaveAccessibleName(/aux favoris|des favoris/)
+      expect((await favorite.boundingBox())!.width).toBeLessThan(40)
+      await expectTouchTarget(favorite)
+      await expectTouchTarget(row.getByRole('button', { name: /^Ajouter Whey concentrée, / }))
     } finally {
       await page.unroute(/graphql/, mockRcoachCatalog)
     }

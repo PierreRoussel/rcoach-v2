@@ -13,7 +13,7 @@ export function BlogTableOfContents({ headings }: BlogTableOfContentsProps) {
       <ol className="mt-3 space-y-2 text-sm">
         {headings.map((heading) => (
           <li key={heading.id}>
-            <a href={`#${heading.id}`} className="font-medium text-foreground hover:text-primary">
+            <a href={`#${heading.id}`} className="font-medium text-foreground hover:text-brand-accent">
               {heading.title}
             </a>
           </li>

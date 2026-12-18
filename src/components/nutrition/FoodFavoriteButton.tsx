@@ -39,7 +39,7 @@ export function FoodFavoriteButton({ foodId, className }: FoodFavoriteButtonProp
       data-testid="food-favorite-button"
       onClick={() => void handleToggle()}
     >
-      <Star className={cn('size-4', isFavorite && 'fill-primary text-primary')} />
+      <Star className={cn('size-4', isFavorite && 'fill-brand-accent text-brand-accent')} />
     </Button>
   )
 }

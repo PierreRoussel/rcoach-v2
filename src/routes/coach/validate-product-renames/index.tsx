@@ -63,7 +63,7 @@ function ValidateProductRenamesPage() {
         <Card>
           <CardContent className="p-6 text-sm text-muted-foreground">
             Vous n&apos;avez pas les droits pour valider les renommages produit.{' '}
-            <Link to="/coach" className="font-semibold text-primary">
+            <Link to="/coach" className="font-semibold text-brand-accent">
               Retour au dashboard coach
             </Link>
             .

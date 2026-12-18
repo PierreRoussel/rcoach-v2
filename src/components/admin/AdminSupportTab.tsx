@@ -56,7 +56,7 @@ export function AdminSupportTab({
               </p>
               <button
                 type="button"
-                className="font-semibold text-primary underline-offset-2 hover:underline"
+                className="font-semibold text-brand-accent underline-offset-2 hover:underline"
                 onClick={onRetry}
               >
                 Réessayer

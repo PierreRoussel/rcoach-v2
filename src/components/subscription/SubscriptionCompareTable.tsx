@@ -9,7 +9,7 @@ export function SubscriptionCompareTable({ className }: { className?: string }) 
       <div className="grid grid-cols-[1.4fr_0.8fr_0.8fr] bg-muted/40 px-3 py-2 text-xs font-semibold text-muted-foreground">
         <span>Fonctionnalité</span>
         <span className="text-center">Gratuit</span>
-        <span className="text-center text-primary">Premium</span>
+        <span className="text-center text-brand-accent">Premium</span>
       </div>
       {COMPARE_FEATURES.map((feature) => (
         <div
@@ -37,7 +37,7 @@ function CompareCell({
       <span
         className={cn(
           'text-center text-xs font-medium',
-          premium ? 'text-primary' : 'text-muted-foreground',
+          premium ? 'text-brand-accent' : 'text-muted-foreground',
         )}
       >
         {value}
@@ -48,7 +48,7 @@ function CompareCell({
   return (
     <span className="flex justify-center">
       {value ? (
-        <Check className={cn('size-4', premium ? 'text-primary' : 'text-muted-foreground')} />
+        <Check className={cn('size-4', premium ? 'text-brand-accent' : 'text-muted-foreground')} />
       ) : (
         <X className="size-4 text-muted-foreground/60" />
       )}

@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 
 import { expectCoachHeaderLinkVisible } from '../helpers/marketing-nav'
 import { prepareStablePage } from '../helpers/stable'
+import { expectTouchTarget, textContrastRatio } from '../helpers/a11y'
 
 test.describe('marketing landing', () => {
   test('home visual', async ({ page }) => {
@@ -75,6 +76,25 @@ test.describe('marketing landing', () => {
       'href',
       '/generateur-entrainement',
     )
+
+    // Liens d'accent en brand-accent : AA (4,5:1) sur le fond Crème.
+    const discover = page.getByRole('navigation', { name: 'Découvrir RCoach' })
+    for (const name of ['Fonctionnalités', 'Tarifs']) {
+      expect(await textContrastRatio(discover.getByRole('link', { name }))).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  test('mobile menu button keeps a 44 px touch target', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/about')
+    await prepareStablePage(page)
+    const menu = page.getByRole('button', { name: 'Ouvrir le menu' })
+    await expect(menu).toBeVisible()
+    // Bouton visible inchangé (40 px), zone de clic étendue par pseudo-élément.
+    expect(Math.round((await menu.boundingBox())!.width)).toBe(40)
+    await expectTouchTarget(menu)
+    await menu.click()
+    await expect(page.getByRole('navigation', { name: 'Navigation mobile' })).toBeVisible()
   })
 
   test('serves llms.txt for answer engines', async ({ request }) => {
