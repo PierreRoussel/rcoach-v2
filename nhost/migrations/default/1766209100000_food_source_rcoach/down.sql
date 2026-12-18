@@ -1,0 +1,2 @@
+-- PostgreSQL does not support removing individual enum values.
+-- 'rcoach' reste déclarée, sans effet une fois les lignes et la contrainte retirées.
