@@ -6,17 +6,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { useHorizontalSwipe } from '@/hooks/useHorizontalSwipe'
 
-import {
-  createPlanningCalendarComponents,
-  sportMarkerClass,
-} from '@/components/schedule/PlanningCalendarDay'
+import { createPlanningCalendarComponents } from '@/components/schedule/planning-calendar-components'
+import { sportMarkerClass } from '@/components/schedule/planning-calendar-styles'
 import { Calendar } from '@/components/ui/calendar'
 import { WeeklyStreakIndicator } from '@/components/schedule/WeeklyStreakBadge'
 import type { NutritionDayAggregate } from '@/lib/nutrition/streak'
 import {
   markerDatesWithKind,
   type CalendarMarkers,
-  type DayMarker,
 } from '@/lib/schedule/calendar-markers'
 import type { ProgramCalendarDot } from '@/lib/coach/program-builder'
 import { cn } from '@/lib/utils'
@@ -355,16 +352,4 @@ export function WorkoutCalendar({
       </section>
     </div>
   )
-}
-
-export function formatDayMarkerTitle(_marker: DayMarker | undefined, date: Date) {
-  return format(date, 'EEEE d MMMM', { locale: fr })
-}
-
-export function getDayMarker(
-  markers: CalendarMarkers,
-  date: Date,
-): DayMarker | undefined {
-  const key = format(date, 'yyyy-MM-dd')
-  return markers.get(key)
 }

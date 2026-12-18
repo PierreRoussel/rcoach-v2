@@ -15,17 +15,11 @@ import {
   type DayMarkerKind,
 } from '@/lib/schedule/calendar-markers'
 import { cn } from '@/lib/utils'
+import { sportMarkerClass } from '@/components/schedule/planning-calendar-styles'
 
 const NUMBER_SLOT =
   'flex size-8 shrink-0 items-center justify-center rounded-full text-[15px] font-semibold leading-none tabular-nums'
 const SPORT_SLOT = 'flex size-2 shrink-0 items-center justify-center'
-
-export const sportMarkerClass = {
-  done: 'size-2 rounded-full bg-sage',
-  planned:
-    'size-2 rounded-full border-[1.5px] border-accent-ui bg-transparent box-border',
-  missed: 'size-2 rounded-full bg-transparent',
-} as const
 
 function capitalizeFr(value: string) {
   if (!value) return value
@@ -61,7 +55,7 @@ function SportDayMarker({ kind }: { kind: DayMarkerKind | null }) {
   return null
 }
 
-export function buildPlanningDayAriaLabel(options: {
+function buildPlanningDayAriaLabel(options: {
   date: Date
   outside?: boolean
   today?: boolean
@@ -261,7 +255,7 @@ export function PlanningCalendarDayButton({
   )
 }
 
-function PlanningWeekday({ className, children, ...props }: WeekdayProps) {
+export function PlanningWeekday({ className, children, ...props }: WeekdayProps) {
   return (
     <div
       role="columnheader"
@@ -274,22 +268,4 @@ function PlanningWeekday({ className, children, ...props }: WeekdayProps) {
       {children}
     </div>
   )
-}
-
-export function createPlanningCalendarComponents(options: {
-  markers: CalendarMarkers
-  nutritionDays?: Map<string, NutritionDayAggregate>
-  showNutrition?: boolean
-  compact?: boolean
-  sessionDots?: Map<string, ProgramCalendarDot[]>
-  enableDayDrop?: boolean
-  dayDropDisabled?: (date: Date) => boolean
-}) {
-  return {
-    Day: PlanningCalendarDay,
-    Weekday: PlanningWeekday,
-    DayButton: (props: DayButtonProps) => (
-      <PlanningCalendarDayButton {...props} {...options} />
-    ),
-  }
 }
