@@ -8,6 +8,16 @@ object_relationships:
   - name: workout
     using:
       foreign_key_constraint_on: workout_id
+  # Fichier de la photo (storage.files, sans clé étrangère) : sert au check d'insertion.
+  - name: photo_file
+    using:
+      manual_configuration:
+        column_mapping:
+          photo_file_id: id
+        insertion_order: null
+        remote_table:
+          name: files
+          schema: storage
 select_permissions:
   - role: user
     permission:
@@ -48,6 +58,17 @@ insert_permissions:
           - workout:
               user_id:
                 _eq: X-Hasura-User-Id
+          # Photo : seulement un fichier du fil téléversé par l'auteur. Sinon, un ami qui
+          # connaît l'identifiant d'une photo d'un autre la rattache à sa publication et
+          # la rend lisible de ses propres amis (règle de lecture de storage.files).
+          - _or:
+              - photo_file_id:
+                  _is_null: true
+              - photo_file:
+                  bucket_id:
+                    _eq: feed-photos
+                  uploaded_by_user_id:
+                    _eq: X-Hasura-User-Id
       set:
         user_id: x-hasura-User-Id
       columns:
