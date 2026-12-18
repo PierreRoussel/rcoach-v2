@@ -103,6 +103,7 @@ export const CALCULATOR_TOOLS: CalculatorToolContent[] = [
         { label: 'Calculateur DEJ / TDEE', to: '/outils/dej' },
         { label: 'Maintien calorique : l’estimer avec ses repas et son poids réels', to: '/blog/maintien-calorique-estimation' },
         { label: 'Combien de protéines par jour en musculation ?', to: '/blog/proteines-par-jour-musculation' },
+        { label: 'Calculer ses macros pour la sèche ou la prise de masse', to: '/blog/calculer-macros-seche-prise-de-masse' },
         { label: 'Aide : tenir son journal alimentaire', to: '/help/athlete/journal-alimentaire' },
       ],
     },
@@ -183,6 +184,7 @@ export const CALCULATOR_TOOLS: CalculatorToolContent[] = [
       related: [
         { label: 'Calculateur BMR', to: '/outils/bmr' },
         { label: 'Maintien calorique : l’estimer avec ses repas et son poids réels', to: '/blog/maintien-calorique-estimation' },
+        { label: 'Calculer ses macros pour la sèche ou la prise de masse', to: '/blog/calculer-macros-seche-prise-de-masse' },
         { label: 'Objectif poids : méthode progressive', to: '/blog/objectif-poids-methode-progressive' },
         { label: 'Aide : tenir son journal alimentaire', to: '/help/athlete/journal-alimentaire' },
       ],

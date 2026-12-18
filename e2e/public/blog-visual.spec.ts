@@ -63,7 +63,13 @@ test.describe('blog SEO visuel', () => {
     await expect(links.first()).not.toHaveAttribute('href', '/blog/volume-entrainement-musculation')
   })
 
-  for (const slug of ['surcharge-progressive-musculation', 'proteines-par-jour-musculation']) {
+  for (const slug of [
+    'surcharge-progressive-musculation',
+    'proteines-par-jour-musculation',
+    'calculer-macros-seche-prise-de-masse',
+    'echauffement-musculation-montee-en-charge',
+    'suivre-seances-montre-wear-os',
+  ]) {
     test(`article ${slug} : tableau, FAQ et maillage`, async ({ page }) => {
       await page.goto(`/blog/${slug}`)
       await prepareStablePage(page)

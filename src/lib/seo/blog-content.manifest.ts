@@ -8,6 +8,43 @@ export type BlogContentManifestEntry = {
 }
 
 export const blogContentManifest: Record<string, BlogContentManifestEntry> = {
+  "calculer-macros-seche-prise-de-masse": {
+    "readingMinutes": 7,
+    "headings": [
+      {
+        "id": "etape-1-estimer-ses-calories-d-entretien",
+        "title": "Étape 1 : estimer ses calories d’entretien"
+      },
+      {
+        "id": "etape-2-appliquer-un-deficit-ou-un-surplus",
+        "title": "Étape 2 : appliquer un déficit ou un surplus"
+      },
+      {
+        "id": "etape-3-fixer-les-proteines-puis-les-lipides",
+        "title": "Étape 3 : fixer les protéines, puis les lipides"
+      },
+      {
+        "id": "etape-4-completer-avec-les-glucides",
+        "title": "Étape 4 : compléter avec les glucides"
+      },
+      {
+        "id": "exemple-complet-pour-75-kg",
+        "title": "Exemple complet pour 75 kg"
+      },
+      {
+        "id": "saisir-et-suivre-ses-macros-dans-rcoach",
+        "title": "Saisir et suivre ses macros dans RCoach"
+      },
+      {
+        "id": "les-erreurs-frequentes",
+        "title": "Les erreurs fréquentes"
+      },
+      {
+        "id": "pour-aller-plus-loin",
+        "title": "Pour aller plus loin"
+      }
+    ]
+  },
   "catalogue-seances-musculation": {
     "readingMinutes": 4,
     "headings": [
@@ -76,6 +113,35 @@ export const blogContentManifest: Record<string, BlogContentManifestEntry> = {
       {
         "id": "erreurs-classiques",
         "title": "Erreurs classiques"
+      },
+      {
+        "id": "pour-aller-plus-loin",
+        "title": "Pour aller plus loin"
+      }
+    ]
+  },
+  "echauffement-musculation-montee-en-charge": {
+    "readingMinutes": 6,
+    "headings": [
+      {
+        "id": "les-deux-temps-de-l-echauffement",
+        "title": "Les deux temps de l’échauffement"
+      },
+      {
+        "id": "la-methode-40-60-80",
+        "title": "La méthode 40 / 60 / 80"
+      },
+      {
+        "id": "exemples-calcules-arrondis-aux-disques",
+        "title": "Exemples calculés, arrondis aux disques"
+      },
+      {
+        "id": "adapter-selon-l-exercice-et-la-seance",
+        "title": "Adapter selon l’exercice et la séance"
+      },
+      {
+        "id": "generer-l-echauffement-dans-rcoach",
+        "title": "Générer l’échauffement dans RCoach"
       },
       {
         "id": "pour-aller-plus-loin",
@@ -425,6 +491,39 @@ export const blogContentManifest: Record<string, BlogContentManifestEntry> = {
       {
         "id": "la-force-du-social",
         "title": "La force du social"
+      },
+      {
+        "id": "pour-aller-plus-loin",
+        "title": "Pour aller plus loin"
+      }
+    ]
+  },
+  "suivre-seances-montre-wear-os": {
+    "readingMinutes": 5,
+    "headings": [
+      {
+        "id": "ce-qui-change-au-poignet",
+        "title": "Ce qui change au poignet"
+      },
+      {
+        "id": "les-consignes-du-coach-au-poignet",
+        "title": "Les consignes du coach au poignet"
+      },
+      {
+        "id": "ce-que-la-montre-ne-fait-pas",
+        "title": "Ce que la montre ne fait pas"
+      },
+      {
+        "id": "installer-et-demarrer",
+        "title": "Installer et démarrer"
+      },
+      {
+        "id": "health-connect-relier-ses-seances-aux-donnees-de-sante",
+        "title": "Health Connect : relier ses séances aux données de santé"
+      },
+      {
+        "id": "pour-quels-pratiquants",
+        "title": "Pour quels pratiquants ?"
       },
       {
         "id": "pour-aller-plus-loin",

@@ -1,0 +1,116 @@
+export const meta = {
+  title: 'Échauffement musculation : la méthode en séries de montée en charge',
+  description:
+    'S’échauffer en musculation avec des séries de montée en charge : 40 % × 5, 60 % × 3, 80 % × 1, tableaux par charge de travail, arrondis aux disques et génération automatique dans RCoach.',
+  publishedAt: '2026-12-18',
+  category: 'musculation',
+  tags: ['échauffement', 'montée en charge', 'séries d’approche', 'force', 'séance'],
+  coverImage: '/blog/covers/echauffement-musculation-montee-en-charge.webp',
+  relatedSlugs: ['surcharge-progressive-musculation', 'programme-full-body-3-jours', 'suivre-ses-series-musculation'],
+  faq: [
+    {
+      question: 'Combien de séries d’échauffement faire en musculation ?',
+      answer:
+        'Deux à quatre séries de montée en charge suffisent en général sur le premier gros exercice de la séance. Plus la charge de travail est lourde, plus il faut de paliers ; sur une charge légère, une seule série d’approche, voire aucune, peut suffire.',
+    },
+    {
+      question: 'Quels pourcentages utiliser pour les séries d’échauffement ?',
+      answer:
+        'Une progression simple et répandue est 40 % de la charge de travail pour 5 répétitions, 60 % pour 3 répétitions, puis 80 % pour 1 répétition. Les répétitions diminuent quand la charge monte, pour préparer sans fatiguer.',
+    },
+    {
+      question: 'Faut-il s’échauffer sur chaque exercice ?',
+      answer:
+        'Le premier exercice d’un groupe musculaire mérite une montée en charge complète. Sur les exercices suivants qui sollicitent les mêmes muscles, une série d’approche légère suffit souvent, puisque les muscles et les articulations sont déjà chauds.',
+    },
+    {
+      question: 'Les séries d’échauffement comptent-elles dans le volume ?',
+      answer:
+        'Non. Elles sont trop légères pour être de vraies séries de travail. Dans RCoach, les séries marquées « échauffement » sont exclues du volume et du décompte des séries de travail.',
+    },
+    {
+      question: 'Comment RCoach génère-t-il l’échauffement ?',
+      answer:
+        'Sur un exercice chargé, avant toute série de travail validée, le bouton « Générer l’échauffement » ajoute jusqu’à trois séries : 40 % × 5, 60 % × 3 et 80 % × 1 de la charge de la première série de travail, arrondies à 2,5 kg (1 kg aux haltères et au kettlebell). Les paliers sous 20 kg sont ignorés.',
+    },
+  ],
+}
+
+**En bref :** un bon échauffement de musculation commence par quelques minutes d’activité légère, puis enchaîne des **séries de montée en charge** sur le premier exercice : par exemple **40 % de la charge de travail × 5 répétitions, 60 % × 3, 80 % × 1**. Les répétitions baissent à mesure que la charge monte, pour arriver prêt à la première vraie série sans l’avoir fatiguée.
+
+Les séries de montée en charge (on parle aussi de séries d’approche) ont trois rôles : élever la température des muscles et des articulations, répéter le geste avec une charge proche de la vraie, et vérifier que tout va bien avant de charger lourd. Elles ne servent pas à faire du volume : on s’arrête loin de l’échec.
+
+## Les deux temps de l’échauffement
+
+1. **Échauffement général, 5 minutes environ.** Rameur, vélo, corde à sauter ou marche rapide, à une intensité qui permet de parler. Quelques mouvements articulaires (épaules, hanches, chevilles) selon la séance.
+2. **Échauffement spécifique, sur le premier exercice.** Les séries de montée en charge, avec le même geste que les séries de travail : c’est la partie la plus utile.
+
+## La méthode 40 / 60 / 80
+
+La montée en charge se calcule à partir de la **charge de la première série de travail** :
+
+<div className="overflow-x-auto">
+<table>
+  <thead>
+    <tr><th>Palier</th><th>Charge</th><th>Répétitions</th><th>Objectif</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1</td><td>40 % de la charge de travail</td><td>5</td><td>Répéter le geste, chauffer</td></tr>
+    <tr><td>2</td><td>60 %</td><td>3</td><td>Monter en tension</td></tr>
+    <tr><td>3</td><td>80 %</td><td>1</td><td>Sentir une charge proche, sans fatigue</td></tr>
+  </tbody>
+</table>
+</div>
+
+Le temps de repos entre deux paliers peut rester court sur les premiers (le temps de changer les disques) et s’allonger avant la première série de travail.
+
+## Exemples calculés, arrondis aux disques
+
+Les charges sont arrondies au pas des disques : 2,5 kg à la barre, à la machine et à la poulie, 1 kg aux haltères et au kettlebell. Un palier qui tomberait sous 20 kg (le poids d’une barre olympique) est ignoré. C’est la règle appliquée par RCoach.
+
+<div className="overflow-x-auto">
+<table>
+  <thead>
+    <tr><th>Charge de travail</th><th>Palier 40 % × 5</th><th>Palier 60 % × 3</th><th>Palier 80 % × 1</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>140 kg à la barre</td><td>55 kg</td><td>85 kg</td><td>112,5 kg</td></tr>
+    <tr><td>100 kg à la barre</td><td>40 kg</td><td>60 kg</td><td>80 kg</td></tr>
+    <tr><td>60 kg à la barre</td><td>25 kg</td><td>35 kg</td><td>47,5 kg</td></tr>
+    <tr><td>45 kg à la machine</td><td>ignoré (17,5 kg)</td><td>27,5 kg</td><td>35 kg</td></tr>
+    <tr><td>40 kg aux haltères</td><td>ignoré (16 kg)</td><td>24 kg</td><td>32 kg</td></tr>
+    <tr><td>22 kg aux haltères</td><td>ignoré (9 kg)</td><td>ignoré (13 kg)</td><td>ignoré (18 kg)</td></tr>
+  </tbody>
+</table>
+</div>
+
+À 22 kg aux haltères, tous les paliers tombent sous 20 kg : aucun échauffement n’est généré. Sur une charge de travail légère, la première série de travail fait souvent office d’échauffement à elle seule. Commencez alors simplement par une série plus facile, ou par quelques répétitions à vide.
+
+## Adapter selon l’exercice et la séance
+
+- **Gros mouvements lourds** ([soulevé de terre](/exercices/dos/souleve-de-terre), [développé couché](/exercices/pectoraux/developpe-couche), [développé militaire](/exercices/epaules/developpe-militaire)) : montée en charge complète, éventuellement précédée d’une série à la barre seule.
+- **Exercices suivants sur les mêmes muscles** : une seule série d’approche, par exemple 60 % × 5, suffit en général.
+- **Exercices d’isolation** (curl, élévations latérales) : la première série, un peu plus légère, sert d’échauffement.
+- **Séance du matin ou articulations sensibles** : prolongez l’échauffement général plutôt que d’ajouter des paliers lourds.
+
+Garder une trace de ses échauffements dans le journal aide aussi à repérer une forme moins bonne avant la première série lourde. Voir [Suivre ses séries en musculation](/blog/suivre-ses-series-musculation).
+
+## Générer l’échauffement dans RCoach
+
+<AppScreenshot shot={2} alt="Séance active RCoach avec séries, charges et repos" caption="Les séries d’échauffement s’insèrent avant la première série de travail." />
+
+Pendant une séance, sur un exercice chargé (barre, haltères, machine, poulie, kettlebell), le bouton **Générer l’échauffement** applique exactement la méthode décrite ici :
+
+- la cible est la charge de la **première série de travail** : indiquez-la avant de générer ;
+- jusqu’à trois séries sont ajoutées, **40 % × 5, 60 % × 3, 80 % × 1**, arrondies au pas de l’équipement ;
+- les paliers sous 20 kg, ou égaux à la charge de travail, sont ignorés ; si aucun ne reste, l’application l’indique ;
+- la génération n’est plus proposée une fois une série de travail validée, pour ne pas insérer d’échauffement après coup ;
+- les séries ajoutées portent la lettre **É** et sont exclues du volume et des statistiques.
+
+Le bouton n’apparaît pas sur les exercices au poids du corps, à l’élastique, en temps ou en cardio, ni en séance EMOM. Le détail de la séance active est dans le guide [Réaliser une séance](/help/athlete/seance-active). Vous pouvez aussi ajouter une série d’échauffement à la main avec **+ Échauffement**, ou changer le type d’une série existante.
+
+## Pour aller plus loin
+
+- [Surcharge progressive : la méthode pour progresser chaque semaine](/blog/surcharge-progressive-musculation)
+- [Programme full body 3 jours par semaine](/blog/programme-full-body-3-jours)
+- [Application musculation RCoach](/application-musculation)
