@@ -74,6 +74,9 @@ export default defineConfig([
       ),
       // `<label>` qui enveloppe le champ du design system (`Input`) : association valide.
       'jsx-a11y/label-has-associated-control': ['warn', { controlComponents: ['Input'] }],
+      // Zone défilante nommée (`role="region"`) focalisable pour le clavier (WCAG 2.1.1,
+      // règle axe `scrollable-region-focusable`).
+      'jsx-a11y/no-noninteractive-tabindex': ['warn', { tags: [], roles: ['tabpanel', 'region'] }],
     },
   },
   {
