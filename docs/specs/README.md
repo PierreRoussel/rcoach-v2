@@ -107,7 +107,7 @@ Liste consolidée des exigences `partiel` ou `à faire`, avec l'écart principal
 | SPEC-SEC-005 | Déployer la phase 1 (en cours), puis la phase 2 (`nightly/security-phase2`, à remettre à jour sur l'état final) après adoption de la nouvelle APK. Ré-authentification avant `account-delete`. |
 | SPEC-RGPD-002 | Consentement santé seulement pour Health Connect : rien pour le poids et la nutrition, pas de table versionnée, pas de contrôle dans les permissions `insert`. |
 | SPEC-RGPD-005 | Règle pour l'identité saisie par le coach (`coach_clients`), liste des données conservées (facturation), test « aucune ligne résiduelle ». |
-| SPEC-RGPD-007 | Région Nhost exacte dans la politique, DPA archivés, test de liste blanche des domaines appelés. |
+| SPEC-RGPD-007 | Région Nhost exacte dans la politique, DPA archivés, Data safety (Resend). Liste blanche des domaines et tests unit/e2e faits ; désactiver Gravatar dans Nhost Auth, nettoyer la CSP (Google Fonts, Cloudflare Web Analytics sans appel). |
 | SPEC-RGPD-009 | FC visible du coach sans opt-in, nutrition lisible par les amis, FC publiée sur le lien de partage sans option. |
 | SPEC-RGPD-011 | Art. 9 non nommé, durées non chiffrées, pas de contact vie privée dédié. |
 | SPEC-STORE-001, 003, 004 | Test manuel du refus de permission Health Connect, déclarations Health apps et Data safety dans la Play Console, FC dans le fil et sur le lien public (SPEC-RGPD-009). Tableau des permissions et retrait de `READ_EXERCISE` faits. |
