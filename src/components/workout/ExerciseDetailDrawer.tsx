@@ -83,8 +83,8 @@ export function ExerciseDetailDrawer({
   )
 
   const stepIllustration = useMemo(
-    () => getExerciseIllustration(exercise?.exerciseName),
-    [exercise?.exerciseName],
+    () => getExerciseIllustration(exercise?.exerciseName, exercise?.equipment),
+    [exercise?.exerciseName, exercise?.equipment],
   )
 
   const muscleLabel = useMemo(() => {

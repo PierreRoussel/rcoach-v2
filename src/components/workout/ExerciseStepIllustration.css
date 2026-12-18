@@ -21,3 +21,8 @@
   width: 100%;
   height: auto;
 }
+
+/* Figures générées : une silhouette debout est très étroite, on borne sa hauteur. */
+.exercise-step-illustration--generated svg {
+  max-height: 20rem;
+}
