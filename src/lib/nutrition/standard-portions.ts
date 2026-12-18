@@ -74,7 +74,12 @@ const STANDARD_PORTION_RULES: StandardPortionRule[] = [
   },
   { match: /^biscotte\b/, portions: [portion('biscotte', 'biscotte', 10)] },
   { match: /^galette de riz\b/, portions: [portion('galette-riz', 'galette de riz', 8)] },
-  { match: /flocon.*avoine|avoine.*flocon/, portions: [portion('flocons-avoine', 'portion', 40)] },
+  {
+    match: /flocon.*avoine|avoine.*flocon/,
+    // Porridge préparé : la portion est un bol, pas 40 g de flocons secs.
+    exclude: /porridge|\bprepare/,
+    portions: [portion('flocons-avoine', 'portion', 40)],
+  },
   {
     match: /cereales pour petit dejeuner|^muesli\b/,
     portions: [portion('cereales-bol', 'bol', 40)],

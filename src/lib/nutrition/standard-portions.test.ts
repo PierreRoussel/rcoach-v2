@@ -49,12 +49,14 @@ describe('findStandardPortions', () => {
     'Sauce tomate, préemballée',
     'Pâtes aux oeufs frais, cuites',
     'Lait de amande',
+    "Porridge de flocons d'avoine, préparé au lait demi-écrémé",
   ])('ne propose pas de portion trompeuse pour « %s »', (name) => {
     const labels = findStandardPortions(ciqual(name)).map((item) => item.label)
     expect(labels).not.toContain('pomme')
     expect(labels).not.toContain('tomate moyenne')
     expect(labels).not.toContain('œuf moyen')
     expect(labels).not.toContain('poignée')
+    expect(labels).not.toContain('portion')
   })
 
   it('ignore les aliments qui ont déjà leur propre portion', () => {
