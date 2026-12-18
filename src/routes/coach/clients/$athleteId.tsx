@@ -54,6 +54,7 @@ import {
 } from '@/lib/coach/client-insights'
 import { estimateBmr, estimateMaintenance } from '@/lib/coach/body-metrics'
 import { ageFromBirthDate, clientFullName } from '@/lib/coach/client-identity'
+import { isClientRecordClosed } from '@/lib/coach/client-invitations'
 import { scheduledDateForSession } from '@/lib/coach/program-builder'
 
 export const Route = createFileRoute('/coach/clients/$athleteId')({
@@ -86,6 +87,15 @@ function CoachClientDetailPage() {
   // Opt-in athlète : poids/mensurations et nutrition masqués tant qu'il ne les partage pas.
   const access = resolveCoachDataAccess(relation, isSelf)
   const clientLink = relation?.status === 'active' ? relation : null
+  // Athlète parti (ou archivé) : plus de fiche, un état clair au lieu de tuiles vides.
+  const closed =
+    Boolean(data) &&
+    isClientRecordClosed({
+      isSelf,
+      hasProfile: Boolean(data?.profile),
+      relationStatus: clients ? (relation?.status ?? null) : undefined,
+    })
+  const profile = closed ? null : (data?.profile ?? null)
   // P1-12 : ouvrir la fiche marque les notifications de cet athlète comme lues.
   const { byAthlete: coachEvents } = useCoachEvents()
   const hasUnread = (coachEvents.get(athleteId)?.unread ?? 0) > 0
@@ -164,7 +174,7 @@ function CoachClientDetailPage() {
           <Pill tone="primary" className="shrink-0 text-sm">
             Moi-même
           </Pill>
-        ) : insights ? (
+        ) : insights && !closed ? (
           <Pill tone={RISK_TONE[insights.risk.level]} className="shrink-0 text-sm">
             {RISK_LABELS[insights.risk.level]} · {insights.risk.score}/100
           </Pill>
@@ -179,17 +189,19 @@ function CoachClientDetailPage() {
           fallbackMessage="Impossible de charger la fiche de ce client."
         />
       ) : null}
-      {data?.profile && !isSelf ? (
+      {profile && !isSelf ? (
         <CoachClientActions athleteId={athleteId} clientLinkId={clientLink?.id ?? null} clientName={name} />
       ) : null}
 
-      {data && !data.profile && !isSelf ? (
+      {closed ? (
         <CoachDeadEnd to="/coach/clients" actionLabel="Voir mes clients">
-          Ce client n&apos;est pas (ou plus) rattaché à votre compte coach.
+          {relation
+            ? 'Ce client ne fait plus partie de vos athlètes : il a quitté votre suivi ou vous l’avez archivé. Son historique n’est plus visible.'
+            : 'Ce client n’est pas (ou plus) rattaché à votre compte coach.'}
         </CoachDeadEnd>
       ) : null}
 
-      {relation && data?.profile ? (
+      {relation && profile ? (
         <div className="rcp rcp-coach" data-testid="coach-client-record">
           <div className="rcp-cgrid">
             <ClientIdentityTile client={relation} />
@@ -198,9 +210,9 @@ function CoachClientDetailPage() {
         </div>
       ) : null}
 
-      {clientLink && data?.profile ? <ClientSharingRequestCard relation={clientLink} clientName={name} /> : null}
+      {clientLink && profile ? <ClientSharingRequestCard relation={clientLink} clientName={name} /> : null}
 
-      {insights && data?.profile ? (
+      {insights && data && profile ? (
         <div className="rcp rcp-coach" data-testid="coach-client-detail">
           <div className="rcp-cgrid">
             {isSelf ? null : <RiskTile risk={insights.risk} />}

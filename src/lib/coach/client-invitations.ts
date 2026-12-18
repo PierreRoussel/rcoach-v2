@@ -29,11 +29,34 @@ export function findLiveClientByEmail<T extends InvitationLike>(
   )
 }
 
+/**
+ * Archivés masqués par défaut, sauf ceux que `keep` retient (ex. notification non lue
+ * « A quitté le suivi » : le coach doit pouvoir la voir et la marquer comme lue).
+ */
 export function filterClientsByArchive<T extends Pick<CoachClient, 'status'>>(
   clients: readonly T[],
   showArchived: boolean,
+  keep?: (client: T) => boolean,
 ): T[] {
-  return showArchived ? [...clients] : clients.filter((c) => c.status !== 'archived')
+  return showArchived
+    ? [...clients]
+    : clients.filter((c) => c.status !== 'archived' || Boolean(keep?.(c)))
+}
+
+/**
+ * Fiche client fermée au coach : profil masqué par Hasura, ou relation archivée / absente
+ * (l'athlète a quitté le suivi, ou le coach l'a archivé). Jamais pour son propre profil.
+ */
+export function isClientRecordClosed(input: {
+  isSelf: boolean
+  hasProfile: boolean
+  /** Statut de la relation trouvée ; `undefined` tant que la liste n'est pas chargée. */
+  relationStatus: CoachClient['status'] | null | undefined
+}): boolean {
+  if (input.isSelf) return false
+  if (!input.hasProfile) return true
+  if (input.relationStatus === undefined) return false
+  return input.relationStatus !== 'active' && input.relationStatus !== 'pending'
 }
 
 export function countArchivedClients(clients: readonly Pick<CoachClient, 'status'>[]): number {

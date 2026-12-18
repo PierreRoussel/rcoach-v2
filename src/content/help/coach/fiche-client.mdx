@@ -23,7 +23,7 @@ export const meta = {
     { question: 'Comment envoyer son bilan de la semaine à un client ?', answer: 'Dans la tuile Bilan de la semaine, choisissez la semaine avec les flèches, puis touchez « Copier le bilan » pour le coller dans un message, ou « Envoyer par email » si l’adresse du client est connue. La nutrition et le poids n’y figurent que si le client les partage.' },
     { question: 'À quoi sert la date de naissance ?', answer: 'Elle donne l’âge du client, utilisé en priorité pour estimer son métabolisme de base dans la tuile de maintien calorique. Sans elle, RCoach utilise l’âge saisi par l’athlète lui-même.' },
   ],
-  relatedSlugs: ['partage-donnees', 'facturation-client', 'tableau-de-bord'],
+  relatedSlugs: ['maintien-calorique', 'partage-donnees', 'facturation-client', 'tableau-de-bord'],
 }
 
 La fiche client réunit tout le suivi d’un athlète sur une seule page : son identité, ses signaux de décrochage, son assiduité, ses séances, sa diète et son programme en cours. C’est l’écran à ouvrir avant chaque échange avec lui.
@@ -36,6 +36,8 @@ La fiche client réunit tout le suivi d’un athlète sur une seule page : son i
 En haut de la fiche, une pastille résume le niveau de risque et le score sur 100 (**Engagé**, **À surveiller** ou **Décroche**). Le bouton **Tableau de bord** vous y ramène.
 
 > **Bon à savoir** : ouvrir la fiche marque comme lues les notifications de ce client. Les badges disparaissent de la liste des clients.
+
+Quand un client a quitté votre suivi, ou que vous l’avez archivé, sa fiche n’est plus accessible : la page affiche **Ce client ne fait plus partie de vos athlètes** et le bouton **Voir mes clients**. Ses données restent dans son compte.
 
 ## Les actions rapides
 
@@ -65,6 +67,15 @@ La tuile **Bilan de la semaine** résume une semaine du lundi au dimanche, prêt
 - **Poids** : la dernière pesée de la semaine et l’écart avec la pesée précédente.
 - **Records** : les exercices où la meilleure série (1RM estimé) dépasse tout ce que le client a fait sur les 4 derniers mois.
 
+Comment ces chiffres sont calculés :
+
+- une semaine sans aucune séance, aucun repas ni aucune pesée affiche **Aucune séance, aucun repas ni aucune pesée enregistrés sur cette semaine** ;
+- les séries d’échauffement ne comptent ni dans le volume ni dans les records ;
+- un exercice fait pour la première fois n’est pas un record : il faut battre une série plus ancienne ;
+- un jour à 0 kcal est un jour non saisi : il n’entre pas dans les moyennes de nutrition ;
+- l’écart de poids compare la dernière pesée de la semaine à la dernière pesée d’avant ; sans pesée antérieure, à la première pesée de la semaine ;
+- les séances issues de vos prescriptions sont signalées à part (**dont 1 prescription réalisée**).
+
 Les flèches **Semaine précédente** et **Semaine suivante** changent de semaine, jusqu’à 15 semaines en arrière ; **Cette semaine** vous ramène à la semaine en cours.
 
 Touchez **Copier le bilan** pour obtenir un texte clair, à coller dans un message ou un email. Si vous connaissez l’adresse du client, **Envoyer par email** ouvre votre messagerie avec le bilan déjà rédigé : relisez-le et ajoutez votre commentaire avant d’envoyer.
@@ -85,7 +96,7 @@ Touchez **Copier le bilan** pour obtenir un texte clair, à coller dans un messa
 - **Quand il s’entraîne** : les jours et créneaux préférés sur 12 semaines.
 - **Poids** : la dernière pesée et l’évolution sur 4 mois.
 - **Muscles · 28 j** : les groupes musculaires les plus travaillés.
-- **Maintien calorique estimé** : l’apport qui maintient le poids, calculé à partir des repas et des pesées, avec le métabolisme de base et des repères de perte ou de prise.
+- **Maintien calorique estimé** : la dépense réelle du client, calculée à partir de ses repas et de ses pesées des 42 derniers jours, avec sa fiabilité, le métabolisme de base et des repères de perte ou de prise. Voir [Maintien calorique estimé](/help/coach/maintien-calorique).
 - **Dernières séances** : les 5 dernières séances avec durée, tonnage et RPE.
 
 Les tuiles **Diète** et **Poids** s’ouvrent d’un clic sur une vue détaillée : **Diète**, **Poids** ou **Diète × poids**, par **Semaine**, **Mois** ou **Année**.

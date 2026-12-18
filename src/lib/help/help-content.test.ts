@@ -11,6 +11,15 @@ import {
   parseHelpArticleMeta,
   type HelpAudience,
 } from '@/lib/help/help-meta'
+import { WATCHLIST_THRESHOLDS } from '@/lib/coach/coach-watchlist'
+import { RETENTION_MILESTONES, RETENTION_MONTHS } from '@/lib/coach/coach-retention'
+import {
+  INCOMPLETE_DAY_MIN_KCAL,
+  TDEE_MIN_LOGGED_DAYS,
+  TDEE_MIN_WEIGH_INS,
+  TDEE_MIN_WEIGH_SPAN_DAYS,
+  TDEE_WINDOW_DAYS,
+} from '@/lib/nutrition/adaptive-tdee'
 import { extractMdxH2Headings } from '@/lib/seo/blog-headings'
 
 import {
@@ -94,6 +103,52 @@ describe.each(helpAudienceSchema.options)('%s help content', (audience) => {
         expect(ROUTE_TREE, `${slug} → ${routePath}`).toContain(`'${routePath}':`)
       }
     }
+  })
+})
+
+/** Les guides coach citent les seuils réels du code : un seuil modifié oblige à mettre l'aide à jour. */
+describe('coach help documents the coach features with their real thresholds', () => {
+  const coach = (slug: string) => ALL_SOURCES.find((s) => s.audience === 'coach' && s.slug === slug)!.raw
+
+  it('Qui a besoin de vous (tableau de bord)', () => {
+    const raw = coach('tableau-de-bord')
+    expect(raw).toContain('## Qui a besoin de vous')
+    expect(raw).toContain(`Aucune séance depuis ${WATCHLIST_THRESHOLDS.inactiveDays} jours`)
+    expect(raw).toContain(`À partir de ${WATCHLIST_THRESHOLDS.inactiveHighDays} jours, la ligne passe en **Prioritaire**`)
+    expect(raw).toContain(`À partir de ${WATCHLIST_THRESHOLDS.missedHighCount} séances manquées`)
+    expect(raw).toContain(`depuis plus de ${WATCHLIST_THRESHOLDS.pendingInviteDays} jours`)
+    expect(raw).toContain(`suivi depuis moins de ${WATCHLIST_THRESHOLDS.newClientGraceDays} jours`)
+    expect(raw).toContain(`les ${WATCHLIST_THRESHOLDS.frequencyBaselineWeeks} semaines précédentes`)
+    for (const label of ['**Prioritaire**', '**À voir**', '**À relancer**']) expect(raw).toContain(label)
+  })
+
+  it('Bilan de la semaine (fiche client)', () => {
+    const raw = coach('fiche-client')
+    expect(raw).toContain('## Le bilan de la semaine')
+    expect(raw).toContain('**Copier le bilan**')
+    expect(raw).toContain('séries d’échauffement ne comptent ni dans le volume ni dans les records')
+    expect(raw).toContain('Ce client ne fait plus partie de vos athlètes')
+  })
+
+  it('Rétention (statistiques)', () => {
+    const raw = coach('statistiques')
+    expect(raw).toContain('### Rétention')
+    expect(raw).toContain(`les ${RETENTION_MONTHS} derniers mois`)
+    const [first, second, last] = RETENTION_MILESTONES
+    expect(raw).toContain(`**Rétention à ${last} jours**`)
+    expect(raw).toContain(`taux à ${first} et ${second} jours`)
+    expect(raw).toContain('**Pas encore de recul**')
+  })
+
+  it('Maintien calorique estimé (TDEE adaptatif de la fiche client)', () => {
+    const raw = coach('maintien-calorique')
+    expect(raw).toContain(`**${TDEE_WINDOW_DAYS} derniers jours**`)
+    expect(raw).toContain(`au moins **${TDEE_MIN_LOGGED_DAYS} jours**`)
+    expect(raw).toContain(`au moins **${TDEE_MIN_WEIGH_INS} fois**`)
+    expect(raw).toContain(`sur au moins **${TDEE_MIN_WEIGH_SPAN_DAYS} jours**`)
+    expect(raw).toContain(`sous ${INCOMPLETE_DAY_MIN_KCAL} kcal`)
+    for (const label of ['**Fiable**', '**Indicative**', '**Peu fiable**']) expect(raw).toContain(label)
+    expect(coach('fiche-client')).toContain('(/help/coach/maintien-calorique)')
   })
 })
 

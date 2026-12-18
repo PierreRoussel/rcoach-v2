@@ -55,7 +55,7 @@ import {
   restoreInviteMessage,
 } from '@/lib/coach/client-invitations'
 import type { CoachClient } from '@/lib/graphql/operations'
-import { useCoachEvents } from '@/hooks/useCoachEvents'
+import { useCoachEvents, useMarkCoachEventsRead } from '@/hooks/useCoachEvents'
 import { coachEventBadgeLabel } from '@/lib/coach/coach-events'
 import { countLabel } from '@/lib/i18n/plural'
 import { CoachHelpLink } from '@/components/help/CoachHelpLink'
@@ -106,6 +106,7 @@ function formatDate(value: string | null | undefined): string | null {
 export function CoachClientsPage() {
   const { data: clients, isLoading, error, refetch } = useCoachClients()
   const { byAthlete: coachEvents } = useCoachEvents()
+  const markEventsRead = useMarkCoachEventsRead()
   const inviteClient = useInviteCoachClient()
   const resendInvite = useResendCoachInvite()
   const updateStatus = useUpdateCoachClientStatus()
@@ -122,9 +123,14 @@ export function CoachClientsPage() {
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null)
 
   const allClients = useMemo(() => clients ?? [], [clients])
+  // Un archivé avec une notification non lue (« A quitté le suivi ») reste visible
+  // jusqu'à ce que le coach la marque comme lue.
   const archiveFiltered = useMemo(
-    () => filterClientsByArchive(allClients, showArchived),
-    [allClients, showArchived],
+    () =>
+      filterClientsByArchive(allClients, showArchived, (client) =>
+        Boolean(client.athlete_id && coachEvents.get(client.athlete_id)?.unread),
+      ),
+    [allClients, showArchived, coachEvents],
   )
   const visibleClients = useMemo(
     () => filterClientsByQuery(archiveFiltered, clientQuery),
@@ -190,6 +196,20 @@ export function CoachClientsPage() {
           describeActionError(resendError, "L'invitation n'a pas pu être renvoyée."),
       })
     }
+  }
+
+  function handleMarkEventsRead(client: CoachClient) {
+    if (!client.athlete_id) return
+    setListMessage(null)
+    markEventsRead.mutate(client.athlete_id, {
+      onSuccess: () =>
+        setListMessage({ variant: 'success', text: `Notification de ${clientLabel(client)} marquée comme lue.` }),
+      onError: (markError) =>
+        setListMessage({
+          variant: 'error',
+          text: describeActionError(markError, "La notification n'a pas pu être marquée comme lue."),
+        }),
+    })
   }
 
   async function handleStatus(
@@ -444,10 +464,35 @@ export function CoachClientsPage() {
                       <Pill tone="default">{coachDataSharingLabel(client)}</Pill>
                     </span>
                   ) : null}
-                  {eventLabel ? (
-                    <Pill tone="solid-accent" data-testid="coach-client-event-badge">
-                      {eventLabel}
-                    </Pill>
+                  {eventLabel && client.athlete_id ? (
+                    <span data-testid="coach-client-event-badge" className="inline-flex">
+                      {client.status === 'active' ? (
+                        // Ouvrir la fiche marque les notifications comme lues.
+                        <Link
+                          to="/coach/clients/$athleteId"
+                          params={{ athleteId: client.athlete_id }}
+                          aria-label={`${eventLabel} : ouvrir la fiche`}
+                          className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <Pill tone="solid-accent">{eventLabel}</Pill>
+                        </Link>
+                      ) : (
+                        // Fiche fermée (client parti ou archivé) : la notification se lit ici.
+                        <button
+                          type="button"
+                          aria-label={`${eventLabel} : marquer comme lu`}
+                          title="Marquer comme lu"
+                          disabled={markEventsRead.isPending}
+                          onClick={() => handleMarkEventsRead(client)}
+                          className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+                        >
+                          <Pill tone="solid-accent">
+                            {eventLabel}
+                            <X className="size-3" aria-hidden />
+                          </Pill>
+                        </button>
+                      )}
+                    </span>
                   ) : null}
                   <Pill
                     tone={

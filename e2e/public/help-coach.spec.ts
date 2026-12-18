@@ -25,13 +25,13 @@ test.describe('centre d’aide coach (public)', () => {
     await expect(page.getByTestId('help-coach-index')).toBeVisible()
   })
 
-  test('sommaire : rubriques, 12 guides, un seul H1', async ({ page }) => {
+  test('sommaire : rubriques, 13 guides, un seul H1', async ({ page }) => {
     await page.goto('/help/coach')
     await prepareStablePage(page)
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
     await expect(page.getByRole('heading', { level: 2, name: 'Bien démarrer' })).toBeVisible()
-    await expect(page.locator('a[href^="/help/coach/"]')).toHaveCount(12)
+    await expect(page.locator('a[href^="/help/coach/"]')).toHaveCount(13)
     await expect(page.locator('link[rel="canonical"]').last()).toHaveAttribute('href', /\/help\/coach$/)
     expect(await jsonLdTypes(page)).toEqual(expect.arrayContaining(['BreadcrumbList', 'ItemList']))
 
@@ -56,6 +56,35 @@ test.describe('centre d’aide coach (public)', () => {
     await expect(page).toHaveURL(/\/help\/coach$/)
   })
 
+  test('guide du maintien calorique : conditions, fiabilité et lien depuis la fiche client', async ({ page }) => {
+    await page.goto('/help/coach/fiche-client')
+    await prepareStablePage(page)
+    await page.getByTestId('help-article').getByRole('link', { name: 'Maintien calorique estimé' }).click()
+    await expect(page).toHaveURL(/\/help\/coach\/maintien-calorique$/)
+
+    const article = page.getByTestId('help-article')
+    await expect(page.getByRole('heading', { level: 1, name: /Maintien calorique estimé/ })).toBeVisible()
+    for (const name of ['Les conditions pour afficher une estimation', 'Ce que RCoach écarte', 'La fiabilité']) {
+      await expect(article.getByRole('heading', { level: 2, name })).toBeVisible()
+    }
+    await expect(article).toContainText('42 derniers jours')
+    expect(await jsonLdTypes(page)).toEqual(expect.arrayContaining(['BreadcrumbList', 'FAQPage']))
+  })
+
+  test('les guides décrivent Qui a besoin de vous, le bilan de la semaine et la rétention', async ({ page }) => {
+    const cases = [
+      { slug: 'tableau-de-bord', heading: 'Qui a besoin de vous', text: 'Prioritaire' },
+      { slug: 'fiche-client', heading: 'Le bilan de la semaine', text: 'Copier le bilan' },
+      { slug: 'statistiques', heading: 'Rétention', text: 'Rétention à 90 jours' },
+    ]
+    for (const { slug, heading, text } of cases) {
+      await page.goto(`/help/coach/${slug}`)
+      const article = page.getByTestId('help-article')
+      await expect(article.getByRole('heading', { name: heading, exact: true })).toBeVisible()
+      await expect(article).toContainText(text)
+    }
+  })
+
   test('slug inconnu : pas de page d’aide fantôme', async ({ page }) => {
     await page.goto('/help/coach/page-inexistante')
     await expect(page.getByTestId('help-article')).toHaveCount(0)
@@ -77,7 +106,9 @@ test.describe('centre d’aide coach depuis l’espace coach', () => {
     )
 
     if (isMobile) {
-      await page.getByRole('link', { name: 'Aide : centre d’aide coach' }).click()
+      // Sur mobile, l'aide est dans le menu du compte (une seule entrée « Aide »).
+      await page.getByRole('button', { name: 'Menu du compte' }).click()
+      await page.getByRole('dialog', { name: 'Mon compte' }).getByTestId('coach-menu-help').click()
     } else {
       await page.getByTestId('coach-sidebar-help').click()
     }
