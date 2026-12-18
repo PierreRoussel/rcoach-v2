@@ -32,6 +32,8 @@ const expectedRoutes = [
   '/coach/programs/',
   '/coach/analytics',
   '/coach/analytics/',
+  '/coach/reviews',
+  '/coach/reviews/',
 ]
 
 function readRouteTree() {

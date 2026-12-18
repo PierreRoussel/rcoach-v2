@@ -3,7 +3,7 @@ import { Link, useRouterState } from '@tanstack/react-router'
 import { COACH_NAV_ICONS } from '@/design-system/components/coach-nav-icons'
 import {
   COACH_ADMIN_MOBILE_NAV_ITEM,
-  COACH_NAV_ITEMS,
+  COACH_MOBILE_NAV_ITEMS,
   isCoachNavItemActive,
 } from '@/lib/coach/coach-nav'
 import { cn } from '@/lib/utils'
@@ -14,7 +14,7 @@ type CoachBottomNavProps = {
 
 export function CoachBottomNav({ showAdminNav = false }: CoachBottomNavProps) {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
-  const items = showAdminNav ? [...COACH_NAV_ITEMS, COACH_ADMIN_MOBILE_NAV_ITEM] : [...COACH_NAV_ITEMS]
+  const items = showAdminNav ? [...COACH_MOBILE_NAV_ITEMS, COACH_ADMIN_MOBILE_NAV_ITEM] : [...COACH_MOBILE_NAV_ITEMS]
 
   return (
     <nav

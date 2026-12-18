@@ -4449,6 +4449,83 @@ ${COACH_INSIGHT_WORKOUT_FIELDS}
 `
 
 /**
+ * SPEC-COACH-010 — page « Bilans de la semaine ». Une requête par lot de clients :
+ * séances complètes de la semaine et de la précédente, historique allégé (records),
+ * repas de la semaine, objectifs et pesées uniquement pour les clients qui partagent
+ * (listes `nutritionIds` / `weightIds` ; les permissions Hasura filtrent de toute façon).
+ * Les programmes viennent de `GET_COACH_PORTFOLIO`, déjà chargé pour la priorité.
+ */
+export const GET_COACH_WEEKLY_REVIEWS = `
+  query GetCoachWeeklyReviews(
+    $athleteIds: [uuid!]!
+    $nutritionIds: [uuid!]!
+    $weightIds: [uuid!]!
+    $from: timestamptz!
+    $until: timestamptz!
+    $historyFrom: timestamptz!
+    $weekStart: timestamptz!
+    $mealsFrom: date!
+    $mealsTo: date!
+  ) {
+    workouts(
+      where: { user_id: { _in: $athleteIds }, started_at: { _gte: $from, _lt: $until } }
+      order_by: { started_at: desc }
+    ) {
+      user_id
+${COACH_INSIGHT_WORKOUT_FIELDS}
+    }
+    history: workouts(
+      where: { user_id: { _in: $athleteIds }, started_at: { _gte: $historyFrom, _lt: $from } }
+    ) {
+      id
+      user_id
+      started_at
+      program_session_id
+      workout_exercises {
+        exercise {
+          name
+        }
+        sets {
+          weight_kg
+          reps
+          set_type
+        }
+      }
+    }
+    meal_log_entries(
+      where: { user_id: { _in: $nutritionIds }, logged_date: { _gte: $mealsFrom, _lte: $mealsTo } }
+    ) {
+      user_id
+      logged_date
+      calories
+      protein_g
+    }
+    nutrition_settings(where: { user_id: { _in: $nutritionIds } }) {
+      user_id
+      daily_calorie_target
+      protein_pct
+    }
+    weight_entries(
+      where: { user_id: { _in: $weightIds }, logged_at: { _gte: $weekStart, _lt: $until } }
+      order_by: { logged_at: asc }
+    ) {
+      user_id
+      weight_kg
+      logged_at
+    }
+    weight_before: weight_entries(
+      where: { user_id: { _in: $weightIds }, logged_at: { _lt: $weekStart } }
+      distinct_on: [user_id]
+      order_by: [{ user_id: asc }, { logged_at: desc }]
+    ) {
+      user_id
+      weight_kg
+      logged_at
+    }
+  }
+`
+
+/**
  * SPEC-COACH-015 — rétention (page Statistiques). Une seule requête bornée
  * (clients actifs, 12 derniers mois, plafond `limit`) aux champs minimaux :
  * ni contenu des séances, ni nutrition, ni poids.

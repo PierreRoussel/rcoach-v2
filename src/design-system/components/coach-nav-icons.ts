@@ -2,6 +2,7 @@ import {
   Activity,
   BarChart2,
   CalendarDays,
+  ClipboardCheck,
   LayoutDashboard,
   Tag,
   Users,
@@ -14,6 +15,7 @@ import type { CoachNavItemId } from '@/lib/coach/coach-nav'
 export const COACH_NAV_ICONS: Record<CoachNavItemId, LucideIcon> = {
   dashboard: Activity,
   clients: Users,
+  reviews: ClipboardCheck,
   programs: CalendarDays,
   analytics: BarChart2,
   admin: LayoutDashboard,

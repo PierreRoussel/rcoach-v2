@@ -5,6 +5,7 @@
 export type CoachNavItemId =
   | 'dashboard'
   | 'clients'
+  | 'reviews'
   | 'programs'
   | 'analytics'
   | 'admin'
@@ -16,11 +17,23 @@ export type CoachNavItem = {
   label: string
   /** Libellé court pour la barre du bas (360 px). */
   shortLabel: string
+  /**
+   * Absent de la barre du bas (4 onglets à 360 px) : la page reste accessible
+   * depuis l'onglet indiqué, qui est marqué actif sur ses pages.
+   */
+  mobileParent?: CoachNavItemId
 }
 
 export const COACH_NAV_ITEMS: readonly CoachNavItem[] = [
   { id: 'dashboard', to: '/coach', label: 'Tableau de bord', shortLabel: 'Accueil' },
   { id: 'clients', to: '/coach/clients', label: 'Clients', shortLabel: 'Clients' },
+  {
+    id: 'reviews',
+    to: '/coach/reviews',
+    label: 'Bilans de la semaine',
+    shortLabel: 'Bilans',
+    mobileParent: 'clients',
+  },
   { id: 'programs', to: '/coach/programs', label: 'Programmes', shortLabel: 'Programmes' },
   { id: 'analytics', to: '/coach/analytics', label: 'Statistiques', shortLabel: 'Statistiques' },
 ]
@@ -36,6 +49,9 @@ export const COACH_ADMIN_NAV_ITEMS: readonly CoachNavItem[] = [
   },
 ]
 
+/** Onglets de la barre du bas : sans les entrées rattachées à un onglet parent. */
+export const COACH_MOBILE_NAV_ITEMS: readonly CoachNavItem[] = COACH_NAV_ITEMS.filter((item) => !item.mobileParent)
+
 /** Mobile : un seul onglet « Admin » (la page admin mène aux renommages). */
 export const COACH_ADMIN_MOBILE_NAV_ITEM: CoachNavItem = COACH_ADMIN_NAV_ITEMS[0]
 
@@ -44,8 +60,8 @@ function stripQuery(pathname: string) {
 }
 
 /**
- * Entrée active pour un chemin. `mergedAdmin` : l'onglet « Admin » mobile couvre aussi
- * les renommages produit.
+ * Entrée active pour un chemin. `mergedAdmin` (barre du bas) : l'onglet « Admin » couvre
+ * aussi les renommages produit, et l'onglet « Clients » les bilans de la semaine.
  */
 export function isCoachNavItemActive(
   pathname: string,
@@ -59,7 +75,9 @@ export function isCoachNavItemActive(
     case 'dashboard':
       return path === '/coach'
     case 'clients':
-      return under('/coach/clients')
+      return under('/coach/clients') || Boolean(options.mergedAdmin && under('/coach/reviews'))
+    case 'reviews':
+      return under('/coach/reviews')
     case 'programs':
       return under('/coach/programs') || under('/coach/prescriptions')
     case 'analytics':
