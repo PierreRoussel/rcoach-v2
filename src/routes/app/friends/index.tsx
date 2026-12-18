@@ -79,7 +79,7 @@ function FriendsPage() {
     name: string
   } | null>(null)
 
-  const friendships = friendshipsQuery.data ?? []
+  const friendships = useMemo(() => friendshipsQuery.data ?? [], [friendshipsQuery.data])
 
   const pendingOutgoing = useMemo(
     () =>
