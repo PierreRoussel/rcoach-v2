@@ -146,6 +146,7 @@ Liste consolidée des exigences `partiel` ou `à faire`, avec l'écart principal
 | SPEC-OBS-001, SPEC-NFSEC-002 | Suivi des erreurs, revue de sécurité périodique datée. |
 | SPEC-ATH-013, 014, 017 | Rappels intelligents, hors ligne complet, check-in hebdomadaire. |
 | SPEC-COACH-010, 011, 013, 014 | Commentaire du coach envoyé avec le bilan, alertes envoyées et configurables, messagerie, check-ins. |
+| SPEC-COACH-018 | Colonnes `equipment` / `tracking_mode` des lignes de prescription (migration, permissions, trigger de fusion), choix de l'équipement dans l'éditeur, badge « Équipement changé ». Le client est prêt. |
 | SPEC-SEO-004 | Robots IA bloqués par Cloudflare (AI Crawl Control) alors que `robots.txt` les autorise (action manuelle). |
 
 ### P2 — souhaitable

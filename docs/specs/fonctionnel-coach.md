@@ -246,3 +246,22 @@
 - **Critères d'acceptation** :
   - [ ] Export CSV des clients (identité saisie par le coach, statut, dates), du registre de facturation et des programmes (JSON).
   - [ ] Cet export est disponible avant la suppression du compte coach (lien avec SPEC-RGPD-010).
+
+### SPEC-COACH-018 — Équipement et mode de suivi par ligne de prescription
+
+- **Priorité** : P1 | **Statut** : partiel. Le client lit et envoie déjà `equipment` et `tracking_mode` sur les lignes : `src/hooks/useCoachPrescription.ts`, `src/lib/coach/build-prescription-seed.ts`, `src/lib/coach/prescription-to-active.ts`, `src/lib/coach/session-pdf-layout.ts`. Il retombe sur une requête sans ces champs tant que la base ne les a pas (`src/lib/graphql/prescription-line-schema.ts`). La table `coach_prescription_exercises` (migration `1744980000000_coach_session_prescription`) n'a pas ces colonnes, et Hasura ne les expose pas.
+- **Description** :
+  - une ligne de prescription porte son équipement (barre, haltères, poulie…) et son mode de suivi, comme une ligne de modèle, de programme ou de séance ;
+  - aujourd'hui, quand le coach crée une prescription depuis un modèle ou un jour de programme, l'équipement choisi est perdu. L'athlète reçoit l'équipement par défaut de la fiche : un « Soulevé de terre · Haltères » devient un soulevé de terre à la barre ;
+  - la fusion des fiches en double (migration `1766220000000_exercise_names_without_equipment`) rend l'écart plus fréquent. Une prescription de « Dumbbell Deadlift » pointe désormais vers « Deadlift », dont l'équipement par défaut est la barre. Au 18/12/2026, la prod ne compte aucune ligne de prescription : rien n'a été perdu.
+- **Critères d'acceptation** :
+  - [ ] Une migration additive ajoute `equipment text` et `tracking_mode text`, tous deux nullables, sur `coach_prescription_exercises`, avec les mêmes contraintes `CHECK` que `workout_template_exercises`. `null` veut dire « valeur de la fiche ».
+  - [ ] La même migration reprend les lignes existantes : elle recopie équipement et suivi depuis la ligne de modèle liée (`template_exercise_id`) quand il y en a une, et laisse `null` sinon. Test sur une copie de la prod (PGlite), comme pour `1766220000000`.
+  - [ ] Hasura : le coach lit, insère et modifie ces colonnes sur ses prescriptions ; l'athlète assigné les lit. Mêmes règles que les autres colonnes de ligne. `npm run verify:graphql` passe.
+  - [ ] Le trigger `remap_merged_exercise_refs` traite ces colonnes comme pour les lignes de séance. Quand il redirige un id d'exercice fusionné, il complète un équipement vide (`null`, `''`, `other`) avec `exercise_merge_map.old_equipment`, et un suivi vide (`null`, `auto`) avec `old_tracking_mode`. Il ne remplace jamais une valeur choisie.
+  - [ ] Créée depuis un modèle ou un jour de programme, la prescription garde l'équipement et le suivi de la ligne source. Couvert en unitaire (`build-prescription-seed`) et en e2e : un modèle « Soulevé de terre · Haltères » donne une prescription en haltères, puis une séance athlète en haltères.
+  - [ ] L'éditeur de prescription (`src/components/coach/CoachPrescriptionEditor.tsx`) propose un choix d'équipement par ligne, limité aux `equipment_options` de la fiche, enregistré par `UPDATE_COACH_PRESCRIPTION_EXERCISE`. Le libellé « Exercice · Équipement » suit ce choix.
+  - [ ] Dans la séance de l'athlète, l'équipement de la ligne passe avant celui de la fiche (déjà le cas dans `coachPrescriptionToActiveExercises`). Les charges précédentes proposées sont celles du même exercice avec le même équipement.
+  - [ ] Le suivi prescrit / réalisé (`src/lib/coach/prescription-diff.ts`) affiche un badge « Équipement changé » quand l'athlète a fait l'exercice prescrit avec un autre équipement. Aujourd'hui, la comparaison ne regarde que l'exercice.
+  - [ ] Compatibilité : l'APK 1.2.9 ne lit ni n'écrit ces colonnes (son code n'a pas le repli). Elle continue de fonctionner, et ses lignes gardent `equipment` à `null`, donc l'équipement de la fiche. Test : une insertion sans ces clés est acceptée.
+  - [ ] Le repli de `prescription-line-schema.ts` est retiré dans une version ultérieure, une fois la migration en prod et les PWA en cache rafraîchies.
