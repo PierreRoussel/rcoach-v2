@@ -69,6 +69,8 @@ private val WearBoxBackground = Color(0xFF1C1C1E)
 private val WearMuted = Color(0xFF8E8E93)
 // Consignes / RPE (définition perdue en #36 alors que la couleur restait utilisée).
 private val WearGold = Color(0xFFD4A84B)
+// Alerte (téléphone injoignable) : orange lisible sur fond noir.
+private val WearWarning = Color(0xFFFFB74D)
 
 private enum class PickerMode {
     None,
@@ -199,6 +201,9 @@ private fun ActiveWorkoutContent(
     // Contenu défilable : sur petit écran rond (192dp) ou avec une grande taille de police,
     // rien n'est tronqué, l'utilisateur fait défiler (doigt ou couronne).
     WearScrollableScreen {
+        if (state.commandFailed) {
+            item { CommandFailedBanner() }
+        }
         item {
             AnimatedContent(
                 targetState = stepKey,
@@ -728,14 +733,59 @@ private fun PickerOverlay(
     }
 }
 
+/** Écran d'attente : aucune séance en cours, ou téléphone hors de portée. */
+@Composable
+fun WearIdleScreen(phoneReachable: Boolean) {
+    val title = if (phoneReachable) R.string.wear_idle_message else R.string.wear_phone_disconnected
+    val hint = if (phoneReachable) R.string.wear_idle_hint else R.string.wear_phone_disconnected_hint
+    WearScrollableScreen {
+        item {
+            Text(
+                stringResource(title),
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+                color = if (phoneReachable) Color.White else WearWarning,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        item {
+            Text(
+                stringResource(hint),
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+                color = WearMuted,
+                fontSize = 12.sp,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CommandFailedBanner() {
+    Text(
+        text = stringResource(R.string.wear_command_failed),
+        modifier = Modifier.fillMaxWidth(),
+        color = WearWarning,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Medium,
+        textAlign = TextAlign.Center,
+        maxLines = 3,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
 @Composable
 fun WearRestScreen(
     restSecondsLeft: Int,
     nextStepLabel: String?,
+    commandFailed: Boolean,
     onAdjustRest: (Int) -> Unit,
     onSkipRest: () -> Unit,
 ) {
     WearScrollableScreen {
+        if (commandFailed) {
+            item { CommandFailedBanner() }
+        }
         item {
             Text(
                 stringResource(R.string.wear_rest_label, restSecondsLeft),

@@ -2,6 +2,10 @@
 <resources>
     <string name="wear_app_name">RCoach Montre</string>
     <string name="wear_idle_message">Ouvrez une séance sur RCoach</string>
+    <string name="wear_idle_hint">Lancez une séance sur votre téléphone : elle s’affichera ici automatiquement.</string>
+    <string name="wear_phone_disconnected">Téléphone non connecté</string>
+    <string name="wear_phone_disconnected_hint">Rapprochez la montre du téléphone et vérifiez que le Bluetooth est activé.</string>
+    <string name="wear_command_failed">Téléphone injoignable : action non transmise</string>
     <string name="wear_set_label">Série %1$d</string>
     <string name="wear_weight_label">Poids: %1$s kg</string>
     <string name="wear_weight_missing">Poids: - kg</string>

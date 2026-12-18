@@ -2,9 +2,7 @@ package com.rcoach.app.wear
 
 import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
-import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.WearableListenerService
-import org.json.JSONObject
 
 class WearWorkoutDataService : WearableListenerService() {
     override fun onDataChanged(dataEvents: DataEventBuffer) {
@@ -17,12 +15,10 @@ class WearWorkoutDataService : WearableListenerService() {
                 continue
             }
 
-            val snapshotJson = DataMapItem.fromDataItem(event.dataItem).dataMap
-                .getString("snapshotJson")
-                ?: continue
+            val snapshot = parseWorkoutSnapshot(event) ?: continue
 
-            WearSessionLauncher.handleSnapshot(applicationContext, snapshotJson)
-            WearSessionBridge.emitSnapshot(JSONObject(snapshotJson))
+            WearSessionLauncher.handleSnapshot(applicationContext, snapshot)
+            WearSessionBridge.emitSnapshot(snapshot)
         }
     }
 

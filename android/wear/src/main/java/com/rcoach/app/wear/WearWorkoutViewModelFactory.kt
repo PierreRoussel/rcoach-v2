@@ -2,6 +2,7 @@ package com.rcoach.app.wear
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
@@ -29,7 +30,9 @@ class WearWorkoutViewModelFactory(
 @Composable
 fun ProvideWearSyncRepository(content: @Composable () -> Unit) {
     val context = LocalContext.current
-    CompositionLocalProvider(LocalWearSyncRepository provides WearSyncRepository(context)) {
+    // remember : un seul dépôt (et un seul listener Data Layer) par composition.
+    val repository = remember { WearSyncRepository(context) }
+    CompositionLocalProvider(LocalWearSyncRepository provides repository) {
         content()
     }
 }

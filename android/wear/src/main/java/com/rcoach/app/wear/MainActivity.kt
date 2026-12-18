@@ -10,8 +10,12 @@ import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.Wearable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -29,7 +33,6 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         registerWearCapability()
-        refreshLatestWorkoutSnapshot()
         setContent {
             MaterialTheme {
                 ProvideWearSyncRepository {
@@ -37,6 +40,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Au retour de veille ou d'une autre app : relit le dernier état publié par le téléphone.
+        refreshLatestWorkoutSnapshot()
     }
 
     private fun registerWearCapability() {
@@ -90,16 +99,18 @@ fun WearApp() {
     )
     val state by viewModel.uiState.collectAsState()
 
-    if (!state.sessionActive) {
-        WearScrollableScreen {
-            item {
-                Text(
-                    stringResource(R.string.wear_idle_message),
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Center,
-                )
-            }
+    // Vérifie la liaison téléphone à chaque reprise (sortie de veille, retour sur l'app).
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.refreshPhoneConnection()
         }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    if (!state.sessionActive) {
+        WearIdleScreen(phoneReachable = state.phoneReachable)
         return
     }
 
@@ -107,6 +118,7 @@ fun WearApp() {
         WearRestScreen(
             restSecondsLeft = state.restSecondsLeft,
             nextStepLabel = state.nextStepLabel,
+            commandFailed = state.commandFailed,
             onAdjustRest = viewModel::adjustRest,
             onSkipRest = viewModel::skipRest,
         )

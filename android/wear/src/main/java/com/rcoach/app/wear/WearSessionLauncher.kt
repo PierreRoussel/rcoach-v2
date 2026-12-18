@@ -2,15 +2,14 @@ package com.rcoach.app.wear
 
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import org.json.JSONObject
 
 object WearSessionLauncher {
     private var lastLaunchedSessionId: String? = null
 
-    fun handleSnapshot(context: Context, snapshotJson: String) {
-        val sessionId = runCatching {
-            JSONObject(snapshotJson).optString("sessionId", "")
-        }.getOrElse { "" }
+    fun handleSnapshot(context: Context, snapshot: JSONObject) {
+        val sessionId = snapshot.optString("sessionId", "")
 
         if (sessionId.isBlank()) {
             lastLaunchedSessionId = null
@@ -29,6 +28,11 @@ object WearSessionLauncher {
         val intent = Intent(context, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
-        context.startActivity(intent)
+        try {
+            context.startActivity(intent)
+        } catch (error: Exception) {
+            // Lancement en arrière-plan refusé par le système : l'utilisateur ouvrira l'app.
+            Log.w("RCoachWear", "Ouverture de l'app montre impossible", error)
+        }
     }
 }
