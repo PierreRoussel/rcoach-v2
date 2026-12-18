@@ -5,6 +5,7 @@ import { Drawer as DrawerPrimitive } from "vaul";
 
 import { useOverlayBackClose } from "@/hooks/useOverlayBackClose";
 import { useOverlayReturnFocus } from "@/hooks/useOverlayReturnFocus";
+import { guardOutsideDismiss } from "@/lib/ui/outside-dismiss";
 import { cn } from "@/lib/utils";
 
 function Drawer({
@@ -71,6 +72,7 @@ function DrawerContent({
   children,
   onOpenAutoFocus,
   onCloseAutoFocus,
+  onPointerDownOutside,
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Content>) {
   const returnFocus = useOverlayReturnFocus({ onOpenAutoFocus, onCloseAutoFocus });
@@ -81,6 +83,7 @@ function DrawerContent({
         data-slot="drawer-content"
         onOpenAutoFocus={returnFocus.onOpenAutoFocus}
         onCloseAutoFocus={returnFocus.onCloseAutoFocus}
+        onPointerDownOutside={guardOutsideDismiss(onPointerDownOutside)}
         className={cn(
           "group/drawer-content bg-background fixed z-50 flex h-auto flex-col",
           "data-[vaul-drawer-direction=top]:inset-x-0 data-[vaul-drawer-direction=top]:top-0 data-[vaul-drawer-direction=top]:mb-24 data-[vaul-drawer-direction=top]:max-h-[80vh] data-[vaul-drawer-direction=top]:rounded-b-lg data-[vaul-drawer-direction=top]:border-b",
