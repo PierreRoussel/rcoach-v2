@@ -27,3 +27,16 @@ export function shouldFocusMainAfterNavigation({
   }
   return !main.contains(activeElement as never)
 }
+
+/**
+ * Chemin de la page réellement affichée. `location` change dès le début de la
+ * navigation, avant le chargement d'une page à la demande : s'y fier ferait viser le
+ * `h1` de l'ancienne page (revue F2). `resolvedLocation` ne change qu'une fois la
+ * nouvelle page résolue.
+ */
+export function selectSettledPathname(state: {
+  location: { pathname: string }
+  resolvedLocation?: { pathname: string } | null
+}): string {
+  return state.resolvedLocation?.pathname ?? state.location.pathname
+}
