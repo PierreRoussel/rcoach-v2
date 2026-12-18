@@ -32,7 +32,13 @@ const FONT_OPTION = process.env.BLOG_COVER_FONTFILE
 /** Titre sur 4 lignes maximum (≈ 26 caractères), pour ne pas déborder de l'image. */
 function wrapTitle(title, maxChars = 26, maxLines = 4) {
   const lines = []
-  for (const word of title.split(/\s+/)) {
+  // Ponctuation double française (« : », « ? »…) collée au mot précédent : jamais en début de ligne.
+  const words = title.split(/\s+/).reduce((acc, word) => {
+    if (/^[:;!?»]+$/.test(word) && acc.length > 0) acc[acc.length - 1] += ` ${word}`
+    else acc.push(word)
+    return acc
+  }, [])
+  for (const word of words) {
     const last = lines[lines.length - 1]
     if (last !== undefined && `${last} ${word}`.length <= maxChars) {
       lines[lines.length - 1] = `${last} ${word}`
