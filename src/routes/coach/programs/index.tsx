@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { CalendarCheck, Dumbbell, FilePenLine, Plus, Users } from 'lucide-react'
 
+import { CoachDeadEnd } from '@/components/coach/CoachDeadEnd'
 import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
 import { ProgramCreateTemplateDialog } from '@/components/coach/ProgramCreateTemplateDialog'
 import { CoachTemplateEditorDialog } from '@/components/coach/programs-hub/CoachTemplateEditorDialog'
@@ -15,11 +16,12 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { PageHeader, StatCard } from '@/design-system'
-import { useCoachPrograms } from '@/hooks/useCoach'
+import { useCoachClients, useCoachPrograms } from '@/hooks/useCoach'
 import { useCoachProgramProgress } from '@/hooks/useCoachPrograms'
 import { useWorkoutTemplates } from '@/hooks/useWorkoutTemplates'
+import { isProgramsFirstRun, programsFirstRunCopy } from '@/lib/coach/coach-first-run'
 import { countTemplateProgramUsage } from '@/lib/coach/coach-session-templates'
 import { localTodayIso } from '@/lib/coach/program-builder'
 import { buildProgramOverview } from '@/lib/coach/program-overview'
@@ -72,6 +74,17 @@ function CoachProgramsPage() {
     [programs, progressQuery.data],
   )
   const usage = useMemo(() => countTemplateProgramUsage(programs), [programs])
+  const { data: clients } = useCoachClients()
+  // Premier lancement : ni compteurs à zéro ni deux sections vides, une seule marche à suivre.
+  const firstRun = isProgramsFirstRun({
+    loading: isLoading || templatesQuery.isLoading,
+    error: error ?? templatesQuery.error,
+    programCount: programs.length,
+    templateCount: coachTemplates.length,
+  })
+  const firstRunCopy = programsFirstRunCopy(
+    (clients ?? []).some((client) => client.status === 'active'),
+  )
 
   function setSearch(next: CoachProgramsSearch) {
     void navigate({ search: next, replace: true })
@@ -114,7 +127,7 @@ function CoachProgramsPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className={firstRun ? 'hidden' : 'grid grid-cols-2 gap-4 lg:grid-cols-4'}>
         <StatCard
           icon={<CalendarCheck className="size-4" />}
           value={String(overview.assigned.filter((item) => item.status === 'active').length)}
@@ -144,6 +157,7 @@ function CoachProgramsPage() {
       </div>
 
       <Tabs
+        className="gap-6"
         value={tab}
         onValueChange={(value) =>
           setSearch(value === 'modeles' ? { tab: 'modeles' } : {})
@@ -165,113 +179,131 @@ function CoachProgramsPage() {
             <span className="ml-1.5 tabular-nums text-text2">{coachTemplates.length}</span>
           </TabsTrigger>
         </TabsList>
-      </Tabs>
 
-      {tab === 'programmes' ? (
-        <div className="space-y-8">
-          {isLoading ? <p className="text-sm text-text2">Chargement des programmes…</p> : null}
-          {error ? (
-            <p className="text-sm text-destructive" role="alert">
-              {describeActionError(error, 'Impossible de charger les programmes.')}
-            </p>
-          ) : null}
+        {/* Panneaux d'onglets : `aria-controls` des onglets pointe vers un panneau réel. */}
+        <TabsContent value="programmes">
+          <div className="space-y-8">
+            {isLoading ? <p className="text-sm text-text2">Chargement des programmes…</p> : null}
+            {error ? (
+              <p className="text-sm text-destructive" role="alert">
+                {describeActionError(error, 'Impossible de charger les programmes.')}
+              </p>
+            ) : null}
 
-          <section aria-labelledby="assigned-title" className="space-y-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 id="assigned-title" className="text-base font-bold text-text">
-                Chez vos clients
-              </h2>
-              <span className="text-[13px] tabular-nums text-text2">
-                {overview.assigned.length} programme{overview.assigned.length > 1 ? 's' : ''}
-              </span>
-            </div>
-            {!isLoading && overview.assigned.length === 0 ? (
-              <div className="rounded-[20px] bg-surface p-6">
-                <p className="text-sm font-semibold text-text">
-                  Aucun programme en cours chez un client.
-                </p>
-                <p className="mt-1 text-sm text-text2">
-                  Créez un programme et choisissez le client dans l’en-tête de l’éditeur, ou
-                  attribuez un brouillon ci-dessous.
-                </p>
+            {firstRun ? (
+              <CoachDeadEnd
+                onAction={() => {
+                  setSearch({ tab: 'modeles' })
+                  setCreateTemplateOpen(true)
+                }}
+                title={firstRunCopy.title}
+                actionLabel={firstRunCopy.actionLabel}
+                actionIcon={<Dumbbell className="size-4" />}
+                help={{ slug: 'modeles-seance', label: 'créer un modèle de séance' }}
+                testId="coach-programs-first-run"
+              >
+                {firstRunCopy.body}
+              </CoachDeadEnd>
+            ) : null}
+
+            <section aria-labelledby="assigned-title" className="space-y-3" hidden={firstRun}>
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 id="assigned-title" className="text-base font-bold text-text">
+                  Chez vos clients
+                </h2>
+                <span className="text-[13px] tabular-nums text-text2">
+                  {overview.assigned.length} programme{overview.assigned.length > 1 ? 's' : ''}
+                </span>
               </div>
-            ) : (
-              <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {overview.assigned.map((item) => (
-                  <li key={item.program.id}>
-                    <ProgramClientCard item={item} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section aria-labelledby="drafts-title" className="space-y-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 id="drafts-title" className="text-base font-bold text-text">
-                Brouillons à attribuer
-              </h2>
-              <span className="text-[13px] tabular-nums text-text2">
-                {overview.unassigned.length}
-              </span>
-            </div>
-            <div className="rounded-[20px] bg-surface p-2">
-              {overview.unassigned.length === 0 ? (
-                <p className="px-3 py-3 text-sm text-text2">
-                  Aucun brouillon. Un programme publié sans client arrive ici.
-                </p>
+              {!isLoading && overview.assigned.length === 0 ? (
+                <div className="rounded-[20px] bg-surface p-6">
+                  <p className="text-sm font-semibold text-text">
+                    Aucun programme en cours chez un client.
+                  </p>
+                  <p className="mt-1 text-sm text-text2">
+                    Créez un programme et choisissez le client dans l’en-tête de l’éditeur, ou
+                    attribuez un brouillon ci-dessous.
+                  </p>
+                </div>
               ) : (
-                <ul className="divide-y divide-line">
-                  {overview.unassigned.map((item) => (
+                <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                  {overview.assigned.map((item) => (
                     <li key={item.program.id}>
-                      <ProgramDraftRow item={item} />
+                      <ProgramClientCard item={item} />
                     </li>
                   ))}
                 </ul>
               )}
-            </div>
-          </section>
+            </section>
 
-          {overview.finished.length > 0 ? (
-            <Collapsible open={finishedOpen} onOpenChange={setFinishedOpen}>
-              <section aria-labelledby="finished-title" className="space-y-3">
-                <CollapsibleTrigger asChild>
-                  <button
-                    type="button"
-                    className="flex min-h-11 w-full items-baseline justify-between gap-3 text-left"
-                  >
-                    <h2 id="finished-title" className="text-base font-bold text-text">
-                      Terminés
-                    </h2>
-                    <span className="text-[13px] font-semibold text-brand-accent">
-                      {finishedOpen ? 'Masquer' : `Afficher (${overview.finished.length})`}
-                    </span>
-                  </button>
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  <ul className="divide-y divide-line rounded-[20px] bg-surface p-2">
-                    {overview.finished.map((item) => (
+            <section aria-labelledby="drafts-title" className="space-y-3" hidden={firstRun}>
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 id="drafts-title" className="text-base font-bold text-text">
+                  Brouillons à attribuer
+                </h2>
+                <span className="text-[13px] tabular-nums text-text2">
+                  {overview.unassigned.length}
+                </span>
+              </div>
+              <div className="rounded-[20px] bg-surface p-2">
+                {overview.unassigned.length === 0 ? (
+                  <p className="px-3 py-3 text-sm text-text2">
+                    Aucun brouillon. Un programme publié sans client arrive ici.
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-line">
+                    {overview.unassigned.map((item) => (
                       <li key={item.program.id}>
                         <ProgramDraftRow item={item} />
                       </li>
                     ))}
                   </ul>
-                </CollapsibleContent>
-              </section>
-            </Collapsible>
-          ) : null}
-        </div>
-      ) : (
-        <CoachTemplatesPanel
-          templates={coachTemplates}
-          isLoading={templatesQuery.isLoading}
-          error={templatesQuery.error}
-          usage={usage}
-          onOpen={(templateId) => setSearch({ tab: 'modeles', editTemplate: templateId })}
-          onCreate={() => setCreateTemplateOpen(true)}
-          onImportPersonal={() => setImportOpen(true)}
-        />
-      )}
+                )}
+              </div>
+            </section>
+
+            {overview.finished.length > 0 ? (
+              <Collapsible open={finishedOpen} onOpenChange={setFinishedOpen}>
+                <section aria-labelledby="finished-title" className="space-y-3">
+                  <CollapsibleTrigger asChild>
+                    <button
+                      type="button"
+                      className="flex min-h-11 w-full items-baseline justify-between gap-3 text-left"
+                    >
+                      <h2 id="finished-title" className="text-base font-bold text-text">
+                        Terminés
+                      </h2>
+                      <span className="text-[13px] font-semibold text-brand-accent">
+                        {finishedOpen ? 'Masquer' : `Afficher (${overview.finished.length})`}
+                      </span>
+                    </button>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    <ul className="divide-y divide-line rounded-[20px] bg-surface p-2">
+                      {overview.finished.map((item) => (
+                        <li key={item.program.id}>
+                          <ProgramDraftRow item={item} />
+                        </li>
+                      ))}
+                    </ul>
+                  </CollapsibleContent>
+                </section>
+              </Collapsible>
+            ) : null}
+          </div>
+        </TabsContent>
+        <TabsContent value="modeles">
+          <CoachTemplatesPanel
+            templates={coachTemplates}
+            isLoading={templatesQuery.isLoading}
+            error={templatesQuery.error}
+            usage={usage}
+            onOpen={(templateId) => setSearch({ tab: 'modeles', editTemplate: templateId })}
+            onCreate={() => setCreateTemplateOpen(true)}
+            onImportPersonal={() => setImportOpen(true)}
+          />
+        </TabsContent>
+      </Tabs>
 
       <ProgramCreateTemplateDialog
         open={createTemplateOpen}

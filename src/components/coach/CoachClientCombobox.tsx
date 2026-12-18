@@ -1,4 +1,5 @@
-import { Check, ChevronsUpDown } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import { Check, ChevronsUpDown, UserPlus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -71,7 +72,25 @@ export function CoachClientCombobox({
         <Command className="rounded-[16px] bg-surface">
           <CommandInput placeholder={placeholder} />
           <CommandList>
-            <CommandEmpty>{emptyLabel}</CommandEmpty>
+            <CommandEmpty>
+              {clients.length === 0 ? (
+                // Aucun client du tout : le programme reste un brouillon, attribuable plus tard.
+                <span className="flex flex-col items-center gap-2 px-3 text-text2" data-testid="coach-client-combobox-none">
+                  <span>
+                    Aucun client actif pour l’instant. Publiez le programme sans client : il restera
+                    en brouillon, à attribuer dès qu’un client vous aura rejoint.
+                  </span>
+                  <Button variant="tonal" size="sm" asChild>
+                    <Link to="/coach/clients">
+                      <UserPlus className="size-4" />
+                      Inviter un client
+                    </Link>
+                  </Button>
+                </span>
+              ) : (
+                emptyLabel
+              )}
+            </CommandEmpty>
             <CommandGroup>
               {clients.map((client) => (
                 <CommandItem
