@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 
 import { clampWorkoutEndedAt } from '@/lib/workout/workout-end-time'
+import { prefillFollowingSets } from '@/lib/workout/prefill-following-sets'
 import { toast } from 'sonner'
 import {
   createLineKey,
@@ -1417,26 +1418,29 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
         return exercise
       }
 
+      const completedSets = exercise.sets.map((set) => {
+        if (set.setIndex !== setIndex) {
+          return set
+        }
+
+        return {
+          ...set,
+          weightKg: values?.weightKg !== undefined ? values.weightKg : set.weightKg,
+          reps: values?.reps !== undefined ? values.reps : set.reps,
+          rpe: values?.rpe !== undefined ? values.rpe : set.rpe,
+          durationSeconds:
+            values?.durationSeconds !== undefined
+              ? values.durationSeconds
+              : set.durationSeconds,
+          setType: values?.setType ?? set.setType,
+          completedAt: now,
+        }
+      })
+
       return {
         ...exercise,
-        sets: exercise.sets.map((set) => {
-          if (set.setIndex !== setIndex) {
-            return set
-          }
-
-          return {
-            ...set,
-            weightKg: values?.weightKg !== undefined ? values.weightKg : set.weightKg,
-            reps: values?.reps !== undefined ? values.reps : set.reps,
-            rpe: values?.rpe !== undefined ? values.rpe : set.rpe,
-            durationSeconds:
-              values?.durationSeconds !== undefined
-                ? values.durationSeconds
-                : set.durationSeconds,
-            setType: values?.setType ?? set.setType,
-            completedAt: now,
-          }
-        }),
+        // Séries suivantes vides : charge et reps de celle-ci, prêtes à valider.
+        sets: prefillFollowingSets(completedSets, setIndex),
       }
     })
 
