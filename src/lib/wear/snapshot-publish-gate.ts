@@ -77,3 +77,28 @@ export function createSnapshotPublishGate(options?: {
     },
   }
 }
+
+type SnapshotPublishGate = ReturnType<typeof createSnapshotPublishGate>
+
+/**
+ * Envoie le snapshot s'il passe la barrière. Un envoi raté (Data Layer indisponible)
+ * oublie le dernier snapshot noté : sinon la montre resterait figée jusqu'au prochain
+ * changement de contenu (revue F6). Renvoie `true` si le snapshot a été envoyé.
+ */
+export async function publishThroughGate(
+  gate: SnapshotPublishGate,
+  snapshot: WorkoutSnapshot,
+  publish: (snapshot: WorkoutSnapshot) => Promise<void>,
+  force = false,
+): Promise<boolean> {
+  if (!gate.shouldPublish(snapshot, force)) {
+    return false
+  }
+  try {
+    await publish(snapshot)
+  } catch (error) {
+    gate.reset()
+    throw error
+  }
+  return true
+}

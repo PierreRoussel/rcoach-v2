@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import {
   createSnapshotPublishGate,
+  publishThroughGate,
   sameWatchStatus,
   WATCH_CONNECTED_POLL_MS,
   WATCH_SEARCH_POLL_MS,
@@ -140,11 +141,16 @@ export function useWearWorkoutSync(enabled = true) {
         )
       : buildIdleWorkoutSnapshot()
 
-    if (!publishGateRef.current.shouldPublish(snapshot, options?.force)) {
+    if (
+      !(await publishThroughGate(
+        publishGateRef.current,
+        snapshot,
+        publishWorkoutSnapshot,
+        options?.force,
+      ))
+    ) {
       return
     }
-
-    await publishWorkoutSnapshot(snapshot)
 
     if (snapshot.sessionId) {
       if (launchedSessionRef.current !== snapshot.sessionId) {
