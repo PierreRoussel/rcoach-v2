@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { loginWithLocalAccount, readLocalTestAccount } from '../helpers/auth'
-import { dismissAccountDialogs, NHOST_GRAPHQL_URL } from '../helpers/stable'
+import { dismissAccountDialogs, NHOST_GRAPHQL_URL, waitForNetworkQuiet } from '../helpers/stable'
 
 /**
  * Requêtes GraphQL au chargement des écrans athlète les plus utilisés (budget réseau mobile) :
@@ -44,7 +44,10 @@ test.describe('requêtes au démarrage des écrans athlète', () => {
     // Rechargement à froid de l'accueil (cache React Query vide, aucun brouillon de séance).
     const operations = recordOperations(page)
     await page.goto('/app')
-    await page.waitForLoadState('networkidle')
+    // Opération attendue d'abord, puis réseau au repos (borné) : une lecture en trop
+    // arrive dans la même rafale de démarrage.
+    await expect.poll(() => operations).toContain('ListExerciseMergeMap')
+    await waitForNetworkQuiet(page)
     await expect(page.getByRole('main')).toBeVisible()
 
     expect(count(operations, 'GetMyProfile')).toBe(1)
@@ -58,7 +61,8 @@ test.describe('requêtes au démarrage des écrans athlète', () => {
 
     const operations = recordOperations(page)
     await page.goto('/app/sessions?tab=history')
-    await page.waitForLoadState('networkidle')
+    await expect.poll(() => operations).toContain('ListMyWorkoutsPage')
+    await waitForNetworkQuiet(page)
     await expect(page.getByRole('heading', { name: 'Historique' })).toBeVisible()
 
     expect(operations).toContain('ListMyWorkoutsPage')

@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test'
 
-import { readLocalTestAccount, submitLogin, suppressTrialReminders } from '../helpers/auth'
+import {
+  answerSignInFromCachedSession,
+  readLocalTestAccount,
+  submitLogin,
+  suppressTrialReminders,
+} from '../helpers/auth'
 
 test.describe('page publique de suppression de compte (Google Play)', () => {
   test('répond 200, explique la procédure et propose les deux voies', async ({ page }) => {
@@ -40,6 +45,7 @@ test.describe('page publique de suppression de compte (Google Play)', () => {
     const account = readLocalTestAccount()
     test.skip(!account, 'compte e2e absent (.local/test-account.md)')
     await suppressTrialReminders(page)
+    await answerSignInFromCachedSession(page, account!)
 
     await page.goto('/legal/suppression-compte')
     await page.getByRole('link', { name: 'Me connecter pour supprimer mon compte' }).click()

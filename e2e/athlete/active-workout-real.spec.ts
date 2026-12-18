@@ -1,14 +1,16 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { loginWithLocalAccount, readLocalTestAccount } from '../helpers/auth'
-import { dismissAccountDialogs, prepareStablePage } from '../helpers/stable'
+import { dismissAccountDialogs, NHOST_GRAPHQL_URL, prepareStablePage } from '../helpers/stable'
+import { writeActiveDraft } from '../helpers/workout-draft'
 
 /**
- * Audit RS-P2-03 — séance active réelle, sans mock réseau :
+ * Audit RS-P2-03 — séance active réelle (catalogue, brouillon Dexie, file hors ligne) :
  * démarrer, valider 2 séries, recharger, couper le réseau, terminer
- * (enregistrement différé), rétablir le réseau, vérifier l'historique.
+ * (enregistrement différé), rétablir le réseau, vérifier que la file rejoue l'envoi.
  * Prérequis : compte de test dans .local/test-account.md (absent → skip).
- * Crée une séance réelle « E2E séance active … » sur le compte de test.
+ * Les mutations GraphQL sont interceptées : aucune séance n'est écrite sur le compte
+ * de test (l'envoi `InsertWorkout` rejoué est capturé et vérifié).
  */
 const account = readLocalTestAccount()
 
@@ -32,6 +34,51 @@ async function captureCatalogExercise(page: Page): Promise<CatalogExercise> {
   return loaded ?? body.data.exercises[0]!
 }
 
+type InsertedWorkout = {
+  title?: string
+  workout_exercises?: { data?: Array<{ sets?: { data?: Array<{ completed_at?: string | null }> } }> }
+}
+
+/**
+ * Mutations interceptées ; `InsertWorkout` est capturée et reçoit une réponse plausible.
+ * Le routage Playwright passe avant l'émulation hors ligne : quand `offline()` est vrai,
+ * la requête est coupée comme le ferait le réseau.
+ */
+async function captureWorkoutMutations(page: Page, offline: () => boolean): Promise<InsertedWorkout[]> {
+  const inserted: InsertedWorkout[] = []
+  await page.route(NHOST_GRAPHQL_URL, async (route) => {
+    if (offline()) {
+      await route.abort('internetdisconnected')
+      return
+    }
+    const body = (route.request().postDataJSON() as { query?: string; variables?: { object?: InsertedWorkout } } | null) ?? {}
+    const query = body.query ?? ''
+    if (!/^\s*mutation\b/.test(query)) {
+      await route.fallback()
+      return
+    }
+    if (query.includes('InsertWorkout(')) {
+      const object = body.variables?.object ?? {}
+      inserted.push(object)
+      await route.fulfill({
+        json: {
+          data: {
+            insert_workouts_one: {
+              id: `00000000-0000-4000-8000-${String(inserted.length).padStart(12, '0')}`,
+              title: object.title ?? '',
+              started_at: new Date().toISOString(),
+              workout_exercises: [],
+            },
+          },
+        },
+      })
+      return
+    }
+    await route.fulfill({ json: { data: {} } })
+  })
+  return inserted
+}
+
 async function expectBothSetsValidated(page: Page) {
   await expect(page.getByText('Terminé', { exact: true })).toBeVisible()
   const devalider2 = page.getByRole('button', { name: 'Dévalider la série 2' })
@@ -42,27 +89,6 @@ async function expectBothSetsValidated(page: Page) {
   await expect(devalider2).toBeVisible()
 }
 
-async function writeActiveDraft(page: Page, draft: unknown | null) {
-  await page.evaluate(async (value) => {
-    await new Promise<void>((resolve, reject) => {
-      const open = indexedDB.open('rcoach-v2')
-      open.onerror = () => reject(open.error)
-      open.onsuccess = () => {
-        const db = open.result
-        const tx = db.transaction('activeDraft', 'readwrite')
-        const store = tx.objectStore('activeDraft')
-        if (value) store.put(value)
-        else store.delete('current')
-        tx.oncomplete = () => {
-          db.close()
-          resolve()
-        }
-        tx.onerror = () => reject(tx.error)
-      }
-    })
-  }, draft)
-}
-
 test.describe('séance active réelle (RS-P2-03)', () => {
   test.skip(!account, 'Pas de .local/test-account.md — skip séance active réelle')
   test.use({ viewport: { width: 390, height: 844 } })
@@ -70,6 +96,8 @@ test.describe('séance active réelle (RS-P2-03)', () => {
   test('valider, recharger, terminer hors ligne puis synchroniser', async ({ page, context }) => {
     test.setTimeout(120_000)
     const title = `E2E séance active ${Date.now()}`
+    let offline = false
+    const inserted = await captureWorkoutMutations(page, () => offline)
 
     await loginWithLocalAccount(page, account!)
     await dismissAccountDialogs(page)
@@ -134,16 +162,27 @@ test.describe('séance active réelle (RS-P2-03)', () => {
     await expectBothSetsValidated(page)
 
     // Couper le réseau puis terminer : enregistrement mis en file.
+    offline = true
     await context.setOffline(true)
     await page.getByRole('button', { name: 'Terminer la séance' }).first().click()
     const dialog = page.getByRole('alertdialog')
     await expect(dialog).toContainText('2 séries')
     await dialog.getByRole('button', { name: 'Terminer' }).click()
 
-    // Rétablir : la file de synchronisation rejoue, la séance arrive dans l'historique.
+    // Mise en file confirmée par le récap avant de rétablir le réseau : sans cette
+    // attente, la navigation suivante pouvait interrompre l'enregistrement local
+    // (séance jamais rejouée sous charge).
+    await expect(page.getByTestId('recap-pending-sync')).toBeVisible({ timeout: 30_000 })
+    expect(inserted).toEqual([])
+
+    // Rétablir : la file de synchronisation rejoue l'envoi, avec les 2 séries validées.
+    offline = false
     await context.setOffline(false)
     await page.goto('/app/sessions?tab=history')
-    await prepareStablePage(page)
-    await expect(page.getByText(title).first()).toBeVisible({ timeout: 45_000 })
+    await expect.poll(() => inserted.map((workout) => workout.title), { timeout: 45_000 }).toContain(title)
+    const sent = inserted.find((workout) => workout.title === title)!
+    const sets = sent.workout_exercises?.data?.flatMap((line) => line.sets?.data ?? []) ?? []
+    expect(sets).toHaveLength(2)
+    expect(sets.every((set) => Boolean(set.completed_at))).toBe(true)
   })
 })

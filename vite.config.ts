@@ -161,6 +161,11 @@ export default defineConfig(({ mode }) => {
     ],
   },
   server: {
+    // Sorties Playwright (rapport HTML, traces, sessions e2e) : sans cela, l'écriture
+    // de `playwright-report/index.html` recharge toutes les pages ouvertes en plein test.
+    watch: {
+      ignored: ['**/playwright-report/**', '**/test-results/**', '**/e2e/.auth/**'],
+    },
     proxy: {
       '/api/open-food-facts': {
         target: 'https://world.openfoodfacts.org',

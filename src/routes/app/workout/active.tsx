@@ -635,7 +635,9 @@ function ActiveWorkoutPage() {
         })
       }
 
-      await queryClient.invalidateQueries({ queryKey: ['workouts'] })
+      // Sans attendre : hors ligne, React Query met le rechargement en pause jusqu'au
+      // retour du réseau et le récap (RS-P1-05) restait bloqué sur « Enregistrement… ».
+      void queryClient.invalidateQueries({ queryKey: ['workouts'] })
 
       const [heartRate, heartRateHistory] = await Promise.all([
         heartRatePromise,
@@ -706,10 +708,12 @@ function ActiveWorkoutPage() {
         startedAt: draft.startedAt,
       })
 
-      const badgeResult = await syncBadges.mutateAsync().catch(() => ({
-        keys: [] as string[],
-        definitions: [] as BadgeDefinition[],
-      }))
+      // Séance en file hors ligne : pas encore en base, rien à débloquer (et la mutation
+      // resterait en pause jusqu'au retour du réseau, bloquant le récap).
+      const noBadges = { keys: [] as string[], definitions: [] as BadgeDefinition[] }
+      const badgeResult = savedWorkoutId
+        ? await syncBadges.mutateAsync().catch(() => noBadges)
+        : noBadges
       const unlockedBadges = badgeResult.definitions
       setPendingBadgeUnlocks(unlockedBadges)
 

@@ -180,27 +180,48 @@ export async function loginWithCachedSession(
 }
 
 /**
+ * Parcours qui passent par le formulaire de connexion (redirection `returnTo`…) :
+ * si une session de ce compte est en cache, la réponse de `signin/email-password`
+ * la renvoie sans solliciter l'auth Nhost, limitée par IP (la suite complète
+ * dépassait la limite). Le reste du parcours (profil, redirection) reste réel.
+ * Renvoie `false` sans cache : la connexion réelle s'applique alors.
+ */
+export async function answerSignInFromCachedSession(page: Page, account: LocalTestAccount): Promise<boolean> {
+  const raw = readCachedSession(account.email)?.localStorage.nhostSession
+  if (!raw) return false
+  const { decodedToken: _decoded, ...session } = JSON.parse(raw) as Record<string, unknown>
+  await page.route(/\/v1\/signin\/email-password$/, (route) => route.fulfill({ json: { session, mfa: null } }))
+  return true
+}
+
+/**
  * Remplit et soumet le formulaire de connexion. Nhost renvoie parfois une erreur
  * transitoire (rate limit quand plusieurs workers se connectent en même temps) :
- * on ressoumet tant qu'on reste sur /auth/login avec une erreur affichée.
+ * on ressoumet tant qu'on reste sur /auth/login avec une erreur affichée. Chaque
+ * essai s'arrête dès que l'erreur s'affiche (pas d'attente fixe de 15 s), puis
+ * l'essai suivant attend un peu plus longtemps que la limite se lève.
  */
 export async function submitLogin(
   page: Page,
   account: LocalTestAccount,
-  attempts = 4,
+  attempts = 6,
 ): Promise<void> {
   if (!/\/auth\/login/.test(page.url())) await page.goto('/auth/login')
   await page.locator('#email').fill(account.email)
   await page.locator('#password').fill(account.password)
   const submit = page.getByRole('button', { name: 'Se connecter' })
+  const error = page.locator('[data-slot="form-message"]')
+  const leftLogin = (url: URL) => !url.pathname.startsWith('/auth/login')
   for (let i = 1; i <= attempts; i++) {
     await submit.click()
-    const left = await page
-      .waitForURL((url) => !url.pathname.startsWith('/auth/login'), { timeout: 15_000 })
-      .then(() => true)
-      .catch(() => false)
-    if (left || i === attempts) return
-    await page.waitForTimeout(1_000 * i)
+    // L'erreur de l'essai précédent est effacée à la soumission.
+    await error.waitFor({ state: 'hidden', timeout: 2_000 }).catch(() => undefined)
+    const outcome = await Promise.race([
+      page.waitForURL(leftLogin, { timeout: 20_000 }).then(() => 'left' as const),
+      error.waitFor({ state: 'visible', timeout: 20_000 }).then(() => 'error' as const),
+    ]).catch(() => 'timeout' as const)
+    if (outcome === 'left' || leftLogin(new URL(page.url())) || i === attempts) return
+    await page.waitForTimeout(2_000 * i)
   }
 }
 

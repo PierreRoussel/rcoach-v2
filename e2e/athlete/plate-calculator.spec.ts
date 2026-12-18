@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { loginWithLocalAccount, readLocalTestAccount } from '../helpers/auth'
 import { dismissAccountDialogs, prepareStablePage } from '../helpers/stable'
+import { writeActiveDraft } from '../helpers/workout-draft'
 
 /**
  * Spec workout-plate-1rm-calculator — en séance active, sur un exercice à la barre :
@@ -21,27 +22,6 @@ async function captureCatalogExercise(page: Page): Promise<CatalogExercise> {
   await page.goto('/app/exercises')
   const body = (await (await found).json()) as { data: { exercises: CatalogExercise[] } }
   return body.data.exercises[0]!
-}
-
-async function writeActiveDraft(page: Page, draft: unknown | null) {
-  await page.evaluate(async (value) => {
-    await new Promise<void>((resolve, reject) => {
-      const open = indexedDB.open('rcoach-v2')
-      open.onerror = () => reject(open.error)
-      open.onsuccess = () => {
-        const db = open.result
-        const tx = db.transaction('activeDraft', 'readwrite')
-        const store = tx.objectStore('activeDraft')
-        if (value) store.put(value)
-        else store.delete('current')
-        tx.oncomplete = () => {
-          db.close()
-          resolve()
-        }
-        tx.onerror = () => reject(tx.error)
-      }
-    })
-  }, draft)
 }
 
 function draftWith(exercise: CatalogExercise, equipment: string) {

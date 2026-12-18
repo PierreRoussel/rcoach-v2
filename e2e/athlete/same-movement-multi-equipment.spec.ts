@@ -1,7 +1,8 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
 import { loginWithLocalAccount, readLocalTestAccount } from '../helpers/auth'
 import { dismissAccountDialogs, prepareStablePage } from '../helpers/stable'
+import { writeActiveDraft } from '../helpers/workout-draft'
 
 const account = readLocalTestAccount()
 
@@ -26,28 +27,6 @@ function line(lineKey: string, equipment: string) {
       completedAt: null,
     })),
   }
-}
-
-/** Brouillon de séance injecté dans Dexie : Squat barre + Squat haltères. */
-async function writeActiveDraft(page: Page, draft: unknown | null) {
-  await page.evaluate(async (value) => {
-    await new Promise<void>((resolve, reject) => {
-      const open = indexedDB.open('rcoach-v2')
-      open.onerror = () => reject(open.error)
-      open.onsuccess = () => {
-        const db = open.result
-        const tx = db.transaction('activeDraft', 'readwrite')
-        const store = tx.objectStore('activeDraft')
-        if (value) store.put(value)
-        else store.delete('current')
-        tx.oncomplete = () => {
-          db.close()
-          resolve()
-        }
-        tx.onerror = () => reject(tx.error)
-      }
-    })
-  }, draft)
 }
 
 test.describe('même mouvement, plusieurs équipements', () => {

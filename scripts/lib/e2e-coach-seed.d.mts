@@ -24,3 +24,10 @@ export function buildE2eProgram(input: {
     data: Array<{ week_index: number; day_of_week: number; workout_template_id: string }>
   }
 }
+export function isE2eProgramScheduledOn(
+  program: {
+    start_date?: string | null
+    program_sessions?: Array<{ week_index: number; day_of_week: number }> | null
+  } | null,
+  date: Date,
+): boolean

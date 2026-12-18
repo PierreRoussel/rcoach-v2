@@ -1,6 +1,6 @@
 import { test, expect, type Page, type Route } from '@playwright/test'
 
-import { readLocalTestAccount } from '../helpers/auth'
+import { answerSignInFromCachedSession, readLocalTestAccount, submitLogin } from '../helpers/auth'
 
 const account = readLocalTestAccount()
 
@@ -55,13 +55,18 @@ test.describe('post-login return intent', () => {
 
   test('logging in from the coach landing opens the coach ERP', async ({ page }) => {
     test.skip(!account, 'Compte de test local absent (.local/test-account.md)')
+    // Vraie connexion par formulaire (le cache de session ne couvre pas returnTo) :
+    // sous la limite de connexions Nhost, les reprises de submitLogin dépassent 60 s.
+    test.slow()
     await forceCoachRole(page)
+    await answerSignInFromCachedSession(page, account!)
 
     await page.goto('/pour-les-coachs')
     await footerLoginLink(page).click()
-    await page.locator('#email').fill(account!.email)
-    await page.locator('#password').fill(account!.password)
-    await page.getByRole('button', { name: 'Se connecter' }).click()
+    await expect(page).toHaveURL(/\/auth\/login\?returnTo=/)
+    // Connexion réelle par formulaire : `submitLogin` ressoumet si l'auth Nhost limite
+    // les connexions rapprochées (suite complète en parallèle).
+    await submitLogin(page, account!)
 
     await expect(page).toHaveURL(/\/coach(\/bienvenue)?\/?$/, { timeout: 45_000 })
   })

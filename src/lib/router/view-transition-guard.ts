@@ -13,11 +13,20 @@ export function installViewTransitionErrorGuard() {
     ...args: Parameters<Document['startViewTransition']>
   ) {
     const transition = nativeStartViewTransition(...args)
+    silenceSkippedTransition(transition)
+    return transition
+  }
+}
 
-    void transition?.finished?.catch(() => {
+/**
+ * Une transition sautée rejette `ready`, `updateCallbackDone` et `finished` : sans
+ * gestionnaire sur chacune, le navigateur journalise « Unhandled rejection AbortError:
+ * Transition was skipped ». La navigation est appliquée quand même.
+ */
+export function silenceSkippedTransition(transition: Partial<ViewTransition> | null | undefined) {
+  for (const promise of [transition?.ready, transition?.updateCallbackDone, transition?.finished]) {
+    void promise?.catch(() => {
       // Another transition was already running — navigation still commits via the first one.
     })
-
-    return transition
   }
 }
