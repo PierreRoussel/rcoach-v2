@@ -178,7 +178,11 @@ export function FoodSearchList({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="size-8 shrink-0"
+                // Zone tactile 44 px (pseudo-élément) sans grossir l'icône visible de 32 px.
+                className="relative size-8 shrink-0 before:absolute before:-inset-1.5 before:rounded-full before:content-['']"
+                aria-label={isFavorite ? `Retirer ${displayName.title} des favoris` : `Ajouter ${displayName.title} aux favoris`}
+                aria-pressed={Boolean(isFavorite)}
+                data-testid="food-search-favorite"
                 onClick={() => onToggleFavorite(result)}
               >
                 <Star className={cn('size-4', isFavorite && 'fill-brand-accent text-brand-accent')} />

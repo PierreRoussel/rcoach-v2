@@ -80,7 +80,7 @@ export function MarketingShell({ children, className }: MarketingShellProps) {
             <ThemeToggle />
             <button
               type="button"
-              className="inline-flex size-10 items-center justify-center rounded-xl border border-border"
+              className="relative inline-flex size-10 items-center justify-center rounded-xl border border-border before:absolute before:-inset-[3px] before:content-['']"
               aria-label={mobileOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
               onClick={() => setMobileOpen((open) => !open)}
             >

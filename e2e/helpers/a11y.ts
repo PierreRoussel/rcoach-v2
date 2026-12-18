@@ -1,4 +1,40 @@
-import type { Locator } from '@playwright/test'
+import { expect, type Locator } from '@playwright/test'
+
+/**
+ * Zone tactile ≥ `min` px, y compris quand elle est étendue par un pseudo-élément
+ * (`before:-inset-*`) autour d'une icône plus petite : on vérifie que les points situés
+ * à (min − taille visible) / 2 − 1 px au-delà de chaque bord touchent encore le contrôle.
+ */
+export async function expectTouchTarget(control: Locator, min = 44): Promise<void> {
+  // Centré : hors de portée des barres collantes (nav basse, en-tête).
+  await control.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+  // Sondage répété : la liste peut encore défiler ou s'animer juste après l'affichage.
+  await expect
+    .poll(
+      () =>
+        control.evaluate((element, size) => {
+          const rect = element.getBoundingClientRect()
+          const cx = rect.left + rect.width / 2
+          const cy = rect.top + rect.height / 2
+          const dx = Math.max(0, (size - rect.width) / 2 - 1)
+          const dy = Math.max(0, (size - rect.height) / 2 - 1)
+          const probes: Array<[string, number, number]> = [
+            ['gauche', rect.left - dx, cy],
+            ['droite', rect.right + dx, cy],
+            ['haut', cx, rect.top - dy],
+            ['bas', cx, rect.bottom + dy],
+          ]
+          return probes
+            .filter(([, x, y]) => {
+              const hit = document.elementFromPoint(x, y)
+              return !hit || !element.contains(hit)
+            })
+            .map(([side]) => side)
+        }, min),
+      { message: `zone tactile < ${min} px` },
+    )
+    .toEqual([])
+}
 
 /**
  * Contraste WCAG entre la couleur calculée du texte et le premier fond opaque

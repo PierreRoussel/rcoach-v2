@@ -22,7 +22,8 @@ export function QuickAddIconButton({
       variant="outline"
       size="icon"
       className={cn(
-        'size-8 shrink-0 rounded-full border-brand-accent text-brand-accent transition-colors hover:bg-soft-primary hover:text-soft-primary-fg',
+        // Zone tactile 44 px (pseudo-élément, 7 px depuis la bordure de 1 px) sans grossir le rond visible de 32 px.
+        "relative size-8 shrink-0 rounded-full border-brand-accent text-brand-accent transition-colors before:absolute before:-inset-[7px] before:rounded-full before:content-[''] hover:bg-soft-primary hover:text-soft-primary-fg",
         rowStatus === 'success' && 'bg-soft-primary text-soft-primary-fg',
       )}
       disabled={rowStatus === 'adding' || rowStatus === 'success'}
