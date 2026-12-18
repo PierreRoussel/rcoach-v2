@@ -314,7 +314,7 @@ export function HealthConnectProfileCard() {
         <p className="text-xs text-text2">
           <StandaloneDocumentLink
             path={LEGAL_PATHS.privacy}
-            className="text-brand-accent underline-offset-2 hover:underline"
+            className="text-brand-accent underline underline-offset-2"
           >
             Politique de confidentialité
           </StandaloneDocumentLink>{' '}

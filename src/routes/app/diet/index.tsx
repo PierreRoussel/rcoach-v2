@@ -152,6 +152,8 @@ function DietPage() {
 
   return (
     <div className="space-y-4 pb-4">
+      {/* Titre de page pour les lecteurs d'écran : l'en-tête visible est le carrousel de jours. */}
+      <h1 className="sr-only">Diète</h1>
       {statusBanners ? (
         shouldAnimateEntrance ? (
           <AnimateIn delay={0}>{statusBanners}</AnimateIn>

@@ -113,6 +113,7 @@ export function GoalsHomeSummaryTile() {
 
           <HomeSummaryProgress
             value={goalProgressPercent(goal)}
+            label="Progression vers la cible"
             className="[&_[data-slot=progress-indicator]]:bg-accent-ui"
           />
 

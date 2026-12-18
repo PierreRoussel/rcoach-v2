@@ -272,6 +272,7 @@ export function GoalsPage({
                   </div>
                   <Progress
                     value={goalProgressPercent(goal)}
+                    aria-label="Progression vers la cible"
                     className={cn(
                       'h-2',
                       goalReached &&

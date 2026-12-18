@@ -86,6 +86,7 @@ export function UserAvatar({
             'absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-cta text-cta-fg ring-2 ring-surface',
             badgeSizeClasses[size],
           )}
+          role="img"
           aria-label="Compte Premium"
           title="Premium"
         >

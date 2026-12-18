@@ -37,8 +37,10 @@ export function HomeSummaryTile({
         'transition-colors active:bg-surface2/60',
         className,
       )}
-      aria-label={ariaLabel}
     >
+      {/* Action annoncée en tête du nom accessible, sans masquer le texte visible de la
+          tuile (WCAG 2.5.3 : le nom contient ce qui est affiché). */}
+      <span className="sr-only">{ariaLabel} : </span>
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
           <div
@@ -163,14 +165,18 @@ export function HomeSummaryTileFooter({
 
 export function HomeSummaryProgress({
   value,
+  label = 'Progression',
   className,
 }: {
   value: number
+  /** Nom accessible de la barre (`role="progressbar"`). */
+  label?: string
   className?: string
 }) {
   return (
     <Progress
       value={value}
+      aria-label={label}
       className={cn(
         'mt-3 h-2 bg-surface2',
         '[&_[data-slot=progress-indicator]]:bg-accent-ui',
