@@ -8,6 +8,7 @@ import {
   type LocalTestAccount,
 } from '../helpers/auth'
 import { expectNoAxeViolations, type AxeExclusion } from '../helpers/axe'
+import { mockFreshAthlete } from '../helpers/athlete-empty'
 import { mockEmptyCoachPortfolio } from '../helpers/coach-empty'
 import { dismissAccountDialogs, NHOST_GRAPHQL_URL, prepareStablePage } from '../helpers/stable'
 import { writeActiveDraft } from '../helpers/workout-draft'
@@ -54,6 +55,16 @@ const COACH_PAGES: AuditedPage[] = [
   { name: 'tableau de bord', path: '/coach' },
   { name: 'liste clients', path: '/coach/clients' },
   { name: 'statistiques', path: '/coach/analytics' },
+]
+
+/** Athlète au premier lancement (compte neuf simulé) : états vides guidés. */
+const ATHLETE_FIRST_RUN_PAGES: AuditedPage[] = [
+  { name: 'séances vides', path: '/app/sessions' },
+  { name: 'historique vide', path: '/app/sessions?tab=history' },
+  { name: 'statistiques vides', path: '/app/sessions?tab=stats' },
+  { name: 'objectif poids vide', path: '/app/goals' },
+  { name: 'fil vide', path: '/app/friends' },
+  { name: 'calendrier vide', path: '/app/planning' },
 ]
 
 /** Coach au premier lancement (portefeuille vide simulé) : états vides guidés. */
@@ -149,6 +160,26 @@ for (const colorMode of COLOR_MODES) {
         await enableTips(page)
         await mockEmptyCoachPortfolio(page)
         await signIn(page, coachAccount!)
+        await page.goto(target.path)
+        await dismissAccountDialogs(page)
+        await waitForContent(page)
+        await expectNoAxeViolations(page, target.exclusions)
+      })
+    }
+  })
+}
+
+for (const colorMode of COLOR_MODES) {
+  test.describe(`audit axe — athlète au premier lancement (${colorMode})`, () => {
+    test.skip(!account, 'Pas de compte de test dans .local/test-account.md')
+
+    for (const target of ATHLETE_FIRST_RUN_PAGES) {
+      test(`${target.name} (${target.path})`, async ({ page }) => {
+        await useColorMode(page, colorMode)
+        // Mutations interceptées et lectures vidées : aucune écriture, aucun compte créé.
+        await enableTips(page)
+        await mockFreshAthlete(page)
+        await signIn(page, account!)
         await page.goto(target.path)
         await dismissAccountDialogs(page)
         await waitForContent(page)
