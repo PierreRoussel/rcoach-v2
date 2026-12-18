@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowLeft, Coffee, Plus, Sparkles, Undo2, UtensilsCrossed } from 'lucide-react'
+import { ArrowLeft, Coffee, Copy, Plus, Sparkles, Undo2, UtensilsCrossed } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -18,12 +18,17 @@ import { useMealLogMutations } from '@/hooks/useMealLogMutations'
 import { useDietMealBackNavigation } from '@/hooks/useDietMealBackNavigation'
 import { useNutritionDay } from '@/hooks/useNutritionDay'
 import { useNutritionSettings } from '@/hooks/useNutritionSettings'
-import { formatFrenchDateLabel, toDateKey } from '@/lib/nutrition/dates'
+import { addDays, formatFrenchDateLabel, toDateKey } from '@/lib/nutrition/dates'
 import {
   getMealEntryName,
   isQuickMealEntry,
   mealEntryToPortionInput,
 } from '@/lib/nutrition/meal-entry-display'
+import {
+  formatMealCopySummary,
+  formatMealCopyToast,
+  summarizeMealCopy,
+} from '@/lib/nutrition/meal-copy'
 import { formatCalories, type PortionInput } from '@/lib/nutrition/nutrient-math'
 import { MEAL_LABELS, type MealLogEntry, type MealType } from '@/lib/nutrition/types'
 import { APP_BOTTOM_NAV_OFFSET } from '@/lib/workout/fab-layout'
@@ -58,7 +63,9 @@ function MealDetailPage() {
   const dateLabel = formatFrenchDateLabel(date)
   const { data: settings } = useNutritionSettings()
   const { data: daySummary } = useNutritionDay(date, settings)
-  const { updateEntry, deleteEntry, restoreEntry } = useMealLogMutations()
+  const previousDate = addDays(date, -1)
+  const { data: previousDaySummary } = useNutritionDay(previousDate, settings)
+  const { updateEntry, deleteEntry, restoreEntry, copyEntries } = useMealLogMutations()
   const swipeTip = useDismissibleTip('meal-swipe-delete')
   const [editingEntry, setEditingEntry] = useState<MealLogEntry | null>(null)
   const [detailEntry, setDetailEntry] = useState<MealLogEntry | null>(null)
@@ -68,6 +75,13 @@ function MealDetailPage() {
 
   const meal = daySummary?.meals.find((item) => item.mealType === mealType)
   const entries = meal?.entries ?? []
+  const previousMealEntries =
+    previousDaySummary?.meals.find((item) => item.mealType === mealType)?.entries ?? []
+  const canCopyPreviousMeal = Boolean(meal) && entries.length === 0 && previousMealEntries.length > 0
+  const copyPreviousLabel =
+    formatFrenchDateLabel(previousDate) === 'Hier'
+      ? "Copier le repas d'hier"
+      : 'Copier le repas de la veille'
   const consumedCalories = meal?.totals.calories ?? 0
   const targetCalories = meal?.targetCalories ?? 0
   const roundedConsumed = Math.round(consumedCalories)
@@ -80,6 +94,51 @@ function MealDetailPage() {
     carbs: (daySummary?.targets.carbsG ?? 0) * mealCalorieShare,
     protein: (daySummary?.targets.proteinG ?? 0) * mealCalorieShare,
     fat: (daySummary?.targets.fatG ?? 0) * mealCalorieShare,
+  }
+
+  async function handleCopyPreviousMeal() {
+    setActionError(null)
+
+    try {
+      const result = await copyEntries.mutateAsync({
+        entries: previousMealEntries,
+        loggedDate: date,
+        mealType,
+      })
+
+      if (result.offline) {
+        toast(formatMealCopyToast(result.entries.length), {
+          toasterId: MEAL_TOASTER_ID,
+          description: 'Enregistré localement. Synchronisation à la reconnexion.',
+        })
+        return
+      }
+
+      toast(formatMealCopyToast(result.entries.length), {
+        toasterId: MEAL_TOASTER_ID,
+        duration: 5000,
+        closeButton: false,
+        action: {
+          label: (
+            <span className="inline-flex items-center gap-1.5">
+              <Undo2 className="size-3.5" aria-hidden />
+              Annuler
+            </span>
+          ),
+          onClick: () => {
+            void (async () => {
+              for (const copied of result.entries) {
+                await deleteEntry.mutateAsync({ id: copied.id, loggedDate: date })
+              }
+            })().catch((error: unknown) => {
+              setActionError(describeActionError(error, "Impossible d'annuler la copie."))
+            })
+          },
+        },
+      })
+    } catch (error) {
+      setActionError(describeActionError(error, 'Impossible de copier ce repas.'))
+    }
   }
 
   function handleUpdatePortion(portion: PortionInput) {
@@ -247,6 +306,24 @@ function MealDetailPage() {
             <p className="text-sm leading-[1.45] text-text2">
               Ajoutez votre premier aliment à ce repas.
             </p>
+            {canCopyPreviousMeal ? (
+              <div className="mt-3 flex w-full flex-col items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant="tonal"
+                  className="min-h-12 w-full rounded-3xl text-sm font-semibold"
+                  disabled={copyEntries.isPending}
+                  onClick={() => void handleCopyPreviousMeal()}
+                  data-testid="meal-copy-previous"
+                >
+                  <Copy className="size-[18px]" strokeWidth={1.75} aria-hidden />
+                  {copyEntries.isPending ? 'Copie en cours…' : copyPreviousLabel}
+                </Button>
+                <p className="text-[13px] text-text2 tabular-nums">
+                  {formatMealCopySummary(summarizeMealCopy(previousMealEntries))}
+                </p>
+              </div>
+            ) : null}
           </div>
         ) : (
           <CardContent className="space-y-0 p-0">
