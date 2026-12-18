@@ -69,6 +69,9 @@ test.describe('coach prescription coaching', () => {
     await expect(cue).toBeVisible()
     // Tiroir vaul animé en JS (non coupé par animations: disabled) : attendre la fin du glissement.
     await waitForStableBox(cue)
+    // Le brouillon écrit avant le chargement déclenche le toast « Séance reprise »
+    // (couvert par active-workout-ux.spec.ts) : masqué ici pour ne capturer que la séance.
+    await page.addStyleTag({ content: '[data-sonner-toaster] { display: none !important; }' })
     // Capture de l'écran visible : en pleine page, le voile du tiroir (fixed) suit le
     // défilement et laisse le haut de page non assombri.
     await expect(page).toHaveScreenshot('coach-prescription-active-chip.png')
