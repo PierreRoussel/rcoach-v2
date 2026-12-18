@@ -34,7 +34,9 @@ export function MealEntryRow({
 
   const mainContent = (
     <>
-      <div className="truncate font-display text-sm font-bold text-foreground">{name}</div>
+      <div className="line-clamp-2 break-words font-display text-sm font-bold text-foreground">
+        {name}
+      </div>
       {meta ? <div className="mt-0.5 truncate text-xs text-muted-foreground">{meta}</div> : null}
     </>
   )
