@@ -10,6 +10,7 @@ type PlayStoreLinkProps = {
 /**
  * Lien officiel Google Play (`com.rcoach.app`).
  * Ouverture nouvel onglet — hors router SPA.
+ * Nom accessible commençant par le texte visible (WCAG 2.5.3, commande vocale).
  */
 export function PlayStoreLink({ className, size = 'default' }: PlayStoreLinkProps) {
   return (
@@ -22,11 +23,12 @@ export function PlayStoreLink({ className, size = 'default' }: PlayStoreLinkProp
         size === 'lg' ? 'h-14 min-w-[11.5rem] px-5 text-sm font-bold' : 'h-12 min-w-[10.5rem] px-4 text-sm font-semibold',
         className,
       )}
-      aria-label="Télécharger RCoach sur Google Play"
+      aria-label="Disponible sur Google Play : télécharger RCoach"
     >
       <PlayStoreGlyph className={size === 'lg' ? 'size-6' : 'size-5'} />
       <span className="flex flex-col items-start leading-none">
         <span className="text-[10px] font-medium opacity-80">Disponible sur</span>
+        {' '}
         <span className={size === 'lg' ? 'mt-0.5 text-sm font-bold' : 'mt-0.5 text-[13px] font-bold'}>
           Google Play
         </span>
