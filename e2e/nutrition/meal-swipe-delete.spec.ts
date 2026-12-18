@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { loginWithLocalAccount, readLocalTestAccount } from '../helpers/auth'
-import { NHOST_GRAPHQL_URL } from '../helpers/stable'
+import { NHOST_GRAPHQL_URL, waitForNetworkQuiet, waitForStableBox } from '../helpers/stable'
 
 /**
  * Journal d'un repas : balayer un aliment le supprime en refermant la ligne (pas de saut).
@@ -60,8 +60,10 @@ async function swipeDeleteScenario(page: Page, { reducedMotion }: { reducedMotio
 
   const row = page.getByText('Pomme e2e')
   await expect(row).toBeVisible({ timeout: 30_000 })
-  // Laisse finir les entrées animées de la page (sinon la ligne bouge sous le doigt).
-  await page.waitForTimeout(800)
+  // Laisse finir le chargement et les entrées animées de la page (sinon la ligne bouge
+  // sous le doigt et le balayage ne la vise plus).
+  await waitForNetworkQuiet(page)
+  await waitForStableBox(row, { samples: 5 })
   const box = await row.boundingBox()
   if (!box) throw new Error('ligne introuvable')
 
