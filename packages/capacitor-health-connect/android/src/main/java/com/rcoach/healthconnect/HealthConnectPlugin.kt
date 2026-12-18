@@ -30,10 +30,16 @@ class HealthConnectPlugin : Plugin() {
     private var permissionCall: PluginCall? = null
     private var permissionLauncher: ActivityResultLauncher<Set<String>>? = null
 
+    /**
+     * Permissions demandées = permissions déclarées dans android/app/src/main/AndroidManifest.xml
+     * (SPEC-STORE-001). Pas de READ_EXERCISE : aucune séance externe n'est lue
+     * (seul HeartRateRecord passe par readRecords). Ajouter une permission ici
+     * impose de la déclarer dans le manifest et de la justifier dans
+     * docs/play-store-compliance.md et /legal/health-connect.
+     */
     private val healthPermissions: Set<String> by lazy {
         setOf(
             HealthPermission.getWritePermission(ExerciseSessionRecord::class),
-            HealthPermission.getReadPermission(ExerciseSessionRecord::class),
             HealthPermission.getReadPermission(HeartRateRecord::class),
         )
     }

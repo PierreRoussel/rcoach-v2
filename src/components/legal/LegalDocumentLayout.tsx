@@ -65,6 +65,17 @@ export function LegalDocumentLayout({
                 {section.paragraphs.map((paragraph) => (
                   <p key={paragraph}>{paragraph}</p>
                 ))}
+                {section.links?.map((link) => (
+                  <p key={link.path}>
+                    <StandaloneDocumentLink
+                      path={link.path}
+                      forceInternal
+                      className="font-medium text-brand-accent underline underline-offset-2"
+                    >
+                      {link.label}
+                    </StandaloneDocumentLink>
+                  </p>
+                ))}
               </div>
             </section>
           ))}

@@ -7,6 +7,8 @@ type LegalLinksRowProps = {
   includeCgv?: boolean
   /** Lien public « Suppression de compte » (exigence Google Play). */
   includeAccountDeletion?: boolean
+  /** Lien public « Health Connect » (déclaration Santé Google Play). */
+  includeHealthConnect?: boolean
 }
 
 const linkClassName = 'underline-offset-2 hover:underline'
@@ -15,6 +17,7 @@ export function LegalLinksRow({
   className,
   includeCgv = false,
   includeAccountDeletion = false,
+  includeHealthConnect = false,
 }: LegalLinksRowProps) {
   return (
     <div
@@ -37,6 +40,11 @@ export function LegalLinksRow({
       {includeAccountDeletion ? (
         <StandaloneDocumentLink path={LEGAL_PATHS.accountDeletion} className={linkClassName}>
           Suppression de compte
+        </StandaloneDocumentLink>
+      ) : null}
+      {includeHealthConnect ? (
+        <StandaloneDocumentLink path={LEGAL_PATHS.healthConnect} className={linkClassName}>
+          Health Connect
         </StandaloneDocumentLink>
       ) : null}
       <StandaloneDocumentLink path={LEGAL_PATHS.help} className={linkClassName}>

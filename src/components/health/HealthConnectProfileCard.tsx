@@ -317,6 +317,13 @@ export function HealthConnectProfileCard() {
             className="text-brand-accent underline underline-offset-2"
           >
             Politique de confidentialité
+          </StandaloneDocumentLink>
+          {' · '}
+          <StandaloneDocumentLink
+            path={LEGAL_PATHS.healthConnect}
+            className="text-brand-accent underline underline-offset-2"
+          >
+            Données Health Connect
           </StandaloneDocumentLink>{' '}
           — données santé traitées uniquement si vous activez la synchronisation.
         </p>

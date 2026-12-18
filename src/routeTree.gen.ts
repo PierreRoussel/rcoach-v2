@@ -24,6 +24,7 @@ import { Route as LegalTermsRouteImport } from './routes/legal/terms'
 import { Route as LegalSuppressionCompteRouteImport } from './routes/legal/suppression-compte'
 import { Route as LegalPrivacyRouteImport } from './routes/legal/privacy'
 import { Route as LegalMentionsLegalesRouteImport } from './routes/legal/mentions-legales'
+import { Route as LegalHealthConnectRouteImport } from './routes/legal/health-connect'
 import { Route as LegalCgvRouteImport } from './routes/legal/cgv'
 import { Route as CoachBienvenueRouteImport } from './routes/coach_.bienvenue'
 import { Route as AuthVerifyRouteImport } from './routes/auth/verify'
@@ -174,6 +175,11 @@ const LegalPrivacyRoute = LegalPrivacyRouteImport.update({
 const LegalMentionsLegalesRoute = LegalMentionsLegalesRouteImport.update({
   id: '/legal/mentions-legales',
   path: '/legal/mentions-legales',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalHealthConnectRoute = LegalHealthConnectRouteImport.update({
+  id: '/legal/health-connect',
+  path: '/legal/health-connect',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LegalCgvRoute = LegalCgvRouteImport.update({
@@ -603,6 +609,7 @@ export interface FileRoutesByFullPath {
   '/auth/verify': typeof AuthVerifyRoute
   '/coach/bienvenue': typeof CoachBienvenueRoute
   '/legal/cgv': typeof LegalCgvRoute
+  '/legal/health-connect': typeof LegalHealthConnectRoute
   '/legal/mentions-legales': typeof LegalMentionsLegalesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/suppression-compte': typeof LegalSuppressionCompteRoute
@@ -690,6 +697,7 @@ export interface FileRoutesByTo {
   '/auth/verify': typeof AuthVerifyRoute
   '/coach/bienvenue': typeof CoachBienvenueRoute
   '/legal/cgv': typeof LegalCgvRoute
+  '/legal/health-connect': typeof LegalHealthConnectRoute
   '/legal/mentions-legales': typeof LegalMentionsLegalesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/suppression-compte': typeof LegalSuppressionCompteRoute
@@ -785,6 +793,7 @@ export interface FileRoutesById {
   '/auth/verify': typeof AuthVerifyRoute
   '/coach_/bienvenue': typeof CoachBienvenueRoute
   '/legal/cgv': typeof LegalCgvRoute
+  '/legal/health-connect': typeof LegalHealthConnectRoute
   '/legal/mentions-legales': typeof LegalMentionsLegalesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/suppression-compte': typeof LegalSuppressionCompteRoute
@@ -881,6 +890,7 @@ export interface FileRouteTypes {
     | '/auth/verify'
     | '/coach/bienvenue'
     | '/legal/cgv'
+    | '/legal/health-connect'
     | '/legal/mentions-legales'
     | '/legal/privacy'
     | '/legal/suppression-compte'
@@ -968,6 +978,7 @@ export interface FileRouteTypes {
     | '/auth/verify'
     | '/coach/bienvenue'
     | '/legal/cgv'
+    | '/legal/health-connect'
     | '/legal/mentions-legales'
     | '/legal/privacy'
     | '/legal/suppression-compte'
@@ -1062,6 +1073,7 @@ export interface FileRouteTypes {
     | '/auth/verify'
     | '/coach_/bienvenue'
     | '/legal/cgv'
+    | '/legal/health-connect'
     | '/legal/mentions-legales'
     | '/legal/privacy'
     | '/legal/suppression-compte'
@@ -1145,6 +1157,7 @@ export interface RootRouteChildren {
   AuthVerifyRoute: typeof AuthVerifyRoute
   CoachBienvenueRoute: typeof CoachBienvenueRoute
   LegalCgvRoute: typeof LegalCgvRoute
+  LegalHealthConnectRoute: typeof LegalHealthConnectRoute
   LegalMentionsLegalesRoute: typeof LegalMentionsLegalesRoute
   LegalPrivacyRoute: typeof LegalPrivacyRoute
   LegalSuppressionCompteRoute: typeof LegalSuppressionCompteRoute
@@ -1259,6 +1272,13 @@ declare module '@tanstack/react-router' {
       path: '/legal/mentions-legales'
       fullPath: '/legal/mentions-legales'
       preLoaderRoute: typeof LegalMentionsLegalesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal/health-connect': {
+      id: '/legal/health-connect'
+      path: '/legal/health-connect'
+      fullPath: '/legal/health-connect'
+      preLoaderRoute: typeof LegalHealthConnectRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/legal/cgv': {
@@ -2031,6 +2051,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthVerifyRoute: AuthVerifyRoute,
   CoachBienvenueRoute: CoachBienvenueRoute,
   LegalCgvRoute: LegalCgvRoute,
+  LegalHealthConnectRoute: LegalHealthConnectRoute,
   LegalMentionsLegalesRoute: LegalMentionsLegalesRoute,
   LegalPrivacyRoute: LegalPrivacyRoute,
   LegalSuppressionCompteRoute: LegalSuppressionCompteRoute,

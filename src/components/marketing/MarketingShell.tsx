@@ -219,7 +219,7 @@ export function MarketingShell({ children, className }: MarketingShellProps) {
             </div>
           </div>
           <div className="mt-8 border-t border-border/60 pt-6">
-            <LegalLinksRow includeAccountDeletion className="justify-center md:justify-start" />
+            <LegalLinksRow includeAccountDeletion includeHealthConnect className="justify-center md:justify-start" />
           </div>
         </div>
       </footer>

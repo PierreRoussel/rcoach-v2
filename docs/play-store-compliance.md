@@ -8,6 +8,7 @@ Checklist pour la soumission Google Play (`com.rcoach.app`).
 |-------|-----|
 | Politique de confidentialité | https://rcoach.fr/legal/privacy |
 | Suppression de compte | https://rcoach.fr/legal/suppression-compte (page publique prérendue ; alias `/suppression-compte`) |
+| Données Health Connect (déclaration Santé) | https://rcoach.fr/legal/health-connect |
 | Site développeur (optionnel) | https://rcoach.fr |
 | Email support | support@rcoach.fr |
 
@@ -18,6 +19,7 @@ Checklist pour la soumission Google Play (`com.rcoach.app`).
 - https://rcoach.fr/legal/cgv
 - https://rcoach.fr/legal/mentions-legales
 - https://rcoach.fr/legal/suppression-compte
+- https://rcoach.fr/legal/health-connect
 - https://rcoach.fr/help
 - https://rcoach.fr/about
 
@@ -58,21 +60,32 @@ Formulaire Play Console — fonctions IA (audit P0-06) :
 
 ## Health Connect
 
-URL privacy dans `android/app/src/main/res/values/strings.xml` :
+URL ouverte par l'écran de justification (`ACTION_SHOW_PERMISSIONS_RATIONALE`), dans `android/app/src/main/res/values/strings.xml` (prime sur celle du plugin) :
 
 ```
-https://rcoach.fr/legal/privacy
+https://rcoach.fr/legal/health-connect
 ```
 
-Permissions Android déclarées : `READ_EXERCISE`, `WRITE_EXERCISE`, `READ_HEART_RATE`.
+Page publique dédiée (`src/content/legal/health-connect.ts`) : données lues/écrites, finalité, stockage, accès, révocation, suppression et export. Liée depuis la politique de confidentialité (§2), la carte Profil → Appareils → Santé Connect et le pied de page du site. Déployer le site **avant** de publier l'APK qui pointe vers cette URL.
+
+Permissions Health Connect déclarées : `WRITE_EXERCISE`, `READ_HEART_RATE`. `READ_EXERCISE` retirée (aucune lecture de séances externes). Le test `src/content/legal/health-connect.test.ts` vérifie que le manifest, le set `healthPermissions` du plugin Kotlin et la page publique listent les mêmes permissions, et qu'aucune permission de lecture n'est déclarée sans `readRecords` correspondant : il remplace la vérification grep de la checklist de release.
+
+| Permission | Écran / fonction qui l'utilise | Justification (Play Console → Santé) |
+|------------|--------------------------------|--------------------------------------|
+| `android.permission.health.WRITE_EXERCISE` | Fin de séance active (`/app/workout/active`) → `pushWorkoutSession` → `writeExerciseSession` | Enregistre la séance terminée (type musculation, titre, début, fin) pour la retrouver dans les autres applis Health Connect. Exercices, séries et charges ne sont pas envoyés. |
+| `android.permission.health.READ_HEART_RATE` | Fin de séance active → `readHeartRateSummary` ; affichée dans le récapitulatif de séance, la fiche client du coach actif, la publication du fil (FC moyenne) et la page d'un lien de partage | FC moyenne, max, par minute et zones cardiaques de la séance, estimation des calories. Lecture bornée au début → fin de la séance. |
+
+Autres permissions Android (manifest fusionné) et permissions déclarées mais non utilisées par leur module : voir l'inventaire de [`docs/specs/conformite-stores-et-accessibilite.md`](specs/conformite-stores-et-accessibilite.md) §1.
+
+Qui voit la FC importée (metadata Hasura, à garder alignée avec la page publique) : l'athlète ; son coach tant que la relation est `active` (sans opt-in séparé, cf. SPEC-RGPD-009) ; ses amis si la séance est publiée dans le fil ; toute personne ayant le lien de partage de la séance. Pas les agents IA (MCP).
 
 Consentement explicite (RGPD art. 9) : case non pré-cochée dans Profil → Santé Connect, exigée à chaque activation ; horodatage dans `profiles.health_data_consent_at` via `record_health_data_consent(p_granted)` (migration `1766051234000_health_data_consent`), remis à NULL à la déconnexion. Les utilisateurs déjà connectés ne sont pas bloqués.
 
 ### Play Console (obligatoire pour la beta / prod)
 
 1. Play Console → **Contenu de l'application** → **Santé**
-2. Déclarer l'usage de Health Connect (séances d'exercice, fréquence cardiaque en lecture)
-3. Lier la politique de confidentialité (`https://rcoach.fr/legal/privacy` doit répondre **200**)
+2. Déclarer l'usage de Health Connect : séances d'exercice en **écriture**, fréquence cardiaque en **lecture** (justifications du tableau ci-dessus)
+3. Lier la politique de confidentialité (`https://rcoach.fr/legal/privacy` doit répondre **200**) ; `https://rcoach.fr/legal/health-connect` détaille l'usage
 
 Sans cette déclaration, la demande d'autorisations Health Connect peut échouer silencieusement sur les builds Play Store.
 

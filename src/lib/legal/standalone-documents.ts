@@ -8,6 +8,7 @@ const STANDALONE_DOCUMENT_PATHS = new Set<string>([
   LEGAL_PATHS.cgv,
   LEGAL_PATHS.mentions,
   LEGAL_PATHS.accountDeletion,
+  LEGAL_PATHS.healthConnect,
 ])
 
 export function normalizeDocumentPath(path: string) {

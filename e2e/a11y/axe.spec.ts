@@ -33,6 +33,7 @@ const PUBLIC_PAGES: AuditedPage[] = [
   { name: 'calculateur', path: '/outils/bmr' },
   { name: 'confidentialité', path: '/legal/privacy' },
   { name: 'suppression de compte', path: '/legal/suppression-compte' },
+  { name: 'données Health Connect', path: '/legal/health-connect' },
   { name: 'connexion', path: '/auth/login' },
   { name: 'inscription', path: '/auth/register' },
 ]

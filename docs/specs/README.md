@@ -110,7 +110,7 @@ Liste consolidée des exigences `partiel` ou `à faire`, avec l'écart principal
 | SPEC-RGPD-007 | Région Nhost exacte dans la politique, DPA archivés, test de liste blanche des domaines appelés. |
 | SPEC-RGPD-009 | FC visible du coach sans opt-in, nutrition lisible par les amis, FC publiée sur le lien de partage sans option. |
 | SPEC-RGPD-011 | Art. 9 non nommé, durées non chiffrées, pas de contact vie privée dédié. |
-| SPEC-STORE-001, 003, 004 | Tableau permission → écran, `READ_EXERCISE` à justifier ou retirer, déclarations Health apps et Data safety dans la Play Console. |
+| SPEC-STORE-001, 003, 004 | Test manuel du refus de permission Health Connect, déclarations Health apps et Data safety dans la Play Console, FC dans le fil et sur le lien public (SPEC-RGPD-009). Tableau des permissions et retrait de `READ_EXERCISE` faits. |
 | SPEC-STORE-005 | Renseigner `https://rcoach.fr/legal/suppression-compte` dans la Play Console (action manuelle). |
 | SPEC-STORE-006 | Notifications temps réel Google Play (RTDN) absentes. |
 | SPEC-LEGAL-001, 002 | Variables `VITE_LEGAL_*` (directeur, hébergeurs, médiateur) à renseigner au build ; identité de l'EI ; prix et case de renonciation à la rétractation. ⚖️ |
