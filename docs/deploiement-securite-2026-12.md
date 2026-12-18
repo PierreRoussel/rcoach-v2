@@ -68,3 +68,52 @@ Retour arrière : la metadata de phase 1 se réapplique sans risque. Les migrati
 
 - **Oracle d'existence d'email** : `find_friend_profile` renvoie l'identifiant d'un compte trouvé par email exact. L'existence du compte reste donc déductible, dans la limite de 30 recherches par heure et par compte. Nom, avatar et code ami ne sont plus renvoyés. À mentionner dans le registre RGPD.
 - **Phase 1** : l'annuaire des profils (R2) et les photos du fil rattachées à une publication (R1) restent lisibles comme avant le correctif, jusqu'à la phase 2.
+
+## Revue adverse du 18/12/2026 (code ajouté après l'audit)
+
+Périmètre : `git diff origin/main...chore/nightly-qol-2026-12-18`, en priorité ce qui a été écrit après l'audit du 17/12 : function `account-delete` (`functions/_account/`), export RGPD, migrations `1766*` et metadata, requêtes coach (rétention, bilan, « Qui a besoin de vous »), import d'historique, rendu de contenu, stockage local.
+
+### Corrigé
+
+| Gravité | Constat | Correctif |
+|---|---|---|
+| Moyenne | `rcoach:health_data_consent_at` (consentement aux données de santé, RGPD art. 9) n'est ni propre au compte ni purgé à la déconnexion. Sur un appareil partagé, le compte suivant en hérite, et l'horodatage d'autrui part dans **son** export RGPD (`local_health_data_consent_at`). L'historique de recherche d'aliments (`food-search-history:<id>`) et la décision d'objectif adaptatif (`adaptive-calorie-target:<id>`) restaient aussi sur l'appareil. | Clés ajoutées à la purge de `src/lib/auth/sign-out.ts` (déconnexion et suppression de compte). Test : `sign-out.test.ts`. |
+| Basse | `feed_posts.photo_file_id` n'était pas contrôlé à l'insertion. Un ami qui voit une photo connaît son identifiant ; il la rattache à sa propre publication, et la règle de lecture de `storage.files` l'ouvre alors à **ses** amis (et en anonyme tant que la compat R1 de phase 1 existe). | Check d'insertion : fichier du bucket `feed-photos` téléversé par l'auteur (relation manuelle `photo_file` vers `storage.files`, metadata additive). Ancien et nouveau front téléversent toujours la photo avant de publier. Test : `feed-posts-permissions.test.ts`. |
+
+### Laissé, à traiter
+
+| Gravité | Constat | Piste |
+|---|---|---|
+| Basse | **Coach, « Restaurer » un client parti.** La metadata `profiles` ouvre maintenant le profil d'un athlète aux relations `pending` (nouveau cette nuit). Le coach peut repasser une relation `archived` en `pending` (`public_coach_clients.yaml`, update), et `athlete_id` est conservé. Il relit donc le profil (nom, avatar, code ami, rôle, premium) d'un athlète qui a quitté le suivi, sans son accord. Pas d'accès aux séances ni aux repas (réservés à `active`). | Migration additive : trigger qui remet `athlete_id` à NULL quand le coach repasse une relation `archived` en `pending`. L'athlète repasse alors par l'invitation, comme un nouveau client. À valider côté produit (`coach-invite-respond`). |
+| Basse | **`account-delete` sans ré-authentification.** Un jeton d'accès valide (XSS, téléphone déverrouillé) suffit à supprimer le compte définitivement. C'était déjà le cas avec la mutation `delete_my_account`. | Exiger un jeton récent (`iat` < 5 min) dans la function, après une reconnexion ou une confirmation par email côté client. Retirer ensuite `delete_my_account` du rôle `user`, en phase 2 (l'ancien APK l'appelle). |
+| Basse | **Export RGPD sur Android.** L'archive reste dans `cache/exports` jusqu'à l'export suivant, même après la déconnexion. Le dossier est privé à l'application et le cache est exclu des sauvegardes. | Méthode `clear` dans `CacheFilePlugin`, appelée par `clearLocalUserData`. |
+| Info | Liens `mailto:` du bilan de la semaine et de « Qui a besoin de vous » : l'adresse n'est pas encodée. Elle est saisie par le coach lui-même : pas d'injection vers un tiers. | Encoder ou refuser `?`, `&` et `#` dans l'adresse. |
+| Info | Hors périmètre de la nuit (préexistant) : `foods`, select `user` avec `source IN (…, user)`. Les aliments personnels de tous les comptes sont lisibles par tous, avec leur `user_id`. | Branche `user_id = moi` pour `source = user`. Il faut d'abord vérifier ce que la recherche « communauté » doit montrer. |
+
+### Vérifié sans problème
+
+- **`account-delete`** :
+  - Le JWT est vérifié. L'utilisateur vient du jeton, jamais du corps de la requête.
+  - `delete_my_account` est appelée avec le jeton de l'utilisateur : on ne supprime que soi-même.
+  - `subscriptions.provider_ref` n'est modifiable par aucun rôle client : impossible de faire résilier l'abonnement Stripe d'un autre compte.
+  - Ordre des opérations : résiliation programmée, puis suppression, puis résiliation immédiate. Un échec de suppression annule la résiliation programmée.
+  - Les messages d'erreur sont fixes et en français. Le détail ne va que dans les journaux serveur.
+  - Rejeu sans effet. CORS sans credentials : le jeton bearer exclut le CSRF.
+- **Export RGPD** :
+  - Chaque requête filtre sur l'`id` de la session : aucune donnée d'athlète, d'ami ou de coach.
+  - Noms de fichiers fixes dans le ZIP.
+  - Cellules CSV neutralisées contre l'injection de formule.
+  - Le plugin Android assainit le nom du fichier : pas de traversée de chemin.
+- **Migrations `1766*`** :
+  - Elles sont additives.
+  - Les fonctions `SECURITY DEFINER` ont `SET search_path = public` et un `REVOKE … FROM PUBLIC`.
+  - Le trigger `friendships` n'est pas contournable par le rôle `user`.
+  - Le catalogue `rcoach` n'est pas insérable par un utilisateur : `catalog_slug` n'est pas une colonne permise.
+  - L'ancien front ne lit jamais la source `rcoach`.
+- **Requêtes coach** (rétention, bilan de la semaine, « Qui a besoin de vous ») : les filtres côté client ne sont qu'un confort. Hasura limite séances, repas et programmes aux relations `active`.
+- **Import d'historique** : `exercise_import_aliases` est limité à l'utilisateur. La copie locale est purgée à la déconnexion.
+- **Rendu** :
+  - Le JSON-LD est échappé (`serializeJsonLd`).
+  - Aucun `dangerouslySetInnerHTML` sur un contenu utilisateur.
+  - Le MDX d'aide et du blog vient du dépôt.
+  - Les noms d'aliments et d'exercices passent par React.
