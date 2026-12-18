@@ -164,7 +164,7 @@ function CoachAnalyticsPage() {
                       <XAxis type="number" tick={{ fontSize: 12 }} tickFormatter={formatVolume} />
                       <YAxis type="category" dataKey="name" width={96} tick={{ fontSize: 12 }} />
                       <Tooltip formatter={volumeTooltip} />
-                      <Bar dataKey="volume" name="Volume" fill="var(--primary)" radius={[0, 8, 8, 0]} />
+                      <Bar dataKey="volume" name="Volume" fill="var(--chart-1)" radius={[0, 8, 8, 0]} />
                     </BarChart>
                   ) : (
                     <BarChart data={volumeByClient}>
@@ -172,7 +172,7 @@ function CoachAnalyticsPage() {
                       <XAxis dataKey="name" tick={{ fontSize: 12 }} />
                       <YAxis tick={{ fontSize: 12 }} tickFormatter={formatVolume} />
                       <Tooltip formatter={volumeTooltip} />
-                      <Bar dataKey="volume" name="Volume" fill="var(--primary)" radius={[8, 8, 0, 0]} />
+                      <Bar dataKey="volume" name="Volume" fill="var(--chart-1)" radius={[8, 8, 0, 0]} />
                     </BarChart>
                   )}
                 </ResponsiveContainer>

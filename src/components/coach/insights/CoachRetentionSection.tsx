@@ -22,11 +22,12 @@ import {
 } from '@/lib/coach/coach-retention'
 import { summarizeTrend } from '@/lib/ui/chart-summary'
 
+/** `Partis` en `chart-5` : `chart-1` (accent) et `chart-3` (glucides) sont deux ocres trop proches côte à côte. */
 const SERIES = {
   active: { label: 'Actifs', color: 'var(--chart-2)' },
   paused: { label: 'En pause', color: 'var(--chart-3)' },
   hidden: { label: 'Activité non visible', color: 'var(--text3)' },
-  left: { label: 'Partis', color: 'var(--chart-1)' },
+  left: { label: 'Partis', color: 'var(--chart-5)' },
 } as const
 
 function shortMonth(label: string): string {
