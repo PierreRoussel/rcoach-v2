@@ -1,7 +1,7 @@
 # Spécifications fonctionnelles — espace athlète
 
 - **Périmètre** : `/app/**`. Mobile d'abord (PWA et Android Capacitor), avec Wear OS.
-- **Base du constat** : `a308d29`, le 17/12/2026.
+- **Base du constat** : `a308d29`, le 17/12/2026 ; mis à jour sur `chore/nightly-qol-2026-12-18` (`8723daa6`), le 18/12/2026.
 - **Conventions** : voir [README.md](README.md).
 
 La partie A récapitule l'existant de façon synthétique : une exigence par domaine, ses critères de non-régression, les fichiers clés. La partie B décrit les fonctionnalités à forte valeur à venir.
@@ -10,28 +10,33 @@ La partie A récapitule l'existant de façon synthétique : une exigence par dom
 
 ### SPEC-ATH-001 — Inscription, connexion, onboarding
 
-- **Priorité** : P0 | **Statut** : existant
+- **Priorité** : P0 | **Statut** : fait
   - `src/routes/auth/{login,register,verify,forgot-password,reset-password}.tsx`
   - `src/routes/app/onboarding.tsx`
   - `src/components/onboarding/`
-- **Description** : inscription par email (avec vérification) ou par Google (PKCE). Ensuite, un onboarding en slides et étapes de profil (unités, objectif, mesures). Si une invitation coach est en attente, elle est affichée.
+  - Checklist « Premiers pas » de l'accueil : `src/components/app/HomeFirstStepsCard.tsx`, `src/lib/app/athlete-first-steps.ts` (e2e `e2e/athlete/home-first-steps.spec.ts`)
+  - Conseils « première utilisation » masquables : `src/lib/ui/dismissible-tip.ts`, `src/hooks/useDismissibleTip.ts` (e2e `e2e/nutrition/quick-add-tip.spec.ts`)
+- **Description** : inscription par email (avec vérification) ou par Google (PKCE). Ensuite, un onboarding en slides et étapes de profil (unités, objectif, mesures). Si une invitation coach est en attente, elle est affichée. Sur l'accueil, une checklist « Premiers pas » guide les premières actions (séance, repas…) jusqu'à ce qu'elles soient faites.
 - **Critères d'acceptation** :
   - [ ] Un nouvel utilisateur arrive sur `/app` en moins de 2 minutes après la vérification de l'email (e2e `e2e/`).
   - [ ] Une invitation coach en attente est proposée pendant l'onboarding et sur l'accueil.
 
 ### SPEC-ATH-002 — Séance active
 
-- **Priorité** : P0 | **Statut** : existant
+- **Priorité** : P0 | **Statut** : fait
   - `src/routes/app/workout/active.tsx`
   - `src/lib/workout/active-store.ts`
   - `.cursor/rules/61-rcoach-workout-active.mdc`
+  - Écran maintenu allumé : `src/lib/device/screen-wake-lock.ts`, `src/hooks/useScreenWakeLock.ts` ; séries restantes signalées avant de terminer : `src/lib/workout/finish-confirmation.ts` (e2e `e2e/athlete/active-workout-guards.spec.ts`)
 - **Description** : séance en direct. Elle comprend :
   - des types de série : normale, échauffement, échec ;
   - les modes superset, circuit et EMOM ;
   - un minuteur de repos avec son et vibration ;
   - un calculateur de disques et le RPE ;
   - le rappel de la séance précédente ;
-  - des suggestions de surcharge progressive (avec un quota pour les comptes gratuits).
+  - des suggestions de surcharge progressive (avec un quota pour les comptes gratuits) ;
+  - l'écran maintenu allumé pendant la séance (repris après une requête ratée) et une vibration courte à la validation d'une série ;
+  - un avertissement s'il reste des séries non validées au moment de terminer.
   
   Le brouillon est persisté dans Dexie et la séance se termine même hors ligne.
 - **Critères d'acceptation** :
@@ -40,7 +45,7 @@ La partie A récapitule l'existant de façon synthétique : une exigence par dom
 
 ### SPEC-ATH-003 — Modèles de séance, historique, import
 
-- **Priorité** : P1 | **Statut** : existant
+- **Priorité** : P1 | **Statut** : fait
   - Modèles : `src/routes/app/sessions/**`, avec un quota gratuit (`useFreeTemplateQuota`).
   - Historique : `src/routes/app/workouts/**`.
   - Import d'historique CSV Hevy / Strong : `src/routes/app/import.tsx`, lecture `src/lib/hevy/import.ts`, revue `src/lib/hevy/history-review.ts`, doublons `src/lib/hevy/history-duplicates.ts`.
@@ -56,7 +61,7 @@ La partie A récapitule l'existant de façon synthétique : une exigence par dom
 
 ### SPEC-ATH-004 — Statistiques et records
 
-- **Priorité** : P1 | **Statut** : existant
+- **Priorité** : P1 | **Statut** : fait
   - `src/routes/app/stats.tsx`
   - `src/routes/app/stats/exercises/$exerciseId.tsx`
   - `src/lib/stats/workout-metrics.ts`
@@ -70,7 +75,7 @@ La partie A récapitule l'existant de façon synthétique : une exigence par dom
 
 ### SPEC-ATH-005 — Nutrition
 
-- **Priorité** : P0 | **Statut** : existant
+- **Priorité** : P0 | **Statut** : fait
   - `src/routes/app/diet/**`, `src/lib/nutrition/`
   - Open Food Facts : `functions/open-food-facts.ts`
   - Saisie de repas par IA : `functions/analyze-meal-text`, limitée à 3 par jour
@@ -83,13 +88,19 @@ La partie A récapitule l'existant de façon synthétique : une exigence par dom
   - objectifs de macros calculés par la formule Mifflin × facteur d'activité, avec un ajustement selon l'objectif (−500, 0 ou +300 kcal) dans `src/lib/nutrition/tdee.ts` ;
   - séries de jours consécutifs ;
   - mode hors ligne (Dexie).
+- **Ajouts du 18/12/2026** (vérifiés dans le code) :
+  - catalogue générique RCoach d'aliments du sportif : SPEC-ATH-020 ;
+  - recherche : synonymes (`src/lib/nutrition/food-search-synonyms.ts`), pluriels et `œ`, tri unique toutes sources confondues, recherche en une vague réseau, « Créer « … » » prérempli quand rien n'est trouvé (`src/lib/nutrition/food-search.ts`, `src/lib/nutrition/food-search-result.ts`, `src/routes/app/diet/add.tsx`, e2e `e2e/nutrition/food-search.spec.ts`) ;
+  - portions usuelles (« 1 œuf moyen », pot, tranche) pour les aliments génériques : `src/lib/nutrition/standard-portions.ts`, `src/lib/nutrition/portion-options.ts` ;
+  - scanner : saisie du code-barres au clavier (e2e `e2e/nutrition/barcode-manual-entry.spec.ts`), « Réessayer » après erreur ;
+  - une modification refusée par le serveur n'est plus jetée en silence : bandeau `src/components/nutrition/NutritionSyncFailedBanner.tsx`, file `src/lib/graphql/nutrition-sync-queue.ts`, avertissement avant une déconnexion qui perdrait le journal non envoyé (`src/lib/nutrition/sign-out-pending-nutrition.ts`, e2e `e2e/nutrition/nutrition-sync-safety.spec.ts`).
 - **Critères d'acceptation** :
   - [ ] Un code-barres inconnu propose la création de l'aliment, pré-remplie par l'OCR (`/app/diet/foods/new`).
-  - [ ] Une saisie hors ligne est synchronisée sans perte au retour du réseau.
+  - [x] Une saisie hors ligne est synchronisée sans perte au retour du réseau. Un refus serveur est conservé et signalé, jamais supprimé en silence.
 
 ### SPEC-ATH-006 — Poids, mesures, objectifs
 
-- **Priorité** : P1 | **Statut** : existant
+- **Priorité** : P1 | **Statut** : fait
   - Mesures : `src/lib/measurements/` (poids, tour de taille, masse grasse)
   - Objectifs : `src/routes/app/goals/index.tsx`, `src/components/goals/`
   - Coaching d'objectif : `src/lib/goals/weight-goal.ts`
@@ -104,7 +115,7 @@ La partie A récapitule l'existant de façon synthétique : une exigence par dom
 
 ### SPEC-ATH-007 — Planning et programmes du coach
 
-- **Priorité** : P0 | **Statut** : existant
+- **Priorité** : P0 | **Statut** : fait
   - `src/routes/app/planning/index.tsx`
   - `src/lib/schedule/`
   - `PrescribedCoachPrograms.tsx`, `useStartPrescribedSession`
@@ -114,46 +125,55 @@ La partie A récapitule l'existant de façon synthétique : une exigence par dom
 
 ### SPEC-ATH-008 — Social et partage
 
-- **Priorité** : P2 | **Statut** : existant
+- **Priorité** : P2 | **Statut** : fait
   - `src/routes/app/friends/**`, `src/components/social/`
   - Liens de partage publics : `src/routes/share/**`
 - **Description** :
-  - amis par code ;
-  - fil d'actualité alimenté par les récapitulatifs de séance ;
+  - amis par code (ou email exact), via la fonction `find_friend_profile` (30 recherches par heure, profil réduit) : l'annuaire des profils n'est plus lisible (audit sécurité H1, SPEC-SEC-005) ;
+  - une demande d'ami ne peut être acceptée que par la personne invitée (trigger `guard_friendship_changes`) ; une invitation en attente peut être annulée, avec confirmation ;
+  - fil d'actualité alimenté par les récapitulatifs de séance ; photos du fil réservées à l'auteur et à ses amis (téléchargement authentifié), une publication ne rattache que sa propre photo ;
   - messages de motivation entre amis ;
   - posts du coach dans le fil ;
-  - partage public d'une séance ou d'un modèle, avec génération d'une image.
+  - partage public d'une séance ou d'un modèle, avec génération d'une image. La séance partagée se lit uniquement par son jeton (fonction `get_shared_workout`, migration `1766190200000_get_shared_workout`) ; les pages `/share/*` sont en `noindex` (`src/routes/share/workout/$shareToken.tsx`).
 - **Critères d'acceptation** :
   - [ ] Un lien de partage révoqué renvoie une page « lien expiré », sans aucune donnée.
   - [ ] Voir SPEC-RGPD-009 : la fréquence cardiaque n'apparaît sur un lien de partage que si l'utilisateur l'a choisi.
 
 ### SPEC-ATH-009 — Wear OS et Health Connect
 
-- **Priorité** : P1 | **Statut** : existant
+- **Priorité** : P1 | **Statut** : fait
   - Montre : `android/wear`, `packages/capacitor-wear-bridge`, `src/lib/wear/workout-sync-protocol.ts`, `docs/wear-os-testing.md`
   - Health Connect : `packages/capacitor-health-connect` (écrit les sessions d'exercice, lit la fréquence cardiaque)
 - **Description** :
   - la montre reflète la séance en cours sur le téléphone : séries, sélecteurs de charge, de répétitions et de RPE, repos ±15 s, FC ;
-  - les séances sont exportées vers Health Connect et la FC est importée.
+  - les séances sont exportées vers Health Connect et la FC est importée. L'activation de Health Connect demande un consentement explicite aux données de santé (SPEC-RGPD-002).
+- **App montre, ajouts du 18/12/2026** (`android/wear/src/main/java/com/rcoach/app/wear/`) :
+  - état « Téléphone non connecté » avec explication, et message « Téléphone injoignable : action non transmise » quand une commande échoue (`WearActiveWorkoutScreen.kt`, `WearSyncRepository.kt`, `strings.xml`) ;
+  - côté téléphone, un envoi raté vers la montre ne bloque plus les suivants (`src/lib/wear/snapshot-publish-gate.ts`, `src/hooks/useWearWorkoutSync.ts`) ;
+  - décompte du repos sans dérive et sans vibration en double (`WearRestClock.kt`, test `WearRestClockTest.kt`) ;
+  - écran maintenu allumé pendant la séance, retour haptique à la validation, intitulé « Ensuite » au-dessus de la prochaine série (`WearActiveWorkoutScreen.kt`) ;
+  - libellés d'accessibilité et cibles tactiles de 48 dp ;
+  - côté téléphone, la séance active n'est plus republiée vers la montre chaque seconde (même module `snapshot-publish-gate.ts`).
+  - Non testé sur une vraie montre : voir `docs/wear-os-testing.md`.
 - **Critères d'acceptation** :
   - [ ] Une série validée sur la montre apparaît sur le téléphone en moins de 2 s quand les appareils sont connectés.
   - [ ] Si la liaison est coupée, les commandes sont rejouées dans l'ordre dès que la liaison revient.
 
 ### SPEC-ATH-010 — Premium et abonnement
 
-- **Priorité** : P0 | **Statut** : existant
+- **Priorité** : P0 | **Statut** : fait
   - Écrans : `src/routes/app/premium/index.tsx`, `src/routes/app/profile/subscription.tsx`
   - Logique : `src/lib/subscription/`
   - Facturation : `functions/_billing`
 - **Description** :
-  - abonnement mensuel ou annuel, essai de 7 jours ;
+  - abonnement mensuel ou annuel, essai de 7 jours, durée alignée sur tous les textes (`trialDays: 7` dans `src/lib/subscription/plans.ts`, e2e `e2e/public/pricing-trial.spec.ts`) ;
   - paiement par Stripe sur le web et par Google Play sur Android ;
   - rappels de fin d'essai à J-5 et J-2 (notifications locales, `src/lib/notifications/trial-reminder-scheduler.ts`).
 - **Critères d'acceptation** : voir SPEC-STORE-006 et SPEC-STORE-007.
 
 ### SPEC-ATH-011 — Agents IA connectés (MCP)
 
-- **Priorité** : P2 | **Statut** : existant
+- **Priorité** : P2 | **Statut** : fait
   - Écran : `src/routes/app/profile/agents.tsx`
   - Serveur : `functions/mcp`, `functions/agent-oauth`
   - Scopes : `src/lib/agent/scopes.ts`
@@ -164,7 +184,7 @@ La partie A récapitule l'existant de façon synthétique : une exigence par dom
 
 ### SPEC-ATH-012 — Export de mes données
 
-- **Priorité** : P1 | **Statut** : existant. Profil → Compte et sécurité → Aide & légal → « Exporter mes données » (`src/components/profile/AccountDataExportSection.tsx`).
+- **Priorité** : P1 | **Statut** : fait. Profil → Compte et sécurité → Aide & légal → « Exporter mes données » (`src/components/profile/AccountDataExportSection.tsx`).
 - **Description et critères** : voir SPEC-RGPD-004 (restes : horodatages de consentement serveur, photos).
 - **Critère d'acceptation supplémentaire** :
   - [x] Export CSV des séances au format compatible Hevy / Strong (date, exercice, série, charge, répétitions, RPE), pour faciliter la réversibilité. `seances-series.csv` se réimporte avec l'import Hevy de RCoach (test `build-export.test.ts`).
@@ -199,7 +219,7 @@ La partie A récapitule l'existant de façon synthétique : une exigence par dom
 
 ### SPEC-ATH-015 — Objectifs nutritionnels adaptatifs
 
-- **Priorité** : P1 | **Statut** : livré (sauf routage vers le coach). Carte « Ajuster mon objectif » de la page Objectif poids (`src/components/goals/AdaptiveCalorieTargetCard.tsx`), logique dans `src/lib/goals/adaptive-calorie-target.ts`, calcul partagé avec la fiche client coach dans `src/lib/nutrition/adaptive-tdee.ts` (ré-exporté par `src/lib/coach/body-metrics.ts`).
+- **Priorité** : P1 | **Statut** : partiel — fait sauf l'envoi de la proposition au coach (critère restant, P2). Carte « Ajuster mon objectif » de la page Objectif poids (`src/components/goals/AdaptiveCalorieTargetCard.tsx`), logique dans `src/lib/goals/adaptive-calorie-target.ts`, calcul partagé avec la fiche client coach dans `src/lib/nutrition/adaptive-tdee.ts` (ré-exporté par `src/lib/coach/body-metrics.ts`).
 - **Description** : à partir des apports saisis et de la tendance du poids des 21 derniers jours, RCoach estime la dépense réelle et propose une nouvelle cible pour le rythme de l'objectif. La carte explique le calcul en une phrase (« Ces 3 dernières semaines, vous avez mangé en moyenne X kcal par jour et votre poids a évolué de Y kg par semaine : votre dépense estimée est de Z kcal par jour. Pour votre objectif (−0,5 kg/sem), nous vous proposons W kcal par jour »).
 - **Formule** (estimation, pas un avis médical) :
   - dépense ≈ apport moyen des jours complets − pente du poids (kg/j) × 7 700 kcal/kg ;
@@ -247,3 +267,37 @@ La partie A récapitule l'existant de façon synthétique : une exigence par dom
 - **Critères d'acceptation** :
   - [ ] Tour de poitrine, de hanches, de bras et de cuisse, avec un graphique par mesure. La migration est additive (nouvelle table ou colonnes nullables).
   - [ ] Ces mesures sont soumises au même opt-in coach que les autres (`share_body_metrics`).
+
+## C. Ajouts du 18/12/2026
+
+Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'exigence. Statuts vérifiés dans le code.
+
+### SPEC-ATH-019 — Centre d'aide athlète
+
+- **Priorité** : P1 | **Statut** : fait
+  - Routes publiques prérendues : `/help` (`src/routes/help/index.tsx`), `/help/athlete` et `/help/athlete/$slug` (`src/routes/help/athlete/`)
+  - 10 guides MDX : `src/content/help/athlete/*.mdx` (démarrer, séance active, journal alimentaire, ajouter un aliment, historique et records, hors ligne et synchronisation, montre et Health Connect, social et partage, invitation d'un coach, compte et données)
+  - Lien « Guides de l'application » dans le profil (`src/routes/app/profile/index.tsx`, `ATHLETE_HELP_PATH`)
+- **Description** : un guide par fonction de l'espace athlète, lisible sans compte, avec une FAQ par page.
+- **Critères d'acceptation** :
+  - [x] Sommaire avec rubriques, un seul H1 et un canonical par page ; la page `/help` mène aux deux centres (e2e `e2e/public/help-athlete.spec.ts`).
+  - [x] Questions fréquentes publiées en JSON-LD `FAQPage` (`src/lib/help/help-meta.ts`) ; pages listées dans `llms.txt` / `llms-full.txt` (`scripts/generate-sitemap.mjs`).
+  - [ ] Liens contextuels « ? » depuis les écrans athlète : un seul aujourd'hui (carte « Ajuster mon objectif », `AdaptiveCalorieTargetCard.tsx`).
+
+### SPEC-ATH-020 — Catalogue générique RCoach d'aliments du sportif
+
+- **Priorité** : P1 | **Statut** : fait
+  - Migrations additives : `1766209100000_food_source_rcoach` (valeur d'enum `rcoach`), `1766209100001_rcoach_foods_catalog` (colonne nullable `foods.catalog_slug`, index partiels), `1766209100002_rcoach_foods_seed` (40 aliments, idempotent sur `catalog_slug`)
+  - Recherche : requête séparée dans `src/lib/graphql/operations.ts`, classement dans `src/lib/nutrition/food-search.ts`, affichage dans `src/components/nutrition/FoodSearchList.tsx`
+- **Description** : aliments courants des sportifs absents de CIQUAL (protéines en poudre, caséine…), en valeurs moyennes génériques pour 100 g, avec une portion par défaut alignée sur `src/lib/nutrition/standard-portions.ts`.
+- **Critères d'acceptation** :
+  - [x] Les fiches `rcoach` apparaissent et sont classées dans la recherche, avec leur portion par défaut.
+  - [x] Un utilisateur ne peut pas créer de fiche `rcoach` : `catalog_slug` n'est pas une colonne autorisée en écriture (revue du 18/12, `docs/deploiement-securite-2026-12.md`).
+  - [x] L'ancien APK ne lit jamais la source `rcoach` : la migration n'a pas d'effet sur lui.
+  - [ ] Valeurs nutritionnelles relues par une personne qualifiée (ce sont des moyennes d'étiquettes, pas des valeurs de référence).
+
+### SPEC-ATH-021 — Suppression de compte depuis l'application
+
+- **Priorité** : P0 | **Statut** : fait — Profil → Compte et sécurité → Aide & légal → « Supprimer mon compte » (`src/components/profile/AccountLegalSupportSection.tsx`, `src/lib/legal/delete-my-account.ts`)
+- **Description** : la suppression passe par la function `account-delete` (résiliation Stripe, suppression du compte, fichiers personnels). Si la function n'est pas encore déployée, l'application retombe sur la mutation `delete_my_account`. Un abonnement Google Play actif déclenche un avertissement avec le lien « Gérer mes abonnements Google Play », car RCoach ne peut pas le résilier.
+- **Critères d'acceptation** : voir SPEC-RGPD-005 (effacement) et SPEC-STORE-005 (page publique). e2e : `e2e/athlete/account-deletion-billing.spec.ts`, `e2e/public/account-deletion.spec.ts`.
