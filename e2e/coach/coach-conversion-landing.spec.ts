@@ -17,6 +17,16 @@ async function forceProfileRole(page: Page, initialRole: string) {
   await page.route(/graphql/, async (route: Route) => {
     const body = route.request().postData() ?? ''
 
+    // Profil coach vierge : l'onboarding démarre à « bienvenue » quel que soit
+    // l'état réel du compte de test (sinon il reprend à l'étape déjà remplie).
+    if (body.includes('MyCoachProfile')) {
+      await route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({ data: { coach_profiles_by_pk: null } }),
+      })
+      return
+    }
+
     if (body.includes('UpdateMyProfile')) {
       const changes = (JSON.parse(body) as { variables?: { changes?: { role?: string } } })
         .variables?.changes
