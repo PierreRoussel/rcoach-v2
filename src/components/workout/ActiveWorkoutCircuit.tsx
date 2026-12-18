@@ -26,6 +26,7 @@ import {
 import { cn } from '@/lib/utils'
 import { vibrateSoftTick } from '@/lib/workout/timer-haptics'
 import { SetPrescriptionExtras } from '@/components/workout/SetPrescriptionExtras'
+import { SetQuickAdjust } from '@/components/workout/SetQuickAdjust'
 import { formatSetTargetHints } from '@/lib/workout/set-prescription'
 import type { ActiveExerciseEntry, ActiveSet } from '@/lib/workout/active-store'
 import {
@@ -455,6 +456,16 @@ export function ActiveWorkoutCircuit({
         )}
       </div>,
       prescriptionExtras,
+      rowState === 'active' ? (
+        <SetQuickAdjust
+          key={`${exerciseIndex}-${setIndex}-quick-adjust`}
+          kind={trackingKind}
+          setNumber={setIndex + 1}
+          values={{ weightKg: set.weightKg, reps: set.reps }}
+          onChange={(patch) => onUpdateSet(exerciseIndex, setIndex, patch)}
+          className="-mt-1"
+        />
+      ) : null,
     ]
   }
 
