@@ -96,4 +96,26 @@ test.describe('éditeur de programme — parcours coach', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Quitter' }).click()
     await expect(page).toHaveURL(/\/coach\/programs$/)
   })
+
+  test('dupliquer crée un brouillon sans client avec les mêmes séances', async ({ page }) => {
+    const mutations = await blockGraphqlMutations(page, respond)
+    await openAssignedProgram(page)
+    const original = await page.locator('#programName').inputValue()
+
+    await page.getByRole('button', { name: 'Dupliquer' }).click()
+    await expect(page).toHaveURL(new RegExp(`/coach/programs/${COPY_ID}$`))
+    await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Copie créée' })).toBeVisible()
+
+    const insert = mutations.find((m) => m.name === 'InsertProgram')
+    expect(insert?.variables.object).toMatchObject({
+      name: `${original} (copie)`,
+      athlete_id: null,
+      status: 'draft',
+      is_template: false,
+    })
+    const sessions = mutations.find((m) => m.name === 'InsertProgramSessions')
+    const objects = sessions?.variables.objects as Array<Record<string, unknown>> | undefined
+    expect(objects?.length ?? 0).toBeGreaterThan(0)
+    expect(objects?.every((o) => o.program_id === COPY_ID && o.template_snapshot)).toBe(true)
+  })
 })

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  buildProgramDuplicateInput,
   changedProgramHeaderFields,
   programHeaderLeaveDescription,
   programNameError,
@@ -42,5 +43,67 @@ describe('programHeaderLeaveDescription', () => {
     expect(programHeaderLeaveDescription(['name', 'athleteId', 'startDate'])).toBe(
       'Vos changements (nom, client et date de début) ne sont pas enregistrés et seront perdus.',
     )
+  })
+})
+
+describe('buildProgramDuplicateInput', () => {
+  it('copie les séances figées dans un brouillon sans client qui démarre aujourd’hui', () => {
+    const snapshot = { name: 'Haut du corps', exercises: [] }
+    const input = buildProgramDuplicateInput(
+      {
+        name: ' Force 12 semaines ',
+        duration_weeks: 12,
+        program_sessions: [
+          {
+            week_index: 2,
+            day_of_week: 3,
+            workout_template_id: 't1',
+            sort_order: 1,
+            template_snapshot: snapshot,
+            time_local: '07:30:00',
+          },
+          {
+            week_index: 0,
+            day_of_week: 0,
+            workout_template_id: 't2',
+            sort_order: null,
+            template_snapshot: snapshot,
+          },
+        ],
+      },
+      '2026-12-18',
+    )
+
+    expect(input).toMatchObject({
+      name: 'Force 12 semaines (copie)',
+      athleteId: null,
+      durationWeeks: 12,
+      startDate: '2026-12-18',
+      status: 'draft',
+    })
+    expect(input.sessions).toEqual([
+      {
+        weekIndex: 2,
+        dayOfWeek: 3,
+        workoutTemplateId: 't1',
+        sortOrder: 1,
+        templateSnapshot: snapshot,
+        timeLocal: '07:30:00',
+      },
+      {
+        weekIndex: 0,
+        dayOfWeek: 0,
+        workoutTemplateId: 't2',
+        sortOrder: 0,
+        templateSnapshot: snapshot,
+        timeLocal: null,
+      },
+    ])
+  })
+
+  it('garde une durée d’une semaine et aucune séance pour un ancien programme vide', () => {
+    const input = buildProgramDuplicateInput({ name: 'Ancien', duration_weeks: null }, '2026-12-18')
+    expect(input.durationWeeks).toBe(1)
+    expect(input.sessions).toEqual([])
   })
 })
