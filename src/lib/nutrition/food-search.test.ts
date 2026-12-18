@@ -18,7 +18,7 @@ describe('buildFoodSearchPattern', () => {
 
   it('uses contains search for multi-word queries', () => {
     expect(buildFoodSearchPattern('pomme golden')).toEqual({
-      pattern: '%pomme golden%',
+      pattern: '%pomme%golden%',
       mode: 'contains',
     })
   })
@@ -39,7 +39,7 @@ describe('buildFoodSearchPattern', () => {
 
   it('folds accents for contains search', () => {
     expect(buildFoodSearchPattern('pané végétal')).toEqual({
-      pattern: '%pane vegetal%',
+      pattern: '%pane%vegetal%',
       mode: 'contains',
     })
   })
@@ -47,7 +47,7 @@ describe('buildFoodSearchPattern', () => {
 
 describe('buildFoodSearchContainsPattern', () => {
   it('wraps the normalized query', () => {
-    expect(buildFoodSearchContainsPattern('  Foo Bar ')).toBe('%foo bar%')
+    expect(buildFoodSearchContainsPattern('  Foo Bar ')).toBe('%foo%bar%')
   })
 })
 
@@ -61,9 +61,12 @@ describe('buildFoodSearchDbText — œ, apostrophes, pluriels', () => {
   it.each([
     ['œuf', 'oeuf'],
     ['Œufs', 'oeuf'],
-    ['bœuf haché', 'boeuf hache'],
-    ['flocons d\'avoine', 'flocon d%avoine'],
-    ['flocons d’avoine', 'flocon d%avoine'],
+    ['bœuf haché', 'boeuf%hache'],
+    ['flocons d\'avoine', 'flocon%d%avoine'],
+    ['flocons d’avoine', 'flocon%d%avoine'],
+    ['petits pois', 'petit%poi'],
+    ['pommes de terre', 'pomme%de%terre'],
+    ['haricots verts', 'haricot%vert'],
     ['pain-de-mie', 'pain_de_mie'],
     ['poulet', 'poulet'],
     ['riz', 'riz'],
@@ -74,8 +77,8 @@ describe('buildFoodSearchDbText — œ, apostrophes, pluriels', () => {
   })
 
   it('builds the same contains pattern for both apostrophes', () => {
-    expect(buildFoodSearchPattern('flocons d’avoine').pattern).toBe('%flocon d%avoine%')
-    expect(buildFoodSearchPattern("flocons d'avoine").pattern).toBe('%flocon d%avoine%')
+    expect(buildFoodSearchPattern('flocons d’avoine').pattern).toBe('%flocon%d%avoine%')
+    expect(buildFoodSearchPattern("flocons d'avoine").pattern).toBe('%flocon%d%avoine%')
   })
 
   it('keeps « œuf » in prefix mode with a ligature variant', () => {
@@ -94,5 +97,16 @@ describe('buildFoodSearchPattern — mots de cuisson', () => {
 
   it('garde la requête si elle ne contient que le mot de cuisson', () => {
     expect(buildFoodSearchPattern('frites').pattern).toBe('%frite%')
+  })
+
+  it('garde frites, grillé, vapeur et rôti dans le motif (partie du nom, revue F7)', () => {
+    expect(buildFoodSearchPattern('pommes frites').pattern).toBe('%pomme%frite%')
+    expect(buildFoodSearchPattern('poulet rôti').pattern).toBe('%poulet%roti%')
+    expect(buildFoodSearchPattern('légumes vapeur').pattern).toBe('%legume%vapeur%')
+  })
+
+  it('retire les accords de cru / cuit', () => {
+    expect(buildFoodSearchPattern('carottes crues').pattern).toBe('%carotte%')
+    expect(buildFoodSearchPattern('pâtes cuites').pattern).toBe('%pate%')
   })
 })

@@ -48,12 +48,15 @@ export { normalizeFoodSearchQuery }
  * Texte de recherche pour les motifs ILIKE : replié (accents, œ), mots ≥ 4 lettres au
  * singulier, tirets en `_` (joker 1 caractère) et apostrophes en `%` : en base on trouve
  * « d'avoine », « d’avoine » et même l'entité brute « d&apos;avoine » (import CIQUAL).
+ * Les mots sont reliés par `%` : le singulier « flocon » doit encore trouver
+ * « Flocons d'avoine », « petit pois » « Petits pois » (revue F1).
  */
 export function buildFoodSearchDbText(query: string) {
   return stripFoodCookingStateWords(normalizeFoodSearchQuery(query))
     .replace(/[^\s'-]+/g, (word) => singularizeFoodSearchWord(word))
     .replace(/-/g, '_')
     .replace(/'/g, '%')
+    .replace(/\s+/g, '%')
 }
 
 /**
