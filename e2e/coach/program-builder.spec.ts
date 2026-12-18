@@ -176,7 +176,8 @@ test.describe('coach program builder', () => {
     await expect(page.getByRole('heading', { name: 'Créer un modèle' })).toHaveCount(0)
     await expect(page.getByText('database query error')).toHaveCount(0)
 
-    await limitDialog.getByRole('button', { name: 'Fermer' }).click()
+    // Bouton « Fermer » du pied ; la croix de la modale s'annonce aussi « Fermer » (a11y FR).
+    await limitDialog.getByRole('button', { name: 'Fermer' }).first().click()
     await expect(limitDialog).toHaveCount(0)
   })
 
