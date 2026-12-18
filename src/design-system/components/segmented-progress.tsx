@@ -4,6 +4,8 @@ type SegmentedProgressProps = {
   total: number
   filled: number
   label?: string
+  /** Texte lu par les lecteurs d'écran (défaut : « Étape X sur N »). */
+  valueText?: string
   className?: string
 }
 
@@ -12,6 +14,7 @@ export function SegmentedProgress({
   total,
   filled,
   label = 'Progression',
+  valueText,
   className,
 }: SegmentedProgressProps) {
   return (
@@ -21,7 +24,7 @@ export function SegmentedProgress({
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={filled}
-      aria-valuetext={`Étape ${Math.max(1, filled)} sur ${total}`}
+      aria-valuetext={valueText ?? `Étape ${Math.max(1, filled)} sur ${total}`}
       className={cn('flex gap-1.5', className)}
     >
       {Array.from({ length: total }, (_, index) => (
