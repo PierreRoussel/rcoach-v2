@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -23,6 +23,7 @@ import {
   EXERCISE_TRACKING_MODE_OPTIONS,
   type ExerciseTrackingMode,
 } from '@/lib/workout/exercise-tracking'
+import { focusOnOpen } from '@/lib/ui/initial-focus'
 
 /** Base actuelle : les valeurs v2 seraient refusées par la contrainte d'options. */
 const CREATABLE_EQUIPMENT = EQUIPMENT.filter(
@@ -47,6 +48,7 @@ export function CreateExerciseDialog({
 }: CreateExerciseDialogProps) {
   const createExercise = useCreateExercise()
   const { data: catalog = [] } = useAllExercises()
+  const nameInputRef = useRef<HTMLInputElement>(null)
   const [name, setName] = useState(initialName)
   const [muscle, setMuscle] = useState<string>('full_body')
   const [equipment, setEquipment] = useState<string>('other')
@@ -112,7 +114,7 @@ export function CreateExerciseDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-md">
+      <DialogContent onOpenAutoFocus={focusOnOpen(nameInputRef)} className="max-h-[92vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-display font-black">Nouvel exercice</DialogTitle>
         </DialogHeader>
@@ -130,7 +132,7 @@ export function CreateExerciseDialog({
                 setEquipment(inferred.equipment)
               }}
               placeholder="Ex: Incline Dumbbell Press"
-              autoFocus
+              ref={nameInputRef}
             />
           </div>
           <ExistingMovementHint

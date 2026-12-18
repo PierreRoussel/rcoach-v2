@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { AlertCircle, Keyboard, X } from 'lucide-react'
 import { createPortal } from 'react-dom'
 
@@ -32,6 +32,14 @@ export function BarcodeScannerShell({
   const [manualOpen, setManualOpen] = useState(false)
   const [manualValue, setManualValue] = useState('')
   const [manualError, setManualError] = useState<string | null>(null)
+  const manualInputRef = useRef<HTMLInputElement>(null)
+
+  // Saisie manuelle ouverte par l'utilisateur (« Saisir le code ») : focus sur le champ.
+  useEffect(() => {
+    if (manualOpen) {
+      manualInputRef.current?.focus()
+    }
+  }, [manualOpen])
 
   if (!open) {
     return null
@@ -129,7 +137,7 @@ export function BarcodeScannerShell({
                   inputMode="numeric"
                   autoComplete="off"
                   enterKeyHint="search"
-                  autoFocus
+                  ref={manualInputRef}
                   placeholder="3017620422003"
                   aria-invalid={manualError ? true : undefined}
                   aria-describedby={manualError ? 'barcode-manual-error' : undefined}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { normalizeProposedFoodName } from '@/lib/nutrition/parse-portion-grams'
 import { describeActionError } from '@/lib/ui/query-error'
+import { focusOnOpen } from '@/lib/ui/initial-focus'
 
 type FoodRenameProposalDialogProps = {
   open: boolean
@@ -29,6 +30,7 @@ export function FoodRenameProposalDialog({
   onConfirm,
   isPending = false,
 }: FoodRenameProposalDialogProps) {
+  const nameInputRef = useRef<HTMLInputElement>(null)
   const [name, setName] = useState(currentName)
   const [error, setError] = useState<string | null>(null)
 
@@ -65,7 +67,7 @@ export function FoodRenameProposalDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="rounded-2xl">
+      <DialogContent onOpenAutoFocus={focusOnOpen(nameInputRef)} className="rounded-2xl">
         <DialogHeader>
           <DialogTitle className="font-display font-black">Proposer un renommage</DialogTitle>
           <DialogDescription>
@@ -83,7 +85,7 @@ export function FoodRenameProposalDialog({
                 void handleConfirm()
               }
             }}
-            autoFocus
+            ref={nameInputRef}
           />
           {error ? (
             <p className="text-sm text-destructive" role="alert">
