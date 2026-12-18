@@ -7,7 +7,7 @@ import { AuthQuerySync } from '@/components/auth/AuthQuerySync'
 import { PostLoginCatalogImportEffect } from '@/components/auth/PostLoginCatalogImportEffect'
 import { OAuthCallbackListener } from '@/components/auth/OAuthCallbackListener'
 import { Toaster } from '@/components/ui/sonner'
-import { RootNotFoundRedirect } from '@/lib/router/section-not-found-redirect'
+import { RootNotFoundRedirect } from '@/lib/router/root-not-found-redirect'
 
 /** Sous la barre d'état Android (edge-to-edge). */
 const TOAST_TOP_OFFSET =
