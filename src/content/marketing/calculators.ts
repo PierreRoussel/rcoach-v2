@@ -101,6 +101,7 @@ export const CALCULATOR_TOOLS: CalculatorToolContent[] = [
       ],
       related: [
         { label: 'Calculateur DEJ / TDEE', to: '/outils/dej' },
+        { label: 'Calculateur de masse grasse (IMG)', to: '/outils/img' },
         { label: 'Maintien calorique : l’estimer avec ses repas et son poids réels', to: '/blog/maintien-calorique-estimation' },
         { label: 'Combien de protéines par jour en musculation ?', to: '/blog/proteines-par-jour-musculation' },
         { label: 'Calculer ses macros pour la sèche ou la prise de masse', to: '/blog/calculer-macros-seche-prise-de-masse' },
@@ -183,6 +184,7 @@ export const CALCULATOR_TOOLS: CalculatorToolContent[] = [
       ],
       related: [
         { label: 'Calculateur BMR', to: '/outils/bmr' },
+        { label: 'Calculateur de masse grasse (IMG)', to: '/outils/img' },
         { label: 'Maintien calorique : l’estimer avec ses repas et son poids réels', to: '/blog/maintien-calorique-estimation' },
         { label: 'Calculer ses macros pour la sèche ou la prise de masse', to: '/blog/calculer-macros-seche-prise-de-masse' },
         { label: 'Objectif poids : méthode progressive', to: '/blog/objectif-poids-methode-progressive' },
@@ -265,6 +267,7 @@ export const CALCULATOR_TOOLS: CalculatorToolContent[] = [
         { label: 'Nutrition et prise de masse musculaire', to: '/blog/conseils-nutrition-prise-de-masse' },
         { label: 'Objectif poids : méthode progressive', to: '/blog/objectif-poids-methode-progressive' },
         { label: 'Calculateur DEJ / TDEE', to: '/outils/dej' },
+        { label: 'Calculateur métabolisme de base (BMR)', to: '/outils/bmr' },
       ],
     },
     howTo: {

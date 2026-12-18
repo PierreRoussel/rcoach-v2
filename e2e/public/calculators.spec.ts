@@ -87,4 +87,24 @@ test.describe('public calculators', () => {
     await expect(page.getByTestId('calculator-method-example')).toContainText('24,49')
     await expect(method.getByRole('table')).toHaveCount(0)
   })
+
+  test('BMR page is described as a free web calculator and links the other tools', async ({ page }) => {
+    await page.goto('/outils/bmr')
+    await prepareStablePage(page)
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+    const jsonLd = await page
+      .locator('script[type="application/ld+json"]')
+      .evaluateAll((nodes) => nodes.map((node) => JSON.parse(node.textContent ?? 'null')))
+    const app = jsonLd.flat().find((entry) => entry?.['@type'] === 'WebApplication')
+    expect(app).toMatchObject({
+      url: expect.stringMatching(/\/outils\/bmr$/),
+      isAccessibleForFree: true,
+      offers: { price: '0', priceCurrency: 'EUR' },
+    })
+
+    const method = page.getByTestId('calculator-method')
+    await expect(method.getByRole('link', { name: /Calculateur DEJ/ })).toHaveAttribute('href', '/outils/dej')
+    await expect(method.getByRole('link', { name: /masse grasse/ })).toHaveAttribute('href', '/outils/img')
+  })
 })

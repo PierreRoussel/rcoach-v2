@@ -139,6 +139,31 @@ export function aboutPageJsonLd(input: { description: string }) {
   }
 }
 
+/**
+ * Calculateur en ligne gratuit (page `/outils/*`) : application web utilisable
+ * sans compte, dans le navigateur.
+ */
+export function calculatorWebApplicationJsonLd(input: {
+  name: string
+  description: string
+  path: string
+}) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: input.name,
+    description: input.description,
+    url: absoluteUrl(input.path),
+    applicationCategory: 'HealthApplication',
+    operatingSystem: 'Web',
+    browserRequirements: 'Nécessite JavaScript',
+    inLanguage: 'fr',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+    publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+  }
+}
+
 export function faqPageJsonLd(items: Array<{ question: string; answer: string }>) {
   return {
     '@context': 'https://schema.org',

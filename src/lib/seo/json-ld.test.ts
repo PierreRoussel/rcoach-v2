@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   aboutPageJsonLd,
   blogPostingJsonLd,
+  calculatorWebApplicationJsonLd,
   exercisePlanJsonLd,
   frenchDateToIso,
   howToJsonLd,
@@ -123,3 +124,17 @@ describe('howToJsonLd', () => {
   })
 })
 
+describe('calculatorWebApplicationJsonLd', () => {
+  it('describes a free web calculator usable without an account', () => {
+    const data = calculatorWebApplicationJsonLd({
+      name: 'Calculateur DEJ / TDEE',
+      description: 'Dépense énergétique journalière.',
+      path: '/outils/dej',
+    })
+    expect(data['@type']).toBe('WebApplication')
+    expect(data.url).toBe(absoluteUrl('/outils/dej'))
+    expect(data.isAccessibleForFree).toBe(true)
+    expect(data.offers).toEqual({ '@type': 'Offer', price: '0', priceCurrency: 'EUR' })
+    expect(data.inLanguage).toBe('fr')
+  })
+})
