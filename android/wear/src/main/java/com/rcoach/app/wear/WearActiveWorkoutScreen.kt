@@ -64,10 +64,6 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.PositionIndicator
 import androidx.wear.compose.material.Text
 import kotlinx.coroutines.delay
-import java.text.DecimalFormat
-import java.text.DecimalFormatSymbols
-import java.util.Locale
-import kotlin.math.roundToInt
 
 private val WearBackground = Color.Black
 private val WearBlue = Color(0xFF3B82F6)
@@ -343,7 +339,7 @@ private fun WorkoutStepPanel(
         ) {
             ValueBox(
                 label = stringResource(R.string.wear_label_kg),
-                value = formatWeight(state.weightKg),
+                value = WearFormat.weight(state.weightKg),
                 valueColor = WearBlue,
                 onClick = onWeightTap,
                 modifier = Modifier.weight(1f),
@@ -367,7 +363,7 @@ private fun WorkoutStepPanel(
         ) {
             ValueBox(
                 label = stringResource(R.string.wear_label_rpe),
-                value = state.rpe?.let { formatRpe(it) } ?: stringResource(R.string.wear_rpe_none),
+                value = state.rpe?.let { WearFormat.rpe(it) } ?: stringResource(R.string.wear_rpe_none),
                 valueColor = WearGold,
                 onClick = onRpeTap,
                 modifier = Modifier.weight(1f),
@@ -521,11 +517,11 @@ private fun PreviousSetLine(previousSet: WearPreviousSet?) {
         previousSet.weightKg != null && previousSet.reps != null ->
             stringResource(
                 R.string.wear_previous_set,
-                formatWeightCompact(previousSet.weightKg),
+                WearFormat.weightCompact(previousSet.weightKg),
                 previousSet.reps.toString(),
             )
         previousSet.weightKg != null ->
-            stringResource(R.string.wear_previous_set_weight_only, formatWeightCompact(previousSet.weightKg))
+            stringResource(R.string.wear_previous_set_weight_only, WearFormat.weightCompact(previousSet.weightKg))
         previousSet.reps != null ->
             stringResource(R.string.wear_previous_set_reps_only, previousSet.reps.toString())
         else -> null
@@ -649,7 +645,7 @@ private fun WeightPickerOverlay(
         title = stringResource(R.string.wear_label_kg),
         listState = listState,
         itemCount = weights.size,
-        itemLabel = { index -> formatWeight(weights[index]) },
+        itemLabel = { index -> WearFormat.weight(weights[index]) },
         onConfirm = {
             val index = listState.centerItemIndex.coerceIn(0, weights.lastIndex)
             onConfirm(weights[index])
@@ -699,7 +695,7 @@ private fun RpePickerOverlay(
         title = stringResource(R.string.wear_label_rpe),
         listState = listState,
         itemCount = values.size,
-        itemLabel = { index -> values[index]?.let { formatRpe(it) } ?: noneLabel },
+        itemLabel = { index -> values[index]?.let { WearFormat.rpe(it) } ?: noneLabel },
         onConfirm = {
             val index = listState.centerItemIndex.coerceIn(0, values.lastIndex)
             onConfirm(values[index])
@@ -901,25 +897,5 @@ fun WearRestScreen(
                 },
             )
         }
-    }
-}
-
-private fun formatWeight(weightKg: Double?): String {
-    if (weightKg == null) return "-"
-    val symbols = DecimalFormatSymbols(Locale.FRANCE)
-    val formatter = DecimalFormat("#0.0", symbols)
-    return formatter.format(weightKg)
-}
-
-private fun formatRpe(rpe: Double): String {
-    return if (rpe == Math.floor(rpe)) rpe.toInt().toString() else rpe.toString().replace('.', ',')
-}
-
-private fun formatWeightCompact(weightKg: Double): String {
-    val rounded = (weightKg * 2).roundToInt() / 2.0
-    return if (rounded == rounded.roundToInt().toDouble()) {
-        "${rounded.roundToInt()} kg"
-    } else {
-        "${formatWeight(rounded)} kg"
     }
 }
