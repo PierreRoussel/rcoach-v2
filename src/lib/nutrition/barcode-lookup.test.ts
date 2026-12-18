@@ -1,7 +1,19 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
+vi.mock('@/lib/graphql/request', () => ({ graphqlRequest: vi.fn() }))
+vi.mock('@/lib/db/dexie', () => ({
+  db: {
+    foodsCache: {
+      where: () => ({ anyOf: () => ({ toArray: async () => [] }) }),
+    },
+  },
+}))
+
+import { graphqlRequest } from '@/lib/graphql/request'
 
 import {
   buildBarcodeLookupVariants,
+  findFoodByBarcodeInDatabase,
   normalizeBarcodeInput,
   pickBarcodeMatch,
 } from '@/lib/nutrition/barcode-lookup'
@@ -43,5 +55,16 @@ describe('pickBarcodeMatch', () => {
     expect(pickBarcodeMatch(foods.slice(0, 2), variants)?.id).toBe('padded')
     expect(pickBarcodeMatch(foods.slice(0, 1), variants)?.id).toBe('off-id')
     expect(pickBarcodeMatch([], variants)).toBeNull()
+  })
+})
+
+describe('findFoodByBarcodeInDatabase (F9)', () => {
+  it('préfère une correspondance par code-barres, même listée après des off_product_id', async () => {
+    vi.mocked(graphqlRequest).mockResolvedValueOnce({
+      by_barcode: [{ id: 'by-barcode', barcode: '3017620422003', off_product_id: null }],
+      by_off_product_id: [{ id: 'by-off', barcode: null, off_product_id: '3017620422003' }],
+    })
+    const found = await findFoodByBarcodeInDatabase({} as never, '3017620422003')
+    expect(found?.id).toBe('by-barcode')
   })
 })
