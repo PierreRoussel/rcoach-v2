@@ -109,7 +109,7 @@ test.describe('fiche client coach : bilan de la semaine', () => {
     await expect(tile).not.toContainText('2345')
     await expect(tile).not.toContainText('77,7')
 
-    await expect(tile.getByRole('link', { name: 'Envoyer le bilan par email à Léa Bilan' })).toHaveAttribute(
+    await expect(tile.getByRole('link', { name: 'Envoyer par email le bilan à Léa Bilan' })).toHaveAttribute(
       'href',
       /^mailto:lea\.bilan@example\.com\?subject=/,
     )

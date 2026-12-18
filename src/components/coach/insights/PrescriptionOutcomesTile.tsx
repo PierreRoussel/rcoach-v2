@@ -94,7 +94,7 @@ export function PrescriptionOutcomesTile({
               ) : null}
             </span>
             <span
-              style={{ color: outcome.diff.status === 'conforme' ? RC.green : RC.gold, fontWeight: 600 }}
+              style={{ color: outcome.diff.status === 'conforme' ? RC.green : RC.goldText, fontWeight: 600 }}
             >
               {outcome.diff.status === 'conforme' ? 'Conforme' : 'Adaptée'}
             </span>
