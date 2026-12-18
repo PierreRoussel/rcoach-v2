@@ -18,6 +18,8 @@ D'où un déploiement en **deux phases**.
 
 ## Phase 1 : branche `nightly/review-fixes`
 
+Cette branche est fusionnée dans `chore/nightly-qol-2026-12-18` : la phase 1 correspond à l'état final de cette branche. Procédure complète, avec les migrations du catalogue d'aliments et les actions manuelles : [`docs/release-notes/2026-12-18-nightly.md`](release-notes/2026-12-18-nightly.md).
+
 La metadata garde les droits de compatibilité, réduits au strict nécessaire pour l'ancien front. Chacun porte le commentaire « Compat APK <= version actuelle, retirer en phase 2 ». Le test `src/lib/permissions/security-compat-phase1.test.ts` les fige.
 
 | # | Droit gardé | Restriction |
@@ -33,6 +35,8 @@ Les autres correctifs (S1, F12, S2, C1, H3, H4 côté utilisateur connecté…) 
 ## Phase 2 : branche `nightly/security-phase2`
 
 Un seul commit, qui retire les droits de compatibilité et le test associé. C'est l'état strict visé par l'audit.
+
+**Elle part de `1c109ed7`**, avant la fin de la nuit : elle ne contient ni le check `feed_posts.photo_file_id` (`53cd0dc2`) ni la metadata du catalogue d'aliments (`118c0f00`). La mettre à jour sur l'état final avant de la déployer (fusion sans conflit constatée le 18/12/2026).
 
 À déployer **quelques semaines après** la publication de la nouvelle APK, quand la Play Console montre que la grande majorité des installations actives a la nouvelle version. Les APK restées en arrière perdent alors les photos du fil, l'ajout d'ami par code et l'ancienne page de partage. Ils ne plantent pas.
 

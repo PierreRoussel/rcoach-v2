@@ -1,6 +1,6 @@
 # Exigences non fonctionnelles
 
-Constat sur la base `a308d29` (17/12/2026). Conventions : voir [README.md](README.md).
+Constat sur la base `a308d29` (17/12/2026), mis à jour sur `chore/nightly-qol-2026-12-18` (`8723daa6`) le 18/12/2026. Conventions : voir [README.md](README.md).
 
 **Contexte technique**
 
@@ -9,7 +9,7 @@ Constat sur la base `a308d29` (17/12/2026). Conventions : voir [README.md](READM
   - site prérendu sur Cloudflare Pages (`npm run build:pages`) ;
   - backend Nhost (Hasura, Postgres, Auth, Storage, Functions Node 22).
 - **Applications natives** : Android via Capacitor 8, Wear OS natif (Kotlin).
-- **CI** : `.github/workflows/ci.yml` lance uniquement `npm ci`, `typecheck` et `npm test`. Les tests e2e, le lint, le build web et les builds Android ne tournent pas en CI.
+- **CI** : `.github/workflows/ci.yml` lance `typecheck`, `lint` (bloquant, zéro erreur) et `npm test`, puis compile le web (`vite build`, sans prérendu) et le shell Android embarqué (`vite build --mode android` + `scripts/verify-android-shell-dist.mjs`). Les tests e2e, le prérendu et les builds Gradle ne tournent pas en CI.
 
 ## 1. Performance
 
@@ -28,7 +28,7 @@ Constat sur la base `a308d29` (17/12/2026). Conventions : voir [README.md](READM
 
 ### SPEC-PERF-002 — Budget de bundle
 
-- **Priorité** : P1 | **Statut** : à faire (ni `manualChunks` ni `size-limit`)
+- **Priorité** : P1 | **Statut** : partiel — découpage des routes à la demande avec préchargement au survol (`autoCodeSplitting`, `vite.config.ts`, e2e `e2e/public/route-splitting-nav.spec.ts`), police Hanken Grotesk auto-hébergée (e2e `e2e/public/self-hosted-font.spec.ts`), moteur PDF exclu du précache PWA (`globIgnores`), corps MDX du blog chargé à la demande, silhouette musculaire chargée à la demande, shell Android sans l'arbre de routes web (`scripts/verify-android-shell-dist.mjs`). Aucun budget mesuré (`size-limit` absent).
 - **Critères d'acceptation** :
   - [ ] JavaScript initial des pages marketing ≤ 150 Ko gzip. Coquille `/app` ≤ 250 Ko gzip.
   - [ ] Les modules lourds sont chargés à la demande, hors du chemin initial :
@@ -70,8 +70,8 @@ Constat sur la base `a308d29` (17/12/2026). Conventions : voir [README.md](READM
 - **Priorité** : P1 | **Statut** : partiel — `.github/workflows/ci.yml`
 - **Critères d'acceptation** :
   - [ ] La CI exécute :
-    - `npm run lint` ;
-    - `npm run build:web` (prérendu compris) ;
+    - `npm run lint` (**fait**, bloquant) ;
+    - `npm run build:web` (prérendu compris) — seul `vite build` tourne, sans prérendu ni sitemap ;
     - les e2e Playwright sur les parcours critiques ;
     - `./gradlew :app:assembleDebug :wear:assembleDebug`.
   - [ ] Une étape vérifie que le `versionCode` Wear vaut `appVersionCode + 1000000` et que les `versionName` du téléphone et de la montre sont identiques (`android/variables.gradle`).
@@ -81,12 +81,13 @@ Constat sur la base `a308d29` (17/12/2026). Conventions : voir [README.md](READM
 
 ### SPEC-OFF-001 — Garanties de la file de synchronisation
 
-- **Priorité** : P0 | **Statut** : existant pour les séances et la nutrition — `src/lib/graphql/sync-queue.ts`, `usePendingWorkoutSync`, `useNutritionSync`
+- **Priorité** : P0 | **Statut** : fait pour les séances et la nutrition — `src/lib/graphql/sync-queue.ts`, `usePendingWorkoutSync`, `useNutritionSync`
 - **Critères d'acceptation** :
   - [ ] Aucune perte : une mutation mise en file est conservée (Dexie) jusqu'à son acquittement par le serveur, y compris si l'application est tuée ou l'appareil redémarré.
   - [ ] Idempotence : un rejeu ne crée pas de doublon (`client_id`). Test unitaire existant à maintenir.
-  - [ ] Après 5 échecs, l'élément passe dans l'écran de récupération (réessayer, exporter, supprimer). Il n'est jamais supprimé en silence.
-  - [ ] Une déconnexion avec des éléments en attente avertit l'utilisateur avant d'effacer la base locale.
+  - [ ] Après 5 échecs, l'élément passe dans l'écran de récupération (réessayer, exporter, supprimer). Il n'est jamais supprimé en silence. Nutrition : une modification refusée par le serveur est conservée et signalée (`src/lib/graphql/nutrition-sync-queue.ts`, `NutritionSyncFailedBanner.tsx`, test `nutrition-sync-queue-failure.test.ts`).
+  - [ ] Une déconnexion avec des éléments en attente avertit l'utilisateur avant d'effacer la base locale. **Fait pour la nutrition** (`src/lib/nutrition/sign-out-pending-nutrition.ts`, e2e `e2e/nutrition/nutrition-sync-safety.spec.ts`) ; à vérifier pour les séances.
+  - [x] Les bandeaux « en attente d'envoi » se mettent à jour en direct (`liveQuery` Dexie au lieu d'un scan toutes les 5 s, e2e `e2e/athlete/pending-sync-live.spec.ts`).
   - Extension fonctionnelle : SPEC-ATH-014.
 
 ## 4. Observabilité
@@ -117,7 +118,7 @@ Constat sur la base `a308d29` (17/12/2026). Conventions : voir [README.md](READM
 
 ### SPEC-BKP-001 — Sauvegardes de la base
 
-- **Priorité** : P0 | **Statut** : à vérifier (aucune configuration dans le dépôt ; dépend du plan Nhost)
+- **Priorité** : P0 | **Statut** : à faire, vérification hors dépôt (aucune configuration dans le dépôt ; dépend du plan Nhost)
 - **Critères d'acceptation** :
   - [ ] Sauvegardes quotidiennes de Postgres, conservées au moins 7 jours, avec restauration à un instant donné (PITR) si le plan le permet. Le plan Nhost et la rétention effective sont documentés.
   - [ ] Une copie hebdomadaire chiffrée est stockée hors de Nhost (bucket UE), conservée 30 jours, dans la limite de la durée de conservation annoncée (SPEC-RGPD-006).
@@ -126,7 +127,7 @@ Constat sur la base `a308d29` (17/12/2026). Conventions : voir [README.md](READM
 
 ### SPEC-BKP-002 — Stockage de fichiers
 
-- **Priorité** : P2 | **Statut** : à vérifier
+- **Priorité** : P2 | **Statut** : à faire, vérification hors dépôt
 - **Critères d'acceptation** :
   - [ ] La politique de sauvegarde des buckets (`avatars`, `feed-photos`, `exercise-illustrations`, `exercise-demos`, `catalog-media`) est documentée. Les médias du catalogue sont reconstructibles à partir du dépôt ou d'une source.
 
@@ -166,3 +167,40 @@ Exigences principales : [conformite-stores-et-accessibilite.md §7](conformite-s
     - `lang` correct sur `<html>` et `hreflang` sur les pages publiques ;
     - documents légaux traduits et validés ⚖️.
   - [ ] Unités impériales (lb, in) gérées partout où le poids ou les mesures sont saisis ou affichés. Tests unitaires de conversion.
+
+## 8. SEO et GEO (pages publiques)
+
+Ajouté le 18/12/2026 : ces exigences n'existaient pas dans le premier constat. Les pages publiques sont servies prérendues par Cloudflare Pages (`npm run build:pages`).
+
+### SPEC-SEO-001 — Prérendu vérifié et balises uniques
+
+- **Priorité** : P1 | **Statut** : fait — `scripts/prerender-public-routes.mjs`, `scripts/lib/public-routes.mjs`, `public/_redirects`
+- **Critères d'acceptation** :
+  - [x] Le prérendu échoue si une page publique n'a pas de H1 ou si son canonical ne pointe pas sur elle-même ; un seul `<title>` et un seul H1 par page (blog compris).
+  - [x] Pages prérendues servies sans redirection 308 vers le slash final ; anciennes URL légales et `/suppression-compte` en 301 serveur (`public/_redirects`).
+  - [x] Pages `/share/*` en `noindex` (`PageMeta noIndex`) avec une image OG décrite par défaut (`src/lib/seo/share-meta.ts`).
+  - [x] Sitemap avec `lastmod` des pages statiques (`scripts/generate-sitemap.mjs`, `scripts/lib/static-lastmod.mjs`).
+
+### SPEC-SEO-002 — Contenus citables (données structurées, llms.txt)
+
+- **Priorité** : P1 | **Statut** : fait — `src/lib/seo/json-ld.ts`, `src/lib/seo/serialize-json-ld.ts`, `scripts/generate-sitemap.mjs`
+- **Critères d'acceptation** :
+  - [x] JSON-LD échappé et conforme : `BlogPosting` (dates d'article), `FAQPage` et `BreadcrumbList` (aide), fiches exercices, calculateurs en `WebApplication` gratuite (`CalculatorToolPage.tsx`), `SoftwareApplication` en français.
+  - [x] `llms.txt` (prix, section coach, centres d'aide) et `llms-full.txt` générés au build, avec les tableaux des articles en Markdown et la méthode des calculateurs.
+  - [x] Contenus de la nuit : 7 articles de blog (`src/content/blog/`), 10 guides athlète et 13 guides coach (`src/content/help/`), section « Comment est-ce calculé ? » des calculateurs (`src/routes/_marketing/outils/`).
+
+### SPEC-SEO-003 — Catalogue public d'exercices complet
+
+- **Priorité** : P2 | **Statut** : fait — `src/routes/_marketing/exercices/`, `src/components/marketing/ExerciseCatalogHub.tsx`, `src/hooks/usePublicExerciseCatalogHub.ts`, `src/lib/seo/exercise-slugs.ts`, `src/lib/seo/exercise-seo.ts`
+- **Critères d'acceptation** :
+  - [x] Hub paginé et pages de groupe musculaire au-delà de 100 fiches (e2e `e2e/public/exercise-catalog-pagination.spec.ts`).
+  - [x] Slugs uniques par groupe musculaire ; canonical des homonymes vers la fiche principale.
+  - [x] Fiches citables : description, JSON-LD, maillage interne.
+
+### SPEC-SEO-004 — Robots d'indexation IA autorisés
+
+- **Priorité** : P1 | **Statut** : à faire (réglage hors dépôt)
+- **Description** : `public/robots.txt` autorise tous les robots (`User-agent: *`), mais le réglage Cloudflare « Block AI bots » / AI Crawl Control renvoie 403 à PerplexityBot, GPTBot, ClaudeBot et CCBot (constat de `docs/deploiement-securite-2026-12.md`).
+- **Critères d'acceptation** :
+  - [ ] Au moins PerplexityBot (indexation, pas entraînement) est autorisé dans le tableau de bord Cloudflare. La décision pour les robots d'entraînement est documentée.
+  - [ ] Contrôle : `curl -sI -A "PerplexityBot" https://rcoach.fr/` ne renvoie pas 403.

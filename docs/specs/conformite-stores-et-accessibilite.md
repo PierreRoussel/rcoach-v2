@@ -1,12 +1,12 @@
 # Conformité stores, accessibilité, juridique et sécurité
 
-Constat sur la base `a308d29` (17/12/2026). Ces exigences complètent la checklist opérationnelle [`docs/play-store-compliance.md`](../play-store-compliance.md).
+Constat sur la base `a308d29` (17/12/2026), mis à jour sur `chore/nightly-qol-2026-12-18` (`8723daa6`) le 18/12/2026. Ces exigences complètent la checklist opérationnelle [`docs/play-store-compliance.md`](../play-store-compliance.md).
 
 **Contexte technique**
 
 - Package : `com.rcoach.app`.
 - SDK : `minSdk 26`, `targetSdk 36` (`android/variables.gradle`).
-- Version : 1.2.9 (code 12).
+- Version : 1.2.9 (code 12), inchangée sur la branche de la nuit : à incrémenter avant de publier le nouvel AAB.
 - Module Wear : `android/wear`, `wearMinSdk 30`, `standalone=false`.
 
 ## 1. Google Play — santé et Health Connect
@@ -68,15 +68,15 @@ Constat sur la base `a308d29` (17/12/2026). Ces exigences complètent la checkli
 
 ### SPEC-STORE-005 — Suppression de compte accessible hors de l'application
 
-- **Priorité** : P0 | **Statut** : partiel — in-app OK (`src/components/profile/AccountLegalSupportSection.tsx`). Le web renvoie à `/help`, qui exige d'être connecté et d'aller dans l'application.
+- **Priorité** : P0 | **Statut** : fait dans le code, reste l'action Play Console — page publique `/legal/suppression-compte` (`src/routes/legal/suppression-compte.tsx`, contenu `src/content/legal/account-deletion.ts`), alias `/suppression-compte` en 301 (`public/_redirects`), suppression in-app (`AccountLegalSupportSection.tsx`, SPEC-ATH-021).
 - **Description** : Google Play exige une URL publique où un utilisateur peut demander la suppression de son compte **sans réinstaller l'application**.
 - **Critères d'acceptation** :
-  - [ ] Une route publique `/suppression-compte` (prérendue) explique la procédure et propose deux voies :
-    - se connecter sur le web pour supprimer immédiatement ;
-    - envoyer une demande par formulaire ou email au support, traitée sous 30 jours.
-  - [ ] La page liste les données supprimées et celles conservées (facturation), avec leur durée.
-  - [ ] L'URL est renseignée dans Play Console (champ *Suppression de compte*) et dans `docs/play-store-compliance.md`.
-  - [ ] Test e2e : la page répond 200, contient un H1, et le lien de connexion mène à l'écran de suppression après authentification.
+  - [x] Une route publique (prérendue) explique la procédure et propose deux voies :
+    - se connecter sur le web pour supprimer immédiatement (`/auth/login?returnTo=/app/profile/settings`) ;
+    - envoyer une demande par email au support, traitée sous 30 jours (`ACCOUNT_DELETION_EMAIL_DELAY_DAYS`).
+  - [ ] La page liste les données supprimées et celles conservées (facturation). Fait, mais la durée de conservation de la facturation reste « selon les obligations comptables » : à chiffrer. ⚖️ À valider DPO.
+  - [ ] L'URL `https://rcoach.fr/legal/suppression-compte` est renseignée dans `docs/play-store-compliance.md` (**fait**) et dans la Play Console, champ *Suppression de compte* (**action manuelle à faire**).
+  - [x] Test e2e : la page répond 200, contient un H1, et le lien de connexion mène à l'écran de suppression après authentification (`e2e/public/account-deletion.spec.ts`).
 
 ### SPEC-STORE-006 — Abonnements conformes à la politique Play Billing
 
@@ -91,23 +91,23 @@ Constat sur la base `a308d29` (17/12/2026). Ces exigences complètent la checkli
 
 ### SPEC-STORE-007 — Essai gratuit cohérent
 
-- **Priorité** : P1 | **Statut** : partiel — l'essai géré par l'application dure 7 jours (`start_my_premium_trial`, migration `1744200000000_billing_hardening`). `subscribeOfferTrialDays` vaut 14 jours (`src/lib/subscription/plans.ts`).
+- **Priorité** : P1 | **Statut** : fait — l'essai géré par l'application dure 7 jours (`start_my_premium_trial`, migration `1744200000000_billing_hardening`) et tous les textes en dérivent (`trialDays: 7`, `src/lib/subscription/plans.ts`).
 - **Critères d'acceptation** :
-  - [ ] Une seule durée d'essai est affichée pour un même parcours, et elle correspond à celle configurée chez Stripe ou dans l'offre Play.
-  - [ ] Test unitaire : le texte affiché est dérivé de la même constante que la configuration de l'offre.
+  - [x] Une seule durée d'essai est affichée pour un même parcours (tarifs, offre, profil, `llms.txt`). À contrôler à chaque release : la durée configurée dans l'offre Play.
+  - [x] Test unitaire : le texte affiché est dérivé de la même constante (`src/lib/subscription/plans.test.ts`, e2e `e2e/public/pricing-trial.spec.ts`).
 
 ## 3. Wear OS
 
 ### SPEC-WEAR-001 — Qualité d'application Wear OS
 
-- **Priorité** : P1 | **Statut** : partiel — `android/wear`, `docs/wear-os-testing.md`
+- **Priorité** : P1 | **Statut** : partiel — `android/wear`, `docs/wear-os-testing.md`. Améliorations du 18/12/2026 décrites en SPEC-ATH-009.
 - **Description** : respecter les *Wear OS app quality guidelines*.
 - **Critères d'acceptation** :
-  - [ ] Pas de demande de permission capteur côté montre (la FC est affichée depuis le téléphone). Si la montre lit un jour la FC elle-même, les permissions `BODY_SENSORS` / `health.READ_HEART_RATE` sont demandées et déclarées.
-  - [ ] Mode ambiant (*always-on*) pendant une séance active : écran sombre, pas d'animation, mise à jour au plus une fois par minute.
-  - [ ] Toutes les cibles tactiles mesurent au moins 48 dp. Les textes restent lisibles sur un écran rond de 1,2" (Pixel Watch). Captures dans la fiche store.
-  - [ ] Montre non appairée, ou application téléphone absente : écran d'explication (`standalone=false`). La montre ne plante jamais.
-  - [ ] `versionCode` Wear = `appVersionCode + 1000000`, vérifié par la CI (cf. SPEC-DISP-003).
+  - [x] Pas de demande de permission capteur côté montre : le manifeste Wear ne déclare que `WAKE_LOCK` et `VIBRATE` (`android/wear/src/main/AndroidManifest.xml`). Si la montre lit un jour la FC elle-même, les permissions `BODY_SENSORS` / `health.READ_HEART_RATE` sont demandées et déclarées.
+  - [ ] Mode ambiant (*always-on*) pendant une séance active : écran sombre, pas d'animation, mise à jour au plus une fois par minute. Aujourd'hui l'écran est maintenu allumé (`keepScreenOn`), sans mode ambiant.
+  - [ ] Toutes les cibles tactiles mesurent au moins 48 dp (**fait** pour les boutons de `WearActiveWorkoutScreen.kt`, libellés d'accessibilité ajoutés). Les textes restent lisibles sur un écran rond de 1,2" (Pixel Watch) : non vérifié sur une vraie montre. Captures dans la fiche store.
+  - [x] Téléphone non connecté : écran « Téléphone non connecté » avec explication ; une commande non transmise est signalée. Reste à tester sur une vraie montre (application téléphone absente).
+  - [ ] `versionCode` Wear = `appVersionCode + wearVersionCodeOffset` (1000000, `android/wear/build.gradle`), pas encore vérifié par la CI (cf. SPEC-DISP-003).
 
 ## 4. Accessibilité
 
@@ -119,13 +119,13 @@ Constat sur la base `a308d29` (17/12/2026). Ces exigences complètent la checkli
 
 **État constaté**
 
-- `prefers-reduced-motion` est géré dans 11 fichiers.
-- Aucun outil d'audit automatique : `axe-core` est absent des dépendances.
+- `prefers-reduced-motion` passe par un seul hook `usePrefersReducedMotion` ; les délais d'animation sont neutralisés en mouvement réduit.
+- Aucun outil d'audit automatique : `axe-core` est absent des dépendances. Des e2e ciblés existent : cibles tactiles (`e2e/helpers/a11y.ts`, `expectTouchTarget`), clavier coach (`e2e/coach/a11y-keyboard.spec.ts`), contraste des graphiques (`e2e/coach/chart-contrast.spec.ts`), erreurs de champ (`e2e/public/a11y-field-errors.spec.ts`).
 - Aucune déclaration d'accessibilité.
 
 ### SPEC-A11Y-001 — Audit automatisé dans les tests e2e
 
-- **Priorité** : P1 | **Statut** : à faire
+- **Priorité** : P1 | **Statut** : à faire (seuls des e2e ciblés existent, voir l'état constaté)
 - **Critères d'acceptation** :
   - [ ] `@axe-core/playwright` est exécuté sur les parcours e2e critiques : inscription, connexion, accueil athlète, séance active, ajout d'aliment, paiement, suppression de compte, tableau de bord coach, fiche client.
   - [ ] Zéro violation `serious` ou `critical` (règles `wcag2a`, `wcag2aa`, `wcag21aa`). Une violation fait échouer le test.
@@ -134,13 +134,13 @@ Constat sur la base `a308d29` (17/12/2026). Ces exigences complètent la checkli
 
 - **Priorité** : P1 | **Statut** : partiel
 - **Critères d'acceptation** :
-  - [ ] Contrastes : texte normal ≥ 4,5:1, grand texte et composants d'interface ≥ 3:1, dans les deux thèmes (Obsidienne et Crème, `src/design-system/themes/`). Test unitaire sur les paires de tokens.
-  - [ ] Tous les boutons composés uniquement d'une icône ont un `aria-label` en français. Une règle ESLint `jsx-a11y` est activée en erreur.
-  - [ ] Cibles tactiles ≥ 44×44 px dans l'espace athlète (WCAG 2.5.5 AAA, retenu comme règle maison mobile). Les steppers de séance active sont inclus.
-  - [ ] Navigation clavier complète dans l'espace coach : focus visible, ordre logique, dialogues qui piègent le focus puis le restituent (shadcn/Radix).
-  - [ ] Les graphiques Recharts (stats, insights coach) ont une alternative textuelle : résumé ou tableau.
-  - [ ] Le minuteur de repos annonce la fin de repos par `aria-live`, en plus du son et de la vibration.
-  - [ ] Aucune information ne repose uniquement sur la couleur. Exemples : niveau de risque client, statut de facturation payé ou en retard.
+  - [x] Contrastes : texte normal ≥ 4,5:1, grand texte et composants d'interface ≥ 3:1, dans les deux thèmes (Obsidienne et Crème, `src/design-system/themes/`). Test unitaire `src/design-system/themes/contrast-guard.test.ts` : interdit le champagne CTA (`primary`) en texte, lien ou picto (remplacé par `brand-accent`), et vérifie les séries `chart-1…5` ≥ 3:1 sur les fonds, pour chaque thème et chaque accent.
+  - [ ] Tous les boutons composés uniquement d'une icône ont un `aria-label` en français (libellés des primitives UI traduits). Une règle ESLint `jsx-a11y` est activée en erreur : **absente**.
+  - [ ] Cibles tactiles ≥ 44×44 px dans l'espace athlète (WCAG 2.5.5 AAA, retenu comme règle maison mobile). Fait sur les écrans corrigés cette nuit (validation de série, switch, favoris, « + » des aliments, menu marketing…), vérifié par `expectTouchTarget` ; pas d'audit exhaustif.
+  - [x] Navigation clavier dans l'espace coach : lien d'évitement, focus placé sur le contenu au changement de page, focus rendu au déclencheur à la fermeture des modales, Tab bouclé et Échap pour les célébrations (e2e `e2e/coach/a11y-keyboard.spec.ts`). Le clavier virtuel ne compte plus comme navigation clavier.
+  - [x] Les graphiques Recharts ont une alternative textuelle : `src/design-system/components/chart-figure.tsx` (résumé lu par les lecteurs d'écran) côté athlète, tableau « Voir les données » côté coach.
+  - [x] Le minuteur de repos (et de maintien) annonce le temps restant par paliers via `aria-live` (`ActiveWorkoutRestTimerOverlay.tsx`, `ActiveWorkoutHoldTimerOverlay.tsx`).
+  - [ ] Aucune information ne repose uniquement sur la couleur. `FeedbackMessage` est doublé d'une icône et annoncé ; niveau de risque client et statut de facturation restent à auditer.
 
 ### SPEC-A11Y-003 — Déclaration d'accessibilité
 
@@ -153,15 +153,16 @@ Constat sur la base `a308d29` (17/12/2026). Ces exigences complètent la checkli
 **État constaté**
 
 - `src/content/legal/{mentions,terms,cgv,privacy}.ts` et `src/lib/legal/config.ts`.
-- Une seule date de mise à jour pour tous les documents : `LEGAL_LAST_UPDATED = '16 décembre 2026'`.
+- Une seule date de mise à jour pour tous les documents : `LEGAL_LAST_UPDATED`.
+- Depuis le 18/12/2026, directeur de la publication, hébergeurs et médiateur sont configurables (`src/lib/legal/config.ts`) mais **ne s'affichent que si les variables `VITE_LEGAL_PUBLICATION_DIRECTOR`, `VITE_LEGAL_HOST_*`, `VITE_LEGAL_MEDIATOR_*` sont renseignées au build** (voir `.env.example`).
 
 ### SPEC-LEGAL-001 — Mentions légales complètes (LCEN art. 6)
 
-- **Priorité** : P0 | **Statut** : partiel — `src/content/legal/mentions.ts`
+- **Priorité** : P0 | **Statut** : partiel — `src/content/legal/mentions.ts`, `src/lib/legal/config.ts` (e2e `e2e/public/legal-notice.spec.ts`)
 - **Critères d'acceptation** :
-  - [ ] Nom et prénom de l'entrepreneur individuel. Aujourd'hui seul « RCoach » apparaît, alors qu'un EI doit afficher son identité. ⚖️
-  - [ ] Directeur de la publication nommé.
-  - [ ] Hébergeurs avec raison sociale, adresse et téléphone : Nhost, Cloudflare.
+  - [ ] Nom et prénom de l'entrepreneur individuel. Aujourd'hui `VITE_LEGAL_PUBLISHER_NAME` vaut « RCoach » par défaut, alors qu'un EI doit afficher son identité. ⚖️
+  - [ ] Directeur de la publication nommé : prévu dans le code (`LEGAL_PUBLICATION_DIRECTOR`), à renseigner au build.
+  - [ ] Hébergeurs avec raison sociale, adresse et téléphone : Nhost, Cloudflare. Section « Hébergeurs » en place (`LEGAL_HOSTS`, adresse Cloudflare fournie) ; coordonnées Nhost et téléphones à renseigner au build.
   - [ ] Test unitaire : `isLegalConfigComplete()` vérifie aussi ces champs.
 
 ### SPEC-LEGAL-002 — CGV abonnement et droit de rétractation
@@ -174,7 +175,7 @@ Constat sur la base `a308d29` (17/12/2026). Ces exigences complètent la checkli
     - l'enregistrement de l'horodatage ;
     - la confirmation dans l'email de reçu.
   - [ ] Formulaire type de rétractation (annexe de l'art. R221-1) disponible.
-  - [ ] **Médiateur de la consommation** désigné, avec nom, site et coordonnées (C. conso. L612-1). Il est **absent** aujourd'hui. ⚖️
+  - [ ] **Médiateur de la consommation** désigné, avec nom, site et coordonnées (C. conso. L612-1). La section « Médiation de la consommation » des CGV existe (`src/content/legal/cgv.ts`) mais n'apparaît que si `VITE_LEGAL_MEDIATOR_NAME` est renseigné : le médiateur reste à désigner. ⚖️
   - [ ] Résiliation « en trois clics » (C. conso. L215-1-1, en vigueur depuis juin 2023) : un bouton « Résilier mon abonnement » accessible sur le web pour les abonnements Stripe. Aujourd'hui il faut passer par le portail Stripe, ce qui est acceptable si ce bouton y mène directement. ⚖️
   - [ ] Clause de droit applicable et de juridiction compétente, dans les CGU comme dans les CGV.
 
@@ -187,7 +188,7 @@ Constat sur la base `a308d29` (17/12/2026). Ces exigences complètent la checkli
 
 ### SPEC-LEGAL-004 — Allégations santé et nutrition
 
-- **Priorité** : P1 | **Statut** : partiel — avertissement santé dans `src/content/legal/terms.ts`
+- **Priorité** : P1 | **Statut** : partiel — avertissement santé dans `src/content/legal/terms.ts` ; mention « pas un avis médical » sur la carte « Ajuster mon objectif » (`AdaptiveCalorieTargetCard.tsx`) et sur les calculateurs publics (`src/components/marketing/calculators/CalculatorDisclaimer.tsx`) ; plancher unique de 1 200 kcal (`CALORIE_TARGET_FLOOR`, `src/lib/nutrition/tdee.ts`)
 - **Description** : le règlement (CE) 1924/2006 encadre les allégations nutritionnelles et de santé. Le Code de la santé publique interdit l'exercice illégal de la médecine et de la diététique. Les calculs de RCoach sont des estimations ; ils ne constituent ni un diagnostic ni une prescription. Calculs concernés :
   - TDEE de Mifflin-St Jeor (`src/lib/nutrition/tdee.ts`) ;
   - taux de masse grasse (`src/lib/measurements/body-fat.ts`) ;
@@ -222,33 +223,34 @@ Constat sur la base `a308d29` (17/12/2026). Ces exigences complètent la checkli
 
 **État constaté**
 
-- `android:allowBackup="true"`.
+- `android:allowBackup="true"`, mais la session est exclue des sauvegardes depuis le 18/12/2026 (`CapacitorStorage.xml` et `app_webview/` exclus dans `android/app/src/main/res/xml/backup_rules.xml` et `data_extraction_rules.xml`).
 - Session Nhost recopiée dans Capacitor Preferences (SharedPreferences, non chiffré) : `src/lib/auth/native-session-storage.ts`.
-- Pas de CSP (`public/_headers` ne contient que `X-Frame-Options`, `nosniff` et `Referrer-Policy`).
+- `public/_headers` : `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Strict-Transport-Security: max-age=31536000`, `Permissions-Policy` et une CSP en **`Content-Security-Policy-Report-Only`**, sans point de collecte.
+- Introspection GraphQL fermée au rôle `public` (`nhost/metadata/graphql_schema_introspection.yaml`).
 - CORS des fonctions : il renvoie l'`Origin` de la requête quelle qu'elle soit (`functions/_shared/cors.ts`).
 - `functions/open-food-facts` n'exige pas d'authentification.
 
 ### SPEC-SEC-001 — Stockage sécurisé du jeton de session (MASVS-STORAGE-1)
 
-- **Priorité** : P0 | **Statut** : à faire
+- **Priorité** : P0 | **Statut** : partiel — exclusion des sauvegardes faite, chiffrement à faire
 - **Critères d'acceptation** :
   - [ ] Le refresh token est stocké dans un stockage chiffré adossé au Keystore Android (EncryptedSharedPreferences, ou un plugin de stockage sécurisé). Il n'est plus en clair dans Preferences.
-  - [ ] `android:allowBackup="false"`, ou des règles `dataExtractionRules` / `fullBackupContent` qui excluent les préférences d'authentification et la base Dexie.
+  - [x] Des règles `dataExtractionRules` / `fullBackupContent` excluent les préférences d'authentification (`CapacitorStorage.xml`) et le stockage du WebView, donc la base Dexie (`app_webview/`).
   - [ ] La migration lit l'ancien emplacement une fois, réécrit dans le stockage sécurisé, puis efface l'ancien. L'utilisateur n'est pas déconnecté. Test unitaire dans `native-session-storage.test.ts`.
 
 ### SPEC-SEC-002 — En-têtes de sécurité web
 
 - **Priorité** : P1 | **Statut** : partiel — `public/_headers`
 - **Critères d'acceptation** :
-  - [ ] `Content-Security-Policy` avec liste explicite :
+  - [ ] `Content-Security-Policy` avec liste explicite (**présente en Report-Only**, sans `report-to` : elle n'a aucun effet visible ; ajouter un point de collecte, observer une à deux semaines sur le web et l'APK, puis passer en mode bloquant) :
     - `script-src 'self'` ;
     - `connect-src` limité à Nhost, Stripe, Open Food Facts et aux domaines des fonctions ;
     - `img-src` incluant le stockage Nhost ;
     - `frame-ancestors 'none'`.
     
     Déploiement d'abord en `Report-Only`, sur une préprod Cloudflare.
-  - [ ] `Strict-Transport-Security: max-age=31536000; includeSubDomains`.
-  - [ ] `Permissions-Policy` : `camera=(self)`, pas de géolocalisation ni de microphone.
+  - [ ] `Strict-Transport-Security: max-age=31536000; includeSubDomains` (envoyé sans `includeSubDomains`).
+  - [x] `Permissions-Policy` : `camera=(self)`, pas de géolocalisation ni de microphone.
   - [ ] Contrôle après déploiement : `curl -sI https://rcoach.fr/ | grep -i content-security-policy`.
 
 ### SPEC-SEC-003 — CORS restreint sur les fonctions
@@ -268,3 +270,27 @@ Constat sur la base `a308d29` (17/12/2026). Ces exigences complètent la checkli
   - [ ] MASVS-AUTH : longueur minimale du mot de passe ≥ 10 et limitation des tentatives de connexion, configurées dans Nhost (dashboard) et **documentées** dans le dépôt. Aujourd'hui elles ne sont pas visibles dans `nhost.toml`.
   - [ ] MASVS-PRIVACY-1 : les logs des fonctions (`console.*`) ne contiennent ni email, ni contenu soumis à l'IA, ni jeton. Le test de motif existant (`functions/_meal-text/handler.ts` : « neither stored nor logged ») est étendu à toutes les fonctions.
   - [ ] `functions/open-food-facts` : limitation de débit par IP, pour éviter l'usage comme proxy ouvert.
+
+### SPEC-SEC-005 — Correctifs de l'audit de sécurité de décembre 2026
+
+- **Priorité** : P0 | **Statut** : partiel — phase 1 dans `chore/nightly-qol-2026-12-18`, phase 2 sur la branche `nightly/security-phase2` (non déployée). Procédure : `docs/deploiement-securite-2026-12.md`, `docs/release-notes/2026-12-18-nightly.md`.
+- **Description** : corriger les constats de l'audit du 17/12/2026 et de la revue adverse du 18/12/2026 sans casser l'APK déjà installé, qui embarque l'ancien front.
+- **Fait (phase 1, vérifié dans le code)** :
+  - amitié acceptée seulement par la personne invitée : trigger `guard_friendship_changes` (migration `1766190000000_friendships_status_guard`) ;
+  - annuaire des profils remplacé par `find_friend_profile` (migration `1766190100000_find_friend_profile`, 30 recherches par heure) ; profils lisibles seulement pour les relations réelles ;
+  - séance partagée lisible uniquement par son jeton : `get_shared_workout` (migration `1766190200000_get_shared_workout`), utilisée aussi par le middleware OG `functions/_share/workout-og-edge.ts` ;
+  - photos du fil réservées à l'auteur et à ses amis ; une publication ne rattache que sa propre photo (check d'insertion sur `feed_posts.photo_file_id`) ;
+  - JSON-LD échappé (`serializeJsonLd`), exercices créés par un utilisateur jamais publics, enrichissement d'exercice réservé à l'auteur ;
+  - JWT HS256 accepté seulement si `NHOST_JWT_SECRET` est de type `HS256` (`functions/_billing/auth.ts`) ;
+  - invitations coach plafonnées, nom affiché assaini ; fiches Open Food Facts partagées liées à un produit identifié ;
+  - introspection fermée au rôle `public`, en-têtes HSTS, `Permissions-Policy`, CSP Report-Only ;
+  - données locales du compte (consentement santé, historique de recherche d'aliments, décision d'objectif adaptatif) purgées à la déconnexion (`src/lib/auth/sign-out.ts`).
+  - Droits de compatibilité gardés pour l'ancien APK, figés par `src/lib/permissions/security-compat-phase1.test.ts`.
+- **Critères d'acceptation** :
+  - [ ] Phase 2 déployée quelques semaines après la nouvelle APK, quand la Play Console montre que la grande majorité des installations actives l'utilise. **La branche `nightly/security-phase2` part d'un état antérieur** (`1c109ed7`) : il faut la remettre à jour sur l'état final avant de la déployer, sinon sa metadata ferait perdre le check `feed_posts.photo_file_id` et la metadata du catalogue d'aliments `rcoach` (fusion sans conflit constatée le 18/12/2026).
+  - [ ] Ré-authentification récente exigée par `account-delete` ; `delete_my_account` retiré du rôle `user` en phase 2.
+  - [ ] « Restaurer » un client archivé ne rouvre plus son profil au coach (SPEC-COACH-002).
+  - [ ] Liens `mailto:` du bilan de la semaine et de « Qui a besoin de vous » : adresse encodée.
+  - [ ] Archive d'export RGPD supprimée du cache Android à la déconnexion (`CacheFilePlugin.java`).
+  - [ ] `foods` : les aliments personnels (`source = user`) ne sont plus lisibles par tous les comptes (préexistant, à cadrer avec la recherche « communauté »).
+  - [ ] Contrôles de données par migration dédiée (amitiés `accepted` créées par le demandeur, exercices publics avec `created_by`, fiches Open Food Facts orphelines), jamais par SQL manuel.

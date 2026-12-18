@@ -4,23 +4,24 @@ Ces documents décrivent ce que RCoach v2 doit faire et respecter. Ils couvrent 
 
 Ils servent à trois choses :
 
-- donner l'état réel du code, constaté le 17/12/2026 sur la base `a308d29` ;
+- donner l'état réel du code. Premier constat le 17/12/2026 sur `a308d29` (main) ; **mise à jour le 18/12/2026 sur `chore/nightly-qol-2026-12-18` (`8723daa6`)**, statuts vérifiés dans le code et non d'après les messages de commit ;
 - lister les écarts de conformité, chacun avec une priorité ;
 - prioriser les fonctionnalités à venir à partir de critères vérifiables.
 
 | Document | Contenu |
 |----------|---------|
 | [conformite-rgpd-donnees-sante.md](conformite-rgpd-donnees-sante.md) | RGPD, données de santé, registre des traitements, durées de conservation, droits, sous-traitants, HDS, relation coach/athlète, mineurs |
-| [conformite-stores-et-accessibilite.md](conformite-stores-et-accessibilite.md) | Google Play (Health apps, Health Connect, Data safety, suppression de compte, abonnements), Wear OS, accessibilité (RGAA / WCAG 2.1 AA / EAA), allégations, mentions légales, CGV, sécurité (MASVS L1) |
+| [conformite-stores-et-accessibilite.md](conformite-stores-et-accessibilite.md) | Google Play (Health apps, Health Connect, Data safety, suppression de compte, abonnements), Wear OS, accessibilité (RGAA / WCAG 2.1 AA / EAA), allégations, mentions légales, CGV, sécurité (MASVS L1, audit de décembre 2026) |
 | [fonctionnel-athlete.md](fonctionnel-athlete.md) | Espace athlète : ce qui existe et ce qui reste à faire |
 | [fonctionnel-coach.md](fonctionnel-coach.md) | Espace coach : ce qui existe et ce qui reste à faire |
-| [non-fonctionnel.md](non-fonctionnel.md) | Performance, disponibilité, hors ligne, observabilité, sauvegardes, sécurité, i18n |
+| [non-fonctionnel.md](non-fonctionnel.md) | Performance, disponibilité, hors ligne, observabilité, sauvegardes, sécurité, i18n, SEO / GEO |
 
 Ces specs complètent les documents existants sans les remplacer :
 
 - [`docs/play-store-compliance.md`](../play-store-compliance.md) : checklist opérationnelle Play Console ;
 - [`docs/wear-os-testing.md`](../wear-os-testing.md) : procédure de test de la montre ;
-- [`docs/deploiement-securite-2026-12.md`](../deploiement-securite-2026-12.md) : ordre de déploiement des correctifs de sécurité (phases 1 et 2, actions Nhost et Cloudflare) ;
+- [`docs/deploiement-securite-2026-12.md`](../deploiement-securite-2026-12.md) : ordre de déploiement des correctifs de sécurité (phases 1 et 2, actions Nhost et Cloudflare) et revue adverse du 18/12 ;
+- [`docs/release-notes/2026-12-18-nightly.md`](../release-notes/2026-12-18-nightly.md) : notes de version de la nuit du 17 au 18/12/2026 et procédure de déploiement ;
 - les règles d'implémentation dans [`.cursor/rules/`](../../.cursor/rules/).
 
 ## Conventions
@@ -35,15 +36,17 @@ Chaque exigence porte un identifiant de la forme `SPEC-<DOMAINE>-NNN`, numérot�
 | `STORE`, `WEAR`, `A11Y`, `LEGAL`, `SEC` | conformite-stores-et-accessibilite.md |
 | `ATH` | fonctionnel-athlete.md |
 | `COACH` | fonctionnel-coach.md |
-| `PERF`, `DISP`, `OFF`, `OBS`, `BKP`, `NFSEC`, `I18N` | non-fonctionnel.md |
+| `PERF`, `DISP`, `OFF`, `OBS`, `BKP`, `NFSEC`, `I18N`, `SEO` | non-fonctionnel.md |
 
 ### Statut (constaté dans le code)
 
 | Statut | Signification |
 |--------|---------------|
-| **existant** | Implémenté. Le chemin de fichier est cité. |
+| **fait** | Implémenté. Le chemin de fichier ou la route est cité. |
 | **partiel** | Une partie existe. L'écart est décrit. |
 | **à faire** | Rien dans le code. |
+
+Dans les critères d'acceptation, `[x]` signale un critère vérifié dans le code, `[ ]` un critère qui reste à faire.
 
 ### Priorité
 
@@ -68,6 +71,72 @@ Une exigence doit être testable. Si aucun critère vérifiable ne peut être é
 ### Mention juridique
 
 La mention **⚖️ À valider par un juriste / DPO** signale un point juridique. Ces documents ne remplacent pas un avis juridique. Ils indiquent ce que le code fait et ce qu'il faudrait vraisemblablement faire.
+
+## Livré dans la nuit du 17 au 18/12/2026
+
+Vérifié dans le code de `chore/nightly-qol-2026-12-18`. Détail et déploiement : [notes de version](../release-notes/2026-12-18-nightly.md).
+
+| Fonction | Exigence | Statut |
+|----------|----------|--------|
+| Import Hevy / Strong avec revue des exercices et doublons ignorés | SPEC-ATH-003 | fait |
+| Objectif calorique adaptatif (carte « Ajuster mon objectif ») | SPEC-ATH-015 | partiel (envoi au coach) |
+| Export RGPD en libre-service (ZIP JSON + CSV) | SPEC-RGPD-004, SPEC-ATH-012 | fait (restes listés) |
+| Suppression de compte complète (Stripe, fichiers) + page publique | SPEC-RGPD-005, SPEC-STORE-005, SPEC-ATH-021 | partiel / fait |
+| Consentement explicite aux données de santé (Health Connect) | SPEC-RGPD-002 | partiel |
+| Centre d'aide athlète (`/help/athlete`) | SPEC-ATH-019 | fait |
+| Centre d'aide coach (`/help/coach`) et liens « ? » | SPEC-COACH-009 | fait |
+| Catalogue générique RCoach d'aliments du sportif | SPEC-ATH-020 | fait |
+| Bloc « Qui a besoin de vous » (watchlist coach) | SPEC-COACH-011 | partiel (sans alertes envoyées) |
+| Bilan de la semaine sur la fiche client | SPEC-COACH-010 | partiel (pas de vue multi-clients) |
+| Section Rétention des statistiques coach | SPEC-COACH-015 | partiel (CA, cohortes) |
+| App montre : robustesse, accessibilité, confort | SPEC-ATH-009, SPEC-WEAR-001 | partiel |
+| Correctifs de l'audit sécurité, phase 1 | SPEC-SEC-005 | partiel (phase 2 à déployer) |
+| Accessibilité (contrastes, focus, graphiques, cibles 44 px) | SPEC-A11Y-002 | partiel |
+| SEO / GEO (prérendu vérifié, JSON-LD, llms.txt, catalogue, calculateurs, blog) | SPEC-SEO-001 à 003 | fait |
+
+## Reste à faire, par priorité
+
+Liste consolidée des exigences `partiel` ou `à faire`, avec l'écart principal. Le détail est dans chaque fichier.
+
+### P0 — avant la prochaine publication en production
+
+| Exigence | Ce qui manque |
+|----------|---------------|
+| SPEC-SEC-005 | Déployer la phase 1 (en cours), puis la phase 2 (`nightly/security-phase2`, à remettre à jour sur l'état final) après adoption de la nouvelle APK. Ré-authentification avant `account-delete`. |
+| SPEC-RGPD-002 | Consentement santé seulement pour Health Connect : rien pour le poids et la nutrition, pas de table versionnée, pas de contrôle dans les permissions `insert`. |
+| SPEC-RGPD-005 | Règle pour l'identité saisie par le coach (`coach_clients`), liste des données conservées (facturation), test « aucune ligne résiduelle ». |
+| SPEC-RGPD-007 | Région Nhost exacte dans la politique, DPA archivés, test de liste blanche des domaines appelés. |
+| SPEC-RGPD-009 | FC visible du coach sans opt-in, nutrition lisible par les amis, FC publiée sur le lien de partage sans option. |
+| SPEC-RGPD-011 | Art. 9 non nommé, durées non chiffrées, pas de contact vie privée dédié. |
+| SPEC-STORE-001, 003, 004 | Tableau permission → écran, `READ_EXERCISE` à justifier ou retirer, déclarations Health apps et Data safety dans la Play Console. |
+| SPEC-STORE-005 | Renseigner `https://rcoach.fr/legal/suppression-compte` dans la Play Console (action manuelle). |
+| SPEC-STORE-006 | Notifications temps réel Google Play (RTDN) absentes. |
+| SPEC-LEGAL-001, 002 | Variables `VITE_LEGAL_*` (directeur, hébergeurs, médiateur) à renseigner au build ; identité de l'EI ; prix et case de renonciation à la rétractation. ⚖️ |
+| SPEC-SEC-001 | Refresh token toujours en clair dans les Preferences (seule l'exclusion des sauvegardes est faite). |
+| SPEC-DISP-002 | `down.sql` testés, contrôle des opérations GraphQL de l'APK N-2. |
+| SPEC-BKP-001 | Sauvegardes Nhost à vérifier et documenter. |
+| SPEC-NFSEC-001 | Scan de secrets en CI, procédure de rotation (dont `NHOST_JWT_SECRET`). |
+
+### P1 — sous 3 mois
+
+| Exigence | Ce qui manque |
+|----------|---------------|
+| SPEC-RGPD-001, 003, 006, 008, 010, 012, 013, 014 | Registre, versions des CGU, purges planifiées (aucun cron trigger), garde-fous HDS, DPA coach, âge à l'inscription, procédure de violation, AIPD. ⚖️ |
+| SPEC-STORE-002, 008 | Page `/legal/health-connect` ; agents : scopes santé en clair et journal visible. |
+| SPEC-WEAR-001 | Mode ambiant, captures store, test sur vraie montre. |
+| SPEC-A11Y-001, 002 | `@axe-core/playwright` absent ; règle ESLint `jsx-a11y` absente ; information portée par la couleur à auditer. |
+| SPEC-LEGAL-004 | Planchers par sexe, borne de perte de 1 %/semaine, test des termes interdits, IMC < 18,5. |
+| SPEC-SEC-002, 003, 004 | CSP à passer en mode bloquant (avec `report-to`), HSTS `includeSubDomains`, CORS en liste blanche, contrôles MASVS restants. |
+| SPEC-PERF-001, 002, 003 | Lighthouse CI, budget de bundle (`size-limit`), mesures de réactivité. |
+| SPEC-DISP-003 | e2e et builds Gradle (téléphone et montre) en CI, contrôle des `versionCode`. |
+| SPEC-OBS-001, SPEC-NFSEC-002 | Suivi des erreurs, revue de sécurité périodique datée. |
+| SPEC-ATH-013, 014, 017 | Rappels intelligents, hors ligne complet, check-in hebdomadaire. |
+| SPEC-COACH-010, 011, 013, 014 | Vue « Bilans de la semaine » multi-clients et commentaire envoyé, alertes envoyées et configurables, messagerie, check-ins. |
+| SPEC-SEO-004 | Robots IA bloqués par Cloudflare (AI Crawl Control) alors que `robots.txt` les autorise (action manuelle). |
+
+### P2 — souhaitable
+
+SPEC-ATH-015 (envoi de la proposition au coach), SPEC-ATH-016, SPEC-ATH-018, SPEC-COACH-012, SPEC-COACH-015 (chiffre d'affaires, cohortes), SPEC-COACH-016, SPEC-COACH-017, SPEC-A11Y-003, SPEC-LEGAL-003, SPEC-DISP-001, SPEC-OBS-002, SPEC-OBS-003, SPEC-BKP-002, SPEC-I18N-001.
 
 ## Maintenance
 

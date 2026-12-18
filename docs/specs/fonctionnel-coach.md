@@ -1,7 +1,7 @@
 # Spécifications fonctionnelles — espace coach
 
 - **Périmètre** : `/coach/**`. Pensé d'abord pour le web, et entièrement utilisable sur mobile (`.cursor/rules/31-rcoach-responsive.mdc`, `70-rcoach-coach.mdc`).
-- **Base du constat** : `a308d29`, le 17/12/2026.
+- **Base du constat** : `a308d29`, le 17/12/2026 ; mis à jour sur `chore/nightly-qol-2026-12-18` (`8723daa6`), le 18/12/2026.
 - **Conventions** : voir [README.md](README.md).
 
 **Modèle économique constaté**
@@ -13,29 +13,32 @@
 
 ### SPEC-COACH-001 — Accès et onboarding coach
 
-- **Priorité** : P0 | **Statut** : existant
+- **Priorité** : P0 | **Statut** : fait
   - `src/lib/coach/coach-access.ts`
   - `src/routes/coach_.bienvenue.tsx`
   - `src/routes/app/profile/coach-pro.tsx`
-- **Description** : seuls les profils de rôle coach (ou les deux rôles) accèdent à `/coach`. Les autres sont redirigés vers `/pour-les-coachs`. Le premier accès ouvre un parcours d'accueil, puis le coach renseigne son profil professionnel (activité, spécialités).
+  - « Pour bien démarrer » sur le tableau de bord : `src/components/coach-onboarding/CoachDashboardOnboarding.tsx`, `src/lib/coach/coach-onboarding.ts` (e2e `e2e/coach/coach-next-steps.spec.ts`)
+- **Description** : seuls les profils de rôle coach (ou les deux rôles) accèdent à `/coach`. Les autres sont redirigés vers `/pour-les-coachs`. Le premier accès ouvre un parcours d'accueil, puis le coach renseigne son profil professionnel (activité, spécialités). Le tableau de bord affiche ensuite une liste « Pour bien démarrer » avec l'état fait de chaque étape, jusqu'au premier programme assigné. La déconnexion mène à la page de connexion (e2e `e2e/coach/coach-navigation.spec.ts`).
 - **Critères d'acceptation** :
   - [ ] Un athlète simple qui ouvre `/coach` est redirigé (test e2e).
   - [ ] Le parcours d'accueil n'est affiché qu'une seule fois.
 
 ### SPEC-COACH-002 — Invitation et consentement de l'athlète
 
-- **Priorité** : P0 | **Statut** : existant
+- **Priorité** : P0 | **Statut** : fait
   - `functions/coach-invite`, `functions/coach-invite-respond`
   - `src/lib/coach/client-invitations.ts`
   - Code d'invitation : `PendingInviteCodeClaim`
 - **Description** : le coach invite un athlète par email ou par code. L'athlète accepte ou refuse. Le coach peut relancer l'invitation après un délai minimal. Le partage du poids et de la nutrition se fait sur opt-in de l'athlète (`share_body_metrics`, `share_nutrition`). Le coach peut demander ce partage au plus une fois tous les 7 jours.
+- **Ajouts du 18/12/2026** : invitations plafonnées et nom affiché assaini (`functions/coach-invite`, `functions/_coach/invite-email.ts`) ; bouton « Copier le code » sur les invitations en attente ; le profil d'un athlète n'est lisible que pour une relation réelle (metadata `public_profiles.yaml`).
 - **Critères d'acceptation** :
   - [ ] Aucune donnée de l'athlète n'est visible avant son acceptation. Couvert par la matrice de permissions `src/lib/permissions`.
   - [ ] Quand la relation se termine, les deux opt-in sont remis à `false` par un trigger.
+  - [ ] « Restaurer » un client parti (relation `archived` repassée en `pending`) ne doit plus rouvrir son profil au coach sans nouvel accord : trigger qui remet `athlete_id` à NULL (constat de la revue du 18/12, `docs/deploiement-securite-2026-12.md`, à valider côté produit).
 
 ### SPEC-COACH-003 — Portefeuille clients et tableau de bord
 
-- **Priorité** : P0 | **Statut** : existant
+- **Priorité** : P0 | **Statut** : fait
   - `src/routes/coach/index.tsx`
   - `src/components/coach/CoachClientsPage.tsx`
   - `src/lib/coach/client-attention.ts`
@@ -43,13 +46,15 @@
   - liste des clients avec un niveau de risque (`computeEngagementRisk`) ;
   - séances récentes ;
   - liste « clients à relancer » (aucune séance depuis 7 jours) ;
-  - rédacteur de posts diffusés dans le fil de tous les athlètes actifs.
+  - rédacteur de posts diffusés dans le fil de tous les athlètes actifs (confirmation avant retrait, Ctrl/⌘ + Entrée, portée affichée) ;
+  - bloc « Qui a besoin de vous » (SPEC-COACH-011) ;
+  - recherche par nom ou email dans la liste clients, confirmation d'archivage, squelettes de chargement et état d'erreur distinct de l'état vide (`CoachClientsPage.tsx`, e2e `e2e/coach/coach-clients-list-ux.spec.ts`, `e2e/coach/coach-loading-skeleton.spec.ts`).
 - **Critères d'acceptation** :
   - [ ] Avec 100 clients, le tableau de bord s'affiche en moins de 2 s (voir SPEC-PERF-003).
 
 ### SPEC-COACH-004 — Fiche client
 
-- **Priorité** : P0 | **Statut** : existant
+- **Priorité** : P0 | **Statut** : fait
   - `src/routes/coach/clients/$athleteId.tsx`
   - `src/components/coach/insights/ClientInsightTiles.tsx`
   - `src/lib/coach/body-metrics.ts`
@@ -66,7 +71,7 @@
 
 ### SPEC-COACH-005 — Programmes et prescriptions
 
-- **Priorité** : P0 | **Statut** : existant
+- **Priorité** : P0 | **Statut** : fait
   - Programmes : `src/routes/coach/programs/**`, `src/lib/coach/program-*.ts`
   - Prescriptions : `src/routes/coach/prescriptions/$prescriptionId.tsx`
 - **Description** :
@@ -81,16 +86,16 @@
 
 ### SPEC-COACH-006 — Notifications du coach
 
-- **Priorité** : P1 | **Statut** : existant
+- **Priorité** : P1 | **Statut** : fait
   - In-app : `src/lib/coach/coach-events.ts`, `useCoachEvents`
   - Email : `functions/coach-event-notify`, `useCoachNotificationSettings`
-- **Description** : événements in-app pour l'acceptation d'une invitation, le départ d'un athlète et une séance terminée. Pour l'acceptation et le départ, un email peut aussi être envoyé (désactivable).
+- **Description** : événements in-app pour l'acceptation d'une invitation, le départ d'un athlète et une séance terminée. Pour l'acceptation et le départ, un email peut aussi être envoyé (désactivable). La notification « A quitté le suivi » s'ouvre et se marque lue (`src/components/coach/CoachClientsPage.tsx`, `src/lib/coach/client-invitations.ts`, e2e `e2e/coach/coach-client-left-notification.spec.ts`).
 - **Critères d'acceptation** :
   - [ ] Chaque type d'email est désactivable individuellement. Aucun email n'est envoyé si le réglage est désactivé (test unitaire).
 
 ### SPEC-COACH-007 — Registre de facturation manuel
 
-- **Priorité** : P2 | **Statut** : existant
+- **Priorité** : P2 | **Statut** : fait
   - `src/lib/coach/client-billing.ts`
   - `ClientBillingTile`
   - table `coach_client_charges`
@@ -100,7 +105,7 @@
 
 ### SPEC-COACH-008 — Administration (rôle admin)
 
-- **Priorité** : P2 | **Statut** : existant
+- **Priorité** : P2 | **Statut** : fait
   - `src/routes/coach/admin/index.tsx`
   - `functions/admin-kpi`
   - `src/routes/coach/validate-product-renames/index.tsx`
@@ -112,9 +117,13 @@
 
 ### SPEC-COACH-009 — Pages d'aide coach
 
-- **Priorité** : P1 | **Statut** : à faire. `src/routes/help.tsx` ne contient qu'une FAQ générale de 4 questions.
+- **Priorité** : P1 | **Statut** : fait
+  - Routes : `/help/coach` et `/help/coach/$slug` (`src/routes/help/coach/`), shell marketing `src/routes/help/route.tsx`
+  - 13 guides MDX : `src/content/help/coach/*.mdx` (dont tableau de bord, fiche client, maintien calorique, statistiques)
+  - Liens « ? » : `src/components/help/CoachHelpLink.tsx` (navigation, en-têtes de page, tuile Maintien calorique estimé)
+  - e2e : `e2e/public/help-coach.spec.ts`
 - **Critères d'acceptation** :
-  - [ ] Une section `/help/coach` (prérendue, indexable) contient une page par fonction :
+  - [x] Une section `/help/coach` (prérendue, indexable) contient une page par fonction :
     - inviter un athlète ;
     - demander le partage des données ;
     - créer, assigner et modifier un programme ;
@@ -122,16 +131,17 @@
     - lire la fiche client (signification du risque, de l'adhérence, du TDEE) ;
     - publier un post ;
     - tenir le registre de facturation ;
-    - fin de relation et données.
-  - [ ] Chaque écran coach propose un lien contextuel « ? » vers la page d'aide correspondante.
-  - [ ] Chaque page d'aide a un H1, un canonical et des données structurées `FAQPage` ou `HowTo`. Le prérendu les vérifie.
-  - [ ] Test e2e : le lien d'aide de la fiche client ouvre la bonne page.
+    - fin de relation et données (traité dans les guides « Démarrer » et « Facturation client », pas de page dédiée).
+  - [ ] Chaque écran coach propose un lien contextuel « ? » vers la page d'aide correspondante. Fait pour la navigation, le tableau de bord et les écrans clés ; pas vérifié écran par écran.
+  - [x] Chaque page d'aide a un H1, un canonical et des données structurées `FAQPage` (+ `BreadcrumbList`). Le prérendu vérifie H1 et canonical.
+  - [x] Test e2e : le lien d'aide de la fiche client (tuile Maintien calorique estimé) ouvre la bonne page.
 
 ### SPEC-COACH-010 — Bilan hebdomadaire automatique
 
 - **Priorité** : P1 | **Statut** : partiel. Le bilan par client existe sur la fiche, calculé à la volée ; la vue de tous les clients et l'envoi in-app restent à faire.
   - Tuile « Bilan de la semaine » de la fiche client : `src/components/coach/insights/ClientWeeklyReviewTile.tsx`, calcul pur testé `src/lib/coach/client-weekly-review.ts` (réutilise `client-insights`). Semaine navigable (15 semaines en arrière), séances réalisées vs prévues (et à venir), régularité, volume et variation, records (1RM estimé vs 4 mois d'historique), FC moyenne ; calories et protéines vs objectifs et évolution du poids **uniquement si l'athlète les partage**, sinon « Non partagé par l'athlète ».
   - « Copier le bilan » (texte français prêt à coller) et « Envoyer par email » (`mailto:` prérempli si une adresse est connue). Aucune requête dédiée : données de `useCoachClientInsights` (seul ajout : `protein_pct`, déjà lisible par le coach sous opt-in nutrition).
+  - e2e : `e2e/coach/client-weekly-review.spec.ts`.
   - Choix documenté : génération **à la volée** à l'ouverture de la fiche, pas de cron ni de table. Restent : vue « Bilans de la semaine » multi-clients, commentaire du coach envoyé en `coach_event`, réponses au check-in (SPEC-COACH-014).
 - **Description** : chaque lundi, un bilan est préparé pour chaque client actif à partir des données déjà calculées dans `ClientInsightTiles`. Il contient :
   - les séances réalisées par rapport aux séances prescrites ;
@@ -148,7 +158,7 @@
 ### SPEC-COACH-011 — Alertes d'adhérence proactives
 
 - **Priorité** : P1 | **Statut** : partiel. Les listes de risque et de clients à relancer existent, mais aucune alerte n'est envoyée.
-  - Bloc « Qui a besoin de vous » du tableau de bord : `src/lib/coach/coach-watchlist.ts` (seuils `WATCHLIST_THRESHOLDS`, calcul pur testé), `CoachWatchlist`. Signaux affichés sans envoi : aucune séance depuis 7 jours, séances prévues non faites cette semaine, fréquence divisée par deux par rapport aux 4 semaines précédentes, programme terminé sans suivant, invitation sans réponse depuis plus de 5 jours. Calculé sur les requêtes existantes du tableau de bord, sans donnée soumise à l'opt-in. Reste à faire : règles configurables, `coach_event`, email récapitulatif, RPE et nutrition.
+  - Bloc « Qui a besoin de vous » du tableau de bord : `src/lib/coach/coach-watchlist.ts` (seuils `WATCHLIST_THRESHOLDS`, calcul pur testé), `CoachWatchlist`. Signaux affichés sans envoi : aucune séance depuis 7 jours, séances prévues non faites cette semaine, fréquence divisée par deux par rapport aux 4 semaines précédentes, programme terminé sans suivant, invitation sans réponse depuis plus de 5 jours. Calculé sur les requêtes existantes du tableau de bord, sans donnée soumise à l'opt-in. Reste à faire : règles configurables, `coach_event`, email récapitulatif, RPE et nutrition. e2e : `e2e/coach/coach-watchlist.spec.ts`.
 - **Critères d'acceptation** :
   - [ ] Les règles sont configurables par le coach. Valeurs par défaut :
     - aucune séance depuis 5 jours alors qu'une séance était prescrite ;
@@ -199,6 +209,7 @@
   - [ ] Cohortes par mois d'arrivée : part des clients encore actifs à 1, 3 et 6 mois.
   - [x] Les chiffres sont calculés par des fonctions pures testées (`src/lib/coach/coach-retention.ts`). Il n'y a pas de requête SQL ad hoc dans les composants : une requête GraphQL bornée (`GetCoachRetention` : clients actifs, 12 mois, plafond de 10 000 séances, champs minimaux).
   - [x] Opt-in respecté : seules les relations `coach_clients`, les séances et les programmes sont lus, jamais la nutrition ni le poids.
+- **Implémentation** : `src/components/coach/insights/CoachRetentionSection.tsx`, page `src/routes/coach/analytics/index.tsx`, e2e `e2e/coach/coach-retention.spec.ts`.
 - **Règles de calcul** :
   - Client compté : relation acceptée au moins une fois (`athlete_id` renseigné), active ou archivée, hors profil sportif du coach. Les invitations en attente ou archivées sans réponse sont exclues.
   - Arrivée = `created_at` de la relation (date d'invitation : la date d'acceptation n'est pas stockée) ; départ = `archived_at`. Une relation réactivée efface `archived_at` : le client est compté suivi en continu.

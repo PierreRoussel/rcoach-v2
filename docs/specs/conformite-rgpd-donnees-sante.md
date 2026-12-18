@@ -2,7 +2,7 @@
 
 > **⚖️ À valider par un juriste / DPO.** Ce document décrit l'état du code et les obligations probables. Il ne remplace pas un avis juridique. Pour les qualifications juridiques (donnée de santé, responsable de traitement, HDS), il expose les critères mais ne tranche pas.
 
-Constat effectué sur la base `a308d29` (17/12/2026).
+Constat effectué sur la base `a308d29` (17/12/2026), mis à jour sur `chore/nightly-qol-2026-12-18` (`8723daa6`) le 18/12/2026.
 
 ## 1. Contexte
 
@@ -72,19 +72,19 @@ Le registre de l'art. 30 RGPD n'existe pas dans le dépôt. Le tableau ci-dessou
   - seul le premier horodatage est conservé (COALESCE), sans version du document ;
   - la connexion Google depuis la page de connexion ne présente pas la case, et le consentement est enregistré implicitement au callback (`src/routes/auth/verify.tsx`) ;
   - si le backend n'est pas migré, l'erreur est avalée (`src/lib/legal/record-legal-consent.ts`).
-- **Données de santé.** Aucun consentement explicite distinct n'est recueilli. L'activation de Health Connect n'est qu'un drapeau `localStorage` (`src/lib/health/health-connect-preferences.ts`). La politique de confidentialité (`src/content/legal/privacy.ts`, l. 34-39) ne cite pas l'art. 9.
+- **Données de santé.** Depuis le 18/12/2026, l'activation de Health Connect exige de cocher une case non pré-cochée qui nomme l'art. 9 (`src/lib/health/health-data-consent.ts`, `src/components/health/HealthConnectProfileCard.tsx`). L'horodatage est enregistré dans `profiles.health_data_consent_at` par la fonction `record_health_data_consent` (migration `1766051234000_health_data_consent`) et remis à NULL au retrait. Rien n'est demandé pour le poids, les mesures et la nutrition. La politique de confidentialité (`src/content/legal/privacy.ts`) ne cite toujours pas l'art. 9.
 - **Traceurs.** Aucun outil d'analytics ni de suivi d'erreurs tiers (`src/lib/analytics/track-event.ts` émet seulement un `CustomEvent` local). Aucun bandeau cookies n'est donc requis aujourd'hui.
 
 ### SPEC-RGPD-002 — Consentement explicite aux données de santé
 
-- **Priorité** : P0 | **Statut** : à faire
+- **Priorité** : P0 | **Statut** : partiel — Health Connect seulement : `src/lib/health/health-data-consent.ts`, `src/components/health/HealthConnectProfileCard.tsx`, migration `1766051234000_health_data_consent`, fonction `record_health_data_consent` (metadata `public_record_health_data_consent.yaml`). Copie locale `rcoach:health_data_consent_at` purgée à la déconnexion (`src/lib/auth/sign-out.ts`). Tests : `src/lib/health/health-data-consent.test.ts`.
 - **Description** : avant la première saisie d'une donnée de santé, l'application recueille un consentement explicite, distinct des CGU, granulaire et retirable. Les données concernées sont :
   - le poids ou les mesures (T3) ;
   - la nutrition (T5) ;
   - la connexion à Health Connect (T4).
 - **Critères d'acceptation** :
-  - [ ] Écran dédié (onboarding, ou premier accès au module) avec une case non pré-cochée par finalité : « mesures corporelles », « nutrition », « fréquence cardiaque ». Le texte nomme l'art. 9 et le retrait possible.
-  - [ ] Table `health_consents` (user_id, finalité, version du texte, accordé_le, retiré_le), en migration additive. Le refus n'empêche pas d'utiliser le journal d'entraînement.
+  - [ ] Écran dédié (onboarding, ou premier accès au module) avec une case non pré-cochée par finalité : « mesures corporelles », « nutrition », « fréquence cardiaque ». Le texte nomme l'art. 9 et le retrait possible. **Fait pour Health Connect uniquement** (case unique séances + FC, à chaque activation) ; rien pour le poids, les mesures et la nutrition.
+  - [ ] Table `health_consents` (user_id, finalité, version du texte, accordé_le, retiré_le), en migration additive. Le refus n'empêche pas d'utiliser le journal d'entraînement. Aujourd'hui : une seule colonne `profiles.health_data_consent_at`, sans version du texte ni historique ; elle n'est pas lisible par le rôle `user` (donc absente de l'export, voir RGPD-004).
   - [ ] Retrait depuis Profil → Confidentialité. Après le retrait :
     - la collecte s'arrête ;
     - l'utilisateur choisit de supprimer ou de conserver l'historique ;
@@ -108,13 +108,13 @@ Le registre de l'art. 30 RGPD n'existe pas dans le dépôt. Le tableau ci-dessou
 | Information | Politique publiée sur `/legal/privacy`. Plusieurs éléments sont **incomplets** (voir RGPD-011). | `src/content/legal/privacy.ts` |
 | Accès / portabilité | **Existant** en libre-service : Profil → Compte et sécurité → Aide & légal → « Exporter mes données » (archive ZIP générée sur l'appareil). Demande par email au support pour le reste (horodatages de consentement, fichiers). | `src/components/profile/AccountDataExportSection.tsx`, `src/lib/legal/data-export/` |
 | Rectification | En libre-service pour le profil, les mesures et les séances | écrans profil, journal |
-| Effacement | **Existant** en application : `delete_my_account()` supprime `auth.users`, et ~50 FK partent en cascade. **Lacunes** : fichiers de stockage, abonnements, page web publique. | `src/components/profile/AccountLegalSupportSection.tsx`, `src/lib/legal/delete-my-account.ts`, migration `1744700000000_fix_hasura_jwt_user_id` |
-| Retrait du consentement | Absent pour la santé (aucun consentement recueilli) ; Health Connect révocable depuis Android | — |
+| Effacement | **Fait** en application et documenté en public : function `account-delete` (résiliation Stripe, `delete_my_account()` avec ~50 FK en cascade, fichiers des buckets `avatars` et `feed-photos`), avertissement Google Play, page `/legal/suppression-compte`. **Lacunes** : voir RGPD-005. | `functions/account-delete/index.ts`, `functions/_account/`, `src/lib/legal/delete-my-account.ts`, `src/routes/legal/suppression-compte.tsx` |
+| Retrait du consentement | Health Connect : la déconnexion remet `health_data_consent_at` à NULL ; révocable aussi depuis Android. Rien pour le poids et la nutrition (aucun consentement recueilli). | `src/lib/health/health-data-consent.ts` |
 | Opposition / limitation | Par email | — |
 
 ### SPEC-RGPD-004 — Export des données en libre-service
 
-- **Priorité** : P1 | **Statut** : existant (v1 côté client) — reste : consentements serveur, photos
+- **Priorité** : P1 | **Statut** : fait (v1 côté client) — reste : consentements serveur, photos
 - **Description** : l'utilisateur télécharge toutes ses données dans un format structuré (art. 15 et 20).
 - **Implémentation** : `src/lib/legal/data-export/` (requêtes paginées `EXPORT_MY_*` dans `operations.ts`, assemblage JSON/CSV, ZIP `fflate` chargé à la demande), bouton `AccountDataExportSection`. Android : fichier écrit dans le cache de l'app (plugin local `RcoachCacheFile`, `CacheFilePlugin.java`) puis feuille de partage (`src/lib/device/save-file.ts`).
 - **Critères d'acceptation** :
@@ -131,11 +131,13 @@ Le registre de l'art. 30 RGPD n'existe pas dans le dépôt. Le tableau ci-dessou
 
 ### SPEC-RGPD-005 — Effacement complet
 
-- **Priorité** : P0 | **Statut** : partiel — `public.delete_my_account()`
+- **Priorité** : P0 | **Statut** : partiel — `functions/account-delete/index.ts`, `functions/_account/account-deletion.ts`, `functions/_account/storage.ts`, `public.delete_my_account()`
 - **Description** : la suppression de compte efface toutes les données personnelles, fichiers compris, et traite les abonnements en cours.
+- **Ordre constaté** (`account-delete`) : résiliation Stripe programmée en fin de période, puis `delete_my_account` avec le jeton de l'utilisateur, puis résiliation Stripe immédiate, puis suppression des fichiers. Un échec de suppression annule la résiliation programmée. Tests : `functions/_account/account-deletion.test.ts`, `functions/_billing/stripe-cancel.test.ts`, `src/lib/legal/delete-my-account.test.ts`, e2e `e2e/athlete/account-deletion-billing.spec.ts`.
 - **Critères d'acceptation** :
-  - [ ] Les fichiers `storage.files` de l'utilisateur sont supprimés : avatars, photos du fil, médias uploadés. Aujourd'hui aucune migration ni fonction ne les supprime.
-  - [ ] Abonnement Stripe actif : il est annulé côté Stripe (`cancel_at_period_end` ou annulation immédiate, selon les CGV) **avant** la suppression. Abonnement Play actif : l'utilisateur est averti qu'il doit l'annuler dans Google Play, avec un lien direct.
+  - [x] Les fichiers `storage.files` de l'utilisateur sont supprimés : buckets `avatars` et `feed-photos` (`PERSONAL_STORAGE_BUCKETS`). Les autres buckets (illustrations et médias d'exercices) ne sont pas traités.
+  - [x] Abonnement Stripe actif : il est résilié côté Stripe avant la suppression, puis immédiatement après. Abonnement Play actif : l'utilisateur est averti qu'il doit l'annuler dans Google Play, avec le lien « Gérer mes abonnements Google Play » (`AccountLegalSupportSection.tsx`).
+  - [ ] Ré-authentification : aujourd'hui un jeton d'accès valide suffit (constat de la revue du 18/12). Exiger un jeton récent, puis retirer `delete_my_account` du rôle `user` en phase 2 de sécurité.
   - [ ] Les lignes `coach_clients` dont l'athlète est la personne supprimée et qui contiennent des données d'identité saisies par le coach sont traitées selon la règle décidée en RGPD-010. Test de contrat existant à étendre : `src/lib/permissions/account-deletion-contract.test.ts`.
   - [ ] Les données conservées pour obligation légale (pièces de facturation) sont listées dans la politique, avec leur durée.
   - [ ] Test : après suppression, aucune ligne ne référence l'`id` supprimé dans les tables du §2 (hors colonnes `SET NULL` documentées).
@@ -162,7 +164,7 @@ Le registre de l'art. 30 RGPD n'existe pas dans le dépôt. Le tableau ci-dessou
 | Google | OAuth, Play Billing, Health Connect (local à l'appareil) | Mondial | Oui (DPF) | Oui |
 | Stripe | Paiement web | UE / États-Unis | Oui (DPF / CCT) | Oui |
 | Anthropic | IA (modèle `claude-haiku-5-5`, `functions/_shared/anthropic.ts`) | États-Unis | Oui (CCT) | Oui |
-| **Resend** | Emails transactionnels coach (`functions/_coach/invite-email.ts`) | États-Unis | Oui | **Non** |
+| **Resend** | Emails transactionnels coach (`functions/_coach/invite-email.ts`) | États-Unis | Oui | Oui (depuis le 18/12/2026) |
 | Open Food Facts | Recherche produits (proxy `functions/open-food-facts.ts`, sans donnée personnelle) | France | Non | Oui |
 
 ### SPEC-RGPD-007 — Liste des sous-traitants exacte et contrats
@@ -170,7 +172,7 @@ Le registre de l'art. 30 RGPD n'existe pas dans le dépôt. Le tableau ci-dessou
 - **Priorité** : P0 | **Statut** : partiel
 - **Description** : la politique liste tous les sous-traitants, avec leur pays et le mécanisme de transfert, et un DPA est signé avec chacun.
 - **Critères d'acceptation** :
-  - [ ] Resend ajouté dans `src/content/legal/privacy.ts` et dans le formulaire Data safety.
+  - [ ] Resend ajouté dans `src/content/legal/privacy.ts` (**fait**, ⚖️ à valider DPO) et dans le formulaire Data safety (à faire : absent de `docs/play-store-compliance.md`).
   - [ ] La région Nhost effective est vérifiée et écrite dans la politique (ex. « Francfort, Allemagne »).
   - [ ] Un DPA ou les conditions de traitement sont archivés pour chaque sous-traitant (hors dépôt). La date de vérification est notée dans le registre.
   - [ ] Test unitaire : les domaines appelés par `functions/**` (`fetch('https://…')`) font partie d'une liste blanche documentée. Ce test échoue si un nouveau domaine apparaît sans mise à jour de la liste.
@@ -211,8 +213,8 @@ L'article L.1111-8 du Code de la santé publique impose un hébergeur certifié 
 - **Coach actif, sans opt-in** : séances, séries, **fréquence cardiaque** (`public_workout_heart_rate.yaml`), profil, badges, programmes, prescriptions.
 - **Coach actif, sur opt-in de l'athlète** (`coach_clients.share_body_metrics`, `share_nutrition`, migration `1766010000000_coach_data_sharing_opt_in`) : poids, tour de taille, mesures, nutrition. Les flags sont réinitialisés quand la relation se termine.
 - **Amis acceptés** : lecture de `meal_log_entries` **sans opt-in** (`public_meal_log_entries.yaml`).
-- **Public (lien de partage d'une séance)** : fréquence cardiaque de la séance partagée.
-- **Texte obsolète** : la politique (`privacy.ts` l. 26) indique que le coach voit « séances, journal alimentaire et poids tant que la relation est active ». C'est faux depuis l'opt-in.
+- **Public (lien de partage d'une séance)** : fréquence cardiaque de la séance partagée. Depuis le 18/12/2026, la séance n'est lisible que par son jeton, via la fonction `get_shared_workout` (migration `1766190200000_get_shared_workout`) ; le rôle `public` ne peut plus lister les séances partagées une fois la phase 2 de sécurité déployée (en phase 1, des droits de compatibilité restent pour l'ancien APK, sans FC : voir `docs/deploiement-securite-2026-12.md`).
+- **Texte corrigé** : la politique décrit maintenant la visibilité coach d'après les permissions (séances et FC tant que la relation est active, mesures et nutrition seulement sur opt-in) et les données saisies par le coach. ⚖️ À valider DPO.
 
 ### SPEC-RGPD-009 — Partage de la fréquence cardiaque et de la nutrition sur opt-in
 
@@ -240,8 +242,8 @@ L'article L.1111-8 du Code de la santé publique impose un hébergeur certifié 
 - **Critères d'acceptation** :
   - [ ] Les données de santé sont nommées explicitement : poids, mesures, fréquence cardiaque, nutrition. La base est l'art. 9.2.a, et la politique dit comment retirer le consentement.
   - [ ] Les règles de visibilité coach, amis et public correspondent à la metadata Hasura (cf. RGPD-009).
-  - [ ] Les données saisies par le coach (identité, date de naissance, téléphone) sont mentionnées.
-  - [ ] Liste des sous-traitants à jour (RGPD-007). Durées chiffrées (RGPD-006). Les « journaux techniques : quelques semaines à quelques mois » deviennent une durée précise.
+  - [x] Les données saisies par le coach (identité, date de naissance, téléphone) sont mentionnées.
+  - [ ] Liste des sous-traitants à jour (RGPD-007 : Resend ajouté, région Nhost encore imprécise). Durées chiffrées (RGPD-006). Les « journaux techniques : quelques semaines à quelques mois » deviennent une durée précise.
   - [ ] Point de contact vie privée identifié (adresse dédiée ou DPO), et droit de définir des directives post-mortem (loi Informatique et Libertés, art. 85).
   - [ ] Test unitaire : chaque sous-traitant de la liste blanche (RGPD-007) apparaît dans le texte de la politique.
 
@@ -264,7 +266,8 @@ En France, l'âge du consentement numérique est fixé à 15 ans (loi Informatiq
 
 Mesures constatées :
 
-- JWT vérifié en RS256 / JWKS dans les fonctions (`functions/_billing/auth.ts`) ;
+- JWT vérifié en RS256 / JWKS dans les fonctions (`functions/_billing/auth.ts`) ; HS256 accepté seulement si `NHOST_JWT_SECRET` est de type `HS256` (audit H3) ;
+- recherche d'ami par fonction dédiée (`find_friend_profile`, 30 recherches par heure) au lieu d'un annuaire lisible ; risque résiduel à inscrire au registre : l'existence d'un compte reste déductible par email exact ;
 - jetons d'agents stockés hachés en SHA-256 (`functions/_agent/token-crypto.ts`) ;
 - signature HMAC du webhook Stripe vérifiée (`functions/_billing/stripe-webhook-signature.ts`) ;
 - permissions Hasura par ligne ;
