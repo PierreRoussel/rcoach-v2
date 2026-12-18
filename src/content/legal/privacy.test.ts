@@ -33,6 +33,12 @@ describe('privacy policy — corrections factuelles (SPEC-RGPD-007 / 011)', () =
     expect(section('sous-traitants')).toMatch(/wger/)
   })
 
+  it('liste Gravatar, image de profil par défaut attribuée par Nhost Auth', () => {
+    const processors = section('sous-traitants')
+    expect(processors).toMatch(/Gravatar/)
+    expect(processors).toMatch(/hachage MD5/)
+  })
+
   it('mentionne les données saisies par le coach', () => {
     const data = section('donnees')
     expect(data).toMatch(/date de naissance/)

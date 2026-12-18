@@ -84,6 +84,17 @@ export const ALLOWED_DOMAINS: readonly AllowedDomain[] = [
     csp: ['img-src'],
   },
   {
+    pattern: 'www.gravatar.com',
+    usage: 'data',
+    processor: 'Gravatar (Automattic Inc.)',
+    purpose: 'Image de profil par défaut des comptes email (URL `avatarUrl` attribuée par Nhost Auth)',
+    surfaces: ['web', 'android'],
+    privacyPolicyName: 'Gravatar',
+    inPrivacyPolicy: true,
+    csp: ['img-src'],
+    note: 'URL stockée en base (auth.users.avatar_url copiée dans profiles.avatar_url), absente du code source. Option Gravatar de Nhost Auth active par défaut (absente de nhost/config.yaml) : appel jugé inutile, à désactiver après validation.',
+  },
+  {
     pattern: 'oauth2.googleapis.com',
     usage: 'data',
     processor: 'Google',
