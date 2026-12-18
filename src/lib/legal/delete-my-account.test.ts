@@ -1,10 +1,16 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('@/lib/nhost/function-request', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/nhost/function-request')>()),
+  postNhostFunction: vi.fn(async () => ({ deleted: true })),
+}))
 
 import {
   accountDeletionBillingNotice,
+  deleteMyAccount,
   isAccountDeleteFunctionUnavailable,
 } from '@/lib/legal/delete-my-account'
-import { NhostFunctionError } from '@/lib/nhost/function-request'
+import { NhostFunctionError, postNhostFunction } from '@/lib/nhost/function-request'
 
 describe('accountDeletionBillingNotice', () => {
   it('demande de résilier dans le Play Store un abonnement Google Play en cours', () => {
@@ -36,5 +42,32 @@ describe('isAccountDeleteFunctionUnavailable', () => {
     expect(isAccountDeleteFunctionUnavailable(new NhostFunctionError('x', 502, null))).toBe(false)
     expect(isAccountDeleteFunctionUnavailable(new NhostFunctionError('x', 401, null))).toBe(false)
     expect(isAccountDeleteFunctionUnavailable(new Error('autre'))).toBe(false)
+  })
+})
+
+describe('deleteMyAccount', () => {
+  afterEach(() => {
+    vi.mocked(postNhostFunction).mockClear()
+  })
+
+  it('rafraîchit la session avant d’appeler la function (jeton expiré en arrière-plan)', async () => {
+    const nhost = {
+      refreshSession: vi.fn(async () => ({ accessToken: 'fresh', user: { id: 'u1' } })),
+      getUserSession: vi.fn(() => ({ accessToken: 'stale', user: { id: 'u1' } })),
+    }
+    await expect(deleteMyAccount(nhost as never)).resolves.toBe('u1')
+    expect(nhost.refreshSession).toHaveBeenCalledWith(60)
+    expect(postNhostFunction).toHaveBeenCalledWith('fresh', 'account-delete')
+  })
+
+  it('garde la session courante si le rafraîchissement échoue', async () => {
+    const nhost = {
+      refreshSession: vi.fn(async () => {
+        throw new Error('offline')
+      }),
+      getUserSession: vi.fn(() => ({ accessToken: 'current', user: { id: 'u1' } })),
+    }
+    await deleteMyAccount(nhost as never)
+    expect(postNhostFunction).toHaveBeenCalledWith('current', 'account-delete')
   })
 })

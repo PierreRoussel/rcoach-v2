@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import {
+  ACCOUNT_DELETE_FAILED_CANCEL_SCHEDULED_MESSAGE,
+  ACCOUNT_DELETE_FAILED_MESSAGE,
   AccountDeletionError,
   runAccountDeletion,
   shouldCancelStripeBeforeDeletion,
@@ -11,9 +13,13 @@ function deps(overrides: Partial<AccountDeletionDeps> = {}) {
   const calls: string[] = []
   const base: AccountDeletionDeps = {
     fetchSubscription: vi.fn(async () => null),
-    cancelStripeSubscriptions: vi.fn(async () => {
-      calls.push('stripe')
-      return 1
+    listStripeSubscriptions: vi.fn(async () => ['sub_1']),
+    setStripeCancelAtPeriodEnd: vi.fn(async (id: string, atPeriodEnd: boolean) => {
+      calls.push(`${atPeriodEnd ? 'schedule' : 'restore'}:${id}`)
+    }),
+    cancelStripeSubscriptionNow: vi.fn(async (id: string) => {
+      calls.push(`cancel:${id}`)
+      return true
     }),
     listPersonalStorageFileIds: vi.fn(async () => {
       calls.push('list')
@@ -28,6 +34,8 @@ function deps(overrides: Partial<AccountDeletionDeps> = {}) {
   }
   return { deps: { ...base, ...overrides }, calls }
 }
+
+const STRIPE_ACTIVE = { provider: 'stripe', status: 'active', provider_ref: 'cus_1' } as const
 
 describe('shouldCancelStripeBeforeDeletion', () => {
   it('résilie seulement un abonnement Stripe non résilié avec référence', () => {
@@ -48,15 +56,20 @@ describe('shouldCancelStripeBeforeDeletion', () => {
 })
 
 describe('runAccountDeletion', () => {
-  it('résilie Stripe, liste les fichiers, supprime le compte puis les fichiers', async () => {
-    const { deps: d, calls } = deps({
-      fetchSubscription: async () => ({ provider: 'stripe', status: 'active', provider_ref: 'cus_1' }),
-    })
+  it('programme la résiliation, supprime le compte, résilie immédiatement puis les fichiers', async () => {
+    const { deps: d, calls } = deps({ fetchSubscription: async () => ({ ...STRIPE_ACTIVE }) })
 
     const result = await runAccountDeletion('u1', d)
 
-    expect(calls).toEqual(['stripe', 'list', 'account', 'file:f1', 'file:f2'])
-    expect(d.cancelStripeSubscriptions).toHaveBeenCalledWith('cus_1')
+    expect(calls).toEqual([
+      'schedule:sub_1',
+      'list',
+      'account',
+      'cancel:sub_1',
+      'file:f1',
+      'file:f2',
+    ])
+    expect(d.listStripeSubscriptions).toHaveBeenCalledWith('cus_1')
     expect(d.listPersonalStorageFileIds).toHaveBeenCalledWith('u1')
     expect(result).toEqual({
       stripeSubscriptionsCanceled: 1,
@@ -65,17 +78,70 @@ describe('runAccountDeletion', () => {
     })
   })
 
-  it('ne supprime pas le compte si la résiliation Stripe échoue', async () => {
+  it('ne supprime pas le compte si Stripe est injoignable', async () => {
     const { deps: d } = deps({
-      fetchSubscription: async () => ({ provider: 'stripe', status: 'active', provider_ref: 'sub_1' }),
-      cancelStripeSubscriptions: async () => {
+      fetchSubscription: async () => ({ ...STRIPE_ACTIVE }),
+      setStripeCancelAtPeriodEnd: async () => {
         throw new Error('stripe down')
       },
     })
 
-    await expect(runAccountDeletion('u1', d)).rejects.toBeInstanceOf(AccountDeletionError)
+    const error = await runAccountDeletion('u1', d).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(AccountDeletionError)
+    expect((error as AccountDeletionError).code).toBe('stripe_cancel_failed')
     expect(d.deleteAccount).not.toHaveBeenCalled()
     expect(d.deleteStorageFile).not.toHaveBeenCalled()
+  })
+
+  it('échec de la suppression : annule la résiliation programmée, Premium intact (D1)', async () => {
+    const { deps: d, calls } = deps({
+      fetchSubscription: async () => ({ ...STRIPE_ACTIVE }),
+      deleteAccount: async () => {
+        throw new Error('FK violation')
+      },
+    })
+
+    const error = (await runAccountDeletion('u1', d).catch((e: unknown) => e)) as AccountDeletionError
+    expect(error).toBeInstanceOf(AccountDeletionError)
+    expect(error.code).toBe('account_delete_failed')
+    expect(error.subscriptionCancelScheduled).toBe(false)
+    expect(error.message).toBe(ACCOUNT_DELETE_FAILED_MESSAGE)
+    expect(calls).toEqual(['schedule:sub_1', 'list', 'restore:sub_1'])
+    expect(d.cancelStripeSubscriptionNow).not.toHaveBeenCalled()
+    expect(d.deleteStorageFile).not.toHaveBeenCalled()
+  })
+
+  it('échec de la suppression et de l’annulation : message honnête sur la fin de période', async () => {
+    const { deps: d } = deps({
+      fetchSubscription: async () => ({ ...STRIPE_ACTIVE }),
+      setStripeCancelAtPeriodEnd: async (_id: string, atPeriodEnd: boolean) => {
+        if (!atPeriodEnd) throw new Error('stripe down')
+      },
+      deleteAccount: async () => {
+        throw new Error('token expired')
+      },
+    })
+
+    const error = (await runAccountDeletion('u1', d).catch((e: unknown) => e)) as AccountDeletionError
+    expect(error.code).toBe('account_delete_failed')
+    expect(error.subscriptionCancelScheduled).toBe(true)
+    expect(error.message).toBe(ACCOUNT_DELETE_FAILED_CANCEL_SCHEDULED_MESSAGE)
+  })
+
+  it('compte supprimé même si la résiliation immédiate échoue (fin de période programmée)', async () => {
+    const log = vi.fn()
+    const { deps: d } = deps({
+      fetchSubscription: async () => ({ ...STRIPE_ACTIVE }),
+      cancelStripeSubscriptionNow: async () => {
+        throw new Error('stripe down')
+      },
+      log,
+    })
+
+    const result = await runAccountDeletion('u1', d)
+    expect(d.deleteAccount).toHaveBeenCalledOnce()
+    expect(result.stripeSubscriptionsCanceled).toBe(0)
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('fin de période programmée'))
   })
 
   it('n’appelle pas Stripe pour un abonnement Google Play', async () => {
@@ -84,7 +150,8 @@ describe('runAccountDeletion', () => {
     })
 
     await runAccountDeletion('u1', d)
-    expect(d.cancelStripeSubscriptions).not.toHaveBeenCalled()
+    expect(d.listStripeSubscriptions).not.toHaveBeenCalled()
+    expect(d.setStripeCancelAtPeriodEnd).not.toHaveBeenCalled()
     expect(d.deleteAccount).toHaveBeenCalledOnce()
   })
 
@@ -113,7 +180,7 @@ describe('runAccountDeletion', () => {
     expect(result.storageFilesDeleted).toBe(0)
   })
 
-  it('propage l’échec de la suppression du compte sans toucher au stockage', async () => {
+  it('sans abonnement Stripe, propage l’échec de la suppression sans toucher au stockage', async () => {
     const { deps: d } = deps({
       deleteAccount: async () => {
         throw new Error('Not authenticated')

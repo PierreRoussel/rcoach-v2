@@ -125,9 +125,11 @@ export async function syncStripeSubscription(
   const status = mapStripeSubscriptionStatus(stripeSubscription.status)
   const tier = status === 'canceled' ? 'free' : 'premium'
 
-  // Résiliation déclenchée par une suppression de compte : plus rien à synchroniser
-  // (sinon la contrainte FK échoue et Stripe rejoue le webhook pendant 3 jours).
-  if (tier === 'free' && !(await authUserExists(userId))) {
+  // Compte supprimé (résiliation programmée puis immédiate par account-delete) : plus
+  // rien à synchroniser, sinon la contrainte FK échoue et Stripe rejoue le webhook
+  // pendant 3 jours. Vaut aussi pour la mise à jour « fin de période » (tier premium)
+  // qui peut arriver après la suppression.
+  if (!(await authUserExists(userId))) {
     return
   }
 

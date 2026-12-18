@@ -233,22 +233,22 @@ export async function cancelStripeSubscriptionNow(subscriptionId: string): Promi
 }
 
 /**
- * Résilie tous les abonnements Stripe encore actifs derrière `provider_ref`
- * (`sub_…` ou `cus_…`). Retourne le nombre d'abonnements résiliés.
+ * Abonnements Stripe encore facturables derrière `provider_ref` (`sub_…` ou `cus_…`).
+ * Un abonnement ou un client introuvable donne une liste vide.
  */
-export async function cancelActiveStripeSubscriptions(
+export async function listCancellableStripeSubscriptionIds(
   providerRef: string | null | undefined,
-): Promise<number> {
+): Promise<string[]> {
   if (!providerRef) {
-    return 0
+    return []
   }
 
   if (providerRef.startsWith('sub_')) {
     const subscription = await retrieveSubscription(providerRef)
     if (!subscription || !isStripeSubscriptionCancellable(subscription.status)) {
-      return 0
+      return []
     }
-    return (await cancelStripeSubscriptionNow(subscription.id)) ? 1 : 0
+    return [subscription.id]
   }
 
   if (providerRef.startsWith('cus_')) {
@@ -257,21 +257,44 @@ export async function cancelActiveStripeSubscriptions(
     )
     if (!ok) {
       if (isStripeResourceMissing(status, payload)) {
-        return 0
+        return []
       }
       throw new Error(payload.error?.message ?? `Stripe list error (${status}).`)
     }
 
-    let canceled = 0
-    for (const subscription of payload.data ?? []) {
-      if (isStripeSubscriptionCancellable(subscription.status)) {
-        if (await cancelStripeSubscriptionNow(subscription.id)) {
-          canceled += 1
-        }
-      }
-    }
-    return canceled
+    return (payload.data ?? [])
+      .filter((subscription) => isStripeSubscriptionCancellable(subscription.status))
+      .map((subscription) => subscription.id)
   }
 
-  return 0
+  return []
+}
+
+/**
+ * Programme (ou annule) la résiliation en fin de période : plus de renouvellement,
+ * mais l'abonnement reste actif et l'opération est réversible.
+ */
+export async function setStripeCancelAtPeriodEnd(
+  subscriptionId: string,
+  cancelAtPeriodEnd: boolean,
+): Promise<void> {
+  await stripeRequest(`/subscriptions/${encodeURIComponent(subscriptionId)}`, {
+    cancel_at_period_end: cancelAtPeriodEnd ? 'true' : 'false',
+  })
+}
+
+/**
+ * Résilie tous les abonnements Stripe encore actifs derrière `provider_ref`
+ * (`sub_…` ou `cus_…`). Retourne le nombre d'abonnements résiliés.
+ */
+export async function cancelActiveStripeSubscriptions(
+  providerRef: string | null | undefined,
+): Promise<number> {
+  let canceled = 0
+  for (const subscriptionId of await listCancellableStripeSubscriptionIds(providerRef)) {
+    if (await cancelStripeSubscriptionNow(subscriptionId)) {
+      canceled += 1
+    }
+  }
+  return canceled
 }
