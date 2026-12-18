@@ -77,3 +77,18 @@ export function buildE2eProgram({ coachId, athleteId, today, snapshot, templateI
     },
   }
 }
+
+/**
+ * Le seed est-il à jour pour `date` ? Vrai si une séance du programme tombe ce jour-là
+ * (heure locale). Faux : seed périmé, à rejouer (`node scripts/seed-e2e-coach.mjs`).
+ */
+export function isE2eProgramScheduledOn(program, date) {
+  if (!program?.start_date) return false
+  const target = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12).toDateString()
+  return (program.program_sessions ?? []).some((session) => {
+    const day = new Date(`${program.start_date}T12:00:00`)
+    if (Number.isNaN(day.getTime())) return false
+    day.setDate(day.getDate() + session.week_index * 7 + session.day_of_week)
+    return day.toDateString() === target
+  })
+}
