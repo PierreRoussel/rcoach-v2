@@ -186,16 +186,25 @@
 
 ### SPEC-COACH-015 — Tableau de bord de rétention
 
-- **Priorité** : P2 | **Statut** : partiel (score de risque par client uniquement)
+- **Priorité** : P2 | **Statut** : partiel. Section « Rétention » de la page Statistiques livrée (décembre 2026) ; restent le chiffre d'affaires et les cohortes par mois d'arrivée.
 - **Critères d'acceptation** :
-  - [ ] Vue portefeuille qui affiche :
-    - les clients actifs par mois ;
-    - les arrivées et les départs ;
-    - la durée moyenne de la relation ;
-    - l'adhérence moyenne ;
-    - le chiffre d'affaires encaissé, d'après le registre de facturation.
+  - [x] Vue portefeuille (Statistiques → Rétention, 12 derniers mois) qui affiche :
+    - [x] les clients actifs par mois (au moins une séance), en pause (suivis sans séance) et à l'activité non visible (archivés depuis) ;
+    - [x] les arrivées et les départs (archivages) par mois ;
+    - [x] la durée moyenne de la relation ;
+    - [x] l'adhérence moyenne, globale et par mois (séances prévues faites ÷ séances prévues) ;
+    - [ ] le chiffre d'affaires encaissé, d'après le registre de facturation.
+  - [x] Taux de rétention à 30, 60 et 90 jours (clients arrivés depuis au moins N jours encore suivis N jours après leur arrivée).
+  - [x] Nombre de clients à risque, calculé avec les signaux de « Qui a besoin de vous » (SPEC-COACH-011), avec un lien vers ce bloc plutôt qu'une liste en double.
   - [ ] Cohortes par mois d'arrivée : part des clients encore actifs à 1, 3 et 6 mois.
-  - [ ] Les chiffres sont calculés par des fonctions pures testées. Il n'y a pas de requête SQL ad hoc dans les composants.
+  - [x] Les chiffres sont calculés par des fonctions pures testées (`src/lib/coach/coach-retention.ts`). Il n'y a pas de requête SQL ad hoc dans les composants : une requête GraphQL bornée (`GetCoachRetention` : clients actifs, 12 mois, plafond de 10 000 séances, champs minimaux).
+  - [x] Opt-in respecté : seules les relations `coach_clients`, les séances et les programmes sont lus, jamais la nutrition ni le poids.
+- **Règles de calcul** :
+  - Client compté : relation acceptée au moins une fois (`athlete_id` renseigné), active ou archivée, hors profil sportif du coach. Les invitations en attente ou archivées sans réponse sont exclues.
+  - Arrivée = `created_at` de la relation (date d'invitation : la date d'acceptation n'est pas stockée) ; départ = `archived_at`. Une relation réactivée efface `archived_at` : le client est compté suivi en continu.
+  - Les séances d'un client archivé ne sont plus lisibles (permission Hasura sur la relation active) : ses mois de suivi passés sont classés « activité non visible » et exclus de l'adhérence.
+  - Adhérence : séances prévues des programmes datés, dues avant aujourd'hui et après l'arrivée, rapprochées des séances faites (lien direct ou séance libre à ±1 jour, comme sur la fiche client).
+  - Toutes les dates sont lues dans le fuseau local du coach.
 
 ### SPEC-COACH-016 — Facturation récurrente des clients
 
