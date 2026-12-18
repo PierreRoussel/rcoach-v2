@@ -8,6 +8,47 @@ export type BlogContentManifestEntry = {
 }
 
 export const blogContentManifest: Record<string, BlogContentManifestEntry> = {
+  "bilan-hebdomadaire-coaching-sportif": {
+    "readingMinutes": 9,
+    "headings": [
+      {
+        "id": "pourquoi-le-bilan-hebdomadaire-fonctionne",
+        "title": "Pourquoi le bilan hebdomadaire fonctionne"
+      },
+      {
+        "id": "choisir-le-rythme-et-le-format",
+        "title": "Choisir le rythme et le format"
+      },
+      {
+        "id": "partie-1-les-chiffres-de-la-semaine",
+        "title": "Partie 1 : les chiffres de la semaine"
+      },
+      {
+        "id": "partie-2-le-ressenti-du-client",
+        "title": "Partie 2 : le ressenti du client"
+      },
+      {
+        "id": "partie-3-votre-retour-en-quatre-temps",
+        "title": "Partie 3 : votre retour en quatre temps"
+      },
+      {
+        "id": "faire-le-bilan-de-la-semaine-avec-rcoach",
+        "title": "Faire le bilan de la semaine avec RCoach"
+      },
+      {
+        "id": "questions-frequentes",
+        "title": "Questions fréquentes"
+      },
+      {
+        "id": "sources",
+        "title": "Sources"
+      },
+      {
+        "id": "pour-aller-plus-loin",
+        "title": "Pour aller plus loin"
+      }
+    ]
+  },
   "calculer-macros-seche-prise-de-masse": {
     "readingMinutes": 7,
     "headings": [
@@ -71,6 +112,47 @@ export const blogContentManifest: Record<string, BlogContentManifestEntry> = {
       {
         "id": "questions-frequentes",
         "title": "Questions fréquentes"
+      },
+      {
+        "id": "pour-aller-plus-loin",
+        "title": "Pour aller plus loin"
+      }
+    ]
+  },
+  "coach-sportif-nutrition-limites-legales": {
+    "readingMinutes": 9,
+    "headings": [
+      {
+        "id": "ce-que-dit-la-loi-sur-la-profession-de-dieteticien",
+        "title": "Ce que dit la loi sur la profession de diététicien"
+      },
+      {
+        "id": "votre-cadre-d-educateur-sportif",
+        "title": "Votre cadre d’éducateur sportif"
+      },
+      {
+        "id": "ce-qui-reste-dans-votre-champ-ce-qui-en-sort",
+        "title": "Ce qui reste dans votre champ, ce qui en sort"
+      },
+      {
+        "id": "les-situations-qui-imposent-d-orienter",
+        "title": "Les situations qui imposent d’orienter"
+      },
+      {
+        "id": "les-donnees-alimentaires-sont-des-donnees-sensibles",
+        "title": "Les données alimentaires sont des données sensibles"
+      },
+      {
+        "id": "suivre-la-nutrition-de-vos-clients-avec-rcoach",
+        "title": "Suivre la nutrition de vos clients avec RCoach"
+      },
+      {
+        "id": "questions-frequentes",
+        "title": "Questions fréquentes"
+      },
+      {
+        "id": "sources",
+        "title": "Sources"
       },
       {
         "id": "pour-aller-plus-loin",
@@ -491,6 +573,43 @@ export const blogContentManifest: Record<string, BlogContentManifestEntry> = {
       {
         "id": "la-force-du-social",
         "title": "La force du social"
+      },
+      {
+        "id": "pour-aller-plus-loin",
+        "title": "Pour aller plus loin"
+      }
+    ]
+  },
+  "suivre-adherence-clients-coaching-distance": {
+    "readingMinutes": 8,
+    "headings": [
+      {
+        "id": "pourquoi-mesurer-plutot-que-deviner",
+        "title": "Pourquoi mesurer plutôt que deviner"
+      },
+      {
+        "id": "les-indicateurs-d-adherence-qui-comptent",
+        "title": "Les indicateurs d’adhérence qui comptent"
+      },
+      {
+        "id": "quel-rythme-de-suivi-adopter",
+        "title": "Quel rythme de suivi adopter"
+      },
+      {
+        "id": "relancer-un-client-sans-le-braquer",
+        "title": "Relancer un client sans le braquer"
+      },
+      {
+        "id": "suivre-l-adherence-avec-rcoach",
+        "title": "Suivre l’adhérence avec RCoach"
+      },
+      {
+        "id": "questions-frequentes",
+        "title": "Questions fréquentes"
+      },
+      {
+        "id": "sources",
+        "title": "Sources"
       },
       {
         "id": "pour-aller-plus-loin",
