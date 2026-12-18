@@ -138,11 +138,6 @@ function CoachProgramWizardPage() {
   async function handlePublish({ name, athleteId, durationWeeks, startDate }: ProgramEditorHeaderValues) {
     setError(null)
 
-    if (!name.trim()) {
-      setError('Nom requis.')
-      return
-    }
-
     if (localSessions.length === 0) {
       setError('Ajoutez au moins une séance au calendrier.')
       return

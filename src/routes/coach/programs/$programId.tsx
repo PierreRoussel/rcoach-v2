@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { BarChart3 } from 'lucide-react'
+import { BarChart3, Copy } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { CoachDeadEnd } from '@/components/coach/CoachDeadEnd'
@@ -10,12 +10,14 @@ import { ProgramEditor } from '@/components/coach/ProgramEditor'
 import { Button } from '@/components/ui/button'
 import { useProgram } from '@/hooks/useCoach'
 import { localTodayIso } from '@/lib/coach/program-builder'
+import { buildProgramDuplicateInput } from '@/lib/coach/program-editor-form'
 import {
   parseProgramDayIso,
   programDayIsoToDate,
 } from '@/lib/coach/program-session-import'
 import {
   useAssignProgramSession,
+  useCreateCoachProgram,
   useRemoveProgramSession,
   useUpdateCoachProgram,
   useUpdateProgramSession,
@@ -59,6 +61,7 @@ function ProgramDetailPage() {
   const removeProgramSession = useRemoveProgramSession()
   const [catalogBusySlug, setCatalogBusySlug] = useState<string | null>(null)
   const updateProgram = useUpdateCoachProgram()
+  const duplicateProgram = useCreateCoachProgram()
   const [saveError, setSaveError] = useState<string | null>(null)
 
   if (isLoading) {
@@ -109,16 +112,50 @@ function ProgramDetailPage() {
             : null
         }
         headerActions={
-          <Button variant="soft" size="sm" className="min-h-11 w-auto" asChild>
-            <Link
-              to="/coach/programs/$programId/analytics"
-              params={{ programId: program.id }}
-              search={{}}
-            >
-              <BarChart3 className="size-4" />
-              Statistiques
-            </Link>
-          </Button>
+          <>
+            <Button variant="soft" size="sm" className="min-h-11 w-auto" asChild>
+              <Link
+                to="/coach/programs/$programId/analytics"
+                params={{ programId: program.id }}
+                search={{}}
+              >
+                <BarChart3 className="size-4" />
+                Statistiques
+              </Link>
+            </Button>
+            {isLegacyTemplate ? null : (
+              <Button
+                type="button"
+                variant="soft"
+                size="sm"
+                className="min-h-11 w-auto"
+                disabled={duplicateProgram.isPending}
+                onClick={() => {
+                  setSaveError(null)
+                  duplicateProgram
+                    .mutateAsync(buildProgramDuplicateInput(program, localTodayIso()))
+                    .then(async (copy) => {
+                      toast.success('Copie créée', {
+                        description: 'Choisissez le client et la date de début, puis enregistrez.',
+                      })
+                      await navigate({
+                        to: '/coach/programs/$programId',
+                        params: { programId: copy.id },
+                        search: {},
+                      })
+                    })
+                    .catch((duplicateError: unknown) =>
+                      setSaveError(
+                        describeActionError(duplicateError, 'Duplication impossible.'),
+                      ),
+                    )
+                }}
+              >
+                <Copy className="size-4" />
+                {duplicateProgram.isPending ? 'Duplication…' : 'Dupliquer'}
+              </Button>
+            )}
+          </>
         }
         submitLabel="Enregistrer"
         submitPendingLabel="Enregistrement…"
@@ -126,16 +163,13 @@ function ProgramDetailPage() {
         error={saveError}
         onSubmit={(values) => {
           setSaveError(null)
-          if (!values.name.trim()) {
-            setSaveError('Nom requis.')
-            return
-          }
           updateProgram
             .mutateAsync({
               programId: program.id,
               ...values,
               convertFromTemplate: isLegacyTemplate,
             })
+            .then(() => toast.success('Programme enregistré'))
             .catch((updateError: unknown) =>
               setSaveError(
                 describeActionError(updateError, 'Enregistrement impossible.'),

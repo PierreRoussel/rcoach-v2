@@ -151,7 +151,7 @@ export function hasBlockingAlerts(alerts: ReviewAlert[]) {
   return alerts.some((alert) => alert.level === 'blocking')
 }
 
-function toSetDraft(
+export function importedSetToTemplateSet(
   set: ImportedSet,
   setIndex: number,
   exerciseRest: number,
@@ -225,7 +225,7 @@ export function buildImportedTemplateDraft(
       targetWeightKg: null,
       notes: item.imported.notes,
       defaultRestSeconds: exerciseRest,
-      sets: item.imported.sets.map((set, index) => toSetDraft(set, index, exerciseRest)),
+      sets: item.imported.sets.map((set, index) => importedSetToTemplateSet(set, index, exerciseRest)),
     })
   }
 
