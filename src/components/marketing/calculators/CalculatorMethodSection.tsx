@@ -21,7 +21,7 @@ export function CalculatorMethodSection({ tool }: CalculatorMethodSectionProps) 
       data-testid="calculator-method"
     >
       <MarketingReveal variant="up">
-        <div className="prose prose-neutral max-w-none dark:prose-invert prose-headings:font-display prose-headings:font-black prose-a:text-primary">
+        <div className="prose prose-neutral max-w-none dark:prose-invert prose-headings:font-display prose-headings:font-black prose-a:text-brand-accent">
           <h2 id={headingId}>Comment est-ce calculé ?</h2>
           <p>{method.intro}</p>
 

@@ -21,7 +21,7 @@ export function ScheduleDeployNotice() {
             href="https://app.nhost.io/account/tokens"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-0.5 text-primary underline-offset-2 hover:underline"
+            className="inline-flex items-center gap-0.5 text-brand-accent underline-offset-2 hover:underline"
           >
             app.nhost.io
             <ExternalLink className="size-3" />
@@ -44,7 +44,7 @@ export function ScheduleDeployNotice() {
           href={`https://app.nhost.io/project/${NHOST_SUBDOMAIN}/deployments`}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-0.5 text-primary underline-offset-2 hover:underline"
+          className="inline-flex items-center gap-0.5 text-brand-accent underline-offset-2 hover:underline"
         >
           {NHOST_SUBDOMAIN}
           <ExternalLink className="size-3" />

@@ -632,7 +632,7 @@ export function WeightGoalSetupWizard({
                       : 'Surplus'}{' '}
                     journalier
                   </span>
-                  <span className="font-semibold text-primary">
+                  <span className="font-semibold text-brand-accent">
                     {Math.abs(
                       tdeePreview.tdee - Number(formState.dailyCalories),
                     )}{' '}

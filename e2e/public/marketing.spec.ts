@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 
 import { expectCoachHeaderLinkVisible } from '../helpers/marketing-nav'
 import { prepareStablePage } from '../helpers/stable'
+import { textContrastRatio } from '../helpers/a11y'
 
 test.describe('marketing landing', () => {
   test('home visual', async ({ page }) => {
@@ -75,6 +76,12 @@ test.describe('marketing landing', () => {
       'href',
       '/generateur-entrainement',
     )
+
+    // Liens d'accent en brand-accent : AA (4,5:1) sur le fond Crème.
+    const discover = page.getByRole('navigation', { name: 'Découvrir RCoach' })
+    for (const name of ['Fonctionnalités', 'Tarifs']) {
+      expect(await textContrastRatio(discover.getByRole('link', { name }))).toBeGreaterThanOrEqual(4.5)
+    }
   })
 
   test('serves llms.txt for answer engines', async ({ request }) => {

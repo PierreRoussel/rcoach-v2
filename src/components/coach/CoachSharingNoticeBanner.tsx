@@ -46,7 +46,7 @@ export function CoachSharingNoticeBanner() {
       className="flex flex-row items-start gap-3 rounded-[20px] border-0 bg-soft-primary p-4 sm:p-5"
       data-testid="coach-sharing-notice"
     >
-      <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+      <ShieldCheck className="mt-0.5 size-5 shrink-0 text-brand-accent" aria-hidden />
       {/* Mobile : texte puis bouton empilés (sinon le texte est écrasé en colonne étroite). */}
       <div className="flex min-w-0 flex-1 flex-col items-start gap-3 sm:flex-row">
         <div className="min-w-0 flex-1 space-y-1">

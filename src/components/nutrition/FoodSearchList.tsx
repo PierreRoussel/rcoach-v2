@@ -130,7 +130,7 @@ export function FoodSearchList({
                 ) : null}
                 {result.usageBadge === 'recent' ? (
                   <Clock
-                    className="size-3.5 shrink-0 text-primary"
+                    className="size-3.5 shrink-0 text-brand-accent"
                     aria-label="Aliment récent"
                   />
                 ) : null}
@@ -181,7 +181,7 @@ export function FoodSearchList({
                 className="size-8 shrink-0"
                 onClick={() => onToggleFavorite(result)}
               >
-                <Star className={cn('size-4', isFavorite && 'fill-primary text-primary')} />
+                <Star className={cn('size-4', isFavorite && 'fill-brand-accent text-brand-accent')} />
               </Button>
             ) : null}
             {onQuickAdd ? (

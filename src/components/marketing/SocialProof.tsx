@@ -14,7 +14,7 @@ export function SocialProof() {
       <div className="mx-auto grid max-w-6xl grid-cols-2 gap-4 px-4 py-8 md:grid-cols-4">
         {STATS.map((stat) => (
           <div key={stat.value} className="text-center">
-            <p className="font-display text-2xl font-black text-primary md:text-3xl">{stat.value}</p>
+            <p className="font-display text-2xl font-black text-brand-accent md:text-3xl">{stat.value}</p>
             <p className="mt-1 text-xs text-muted-foreground md:text-sm">{stat.label}</p>
           </div>
         ))}

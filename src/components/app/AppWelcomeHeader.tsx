@@ -84,7 +84,7 @@ export function AppWelcomeHeader({ displayName, userId }: AppWelcomeHeaderProps)
               <p className="truncate font-display text-sm font-black text-foreground">
                 <Link
                   to="/app/workout/active"
-                  className="hover:text-primary"
+                  className="hover:text-brand-accent"
                 >
                   {workoutTitle.trim() || 'Séance en cours'}
                 </Link>
@@ -104,7 +104,7 @@ export function AppWelcomeHeader({ displayName, userId }: AppWelcomeHeaderProps)
                   {subtitle.text} —{' '}
                   <button
                     type="button"
-                    className="font-medium text-primary underline-offset-2 hover:underline"
+                    className="font-medium text-brand-accent underline-offset-2 hover:underline"
                     disabled={isStarting}
                     onClick={() => void startPlannedSession(subtitle.reminder)}
                   >
@@ -113,7 +113,7 @@ export function AppWelcomeHeader({ displayName, userId }: AppWelcomeHeaderProps)
                   {' · '}
                   <Link
                     to="/app/planning"
-                    className="font-medium text-primary underline-offset-2 hover:underline"
+                    className="font-medium text-brand-accent underline-offset-2 hover:underline"
                   >
                     Planning
                   </Link>

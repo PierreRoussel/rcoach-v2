@@ -23,7 +23,7 @@ export function MacroSplitRing({
   strokeWidth,
   size,
   isOverTarget = false,
-  accentClassName = 'text-primary',
+  accentClassName = 'text-brand-accent',
   className,
 }: MacroSplitRingProps) {
   const circumference = 2 * Math.PI * radius
