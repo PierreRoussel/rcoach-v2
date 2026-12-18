@@ -229,7 +229,7 @@ La partie A récapitule l'existant de façon synthétique : une exigence par dom
   - au moins 14 jours de diète complets et 4 pesées étalées sur 10 jours ou plus, dans les 21 derniers jours. Sinon la carte affiche « Pas encore assez de données (N jours sur 14) » avec ce qui manque ;
   - un jour à 0 kcal n'est pas compté ; un jour sous 600 kcal ou sous la moitié de la médiane des jours saisis est considéré comme incomplet et exclu ;
   - écart entre la cible actuelle et la proposition : 150 kcal ou 10 % de la cible au plus (le plus petit des deux). La cible théorique est affichée quand la proposition est bornée ;
-  - plancher de 1 200 kcal (`CALORIE_TARGET_FLOOR`, `src/lib/nutrition/tdee.ts`) ;
+  - plancher de 1 200 kcal (femme) ou 1 500 kcal (homme, ou sexe inconnu) et rythme de perte borné à 1 % du poids par semaine (`src/lib/nutrition/health-guards.ts`, SPEC-LEGAL-004) ;
   - dépense estimée hors de 1 200–5 500 kcal : aucune proposition (journal probablement incomplet) ;
   - indice de fiabilité affiché (Fiable, Indicative, Peu fiable), calculé comme côté coach.
 - **Critères d'acceptation** :

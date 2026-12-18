@@ -152,7 +152,7 @@ export const CALCULATOR_TOOLS: CalculatorToolContent[] = [
       {
         question: 'Combien manger pour perdre ou prendre du poids ?',
         answer:
-          'Le calculateur donne l’entretien. Dans l’application RCoach, l’objectif « perdre » propose la DEJ moins 500 kcal et l’objectif « prendre » la DEJ plus 300 kcal, sans descendre sous 1 200 kcal. Ajustez ensuite selon l’évolution de votre poids.',
+          'Le calculateur donne l’entretien. Dans l’application RCoach, l’objectif « perdre » propose la DEJ moins 500 kcal et l’objectif « prendre » la DEJ plus 300 kcal, sans descendre sous 1 200 kcal (femme) ou 1 500 kcal (homme) ni viser plus de 1 % du poids perdu par semaine. Ajustez ensuite selon l’évolution de votre poids.',
       },
       {
         question: 'Pourquoi mon poids ne bouge pas alors que je mange ma DEJ moins 500 kcal ?',

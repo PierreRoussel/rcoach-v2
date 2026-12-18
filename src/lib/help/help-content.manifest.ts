@@ -76,7 +76,7 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
     ]
   },
   "athlete/demarrer": {
-    "readingMinutes": 7,
+    "readingMinutes": 8,
     "headings": [
       {
         "id": "la-premiere-ouverture",
