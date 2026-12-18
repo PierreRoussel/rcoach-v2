@@ -1,11 +1,7 @@
-import { db } from '@/lib/db/dexie'
+import { db, type SyncQueueItem } from '@/lib/db/dexie'
+import { NUTRITION_SYNC_QUEUE_TYPES } from '@/lib/graphql/nutrition-sync-queue'
 
-const NUTRITION_SYNC_TYPES = new Set([
-  'insert_meal_entry',
-  'update_meal_entry',
-  'delete_meal_entry',
-  'upsert_food',
-])
+const NUTRITION_SYNC_TYPES = new Set<SyncQueueItem['type']>(NUTRITION_SYNC_QUEUE_TYPES)
 
 export async function clearNutritionOfflineData() {
   await db.nutritionDayCache.clear()

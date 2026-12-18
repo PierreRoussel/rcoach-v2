@@ -1,4 +1,6 @@
-import { db } from '@/lib/db/dexie'
+import { toast } from 'sonner'
+
+import { db, type SyncQueueItem } from '@/lib/db/dexie'
 import {
   DELETE_MEAL_LOG_ENTRY,
   INSERT_FOOD,
@@ -22,6 +24,90 @@ import { isSyncItemOwnedBy, resolveSyncQueueUserId } from '@/lib/graphql/sync-qu
 export type NutritionFlushResult = {
   syncedCount: number
   affectedDates: string[]
+  /** Entrées passées en échec définitif pendant ce passage (gardées, signalées). */
+  failedCount: number
+}
+
+/** Session expirée ou jeton refusé : l'entrée reste rejouable après reconnexion. */
+export function isAuthLikeSyncError(error: unknown) {
+  const message = (error instanceof Error ? error.message : String(error)).toLowerCase()
+  return (
+    message.includes('not authenticated') ||
+    message.includes('unauthorized') ||
+    message.includes('jwt')
+  )
+}
+
+/**
+ * Nouvel état d'une mutation nutrition après un échec d'envoi. Une erreur
+ * définitive ne supprime plus l'entrée : elle passe en `failed` (plus de rejeu
+ * automatique) et l'utilisateur choisit de la réessayer ou de l'ignorer.
+ */
+export function nextNutritionSyncItemState(
+  item: Pick<SyncQueueItem, 'attempts'>,
+  error: unknown,
+): Pick<SyncQueueItem, 'attempts' | 'failed' | 'lastError'> {
+  const message = error instanceof Error ? error.message : String(error)
+  const failed = !isAuthLikeSyncError(error) && isUnrecoverableNutritionSyncError(error)
+  return { attempts: item.attempts + 1, failed, lastError: message.slice(0, 300) }
+}
+
+export function nutritionSyncFailedMessage(count: number) {
+  return count > 1
+    ? `${count} modifications du journal n’ont pas pu être enregistrées. Retrouvez-les sur l’onglet Diète pour réessayer ou les ignorer.`
+    : 'Une modification du journal n’a pas pu être enregistrée. Retrouvez-la sur l’onglet Diète pour réessayer ou l’ignorer.'
+}
+
+/** Relance manuelle des mutations nutrition en échec de l'utilisateur courant. */
+export async function resetFailedNutritionSync(userId: string | null) {
+  const failed = await listFailedNutritionSyncItems(userId)
+  await Promise.all(
+    failed.map((item) =>
+      item.id != null
+        ? db.syncQueue.update(item.id, { failed: false, attempts: 0, lastError: null })
+        : Promise.resolve(),
+    ),
+  )
+}
+
+/** Abandon explicite des mutations nutrition en échec de l'utilisateur courant. */
+export async function discardFailedNutritionSync(userId: string | null) {
+  const failed = await listFailedNutritionSyncItems(userId)
+  await db.syncQueue.bulkDelete(failed.flatMap((item) => (item.id != null ? [item.id] : [])))
+}
+
+export type NutritionSyncSummary = { pending: number; failed: number }
+
+/**
+ * Mutations nutrition en file pour `userId` : en attente (rejouées automatiquement)
+ * et en échec définitif (à réessayer ou ignorer). Lecture par l'index `type`.
+ */
+export async function summarizeNutritionSync(userId: string | null): Promise<NutritionSyncSummary> {
+  const items = (await db.syncQueue.where('type').anyOf([...NUTRITION_SYNC_QUEUE_TYPES]).toArray()).filter(
+    (item) => isSyncItemOwnedBy(item, userId),
+  )
+  const failed = items.filter((item) => item.failed).length
+  return { pending: items.length - failed, failed }
+}
+
+async function listFailedNutritionSyncItems(userId: string | null) {
+  return (await db.syncQueue.where('type').anyOf([...NUTRITION_SYNC_QUEUE_TYPES]).toArray()).filter(
+    (item) => item.failed && isSyncItemOwnedBy(item, userId),
+  )
+}
+
+export const NUTRITION_SYNC_QUEUE_TYPES = [
+  'insert_meal_entry',
+  'update_meal_entry',
+  'delete_meal_entry',
+  'upsert_food',
+] as const satisfies ReadonlyArray<SyncQueueItem['type']>
+
+async function markNutritionSyncError(item: SyncQueueItem, error: unknown) {
+  if (item.id == null) return false
+  const next = nextNutritionSyncItemState(item, error)
+  await db.syncQueue.update(item.id, next)
+  return next.failed === true
 }
 
 export async function enqueueNutritionMutation(
@@ -96,11 +182,12 @@ export async function syncFoodUpsert(
 
 export async function flushNutritionSyncQueue(nhost: NhostClient): Promise<NutritionFlushResult> {
   const userId = resolveSyncQueueUserId(nhost)
-  const pending = (await db.syncQueue.orderBy('createdAt').toArray()).filter((item) =>
-    isSyncItemOwnedBy(item, userId),
+  const pending = (await db.syncQueue.orderBy('createdAt').toArray()).filter(
+    (item) => isSyncItemOwnedBy(item, userId) && !item.failed,
   )
   const foodIdMap = new Map<string, string>()
   let syncedCount = 0
+  let failedCount = 0
   const affectedDates = new Set<string>()
 
   for (const item of pending) {
@@ -130,12 +217,8 @@ export async function flushNutritionSyncQueue(nhost: NhostClient): Promise<Nutri
 
       syncedCount += 1
     } catch (error) {
-      if (item.id != null) {
-        if (isUnrecoverableNutritionSyncError(error)) {
-          await db.syncQueue.delete(item.id)
-        } else {
-          await db.syncQueue.update(item.id, { attempts: item.attempts + 1 })
-        }
+      if (await markNutritionSyncError(item, error)) {
+        failedCount += 1
       }
     }
   }
@@ -189,19 +272,20 @@ export async function flushNutritionSyncQueue(nhost: NhostClient): Promise<Nutri
 
       syncedCount += 1
     } catch (error) {
-      if (item.id != null) {
-        if (isUnrecoverableNutritionSyncError(error)) {
-          await db.syncQueue.delete(item.id)
-        } else {
-          await db.syncQueue.update(item.id, { attempts: item.attempts + 1 })
-        }
+      if (await markNutritionSyncError(item, error)) {
+        failedCount += 1
       }
     }
+  }
+
+  if (failedCount > 0) {
+    toast.error(nutritionSyncFailedMessage(failedCount))
   }
 
   return {
     syncedCount,
     affectedDates: Array.from(affectedDates),
+    failedCount,
   }
 }
 
