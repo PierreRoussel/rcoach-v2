@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 
 import { HumanBodyHeatmap } from '@/components/stats/BodyHeatmap'
+import { Button } from '@/components/ui/button'
 import { Pill } from '@/design-system'
 import { exerciseSlugFr } from '@/lib/seo/exercise-slugs'
 import {
@@ -20,6 +21,12 @@ type ExerciseCatalogHubProps = {
   exercises: PublicExerciseCatalogItem[]
   selectedGroupSlug: string | null
   onSelectGroupSlug: (slug: string | null) => void
+  /** Total des fiches du groupe sélectionné (toutes pages chargées). */
+  groupTotal?: number | null
+  /** « Tous les groupes » : d'autres pages restent à charger. */
+  hasMore?: boolean
+  loadingMore?: boolean
+  onLoadMore?: () => void
   className?: string
 }
 
@@ -43,6 +50,10 @@ export function ExerciseCatalogHub({
   exercises,
   selectedGroupSlug,
   onSelectGroupSlug,
+  groupTotal = null,
+  hasMore = false,
+  loadingMore = false,
+  onLoadMore,
   className,
 }: ExerciseCatalogHubProps) {
   const visible = selectedGroupSlug
@@ -105,6 +116,21 @@ export function ExerciseCatalogHub({
         />
 
         <div className="space-y-3" data-testid="exercise-catalog-list">
+          {selectedMuscleGroup && groupTotal != null ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <p className="text-text2" data-testid="exercise-catalog-count">
+                {groupTotal} fiche{groupTotal > 1 ? 's' : ''} —{' '}
+                {publicMuscleGroupLabel(selectedMuscleGroup)}
+              </p>
+              <Link
+                to="/exercices/$group"
+                params={{ group: muscleGroupSlug(selectedMuscleGroup) }}
+                className="font-semibold text-brand-accent hover:underline"
+              >
+                Page du groupe
+              </Link>
+            </div>
+          ) : null}
           {visible.length === 0 ? (
             <p className="rounded-[20px] bg-surface p-5 text-sm text-text2">
               Aucun exercice public pour ce filtre pour le moment.
@@ -141,6 +167,17 @@ export function ExerciseCatalogHub({
               )
             })
           )}
+          {hasMore && !selectedGroupSlug && onLoadMore ? (
+            <Button
+              type="button"
+              variant="soft"
+              className="w-full"
+              onClick={onLoadMore}
+              disabled={loadingMore}
+            >
+              {loadingMore ? 'Chargement…' : 'Afficher plus de fiches'}
+            </Button>
+          ) : null}
         </div>
       </div>
     </div>

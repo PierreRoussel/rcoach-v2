@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { ExerciseCatalogHub } from '@/components/marketing/ExerciseCatalogHub'
 import { JsonLdScript } from '@/components/marketing/JsonLdScript'
 import { MarketingHero } from '@/components/marketing/MarketingHero'
+import { usePublicExerciseCatalogHub } from '@/hooks/usePublicExerciseCatalogHub'
 import { PageMeta } from '@/lib/seo/PageMeta'
 import { exerciseCatalogPath } from '@/lib/seo/exercise-slugs'
 import { itemListJsonLd } from '@/lib/seo/json-ld'
@@ -25,13 +26,15 @@ const PAGE = {
 }
 
 export const Route = createFileRoute('/_marketing/exercices/')({
-  loader: () => fetchPublicExerciseCatalog({ limit: 200 }),
+  // Première page seulement : les suivantes se chargent à la demande (hub).
+  loader: () => fetchPublicExerciseCatalog(),
   component: ExerciseCatalogIndexPage,
 })
 
 function ExerciseCatalogIndexPage() {
   const exercises = Route.useLoaderData()
   const [selectedGroupSlug, setSelectedGroupSlug] = useState<string | null>(null)
+  const hub = usePublicExerciseCatalogHub(exercises, selectedGroupSlug)
 
   const listItems = exercises.slice(0, 40).map((exercise) => ({
     name: publicExerciseDisplayName(exercise),
@@ -86,9 +89,13 @@ function ExerciseCatalogIndexPage() {
           ))}
         </div>
         <ExerciseCatalogHub
-          exercises={exercises}
+          exercises={hub.exercises}
           selectedGroupSlug={selectedGroupSlug}
           onSelectGroupSlug={setSelectedGroupSlug}
+          groupTotal={hub.groupTotal}
+          hasMore={hub.hasMore}
+          loadingMore={hub.loadingMore}
+          onLoadMore={hub.loadMore}
         />
       </section>
     </>

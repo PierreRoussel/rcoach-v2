@@ -266,6 +266,24 @@ describe('buildExerciseGroupSeoMeta', () => {
     )
   })
 
+  it('announces the real count of a group larger than one catalog page', () => {
+    for (const [muscleGroup, label, count, target] of [
+      ['back', 'Dos', 146, 'le dos'],
+      ['shoulders', 'Épaules', 153, 'les épaules'],
+      ['legs', 'Jambes', 179, 'les jambes'],
+    ] as const) {
+      const meta = buildExerciseGroupSeoMeta({
+        muscleGroup,
+        label,
+        exercises: Array.from({ length: count }, () => ({ equipment: 'barbell' })),
+        equipmentLabel: formatEquipmentLabel,
+      })
+      expect(meta.title).toBe(`Exercices pour ${target} : ${count} fiches expliquées`)
+      expect(`${meta.title} — RCoach`.length).toBeLessThanOrEqual(60)
+      expect(meta.description.startsWith(`${count} exercices pour ${target}`)).toBe(true)
+    }
+  })
+
   it('keeps the title short for long group names and handles an empty group', () => {
     const meta = buildExerciseGroupSeoMeta({
       muscleGroup: 'abs',

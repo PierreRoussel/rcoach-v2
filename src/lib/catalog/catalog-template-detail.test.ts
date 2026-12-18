@@ -118,7 +118,7 @@ describe('buildCatalogTemplateDetailModel', () => {
     )
 
     expect(model.title).toBe('Haut du corps intermédiaire — 40 min')
-    expect(model.meta).toBe('Intermédiaire · 40 min · Epaules')
+    expect(model.meta).toBe('Intermédiaire · 40 min · Épaules')
     expect(model.goalLabel).toBe('Prise de masse')
     expect(model.sessionModeLabel).toBe('Classique')
     expect(model.defaultRestLabel).toBe('1 min 30')

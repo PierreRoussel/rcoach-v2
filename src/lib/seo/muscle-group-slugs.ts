@@ -43,16 +43,9 @@ export function muscleGroupFromSlug(slug: string): MuscleGroup | null {
   return SLUG_TO_MUSCLE_GROUP[slug] ?? null
 }
 
-/**
- * Libellé du groupe sur les pages publiques : celui de l'app, accentué
- * (« Épaules » ; le libellé de l'app reste inchangé ici).
- */
-const PUBLIC_LABEL_OVERRIDES: Partial<Record<MuscleGroup, string>> = {
-  shoulders: 'Épaules',
-}
-
+/** Libellé du groupe sur les pages publiques : le même que dans l'app. */
 export function publicMuscleGroupLabel(group: MuscleGroup): string {
-  return PUBLIC_LABEL_OVERRIDES[group] ?? MUSCLE_GROUP_LABELS[group]
+  return MUSCLE_GROUP_LABELS[group]
 }
 
 export function muscleGroupLabelFromSlug(slug: string): string | null {
