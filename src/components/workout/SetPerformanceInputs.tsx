@@ -30,6 +30,8 @@ type SetPerformanceInputsProps = {
   className?: string
   /** Cibles affichées en petit sous la colonne concernée (« 8–12 », « 75 % 1RM »). */
   hints?: { weightKg?: string | null; reps?: string | null }
+  /** Numéro de série : nomme chaque champ pour les lecteurs d'écran (« Charge (kg), série 2 »). */
+  setNumber?: number
 }
 
 const defaultFieldClass =
@@ -86,8 +88,10 @@ export function SetPerformanceInputs({
   onFieldBlur,
   className,
   hints,
+  setNumber,
 }: SetPerformanceInputsProps) {
   const isInline = variant === 'inline'
+  const setSuffix = setNumber != null ? `, série ${setNumber}` : ''
   const [durationError, setDurationError] = useState<string | null>(null)
   const [weightError, setWeightError] = useState<string | null>(null)
   // Texte en cours de saisie (« 82, » / « 80. ») : la valeur enregistrée reste un nombre.
@@ -115,6 +119,8 @@ export function SetPerformanceInputs({
     <div className={cn('relative flex min-w-0', !isInline && 'flex-1 basis-0')}>
       <Input
         inputMode="numeric"
+        enterKeyHint="done"
+        aria-label={`Durée (secondes)${setSuffix}`}
         placeholder="30"
         value={formatDurationInput(values.durationSeconds)}
         disabled={disabled}
@@ -147,6 +153,7 @@ export function SetPerformanceInputs({
     return withHint(
       <RepsSelect
         value={values.reps}
+        ariaLabel={`Choisir le nombre de répétitions${setSuffix}`}
         disabled={disabled}
         variant={variant}
         rowState={rowState}
@@ -161,6 +168,8 @@ export function SetPerformanceInputs({
     <div className={cn('relative flex min-w-0', !isInline && 'flex-1 basis-0')}>
       <Input
         inputMode="decimal"
+        enterKeyHint="done"
+        aria-label={`Charge (kg)${setSuffix}`}
         placeholder={isInline ? '—' : 'kg'}
         value={weightDraft ?? values.weightKg ?? ''}
         disabled={disabled}
@@ -196,6 +205,7 @@ export function SetPerformanceInputs({
         {withHint(
           <RepsSelect
             value={values.reps}
+            ariaLabel={`Choisir le nombre de répétitions${setSuffix}`}
             disabled={disabled}
             variant={variant}
             rowState={rowState}

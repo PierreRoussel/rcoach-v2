@@ -131,7 +131,9 @@ describe('active-store — cycle de vie de la séance', () => {
       exercises: [exercise('bench', 1)],
     })
 
-    await useActiveWorkoutStore.getState().hydrate()
+    // `true` : l'app annonce « Séance reprise » ; une 2e lecture du même brouillon, non.
+    await expect(useActiveWorkoutStore.getState().hydrate()).resolves.toBe(true)
+    await expect(useActiveWorkoutStore.getState().hydrate()).resolves.toBe(false)
     const state = useActiveWorkoutStore.getState()
     expect(state.title).toBe('Push')
     expect(state.startedAt).toBe('2026-12-16T09:00:00.000Z')
@@ -143,14 +145,14 @@ describe('active-store — cycle de vie de la séance', () => {
 
   it('hydrate jette un brouillon corrompu au lieu de planter', async () => {
     draftTable.rows.set('current', { id: 'current', title: 'x', startedAt: 'pas une date' })
-    await expect(useActiveWorkoutStore.getState().hydrate()).resolves.toBeUndefined()
+    await expect(useActiveWorkoutStore.getState().hydrate()).resolves.toBe(false)
     expect(useActiveWorkoutStore.getState().startedAt).toBeNull()
     expect(draftTable.rows.has('current')).toBe(false)
   })
 
   it('hydrate survit à une erreur IndexedDB', async () => {
     draftTable.get.mockRejectedValueOnce(new Error('QuotaExceededError'))
-    await expect(useActiveWorkoutStore.getState().hydrate()).resolves.toBeUndefined()
+    await expect(useActiveWorkoutStore.getState().hydrate()).resolves.toBe(false)
   })
 
   it('hydrate n’écrase pas une séance démarrée entre-temps', async () => {
@@ -161,7 +163,7 @@ describe('active-store — cycle de vie de la séance', () => {
       exercises: [],
     })
     useActiveWorkoutStore.setState({ title: 'Nouvelle', startedAt: '2026-12-16T09:00:00.000Z' })
-    await useActiveWorkoutStore.getState().hydrate()
+    await expect(useActiveWorkoutStore.getState().hydrate()).resolves.toBe(false)
     expect(useActiveWorkoutStore.getState().title).toBe('Nouvelle')
   })
 

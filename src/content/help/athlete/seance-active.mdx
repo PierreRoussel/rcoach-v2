@@ -12,7 +12,7 @@ export const meta = {
     name: 'Réaliser une séance de musculation avec RCoach',
     steps: [
       { name: 'Démarrer la séance', text: 'Depuis l’accueil, touchez Démarrer la séance (séance du jour) ou Démarrer une séance libre ; depuis l’onglet Séances, touchez Démarrer sur un de vos modèles.' },
-      { name: 'Saisir charge et répétitions', text: 'Pour chaque série, renseignez les kilos et les répétitions. La colonne Préc. rappelle votre dernière performance.' },
+      { name: 'Saisir charge et répétitions', text: 'Pour chaque série, renseignez les kilos et les répétitions. La colonne Préc. rappelle votre dernière performance ; les séries suivantes reprennent automatiquement ce que vous venez de valider.' },
       { name: 'Valider la série', text: 'Touchez le rond de validation au bout de la ligne : la série passe en vert et le minuteur de repos démarre.' },
       { name: 'Terminer', text: 'Touchez Terminer la séance puis confirmez : seules les séries validées sont enregistrées et le récapitulatif s’affiche.' },
     ],
@@ -20,7 +20,8 @@ export const meta = {
   faq: [
     { question: 'Quel est le temps de repos par défaut ?', answer: '90 secondes par exercice. Modifiez-le avec le champ Repos sous le titre de l’exercice ; pendant le repos, utilisez −15 s, +15 s ou Passer.' },
     { question: 'Comment fonctionne le calculateur de disques ?', answer: 'Touchez l’en-tête kg d’un exercice à la barre, saisissez la charge visée et choisissez une barre de 20 ou 15 kg : RCoach indique les disques à placer de chaque côté (colliers non comptés). Appliquer reporte la charge dans la série.' },
-    { question: 'Je ferme l’application en pleine séance, je perds tout ?', answer: 'Non. La séance en cours est enregistrée sur l’appareil. À la réouverture, touchez Reprendre la séance sur l’accueil ou le bouton Reprendre affiché sur les autres écrans.' },
+    { question: 'Je ferme l’application en pleine séance, je perds tout ?', answer: 'Non. La séance en cours est enregistrée sur l’appareil. À la réouverture, le message Séance reprise rappelle vos séries validées ; touchez Reprendre (dans ce message, sur l’accueil ou sur le bouton affiché sur les autres écrans) pour revenir à la séance. Le minuteur de repos en cours, lui, repart de zéro.' },
+    { question: 'Puis-je consulter une autre page pendant le repos ?', answer: 'Oui. Le bouton Reprendre affiche le temps de repos restant (par exemple Repos 0:45) et la fin du repos sonne et vibre comme sur l’écran de séance.' },
     { question: 'Que deviennent les séries non validées ?', answer: 'Elles ne sont pas enregistrées. La fenêtre de confirmation vous indique combien il en reste avant de terminer.' },
   ],
   relatedSlugs: ['historique-records', 'montre-health-connect', 'social-partage'],
@@ -44,7 +45,9 @@ Le bouton **Démarrer une séance** de l’onglet **Séances** permet aussi de c
 
 1. Pour chaque série, saisissez la charge (**kg**) et les répétitions (**reps**). La colonne **Préc.** rappelle votre performance précédente.
 2. Touchez le rond au bout de la ligne pour valider la série. Touchez à nouveau la coche verte pour la dévalider.
-3. Ajoutez une ligne avec **+ Série** ou une série d’échauffement avec **+ Échauffement**.
+3. Les séries suivantes encore vides reprennent la charge et les répétitions que vous venez de valider : si vous refaites la même chose, il suffit de valider. Une valeur déjà saisie ou prévue par le modèle n’est jamais remplacée.
+4. Sous la série à faire, **−2,5 kg**, **+2,5 kg**, **−1 rep** et **+1 rep** ajustent la ligne d’un geste, sans ouvrir le clavier.
+5. Ajoutez une ligne avec **+ Série** ou une série d’échauffement avec **+ Échauffement**.
 
 Touchez le numéro d’une série pour la réordonner, la marquer en échauffement (lettre **É**) ou la supprimer. Si l’option **Suivi du RPE** est activée dans votre profil, une colonne **RPE** permet de noter l’effort perçu de 1 à 10.
 
@@ -53,7 +56,7 @@ Validez les séries dans l’ordre qui vous convient : la carte **Circuit** rapp
 ## Organiser les exercices
 
 - **Ajouter un exercice** ouvre le catalogue (recherche par nom, muscle ou équipement, filtres par muscle) ; **Créer un exercice** si le vôtre manque.
-- Faites glisser la poignée d’un exercice pour changer l’ordre.
+- Faites glisser la poignée d’un exercice pour changer l’ordre, ou ouvrez le menu de l’exercice puis **Changer l'ordre** : les flèches **Monter** et **Descendre** déplacent un exercice d’un cran.
 - Le menu d’un exercice propose **Remplacer**, **Détails de l’exercice**, **Statistiques**, **Configurer le superset** et **Supprimer l’exercice**.
 
 Pour un superset, choisissez **Configurer le superset**, cochez le ou les exercices à enchaîner puis touchez **Appliquer** : les séries alternent automatiquement d’un exercice à l’autre.
@@ -64,7 +67,8 @@ Le repos démarre dès qu’une série est validée. Le bandeau du bas affiche l
 
 - **−15 s** et **+15 s** ajustent le repos en cours ;
 - **Passer** l’arrête immédiatement ;
-- le champ **Repos** sous le titre de l’exercice change la durée pour cet exercice (90 s par défaut).
+- le champ **Repos** sous le titre de l’exercice change la durée pour cet exercice (90 s par défaut) ;
+- si vous quittez l’écran de séance, le bouton **Reprendre** affiche le repos restant et la fin du repos sonne et vibre toujours.
 
 ## Le calculateur de disques
 

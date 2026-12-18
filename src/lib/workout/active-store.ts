@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 
 import { clampWorkoutEndedAt } from '@/lib/workout/workout-end-time'
+import { prefillFollowingSets } from '@/lib/workout/prefill-following-sets'
 import { toast } from 'sonner'
 import {
   createLineKey,
@@ -208,7 +209,8 @@ type ActiveWorkoutState = {
   holdTargetSeconds: number
   holdEndsAt: number | null
   holdingStep: CircuitStep | null
-  hydrate: () => Promise<void>
+  /** `true` si un brouillon vient d'être restauré (séance reprise après fermeture). */
+  hydrate: () => Promise<boolean>
   /** Remap d'ids fusionnés sur l'état en mémoire (pas de relecture Dexie en pleine séance). */
   applyExerciseRemap: (
     remap: (draft: {
@@ -626,34 +628,35 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
     try {
       draft = await db.activeDraft.get('current')
     } catch {
-      return
+      return false
     }
     if (!draft) {
-      return
+      return false
     }
     if (!isRestorableDraft(draft)) {
       // Brouillon corrompu (écriture interrompue, ancien schéma) : on le jette plutôt que
       // de faire planter la page séance à chaque ouverture.
       await db.activeDraft.delete('current').catch(() => undefined)
-      return
+      return false
     }
     if (get().startedAt && get().startedAt !== draft.startedAt) {
       // Une autre séance a démarré pendant la lecture : ne pas l'écraser.
-      return
+      return false
     }
     if (draft.userId && draftOwnerUserId && draft.userId !== draftOwnerUserId) {
       // RS-P1-01 : brouillon d'un autre compte (session expirée sans déconnexion).
       await db.activeDraft.delete('current').catch(() => undefined)
-      return
+      return false
     }
     const saving = await db.activeDraft.get('saving').catch(() => undefined)
     if (saving?.clientId && draft.clientId && saving.clientId === draft.clientId) {
       // RS-P0-02 : app tuée entre « Terminer » et l'effacement du brouillon en cours ;
       // la séance est déjà en attente d'enregistrement, ne pas la reproposer.
       await db.activeDraft.delete('current').catch(() => undefined)
-      return
+      return false
     }
 
+    const alreadyLoaded = get().startedAt === draft.startedAt
     const missingLineKey = draft.exercises.some((exercise) => !exercise.lineKey)
     const exercises = ensureLineKeys(draft.exercises)
     if (missingLineKey) {
@@ -696,6 +699,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
         },
       })
     }
+    return !alreadyLoaded
   },
 
   startWorkout: async (title, options) => {
@@ -1417,26 +1421,29 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
         return exercise
       }
 
+      const completedSets = exercise.sets.map((set) => {
+        if (set.setIndex !== setIndex) {
+          return set
+        }
+
+        return {
+          ...set,
+          weightKg: values?.weightKg !== undefined ? values.weightKg : set.weightKg,
+          reps: values?.reps !== undefined ? values.reps : set.reps,
+          rpe: values?.rpe !== undefined ? values.rpe : set.rpe,
+          durationSeconds:
+            values?.durationSeconds !== undefined
+              ? values.durationSeconds
+              : set.durationSeconds,
+          setType: values?.setType ?? set.setType,
+          completedAt: now,
+        }
+      })
+
       return {
         ...exercise,
-        sets: exercise.sets.map((set) => {
-          if (set.setIndex !== setIndex) {
-            return set
-          }
-
-          return {
-            ...set,
-            weightKg: values?.weightKg !== undefined ? values.weightKg : set.weightKg,
-            reps: values?.reps !== undefined ? values.reps : set.reps,
-            rpe: values?.rpe !== undefined ? values.rpe : set.rpe,
-            durationSeconds:
-              values?.durationSeconds !== undefined
-                ? values.durationSeconds
-                : set.durationSeconds,
-            setType: values?.setType ?? set.setType,
-            completedAt: now,
-          }
-        }),
+        // Séries suivantes vides : charge et reps de celle-ci, prêtes à valider.
+        sets: prefillFollowingSets(completedSets, setIndex),
       }
     })
 
