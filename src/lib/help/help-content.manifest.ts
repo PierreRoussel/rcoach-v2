@@ -59,15 +59,15 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
     ]
   },
   "athlete/compte-donnees": {
-    "readingMinutes": 3,
+    "readingMinutes": 4,
     "headings": [
       {
         "id": "gerer-son-abonnement-premium",
         "title": "Gérer son abonnement Premium"
       },
       {
-        "id": "demander-une-copie-de-ses-donnees",
-        "title": "Demander une copie de ses données"
+        "id": "exporter-toutes-ses-donnees",
+        "title": "Exporter toutes ses données"
       },
       {
         "id": "supprimer-son-compte",
