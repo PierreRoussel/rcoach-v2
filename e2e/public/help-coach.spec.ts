@@ -25,13 +25,13 @@ test.describe('centre d’aide coach (public)', () => {
     await expect(page.getByTestId('help-coach-index')).toBeVisible()
   })
 
-  test('sommaire : rubriques, 13 guides, un seul H1', async ({ page }) => {
+  test('sommaire : rubriques, 14 guides, un seul H1', async ({ page }) => {
     await page.goto('/help/coach')
     await prepareStablePage(page)
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
     await expect(page.getByRole('heading', { level: 2, name: 'Bien démarrer' })).toBeVisible()
-    await expect(page.locator('a[href^="/help/coach/"]')).toHaveCount(13)
+    await expect(page.locator('a[href^="/help/coach/"]')).toHaveCount(14)
     await expect(page.locator('link[rel="canonical"]').last()).toHaveAttribute('href', /\/help\/coach$/)
     expect(await jsonLdTypes(page)).toEqual(expect.arrayContaining(['BreadcrumbList', 'ItemList']))
 
