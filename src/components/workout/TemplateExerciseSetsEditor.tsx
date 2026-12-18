@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { LastSetPerformanceHint } from '@/components/workout/LastSetPerformanceHint'
 import { ExerciseOverloadHint } from '@/components/workout/ExerciseOverloadHint'
 import { SetOptionsDrawer } from '@/components/workout/SetOptionsDrawer'
+import { QuickSetSchemeInput } from '@/components/workout/QuickSetSchemeInput'
 import { RestSecondsInput } from '@/components/workout/RestSecondsInput'
 import {
   getSetPerformanceColumnLabels,
@@ -226,6 +227,19 @@ export function TemplateExerciseSetsEditor({
     .filter(Boolean)
     .join(' ')
 
+  // Charge / reps seulement : le cardio se saisit en durée ou distance.
+  const quickSetsControl =
+    trackingKind === 'weighted' || trackingKind === 'bodyweight' ? (
+      <QuickSetSchemeInput
+        id={`quick-sets-${exercise.lineKey ?? exercise.exerciseId}`}
+        defaultRestSeconds={exercise.defaultRestSeconds}
+        onApply={(sets) => {
+          setPropagatePrompt(null)
+          updateSets(sets)
+        }}
+      />
+    ) : null
+
   const notesControl = (
     <div className="space-y-1">
       <Label htmlFor={`notes-${exercise.exerciseId}`} className="text-sm text-text2">
@@ -266,6 +280,7 @@ export function TemplateExerciseSetsEditor({
     return (
       <div className="space-y-3">
         {defaultRestControl}
+        {quickSetsControl}
         {notesControl}
         <ExerciseOverloadHint
           compact
@@ -293,6 +308,7 @@ export function TemplateExerciseSetsEditor({
   return (
     <div className="space-y-3">
       {defaultRestControl}
+      {quickSetsControl}
       {notesControl}
       <ExerciseOverloadHint
         compact
