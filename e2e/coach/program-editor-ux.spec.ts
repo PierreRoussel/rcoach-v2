@@ -118,4 +118,25 @@ test.describe('éditeur de programme — parcours coach', () => {
     expect(objects?.length ?? 0).toBeGreaterThan(0)
     expect(objects?.every((o) => o.program_id === COPY_ID && o.template_snapshot)).toBe(true)
   })
+
+  test('la fiche client mène au programme et au prévu / réalisé', async ({ page }) => {
+    await blockGraphqlMutations(page, respond)
+    await loginWithLocalCoachAccount(page, coachAccount!)
+    await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
+    await page.goto('/coach/clients')
+    const client = page.locator('a[href^="/coach/clients/"]').first()
+    await expect(client).toBeVisible({ timeout: 30_000 })
+    await page.goto((await client.getAttribute('href'))!)
+
+    const links = page.getByTestId('client-program-links')
+    await expect(page.getByTestId('client-tile-calendar')).toBeVisible({ timeout: 30_000 })
+    test.skip((await links.count()) === 0, 'Aucun programme en cours pour ce client')
+    await expect(links.getByRole('link', { name: 'Prévu / réalisé' })).toHaveAttribute(
+      'href',
+      /\/coach\/programs\/[0-9a-f-]{36}\/analytics$/,
+    )
+    await links.getByRole('link', { name: 'Modifier le programme' }).click()
+    await expect(page).toHaveURL(/\/coach\/programs\/[0-9a-f-]{36}$/)
+    await expect(page.locator('#programName')).not.toHaveValue('', { timeout: 30_000 })
+  })
 })

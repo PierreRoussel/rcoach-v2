@@ -1,10 +1,11 @@
 import { Link } from '@tanstack/react-router'
 import { addMonths, format } from 'date-fns'
 import { fr } from 'date-fns/locale'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { BarChart3, ChevronLeft, ChevronRight, PencilLine } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 
 import { RISK_COLORS } from './risk-colors'
+import { Button } from '@/components/ui/button'
 import { RC, muscleColor } from '@/components/workout/recap/colors'
 import { SegmentRing } from '@/components/workout/recap/SegmentRing'
 import {
@@ -553,12 +554,15 @@ const STATUS_STYLE: Record<CalendarDayStatus, { bg: string; fg: string; label: s
 }
 
 export function ProgramCalendarTile({
+  programId = null,
   programName,
   programRange,
   planned,
   workouts,
   now,
 }: {
+  /** Programme du coach : liens vers l'éditeur et le prévu / fait (absent en vue « moi-même »). */
+  programId?: string | null
   programName: string | null
   programRange: string | null
   planned: PlannedSession[]
@@ -574,6 +578,22 @@ export function ProgramCalendarTile({
           <Eyebrow>Programme en cours</Eyebrow>
           <div style={{ fontSize: 18, fontWeight: 800, marginTop: 2 }}>{programName ?? 'Aucun programme assigné'}</div>
           {programRange ? <span className="rcp-tl">{programRange}</span> : null}
+          {programId ? (
+            <div className="mt-2 flex flex-wrap gap-2" data-testid="client-program-links">
+              <Button variant="soft" size="sm" className="min-h-11 w-auto md:min-h-9" asChild>
+                <Link to="/coach/programs/$programId" params={{ programId }} search={{}}>
+                  <PencilLine className="size-4" aria-hidden />
+                  Modifier le programme
+                </Link>
+              </Button>
+              <Button variant="soft" size="sm" className="min-h-11 w-auto md:min-h-9" asChild>
+                <Link to="/coach/programs/$programId/analytics" params={{ programId }} search={{}}>
+                  <BarChart3 className="size-4" aria-hidden />
+                  Prévu / réalisé
+                </Link>
+              </Button>
+            </div>
+          ) : null}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span className="rcp-tl">
