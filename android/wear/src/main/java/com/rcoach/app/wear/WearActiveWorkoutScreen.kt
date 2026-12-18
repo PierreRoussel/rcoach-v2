@@ -173,6 +173,8 @@ private fun PickerFrame(content: @Composable () -> Unit) {
     }
 }
 
+private fun WearUiState.stepKey(): String = "$activeExerciseIndex-$activeSetIndex-$setNumber"
+
 @Composable
 private fun ActiveWorkoutContent(
     state: WearUiState,
@@ -184,7 +186,7 @@ private fun ActiveWorkoutContent(
     onPrevStep: () -> Unit,
     onNextStep: () -> Unit,
 ) {
-    val stepKey = "${state.activeExerciseIndex}-${state.activeSetIndex}-${state.setNumber}"
+    val stepKey = state.stepKey()
     var navDirection by remember { mutableIntStateOf(0) }
     var lastStepIndex by remember { mutableIntStateOf(state.activeStepIndex) }
 
@@ -207,8 +209,11 @@ private fun ActiveWorkoutContent(
             item { CommandFailedBanner() }
         }
         item {
+            // targetState = état complet, contentKey = série : pendant la transition, le panneau
+            // sortant garde l'ancienne série au lieu d'afficher deux fois la nouvelle.
             AnimatedContent(
-                targetState = stepKey,
+                targetState = state,
+                contentKey = { it.stepKey() },
                 modifier = Modifier.fillMaxWidth(),
                 transitionSpec = {
                     val towardsNext = navDirection >= 0
@@ -220,9 +225,9 @@ private fun ActiveWorkoutContent(
                             fadeOut(animationSpec = tween(220)))
                 },
                 label = "wearStepCarousel",
-            ) {
+            ) { panelState ->
                 WorkoutStepPanel(
-                    state = state,
+                    state = panelState,
                     onWeightTap = onWeightTap,
                     onRepsTap = onRepsTap,
                     onRpeTap = onRpeTap,
