@@ -7,6 +7,11 @@ import {
   normalizeImportName,
   type ImportAlias,
 } from '@/lib/session-import/resolve-exercises'
+import {
+  mergeImportAliases,
+  readLocalImportAliases,
+  saveLocalImportAliases,
+} from '@/lib/session-import/local-import-aliases'
 
 export const LIST_EXERCISE_IMPORT_ALIASES = `
   query ListExerciseImportAliases {
@@ -32,7 +37,11 @@ export const UPSERT_EXERCISE_IMPORT_ALIASES = `
   }
 `
 
-/** Dictionnaire d'alias de l'utilisateur. Vide si la migration n'est pas déployée. */
+/**
+ * Dictionnaire d'alias de l'utilisateur : copie serveur + copie locale (la
+ * locale gagne : c'est le dernier choix fait sur cet appareil). Serveur
+ * indisponible (hors ligne, migration absente) : copie locale seule.
+ */
 export function useImportAliases() {
   const { nhost, isAuthenticated, user } = useAuth()
   return useQuery({
@@ -40,14 +49,15 @@ export function useImportAliases() {
     enabled: isAuthenticated && Boolean(user?.id),
     staleTime: 10 * 60_000,
     queryFn: async (): Promise<ImportAlias[]> => {
+      const local = readLocalImportAliases(user?.id)
       try {
         const data = await graphqlRequest<{ exercise_import_aliases: ImportAlias[] }>(
           nhost,
           LIST_EXERCISE_IMPORT_ALIASES,
         )
-        return data.exercise_import_aliases
+        return mergeImportAliases(data.exercise_import_aliases, local)
       } catch {
-        return []
+        return local
       }
     },
   })
@@ -71,7 +81,7 @@ export function buildAliasObjects(
 
 /** Apprentissage : chaque correction validée devient « sûre » au prochain import. */
 export function useSaveImportAliases() {
-  const { nhost } = useAuth()
+  const { nhost, user } = useAuth()
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (
@@ -79,9 +89,11 @@ export function useSaveImportAliases() {
     ) => {
       const objects = buildAliasObjects(corrections)
       if (objects.length === 0) return
+      // Local d'abord : le choix est retenu même si le serveur échoue.
+      saveLocalImportAliases(user?.id, objects)
       await graphqlRequest(nhost, UPSERT_EXERCISE_IMPORT_ALIASES, { objects })
     },
-    onSuccess: async () => {
+    onSettled: async () => {
       await queryClient.invalidateQueries({ queryKey: ['exercise-import-aliases'] })
     },
   })

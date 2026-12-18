@@ -149,6 +149,7 @@ describe('purgeUserScopedLocalStorage (RS-P2-01)', () => {
       ['trial-last-ended-at', 'x'],
       ['trial-notification-opened:2026-12-01', 'y'],
       ['rcoach:health_connect_enabled', 'true'],
+      ['rcoach:import-aliases:user-1', '[]'],
       ['theme', 'dark'],
     ])
     const store = {
