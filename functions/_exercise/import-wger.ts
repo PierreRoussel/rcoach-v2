@@ -5,6 +5,7 @@ import { buildTemplateCoachingCues } from './coaching.ts'
 import {
   insertPublicExercise,
   listExerciseCatalog,
+  listMergedWgerIds,
   updateExerciseWgerId,
   type ExerciseCatalogEntry,
 } from './hasura.ts'
@@ -36,6 +37,8 @@ export type ImportWgerResult = {
   linkSkippedWgerIdTaken: number
   inserted: number
   skippedExisting: number
+  /** Fiche wger déjà fusionnée dans une autre (supprimée du catalogue) : pas recréée. */
+  skippedMerged: number
   skippedDuplicateName: number
   skippedNoEnglish: number
   failed: number
@@ -188,6 +191,7 @@ export async function importWgerExercises(
     linkSkippedWgerIdTaken: 0,
     inserted: 0,
     skippedExisting: 0,
+    skippedMerged: 0,
     skippedDuplicateName: 0,
     skippedNoEnglish: 0,
     failed: 0,
@@ -209,6 +213,7 @@ export async function importWgerExercises(
 
   const catalog = await listExerciseCatalog()
   const indexes = buildCatalogIndexes(catalog)
+  const mergedWgerIds = await listMergedWgerIds()
   const pendingNames = new Set<string>()
 
   const categoryId =
@@ -221,6 +226,11 @@ export async function importWgerExercises(
 
     if (indexes.byWgerId.has(source.id)) {
       result.skippedExisting += 1
+      continue
+    }
+
+    if (mergedWgerIds.has(source.id)) {
+      result.skippedMerged += 1
       continue
     }
 
