@@ -56,18 +56,29 @@ export async function prepareStablePage(page: Page): Promise<void> {
   await waitForPaint(page)
 }
 
-/** Modales liées au compte de test (rappel d'essai…) : hors périmètre du test. */
+const pagesWithDialogHandler = new WeakSet<Page>()
+
+/**
+ * Modales liées au compte de test (rappel d'essai, objectif…) : hors périmètre du test.
+ *
+ * Pas d'attente « réseau au repos » : certaines pages (ajout d'aliment) interrogent en
+ * continu et `networkidle` n'arrive jamais, ce qui coûtait le délai entier à chaque appel.
+ * Un gestionnaire Playwright ferme la modale dès qu'elle s'ouvre, avant la prochaine
+ * action ou assertion web-first, même si elle arrive après ce helper.
+ */
 export async function dismissAccountDialogs(page: Page) {
-  await waitForNetworkQuiet(page, 10_000)
-  const later = page.getByRole('button', { name: 'Plus tard' })
+  const later = page.getByRole('dialog').getByRole('button', { name: 'Plus tard' }).first()
+  if (!pagesWithDialogHandler.has(page)) {
+    pagesWithDialogHandler.add(page)
+    await page.addLocatorHandler(later, (button) => button.click(), { noWaitAfter: true })
+  }
   const shown = await later
-    .waitFor({ state: 'visible', timeout: 3_000 })
+    .waitFor({ state: 'visible', timeout: 5_000 })
     .then(() => true)
     .catch(() => false)
-  if (shown) {
-    await later.click()
-    await expect(page.getByRole('dialog')).toBeHidden()
-  }
+  // Le clic passe par le gestionnaire (déclenché par l'assertion) : un `click()` direct
+  // pourrait viser un bouton déjà fermé par lui et attendre sans fin.
+  if (shown) await expect(page.getByRole('dialog')).toBeHidden({ timeout: 10_000 })
 }
 
 /** Endpoint GraphQL Nhost réel : `https://<sub>.graphql.<region>.nhost.run/v1` (pas `/v1/graphql`). */
