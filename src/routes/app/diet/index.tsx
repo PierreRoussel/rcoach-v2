@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
 
+import { AthleteEmptyState } from '@/components/app/AthleteEmptyState'
 import { DietDayCarousel } from '@/components/nutrition/DietDayCarousel'
 import { DietDayPanel } from '@/components/nutrition/DietDayPanel'
 import { NutritionHintFab } from '@/components/nutrition/NutritionHintFab'
@@ -10,7 +11,6 @@ import { NutritionOnboardingWizard } from '@/components/nutrition/NutritionOnboa
 import { NutritionSyncFailedBanner } from '@/components/nutrition/NutritionSyncFailedBanner'
 import { GoalsHomeSummaryTile } from '@/components/goals/GoalsHomeSummaryTile'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { AnimateIn, ListSkeleton } from '@/design-system'
 import { useDietEntranceAnimation } from '@/hooks/useDietEntranceAnimation'
 import { runNutritionSync } from '@/hooks/useNutritionSync'
@@ -20,6 +20,7 @@ import { useNutritionStreak } from '@/hooks/useNutritionStreak'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 import { usePendingNutritionSyncSummary } from '@/hooks/usePendingNutritionSync'
 import { useWeightGoal } from '@/hooks/useWeightGoal'
+import { DIET_FIRST_RUN_COPY } from '@/lib/app/athlete-first-run'
 import { hasNutritionSetup, isNutritionConfigured } from '@/lib/nutrition/onboarding'
 import { toDateKey } from '@/lib/nutrition/dates'
 import { useAuth } from '@/lib/nhost/AuthProvider'
@@ -150,6 +151,27 @@ function DietPage() {
       </div>
     ) : null
 
+  const nutritionConfigCard = (
+    <AthleteEmptyState
+      variant="card"
+      title={DIET_FIRST_RUN_COPY.title}
+      help={{ slug: 'journal-alimentaire', label: 'journal alimentaire' }}
+      testId="diet-first-run"
+      actions={
+        <>
+          <Button type="button" variant="pill" onClick={() => setWizardDismissed(false)}>
+            Configurer mes objectifs
+          </Button>
+          <Button variant="soft" asChild>
+            <Link to="/app/diet/settings">Ouvrir les réglages</Link>
+          </Button>
+        </>
+      }
+    >
+      {DIET_FIRST_RUN_COPY.body}
+    </AthleteEmptyState>
+  )
+
   return (
     <div className="space-y-4 pb-4">
       {/* Titre de page pour les lecteurs d'écran : l'en-tête visible est le carrousel de jours. */}
@@ -200,39 +222,9 @@ function DietPage() {
 
       {showNutritionConfigCard ? (
         shouldAnimateEntrance ? (
-          <AnimateIn delay={320}>
-            <Card>
-              <CardContent className="space-y-4 py-8 text-center">
-                <p className="text-sm text-muted-foreground">
-                  Configurez vos objectifs nutritionnels pour suivre vos macros au quotidien.
-                </p>
-                <div className="flex flex-wrap justify-center gap-2">
-                  <Button type="button" onClick={() => setWizardDismissed(false)}>
-                    Configurer maintenant
-                  </Button>
-                  <Button variant="outline" asChild>
-                    <Link to="/app/diet/settings">Ouvrir les réglages</Link>
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </AnimateIn>
+          <AnimateIn delay={320}>{nutritionConfigCard}</AnimateIn>
         ) : (
-          <Card>
-            <CardContent className="space-y-4 py-8 text-center">
-              <p className="text-sm text-muted-foreground">
-                Configurez vos objectifs nutritionnels pour suivre vos macros au quotidien.
-              </p>
-              <div className="flex flex-wrap justify-center gap-2">
-                <Button type="button" onClick={() => setWizardDismissed(false)}>
-                  Configurer maintenant
-                </Button>
-                <Button variant="outline" asChild>
-                  <Link to="/app/diet/settings">Ouvrir les réglages</Link>
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+          nutritionConfigCard
         )
       ) : null}
 

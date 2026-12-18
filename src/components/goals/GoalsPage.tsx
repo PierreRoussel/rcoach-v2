@@ -15,6 +15,7 @@ import { WeightGoalSetupCelebrationOverlay } from '@/components/goals/WeightGoal
 import { WeightGoalSetupWizard } from '@/components/goals/WeightGoalSetupWizard'
 import { WeightMilestoneOverlay } from '@/components/goals/WeightMilestoneOverlay'
 import { WeightProgressChart } from '@/components/goals/WeightProgressChart'
+import { AthleteEmptyState } from '@/components/app/AthleteEmptyState'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -47,6 +48,7 @@ import {
   type WeightGoal,
   WEIGHT_GOAL_TYPE_LABELS,
 } from '@/lib/goals/weight-goal'
+import { GOALS_FIRST_RUN_COPY } from '@/lib/app/athlete-first-run'
 import { getLatestWeightLoggedAt } from '@/lib/measurements/current-weight'
 import { useUserMeasurements } from '@/hooks/useUserMeasurements'
 import { useEntitlement } from '@/hooks/useSubscription'
@@ -195,17 +197,12 @@ export function GoalsPage({
       <GoalCoachingDevTools />
 
       {!goal ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-display font-black">
-              Aucun objectif défini
-            </CardTitle>
-            <CardDescription>
-              Configurez d’abord votre nutrition, puis fixez un poids cible pour
-              suivre votre progression.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+        <AthleteEmptyState
+          variant="card"
+          title={GOALS_FIRST_RUN_COPY.title}
+          help={{ slug: 'demarrer', label: 'objectifs et premiers pas' }}
+          testId="goals-first-run"
+          actions={
             <Button
               type="button"
               variant="pill"
@@ -216,8 +213,10 @@ export function GoalsPage({
             >
               Définir un objectif
             </Button>
-          </CardContent>
-        </Card>
+          }
+        >
+          {GOALS_FIRST_RUN_COPY.body}
+        </AthleteEmptyState>
       ) : (
         <div className="space-y-4">
           <Card
