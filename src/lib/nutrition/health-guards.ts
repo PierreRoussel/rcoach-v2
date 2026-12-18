@@ -129,7 +129,8 @@ export type CalorieTargetWarning = 'below_floor' | 'loss_too_fast'
 
 /**
  * Avertissements sur une cible saisie à la main : on prévient sans bloquer
- * (la cible a pu être fixée avec un professionnel ou un coach).
+ * (la cible a pu être fixée avec un professionnel ou un coach). Le renvoi vers
+ * un professionnel (`HEALTH_PROFESSIONAL_REFERRAL`) est affiché une seule fois.
  */
 export function calorieTargetWarnings(input: {
   calories: number
@@ -144,14 +145,14 @@ export function calorieTargetWarnings(input: {
   if (calories < floor) {
     warnings.push({
       kind: 'below_floor',
-      message: `Cet objectif est inférieur à ${floor.toLocaleString('fr-FR')}\u00a0kcal par jour, le minimum que RCoach propose${sex ? '' : ' quand le sexe n’est pas renseigné'}. ${HEALTH_PROFESSIONAL_REFERRAL}`,
+      message: `Cet objectif est inférieur à ${floor.toLocaleString('fr-FR')}\u00a0kcal par jour, le minimum que RCoach propose${sex ? '' : ' quand le sexe n’est pas renseigné'}.`,
     })
   }
   if (Number.isFinite(weightKg) && weightKg > 0 && tdee - calories > maxDailyDeficitKcal(weightKg)) {
     const weeklyKg = ((tdee - calories) * 7) / KCAL_PER_KG
     warnings.push({
       kind: 'loss_too_fast',
-      message: `Ce déficit ferait perdre environ ${formatKg(Math.round(weeklyKg * 10) / 10)} par semaine, plus de 1\u00a0% de votre poids (${formatKg(Math.round(maxWeeklyLossKg(weightKg) * 10) / 10)}). Une perte plus progressive est plus facile à tenir. ${HEALTH_PROFESSIONAL_REFERRAL}`,
+      message: `Ce déficit ferait perdre environ ${formatKg(Math.round(weeklyKg * 10) / 10)} par semaine, plus de 1\u00a0% de votre poids (${formatKg(Math.round(maxWeeklyLossKg(weightKg) * 10) / 10)}). Une perte plus progressive est plus facile à tenir.`,
     })
   }
   return warnings

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { CalorieTargetHealthNotice } from '@/components/goals/CalorieTargetHealthNotice'
 import { WeightGoalCalorieDialog } from '@/components/goals/WeightGoalCalorieDialog'
 import {
   createDefaultNutritionWizardState,
@@ -54,6 +55,7 @@ import {
   suggestCalorieTarget,
   WEIGHT_GOAL_TYPE_LABELS,
 } from '@/lib/goals/weight-goal'
+import { checkWeightGoalHealth } from '@/lib/nutrition/health-guards'
 import { calculateTdee } from '@/lib/nutrition/tdee'
 import type { NutritionSettings } from '@/lib/nutrition/types'
 import { buildWizardMeasurementsUpsert } from '@/lib/onboarding/profile-form'
@@ -252,6 +254,37 @@ export function WeightGoalSetupWizard({
     goal: tdeeGoalType,
   })
 
+  // Garde-fou IMC (SPEC-LEGAL-004) : la taille n'est connue qu'une fois saisie
+  // (profil existant, ou étape « Données corporelles » en création).
+  const knownHeightCm =
+    userMeasurements?.height_cm ?? (mode !== 'edit' && step >= 1 ? bodyMetrics.heightCm : null)
+  const goalHealth = checkWeightGoalHealth({
+    currentKg: currentWeight,
+    targetKg: parsedTarget,
+    heightCm: knownHeightCm,
+  })
+  // Un objectif existant dont la cible ne change pas n'est jamais bloqué : on avertit seulement.
+  const keepsExistingTarget =
+    mode === 'edit' &&
+    existingGoal != null &&
+    Number.isFinite(parsedTarget) &&
+    !isWeightGoalReinstitution(existingGoal, parsedTarget)
+  const goalBlocked = goalHealth.status === 'underweight' && !keepsExistingTarget
+  const goalHealthNotice =
+    goalHealth.status === 'underweight' ? (
+      <FeedbackMessage variant="info" data-testid="weight-goal-health-notice">
+        {goalHealth.message}
+      </FeedbackMessage>
+    ) : null
+  const calorieHealthNotice = (
+    <CalorieTargetHealthNotice
+      calories={Number(formState.dailyCalories)}
+      tdee={tdeePreview.tdee}
+      weightKg={currentWeight}
+      sex={bodyMetrics.sex}
+    />
+  )
+
   function emitCompleted(options?: {
     dailyCalorieTarget?: number
     tdee?: number
@@ -282,6 +315,10 @@ export function WeightGoalSetupWizard({
         return
       }
       setError(null)
+    }
+
+    if (goalBlocked) {
+      return
     }
 
     setStep((value) => value + 1)
@@ -343,6 +380,10 @@ export function WeightGoalSetupWizard({
 
     if (!Number.isFinite(currentWeight) || currentWeight <= 0) {
       setError('Indiquez un poids actuel valide.')
+      return
+    }
+
+    if (goalBlocked) {
       return
     }
 
@@ -570,17 +611,22 @@ export function WeightGoalSetupWizard({
                   </span>
                 </p>
               ) : null}
+              {goalHealthNotice}
             </div>
           ) : null}
 
           {step === 1 ? (
-            <NutritionBodyStep
-              state={formState}
-              showBodyMetrics={mode !== 'edit'}
-              onChange={(patch) =>
-                setFormState((current) => ({ ...current, ...patch }))
-              }
-            />
+            <div className="space-y-4">
+              <NutritionBodyStep
+                state={formState}
+                showBodyMetrics={mode !== 'edit'}
+                onChange={(patch) =>
+                  setFormState((current) => ({ ...current, ...patch }))
+                }
+              />
+              {goalHealthNotice}
+              {calorieHealthNotice}
+            </div>
           ) : null}
 
           {step === 2 ? (
@@ -639,7 +685,12 @@ export function WeightGoalSetupWizard({
                     kcal/j
                   </span>
                 </div>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  Estimation, ne remplace pas l’avis d’un professionnel de santé.
+                </p>
               </div>
+              {goalHealthNotice}
+              {calorieHealthNotice}
             </div>
           ) : null}
 
@@ -664,14 +715,14 @@ export function WeightGoalSetupWizard({
               </Button>
             </div>
             {step < 3 ? (
-              <Button type="button" onClick={handleNextStep}>
+              <Button type="button" onClick={handleNextStep} disabled={goalBlocked}>
                 Continuer
               </Button>
             ) : (
               <Button
                 type="button"
                 onClick={() => void handleFinish()}
-                disabled={isSaving}
+                disabled={isSaving || goalBlocked}
               >
                 {mode === 'edit' ? 'Enregistrer' : 'Définir l’objectif'}
               </Button>
