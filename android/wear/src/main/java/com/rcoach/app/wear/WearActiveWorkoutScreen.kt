@@ -23,7 +23,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.widthIn
+import android.view.HapticFeedbackConstants
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Vignette
 import androidx.wear.compose.material.VignettePosition
@@ -565,12 +568,17 @@ private fun BottomActionBar(
         )
 
         val logSetLabel = stringResource(R.string.wear_log_set)
+        val view = LocalView.current
         Box(
             modifier = Modifier
                 .size(48.dp)
                 .clip(CircleShape)
                 .background(WearBlue)
-                .clickable(role = Role.Button, onClick = onLogSet)
+                .clickable(role = Role.Button) {
+                    // Retour haptique de confirmation (respecte les réglages système).
+                    view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                    onLogSet()
+                }
                 .clearAndSetSemantics {
                     contentDescription = logSetLabel
                     role = Role.Button
@@ -817,6 +825,13 @@ fun WearRestScreen(
     onAdjustRest: (Int) -> Unit,
     onSkipRest: () -> Unit,
 ) {
+    // Écran maintenu allumé pendant le repos seulement (durée bornée) pour suivre le décompte ;
+    // la vibration de fin de repos prévient de toute façon si le poignet est baissé.
+    val view = LocalView.current
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
     WearScrollableScreen {
         if (commandFailed) {
             item { CommandFailedBanner() }
@@ -831,6 +846,16 @@ fun WearRestScreen(
             )
         }
         nextStepLabel?.let { label ->
+            item {
+                Text(
+                    stringResource(R.string.wear_next_up),
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                    color = WearBlue,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
             item {
                 Text(
                     label,

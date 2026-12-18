@@ -38,4 +38,5 @@
     <string name="wear_rest_plus">+15 s</string>
     <string name="wear_rest_minus_a11y">Retirer 15 secondes de repos</string>
     <string name="wear_rest_plus_a11y">Ajouter 15 secondes de repos</string>
+    <string name="wear_next_up">Ensuite</string>
 </resources>
