@@ -100,10 +100,17 @@ select_permissions:
       # Exercices des modèles partagés. Les séances partagées passent par la fonction
       # get_shared_workout (audit sécurité H2).
       filter:
-        workout_template_exercises:
-          template:
-            share_token:
-              _is_null: false
+        _or:
+          - workout_template_exercises:
+              template:
+                share_token:
+                  _is_null: false
+          # Compat APK <= version actuelle, retirer en phase 2 (docs/deploiement-securite-2026-12.md).
+          # Exercices des séances partagées lues directement par l'ancien front.
+          - workout_exercises:
+              workout:
+                share_token:
+                  _is_null: false
 insert_permissions:
   - role: user
     permission:

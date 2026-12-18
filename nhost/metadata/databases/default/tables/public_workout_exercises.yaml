@@ -57,6 +57,19 @@ select_permissions:
                     _eq: X-Hasura-User-Id
                   status:
                     _eq: accepted
+  - role: public
+    permission:
+  # Compat APK <= version actuelle, retirer en phase 2 (docs/deploiement-securite-2026-12.md).
+      # Colonnes réduites à celles de l'ancienne requête GetSharedWorkoutByToken.
+      columns:
+        - id
+        - sort_order
+        - equipment
+        - tracking_mode
+      filter:
+        workout:
+          share_token:
+            _is_null: false
 insert_permissions:
   - role: user
     permission:

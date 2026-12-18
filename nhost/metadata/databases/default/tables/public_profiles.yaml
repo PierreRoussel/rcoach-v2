@@ -143,6 +143,11 @@ select_permissions:
                 _in:
                   - pending
                   - accepted
+          # Compat APK <= version actuelle, retirer en phase 2 (docs/deploiement-securite-2026-12.md).
+          # L'ancien front cherche un ami par code avec profiles(where friend_code) : sans
+          # cette branche, « Code ami introuvable ». Rouvre l'annuaire tant qu'elle existe.
+          - friend_code:
+              _is_null: false
   - role: public
     permission:
       columns:
@@ -151,9 +156,15 @@ select_permissions:
       # Auteurs des modèles partagés. Les séances partagées passent par la fonction
       # get_shared_workout (audit sécurité H2).
       filter:
-        workout_templates:
-          share_token:
-            _is_null: false
+        _or:
+          - workout_templates:
+              share_token:
+                _is_null: false
+          # Compat APK <= version actuelle, retirer en phase 2 (docs/deploiement-securite-2026-12.md).
+          # Auteur des séances partagées lues directement par l'ancien front.
+          - workouts:
+              share_token:
+                _is_null: false
 update_permissions:
   - role: user
     permission:
