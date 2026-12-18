@@ -92,7 +92,8 @@ La partie A récapitule l'existant de façon synthétique : une exigence par dom
   - assistant de création d'objectif de poids ;
   - projection (Premium) et jalons ;
   - jauge de dérive en phase de maintien ;
-  - coaching dynamique (Premium) : une nouvelle cible calorique est suggérée à partir de la tendance du poids, et l'utilisateur doit l'accepter.
+  - coaching dynamique (Premium) : une nouvelle cible calorique est suggérée à partir de la tendance du poids, et l'utilisateur doit l'accepter ;
+  - objectif calorique adaptatif (Premium) : carte « Ajuster mon objectif », voir SPEC-ATH-015.
 - **Critères d'acceptation** :
   - [ ] Une suggestion de cible n'est jamais appliquée sans action de l'utilisateur.
 
@@ -193,13 +194,27 @@ La partie A récapitule l'existant de façon synthétique : une exigence par dom
 
 ### SPEC-ATH-015 — Objectifs nutritionnels adaptatifs
 
-- **Priorité** : P1 | **Statut** : partiel. `suggestCalorieTarget` existe déjà en Premium, avec acceptation manuelle (`src/lib/goals/weight-goal.ts`). Le TDEE adaptatif existe côté coach (`src/lib/coach/body-metrics.ts`) mais n'est pas utilisé côté athlète.
-- **Description** : recalcul hebdomadaire du TDEE réel à partir des apports saisis et de la tendance du poids (moyenne mobile sur 7 jours). Une nouvelle cible est ensuite proposée.
+- **Priorité** : P1 | **Statut** : livré (sauf routage vers le coach). Carte « Ajuster mon objectif » de la page Objectif poids (`src/components/goals/AdaptiveCalorieTargetCard.tsx`), logique dans `src/lib/goals/adaptive-calorie-target.ts`, calcul partagé avec la fiche client coach dans `src/lib/nutrition/adaptive-tdee.ts` (ré-exporté par `src/lib/coach/body-metrics.ts`).
+- **Description** : à partir des apports saisis et de la tendance du poids des 21 derniers jours, RCoach estime la dépense réelle et propose une nouvelle cible pour le rythme de l'objectif. La carte explique le calcul en une phrase (« Ces 3 dernières semaines, vous avez mangé en moyenne X kcal par jour et votre poids a évolué de Y kg par semaine : votre dépense estimée est de Z kcal par jour. Pour votre objectif (−0,5 kg/sem), nous vous proposons W kcal par jour »).
+- **Formule** (estimation, pas un avis médical) :
+  - dépense ≈ apport moyen des jours complets − pente du poids (kg/j) × 7 700 kcal/kg ;
+  - pente du poids : Theil-Sen (médiane des pentes entre pesées), robuste à une pesée isolée (rétention d'eau) ;
+  - cible = dépense + rythme visé × 7 700 / 7, avec −0,5 kg/sem en perte, 0 en maintien, +0,25 kg/sem en prise de masse.
+- **Garde-fous** :
+  - au moins 14 jours de diète complets et 4 pesées étalées sur 10 jours ou plus, dans les 21 derniers jours. Sinon la carte affiche « Pas encore assez de données (N jours sur 14) » avec ce qui manque ;
+  - un jour à 0 kcal n'est pas compté ; un jour sous 600 kcal ou sous la moitié de la médiane des jours saisis est considéré comme incomplet et exclu ;
+  - écart entre la cible actuelle et la proposition : 150 kcal ou 10 % de la cible au plus (le plus petit des deux). La cible théorique est affichée quand la proposition est bornée ;
+  - plancher de 1 200 kcal (`CALORIE_TARGET_FLOOR`, `src/lib/nutrition/tdee.ts`) ;
+  - dépense estimée hors de 1 200–5 500 kcal : aucune proposition (journal probablement incomplet) ;
+  - indice de fiabilité affiché (Fiable, Indicative, Peu fiable), calculé comme côté coach.
 - **Critères d'acceptation** :
-  - [ ] Le calcul s'appuie sur la fonction utilisée côté coach (règle DRY `15-rcoach-dry.mdc`), déplacée dans `src/lib/nutrition/`.
-  - [ ] Une proposition n'est faite qu'avec au moins 10 jours de saisie alimentaire et 4 pesées sur les 14 derniers jours. Sinon, l'application explique ce qui manque.
-  - [ ] Écart entre deux cibles successives : 150 kcal au plus. Les garde-fous de SPEC-LEGAL-004 s'appliquent.
-  - [ ] Si l'athlète a un coach actif qui a fixé la cible, la proposition est envoyée au coach et non à l'athlète.
+  - [x] Le calcul s'appuie sur la fonction utilisée côté coach (règle DRY `15-rcoach-dry.mdc`), déplacée dans `src/lib/nutrition/`.
+  - [x] Une proposition n'est faite qu'avec assez de données ; sinon, l'application explique ce qui manque. Seuils retenus : 14 jours complets et 4 pesées sur 21 jours (plus exigeant que les 10 jours sur 14 envisagés au départ, pour une estimation moins bruitée).
+  - [x] Écart entre deux cibles successives : 150 kcal au plus. Les garde-fous de SPEC-LEGAL-004 s'appliquent (mention « pas un avis médical » et lien vers le guide d'aide).
+  - [x] Aucune cible n'est appliquée sans « Accepter ». « Accepter » ou « Ignorer » met la carte en pause 7 jours (une proposition par semaine au plus ; mémorisé sur l'appareil, sans migration).
+  - [x] Réservé à Premium, comme le coaching d'objectif existant ; le plan gratuit voit une présentation et un lien vers les abonnements.
+  - [ ] Si l'athlète a un coach actif qui a fixé la cible, la proposition est envoyée au coach et non à l'athlète. **Reste à faire** : aucune donnée ne dit aujourd'hui qui a fixé la cible, et l'envoi au coach demande une table ou une notification (migration). En attendant, la carte invite l'athlète suivi par un coach à lui en parler avant d'accepter.
+- **Tests** : `src/lib/nutrition/adaptive-tdee.test.ts`, `src/lib/goals/adaptive-calorie-target.test.ts` (maintien, perte au bon rythme, perte trop rapide, plateau, plancher, prise de masse, données bruitées, trous et jours incomplets, rétention d'eau, données insuffisantes, dépense invraisemblable, pause hebdomadaire), `e2e/athlete/adaptive-calorie-target.spec.ts` (proposition et acceptation, état « pas assez de données »).
 
 ### SPEC-ATH-016 — Progression et records enrichis
 

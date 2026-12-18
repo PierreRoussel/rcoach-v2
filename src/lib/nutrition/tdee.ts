@@ -9,6 +9,9 @@ export const ACTIVITY_MULTIPLIERS: Record<ActivityLevel, number> = {
   very_active: 1.9,
 }
 
+/** Plancher calorique : aucune cible calculée ou proposée ne descend en dessous. */
+export const CALORIE_TARGET_FLOOR = 1200
+
 const GOAL_ADJUSTMENTS: Record<NutritionGoal, number> = {
   lose: -500,
   maintain: 0,
@@ -43,7 +46,7 @@ export function calculateTdee(input: TdeeInput) {
   return {
     bmr: Math.round(bmr),
     tdee,
-    dailyTarget: Math.max(1200, tdee + goalAdjustment),
+    dailyTarget: Math.max(CALORIE_TARGET_FLOOR, tdee + goalAdjustment),
   }
 }
 
