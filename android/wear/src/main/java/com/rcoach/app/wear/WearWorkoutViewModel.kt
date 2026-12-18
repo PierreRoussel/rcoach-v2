@@ -1,6 +1,7 @@
 package com.rcoach.app.wear
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
@@ -304,10 +305,14 @@ class WearWorkoutViewModel(
 
     private fun startLocalRestTimer(seconds: Int) {
         restJob?.cancel()
-        restCompleteHapticFired = false
+        // Le téléphone republie le repos toutes les 10 s : ne revibrer que si le repos a été
+        // relancé ou prolongé (secondes > 0), pas sur une republication à 0.
+        if (seconds > 0) restCompleteHapticFired = false
+        val deadline = SystemClock.elapsedRealtime() + seconds.coerceAtLeast(0) * 1000L
         restJob = viewModelScope.launch {
-            var remaining = seconds
-            while (remaining >= 0) {
+            while (true) {
+                val now = SystemClock.elapsedRealtime()
+                val remaining = WearRestClock.secondsRemaining(deadline, now)
                 _uiState.value = _uiState.value.copy(isResting = true, restSecondsLeft = remaining)
                 if (remaining == 0) {
                     if (!restCompleteHapticFired) {
@@ -316,8 +321,7 @@ class WearWorkoutViewModel(
                     }
                     break
                 }
-                delay(1000)
-                remaining -= 1
+                delay(WearRestClock.millisUntilNextTick(deadline, now))
             }
         }
     }

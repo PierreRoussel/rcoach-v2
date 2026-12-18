@@ -788,7 +788,7 @@ fun WearRestScreen(
         }
         item {
             Text(
-                stringResource(R.string.wear_rest_label, restSecondsLeft),
+                stringResource(R.string.wear_rest_label, WearRestClock.format(restSecondsLeft)),
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
                 color = Color.White,
