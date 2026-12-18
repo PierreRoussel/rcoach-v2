@@ -9,6 +9,7 @@ import {
 import type { StoredUserMeasurements } from '@/lib/measurements/types'
 import { addDays, toDateKey } from '@/lib/nutrition/dates'
 import type { NutritionDayAggregate } from '@/lib/nutrition/streak'
+import { CALORIE_TARGET_FLOOR } from '@/lib/nutrition/tdee'
 import type { NutritionSettings } from '@/lib/nutrition/types'
 
 import {
@@ -21,7 +22,6 @@ export const GOAL_COACHING_STAGNATION_THRESHOLD_KG = 0.2
 export const GOAL_COACHING_DIET_ADHERENCE_DAYS = 10
 export const GOAL_COACHING_DIET_WINDOW_DAYS = 14
 export const GOAL_COACHING_MIN_AGE_DAYS = 14
-const MIN_CALORIE_FLOOR = 1200
 const KCAL_REFINEMENT_DELTA = 125
 
 export function findReferenceWeightKg(
@@ -261,7 +261,7 @@ export function suggestIntelligentCalorieAdjustment(
 
   const maxCalories = Math.round(base.tdee * 1.15)
   suggestedCalories = Math.max(
-    MIN_CALORIE_FLOOR,
+    CALORIE_TARGET_FLOOR,
     Math.min(maxCalories, Math.round(suggestedCalories / 10) * 10),
   )
 

@@ -1,6 +1,7 @@
 import { addWeeks, differenceInCalendarDays, format, parseISO, startOfWeek } from 'date-fns'
 
 import type { StoredUserMeasurements } from '@/lib/measurements/types'
+import { KCAL_PER_KG } from '@/lib/nutrition/adaptive-tdee'
 import { calculateTdee } from '@/lib/nutrition/tdee'
 import type { NutritionGoal, NutritionSettings, NutritionSex } from '@/lib/nutrition/types'
 
@@ -12,7 +13,7 @@ export const WEIGHT_GOAL_MAINTAIN_THRESHOLD_KG = 0.25
 /** Acceptable drift around the target for a maintain goal (UI + tracking). */
 export const WEIGHT_GOAL_MAINTAIN_RANGE_KG = 1.5
 export const CALORIE_SUGGESTION_THRESHOLD = 50
-export const KCAL_PER_KG = 7700
+export { KCAL_PER_KG }
 export const PROJECTION_STALE_DAYS = 14
 export const GOAL_PACE_TOLERANCE_KG = 0.3
 
