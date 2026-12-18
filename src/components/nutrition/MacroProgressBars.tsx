@@ -1,4 +1,9 @@
 import {
+  formatMacroBalanceSentence,
+  formatMacroBalanceShort,
+  resolveMacroBalance,
+} from '@/lib/nutrition/macro-balance'
+import {
   MACRO_NUTRIENT_LABELS,
   macroIndicatorStyle,
   macroStatTextStyle,
@@ -25,6 +30,10 @@ function MacroBar({
   target: number
 }) {
   const progress = target > 0 ? Math.min((current / target) * 100, 100) : 0
+  const balance = resolveMacroBalance(current, target)
+  const balanceLabel = formatMacroBalanceShort(balance)
+  const amountLabel = `${formatNutrient(current)} / ${formatNutrient(target)} g`
+  const balanceSentence = formatMacroBalanceSentence(macro, balance)
 
   return (
     <div className="macro-bar flex min-w-0 flex-col gap-1.5" data-macro={macro}>
@@ -39,6 +48,11 @@ function MacroBar({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(progress)}
+        aria-valuetext={
+          balanceSentence
+            ? `${formatNutrient(current)} g sur ${formatNutrient(target)} g. ${balanceSentence}`
+            : undefined
+        }
       >
         {progress > 0 ? (
           <div
@@ -47,9 +61,15 @@ function MacroBar({
           />
         ) : null}
       </div>
-      <span className="text-xs text-text2">
-        {formatNutrient(current)} / {formatNutrient(target)} g
-      </span>
+      <span className="text-xs text-text2 tabular-nums">{amountLabel}</span>
+      {balanceLabel ? (
+        <span
+          className="text-xs font-semibold text-foreground tabular-nums"
+          data-testid={`macro-balance-${macro}`}
+        >
+          {balanceLabel}
+        </span>
+      ) : null}
     </div>
   )
 }

@@ -11,6 +11,7 @@ import { buildPendingMealLogEntry, buildPendingQuickMealLogEntry } from '@/lib/n
 import { isLocalFoodId } from '@/lib/nutrition/offline-food'
 import { scaleNutrientsPer100g, type PortionInput } from '@/lib/nutrition/nutrient-math'
 import { portionToStoredFields } from '@/lib/nutrition/portion-options'
+import { buildMealEntryInsertObject } from '@/lib/nutrition/meal-copy'
 import { nutritionDayQueryKey } from '@/lib/nutrition/nutrition-day-cache-id'
 import { toDateKey } from '@/lib/nutrition/dates'
 import type { Food, MealLogEntry, MealType } from '@/lib/nutrition/types'
@@ -76,21 +77,6 @@ function buildMealEntryObject(input: AddMealEntryInput) {
     carbs_g: nutrients.carbsG,
     protein_g: nutrients.proteinG,
     fat_g: nutrients.fatG,
-  }
-}
-
-function buildMealEntryRestoreObject(entry: MealLogEntry) {
-  return {
-    logged_date: entry.logged_date,
-    meal_type: entry.meal_type,
-    food_id: entry.food_id,
-    custom_name: entry.custom_name,
-    quantity_g: entry.quantity_g,
-    servings: entry.servings,
-    calories: entry.calories,
-    carbs_g: entry.carbs_g,
-    protein_g: entry.protein_g,
-    fat_g: entry.fat_g,
   }
 }
 
@@ -327,75 +313,127 @@ export function useMealLogMutations() {
     },
   })
 
-  const restoreEntry = useMutation({
-    mutationFn: async (input: { entry: MealLogEntry }): Promise<MealMutationResult> => {
-      const object = buildMealEntryRestoreObject(input.entry)
+  /**
+   * Réinsère une entrée existante (même format que la file `insert_meal_entry`) :
+   * restauration après suppression, ou copie vers un autre jour / repas via `target`.
+   */
+  async function insertEntryCopy(
+    entry: MealLogEntry,
+    target?: { loggedDate: string; mealType: MealType },
+  ): Promise<MealMutationResult> {
+    const object = buildMealEntryInsertObject(entry, target)
 
-      try {
-        const data = await graphqlRequest<{
-          insert_meal_log_entries_one: MealLogEntry
-        }>(nhost, INSERT_MEAL_LOG_ENTRY, { object })
+    try {
+      const data = await graphqlRequest<{
+        insert_meal_log_entries_one: MealLogEntry
+      }>(nhost, INSERT_MEAL_LOG_ENTRY, { object })
 
-        await flushPendingSync()
-
-        return {
-          entry: data.insert_meal_log_entries_one,
-          offline: false,
-        }
-      } catch (error) {
-        if (
-          !shouldQueueNutritionMutation(error, {
-            hasLocalFoodReference: Boolean(
-              input.entry.food_id && isLocalFoodId(input.entry.food_id),
-            ),
-          })
-        ) {
-          throw error instanceof Error ? error : new Error("Impossible de restaurer l'aliment.")
-        }
-
-        const entryId = await syncMealEntryInsert(nhost, {
-          userId: user?.id ?? 'offline',
-          object,
-          food: input.entry.food ?? undefined,
+      return {
+        entry: data.insert_meal_log_entries_one,
+        offline: false,
+      }
+    } catch (error) {
+      if (
+        !shouldQueueNutritionMutation(error, {
+          hasLocalFoodReference: Boolean(entry.food_id && isLocalFoodId(entry.food_id)),
         })
+      ) {
+        throw error instanceof Error ? error : new Error("Impossible d'ajouter l'aliment.")
+      }
 
-        if (input.entry.food) {
-          return {
-            entry: buildPendingMealLogEntry({
-              id: entryId,
-              userId: user?.id ?? 'offline',
-              loggedDate: input.entry.logged_date,
-              mealType: input.entry.meal_type,
-              food: input.entry.food,
-              portion:
-                input.entry.quantity_g != null
-                  ? { mode: 'grams', quantityG: Number(input.entry.quantity_g) }
-                  : { mode: 'servings', servings: Number(input.entry.servings ?? 1) },
-            }),
-            offline: true,
-          }
-        }
+      const entryId = await syncMealEntryInsert(nhost, {
+        userId: user?.id ?? 'offline',
+        object,
+        food: entry.food ?? undefined,
+      })
 
+      if (entry.food) {
         return {
-          entry: buildPendingQuickMealLogEntry({
+          entry: buildPendingMealLogEntry({
             id: entryId,
             userId: user?.id ?? 'offline',
-            loggedDate: input.entry.logged_date,
-            mealType: input.entry.meal_type,
-            name: input.entry.custom_name ?? 'Aliment',
-            calories: Number(input.entry.calories),
-            carbsG: Number(input.entry.carbs_g),
-            proteinG: Number(input.entry.protein_g),
-            fatG: Number(input.entry.fat_g),
+            loggedDate: object.logged_date,
+            mealType: object.meal_type,
+            food: entry.food,
+            portion:
+              entry.quantity_g != null
+                ? { mode: 'grams', quantityG: Number(entry.quantity_g) }
+                : { mode: 'servings', servings: Number(entry.servings ?? 1) },
           }),
           offline: true,
         }
       }
+
+      return {
+        entry: buildPendingQuickMealLogEntry({
+          id: entryId,
+          userId: user?.id ?? 'offline',
+          loggedDate: object.logged_date,
+          mealType: object.meal_type,
+          name: entry.custom_name ?? 'Aliment',
+          calories: Number(entry.calories),
+          carbsG: Number(entry.carbs_g),
+          proteinG: Number(entry.protein_g),
+          fatG: Number(entry.fat_g),
+        }),
+        offline: true,
+      }
+    }
+  }
+
+  const restoreEntry = useMutation({
+    mutationFn: async (input: { entry: MealLogEntry }): Promise<MealMutationResult> => {
+      const result = await insertEntryCopy(input.entry)
+      if (!result.offline) {
+        await flushPendingSync()
+      }
+      return result
     },
     onSuccess: async (_data, variables) => {
       await invalidate(variables.entry.logged_date)
     },
   })
 
-  return { addEntry, addQuickEntry, updateEntry, deleteEntry, restoreEntry }
+  /**
+   * « Copier le repas d'hier » : une insertion par aliment, chacune passant par la file
+   * hors ligne si besoin (aucun nouveau type de mutation en file).
+   */
+  const copyEntries = useMutation({
+    mutationFn: async (input: {
+      entries: MealLogEntry[]
+      loggedDate: string
+      mealType: MealType
+    }): Promise<{ entries: MealLogEntry[]; offline: boolean; hadEntriesBefore: number }> => {
+      const hadEntriesBefore = countEntriesBefore(input.loggedDate)
+      const copied: MealLogEntry[] = []
+      let offline = false
+
+      try {
+        for (const entry of input.entries) {
+          const result = await insertEntryCopy(entry, {
+            loggedDate: input.loggedDate,
+            mealType: input.mealType,
+          })
+          copied.push(result.entry)
+          offline ||= result.offline
+        }
+      } finally {
+        // Copie partielle (erreur au milieu) : rafraîchir quand même ce qui a été ajouté.
+        if (copied.length > 0) {
+          await invalidate(input.loggedDate)
+        }
+      }
+
+      if (!offline) {
+        await flushPendingSync()
+      }
+
+      return { entries: copied, offline, hadEntriesBefore }
+    },
+    onSuccess: async (data, variables) => {
+      await handleStreakAfterAdd(variables.loggedDate, data.hadEntriesBefore)
+    },
+  })
+
+  return { addEntry, addQuickEntry, updateEntry, deleteEntry, restoreEntry, copyEntries }
 }

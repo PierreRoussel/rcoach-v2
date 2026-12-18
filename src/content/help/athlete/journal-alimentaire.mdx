@@ -1,6 +1,6 @@
 export const meta = {
   title: 'Tenir son journal alimentaire dans RCoach',
-  description: 'Naviguer entre les jours, lire calories et macros, ouvrir un repas, modifier une portion ou supprimer un aliment du journal alimentaire RCoach.',
+  description: 'Naviguer entre les jours, lire calories et macros restantes, copier le repas de la veille, modifier une portion ou supprimer un aliment du journal alimentaire RCoach.',
   updatedAt: '2026-12-18',
   section: 'nutrition',
   order: 2,
@@ -20,6 +20,7 @@ export const meta = {
   faq: [
     { question: 'Puis-je préparer mes repas à l’avance ?', answer: 'Oui. Passez aux jours suivants avec la flèche Jour suivant : un bandeau Jour planifié indique que vous préparez vos repas à l’avance.' },
     { question: 'J’ai supprimé un aliment par erreur.', answer: 'Touchez Annuler dans le message Aliment supprimé, affiché pendant quelques secondes après la suppression.' },
+    { question: 'Je mange souvent la même chose, dois-je tout ressaisir ?', answer: 'Non. Ouvrez le repas encore vide et touchez Copier le repas d’hier : les aliments et quantités de la veille sont ajoutés en une fois, même hors ligne. Annuler, dans le message affiché ensuite, retire la copie.' },
     { question: 'Pourquoi le déjeuner s’appelle-t-il Repas ?', answer: 'RCoach nomme les quatre moments de la journée Petit déjeuner, Repas, Goûter et Dîner. Repas correspond au déjeuner.' },
   ],
   relatedSlugs: ['ajouter-un-aliment', 'demarrer', 'hors-ligne-synchronisation'],
@@ -32,7 +33,7 @@ L’onglet **Diète** est votre journal alimentaire : une journée par écran, v
 En haut de l’écran, la carte de résumé affiche :
 
 - la jauge **Consommées** / **Objectif** de calories ;
-- les barres de **glucides**, **protéines** et **lipides** ;
+- les barres de **glucides**, **protéines** et **lipides**, avec ce qu’il vous reste pour la journée (par exemple **Reste 42 g**, ou **12 g en trop** si vous dépassez) ;
 - votre **série** de jours suivis : touchez-la pour voir votre régularité.
 
 Sous la carte, chaque repas (**Petit déjeuner**, **Repas**, **Goûter**, **Dîner**) indique ses calories par rapport à la part prévue, par exemple 420 / 600 kcal.
@@ -57,8 +58,18 @@ Toutes les façons d’ajouter un aliment sont détaillées dans [Ajouter un ali
 Touchez la carte d’un repas pour l’ouvrir en plein écran : calories du repas, pourcentage de l’objectif et macros, puis la liste des aliments.
 
 - Touchez la pastille de calories d’un aliment pour voir son détail : valeurs pour 100 g, types de portion et étoile de favori.
-- L’icône crayon **Modifier la portion** change la quantité.
+- L’icône crayon **Modifier la portion** change la quantité : touchez **Enregistrer**, le message **Quantité modifiée** confirme le changement.
 - L’icône corbeille **Supprimer l’aliment** le retire du repas.
+
+## Copier le repas de la veille
+
+Un repas encore vide propose **Copier le repas d’hier** quand le même repas de la veille contient des aliments. Le nombre d’aliments et les calories copiées sont indiqués sous le bouton.
+
+1. Ouvrez le repas (par exemple **Repas** pour le déjeuner).
+2. Touchez **Copier le repas d’hier** : chaque aliment est ajouté avec la même quantité.
+3. Ajustez une quantité si besoin avec **Modifier la portion**, ou touchez **Annuler** dans le message pour retirer la copie.
+
+Hors connexion, la copie est enregistrée sur l’appareil et envoyée dès le retour du réseau.
 
 ## Supprimer un aliment d’un geste
 

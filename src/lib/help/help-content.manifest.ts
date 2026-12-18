@@ -155,7 +155,7 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
     ]
   },
   "athlete/journal-alimentaire": {
-    "readingMinutes": 3,
+    "readingMinutes": 4,
     "headings": [
       {
         "id": "lire-sa-journee",
@@ -172,6 +172,10 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
       {
         "id": "ouvrir-le-detail-d-un-repas",
         "title": "Ouvrir le détail d’un repas"
+      },
+      {
+        "id": "copier-le-repas-de-la-veille",
+        "title": "Copier le repas de la veille"
       },
       {
         "id": "supprimer-un-aliment-d-un-geste",
