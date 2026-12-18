@@ -10,6 +10,7 @@ import { AccentEntitlementGuard } from '@/components/app/AccentEntitlementGuard'
 import { AppWelcomeHeader } from '@/components/app/AppWelcomeHeader'
 import { ActiveWorkoutProgressBar } from '@/components/workout/ActiveWorkoutProgressBar'
 import { ActiveWorkoutResumeFab } from '@/components/workout/ActiveWorkoutResumeFab'
+import { ActiveWorkoutTimerDrivers } from '@/components/workout/ActiveWorkoutTimerDrivers'
 import { Button } from '@/components/ui/button'
 import { AppBottomNav, SkipLink } from '@/design-system'
 import {
@@ -148,6 +149,8 @@ function AppLayout() {
               <Outlet />
             </main>
 
+            {/* Hors écran séance : le repos continue (décompte, bips et vibration de fin). */}
+            {!isActiveWorkout ? <ActiveWorkoutTimerDrivers /> : null}
             {!isActiveWorkout ? <ActiveWorkoutResumeFab /> : null}
             {!hideBottomNav ? <AppBottomNav /> : null}
           </div>
