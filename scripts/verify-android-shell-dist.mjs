@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
@@ -30,6 +30,16 @@ function main() {
 
   if (html.includes('vite-plugin-pwa:register-sw') || html.includes('/registerSW.js')) {
     fail('dist/index.html contient le service worker PWA — build web détecté, pas le build Android.')
+  }
+
+  // Le shell natif ne doit embarquer que routeTree.android.gen (alias Vite en mode
+  // android) : l'identifiant de route du blog trahit l'arbre web complet.
+  const assetsDir = path.join(root, 'dist', 'assets')
+  const leaked = readdirSync(assetsDir)
+    .filter((file) => file.endsWith('.js'))
+    .filter((file) => readFileSync(path.join(assetsDir, file), 'utf8').includes('/blog/$slug'))
+  if (leaked.length > 0) {
+    fail(`arbre de routes web embarqué dans le shell Android (${leaked.join(', ')}).`)
   }
 
   console.log('OK : dist/index.html est un build shell Android valide.')
