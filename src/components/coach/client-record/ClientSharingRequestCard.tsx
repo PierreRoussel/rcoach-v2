@@ -50,7 +50,7 @@ export function ClientSharingRequestCard({ relation, clientName }: { relation: C
       data-testid="client-sharing-request"
     >
       <ShieldCheck className="size-5 shrink-0 text-text2" aria-hidden />
-      <div className="min-w-0 flex-1 space-y-0.5">
+      <div className="min-w-48 flex-1 space-y-0.5">
         <p className="text-sm font-semibold">Non partagé par l’athlète : {missing}</p>
         <p className="text-xs text-text2">
           {NOT_SHARED_HOW_TO}
@@ -63,7 +63,7 @@ export function ClientSharingRequestCard({ relation, clientName }: { relation: C
       <Button
         size="sm"
         variant="soft"
-        className="shrink-0"
+        className="shrink-0 bg-surface"
         data-testid="client-sharing-request-button"
         disabled={status.kind === 'pending' || request.isPending}
         onClick={() => void send()}

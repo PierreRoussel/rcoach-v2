@@ -126,6 +126,16 @@ test.describe('partage des données de santé avec le coach', () => {
       'Aucun client actif sur le compte coach',
     )
     await expect(notice.getByTestId('coach-sharing-notice-count')).toContainText('0 client sur')
+    if ((page.viewportSize()?.width ?? 1280) < 640) {
+      // Mobile : le bouton passe sous le texte (pas de colonne de texte écrasée) et la
+      // croix garde une cible tactile de 44 px.
+      const text = await notice.getByText('Poids, mensurations et nutrition').boundingBox()
+      const link = await notice.getByRole('link', { name: 'Voir les clients' }).boundingBox()
+      expect(link!.y).toBeGreaterThan(text!.y + text!.height)
+      expect(text!.width).toBeGreaterThan(200)
+      const close = await notice.getByRole('button', { name: 'Masquer' }).boundingBox()
+      expect(close!.height).toBeGreaterThanOrEqual(44)
+    }
     await notice.getByRole('button', { name: 'Masquer' }).click()
     await expect(notice).toHaveCount(0)
     await page.reload()
