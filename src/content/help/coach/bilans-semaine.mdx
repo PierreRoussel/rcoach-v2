@@ -1,0 +1,75 @@
+export const meta = {
+  title: 'Bilans de la semaine : le point sur tous vos clients',
+  description: 'Passez en revue le bilan de la semaine de tous vos clients actifs sur une seule page, du plus urgent au moins urgent, puis copiez ou envoyez chaque bilan.',
+  updatedAt: '2026-12-18',
+  section: 'suivi',
+  order: 14,
+  screens: [
+    { label: 'Bilans de la semaine', path: '/coach/reviews' },
+  ],
+  howTo: {
+    name: 'Faire le point de la semaine avec tous vos clients',
+    steps: [
+      { name: 'Ouvrir les bilans', text: 'Dans la navigation coach, ouvrez Bilans de la semaine. Sur téléphone, passez par Clients puis « Bilans de la semaine ».' },
+      { name: 'Choisir la semaine', text: 'La semaine écoulée s’affiche par défaut. Les flèches changent de semaine.' },
+      { name: 'Commencer par les priorités', text: 'Les clients signalés par Qui a besoin de vous sont en haut. Le filtre « À voir en priorité » n’affiche qu’eux.' },
+      { name: 'Envoyer le bilan', text: 'Sur la ligne du client, touchez « Copier le bilan » pour le coller dans un message, ou « Envoyer par email » si son adresse est connue.' },
+    ],
+  },
+  faq: [
+    { question: 'Dans quel ordre les clients sont-ils affichés ?', answer: 'Dans l’ordre du bloc Qui a besoin de vous du tableau de bord : les clients Prioritaire, puis À voir. Les clients sans signal suivent, par ordre alphabétique. Ce classement reflète la situation d’aujourd’hui, quelle que soit la semaine affichée.' },
+    { question: 'Les chiffres sont-ils les mêmes que sur la fiche client ?', answer: 'Oui : la page utilise exactement le calcul de la tuile Bilan de la semaine de la fiche client. Seuls les records peuvent différer pour une semaine ancienne : ici, ils sont comparés aux 16 semaines qui précèdent la semaine affichée.' },
+    { question: 'Pourquoi la nutrition ou le poids indique « Non partagé » ?', answer: 'Le client n’a pas activé le partage de ces données avec vous. RCoach ne les lit pas tant qu’il ne l’a pas fait. Voir la page sur le partage des données.' },
+    { question: 'Puis-je écrire un commentaire à mon client depuis cette page ?', answer: 'Pas encore. Copiez le bilan, ajoutez votre commentaire, puis envoyez-le par message ou par email.' },
+  ],
+  relatedSlugs: ['fiche-client', 'tableau-de-bord', 'partage-donnees', 'messages-athletes'],
+}
+
+La page **Bilans de la semaine** réunit le bilan de chacun de vos clients actifs sur un seul écran. Elle sert à faire le point de la semaine avec tout le monde, sans ouvrir les fiches une par une.
+
+## Ouvrir la page
+
+- Sur ordinateur, ouvrez **Bilans de la semaine** dans la navigation coach, juste sous **Clients**.
+- Sur téléphone, ouvrez **Clients** dans la barre du bas, puis touchez **Bilans de la semaine**.
+- Depuis le **Tableau de bord**, le bloc **Qui a besoin de vous** propose aussi **Voir les bilans de la semaine**.
+
+## Choisir la semaine
+
+La page s’ouvre sur la **semaine dernière**, du lundi au dimanche : c’est la semaine complète la plus récente. Les flèches **Semaine précédente** et **Semaine suivante** changent de semaine, jusqu’à la semaine en cours. Le bouton **Semaine dernière** vous y ramène.
+
+## Le bilan de chaque client
+
+Chaque client actif a sa ligne, avec les indicateurs clés de sa semaine :
+
+- **Séances** : les séances réalisées, et combien des séances prévues au programme ont été faites. Une séance faite la veille ou le lendemain compte comme faite.
+- **Volume** : le tonnage de la semaine et sa variation par rapport à la semaine précédente.
+- **Nutrition** : les calories moyennes par jour saisi, l’écart avec son objectif et le nombre de jours saisis.
+- **Poids** : la dernière pesée de la semaine et l’écart avec la pesée précédente.
+- **Records** : le nombre d’exercices où la meilleure série (1RM estimé) dépasse les 16 semaines précédentes, avec leur nom.
+
+Ces chiffres sont calculés comme dans la tuile **Bilan de la semaine** de la fiche client. Voir [La fiche client](/help/coach/fiche-client). La nutrition et le poids n’apparaissent que si le client vous les partage ; sinon la ligne indique **Non partagée** ou **Non partagé**. Voir [Le partage des données](/help/coach/partage-donnees).
+
+Une semaine sans séance, sans repas ni pesée affiche **Aucune séance, aucun repas ni aucune pesée enregistrés sur cette semaine**.
+
+## À voir en priorité
+
+Les clients sont classés comme dans le bloc **Qui a besoin de vous** du tableau de bord : **Prioritaire** d’abord, puis **À voir**. La raison est écrite sous le nom, par exemple **Aucune séance depuis 9 jours**. Les clients sans signal suivent par ordre alphabétique, avec la mention **Sur les rails**. Voir [Lire le tableau de bord](/help/coach/tableau-de-bord).
+
+Ce classement décrit la situation d’aujourd’hui : il ne change pas quand vous affichez une semaine plus ancienne.
+
+## Rechercher et filtrer
+
+- Le champ de recherche trouve un client par son nom ou son email, sans tenir compte des accents.
+- **Tous** affiche tous vos clients actifs ; **À voir en priorité** n’affiche que ceux qui ont un signal.
+
+Les clients sont affichés par groupes de 20. Le bouton **Afficher 20 clients de plus** en bas de la liste charge les suivants.
+
+## Agir depuis la ligne
+
+- **Fiche** ouvre la fiche du client.
+- **Copier le bilan** copie un texte prêt à coller dans un message ou un email.
+- **Envoyer par email** prépare un email avec le bilan, que vous pouvez modifier avant l’envoi. Le bouton n’apparaît que si l’adresse du client est connue.
+
+> **Astuce** : copiez le bilan, ajoutez une phrase personnelle sur sa semaine, puis envoyez-le. Voir [Communiquer avec vos athlètes](/help/coach/messages-athletes).
+
+Votre propre profil sportif n’apparaît pas sur cette page.

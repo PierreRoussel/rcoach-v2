@@ -84,6 +84,7 @@ export const COACH_HELP_SLUGS = [
   'prescriptions',
   'statistiques',
   'messages-athletes',
+  'bilans-semaine',
 ] as const
 
 export type CoachHelpSlug = (typeof COACH_HELP_SLUGS)[number]

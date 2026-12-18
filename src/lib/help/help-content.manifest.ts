@@ -258,6 +258,35 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
       }
     ]
   },
+  "coach/bilans-semaine": {
+    "readingMinutes": 5,
+    "headings": [
+      {
+        "id": "ouvrir-la-page",
+        "title": "Ouvrir la page"
+      },
+      {
+        "id": "choisir-la-semaine",
+        "title": "Choisir la semaine"
+      },
+      {
+        "id": "le-bilan-de-chaque-client",
+        "title": "Le bilan de chaque client"
+      },
+      {
+        "id": "a-voir-en-priorite",
+        "title": "À voir en priorité"
+      },
+      {
+        "id": "rechercher-et-filtrer",
+        "title": "Rechercher et filtrer"
+      },
+      {
+        "id": "agir-depuis-la-ligne",
+        "title": "Agir depuis la ligne"
+      }
+    ]
+  },
   "coach/demarrer": {
     "readingMinutes": 5,
     "headings": [

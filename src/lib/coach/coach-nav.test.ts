@@ -1,19 +1,33 @@
 import { describe, expect, it } from 'vitest'
 
-import { COACH_NAV_ITEMS, coachDocumentTitle, isCoachNavItemActive } from './coach-nav'
+import { COACH_MOBILE_NAV_ITEMS, COACH_NAV_ITEMS, coachDocumentTitle, isCoachNavItemActive } from './coach-nav'
 
 describe('COACH_NAV_ITEMS', () => {
   it('utilise des libellés français', () => {
     expect(COACH_NAV_ITEMS.map((item) => item.label)).toEqual([
       'Tableau de bord',
       'Clients',
+      'Bilans de la semaine',
       'Programmes',
       'Statistiques',
     ])
   })
 })
 
+describe('COACH_MOBILE_NAV_ITEMS', () => {
+  it('garde 4 onglets : les bilans passent par Clients', () => {
+    expect(COACH_MOBILE_NAV_ITEMS.map((item) => item.id)).toEqual(['dashboard', 'clients', 'programs', 'analytics'])
+  })
+})
+
 describe('isCoachNavItemActive', () => {
+  it('marque les bilans dans la sidebar et Clients dans la barre du bas', () => {
+    expect(isCoachNavItemActive('/coach/reviews', 'reviews')).toBe(true)
+    expect(isCoachNavItemActive('/coach/reviews', 'clients')).toBe(false)
+    expect(isCoachNavItemActive('/coach/reviews/', 'clients', { mergedAdmin: true })).toBe(true)
+    expect(isCoachNavItemActive('/coach/clients', 'reviews')).toBe(false)
+  })
+
   it('ne marque le tableau de bord que sur /coach', () => {
     expect(isCoachNavItemActive('/coach', 'dashboard')).toBe(true)
     expect(isCoachNavItemActive('/coach/', 'dashboard')).toBe(true)

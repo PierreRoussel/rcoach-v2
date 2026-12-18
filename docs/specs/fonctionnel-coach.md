@@ -138,11 +138,17 @@
 
 ### SPEC-COACH-010 — Bilan hebdomadaire automatique
 
-- **Priorité** : P1 | **Statut** : partiel. Le bilan par client existe sur la fiche, calculé à la volée ; la vue de tous les clients et l'envoi in-app restent à faire.
+- **Priorité** : P1 | **Statut** : partiel. Le bilan par client (fiche) et la vue multi-clients « Bilans de la semaine » sont livrés, calculés à la volée ; restent le commentaire du coach envoyé à l'athlète et les réponses au check-in.
   - Tuile « Bilan de la semaine » de la fiche client : `src/components/coach/insights/ClientWeeklyReviewTile.tsx`, calcul pur testé `src/lib/coach/client-weekly-review.ts` (réutilise `client-insights`). Semaine navigable (15 semaines en arrière), séances réalisées vs prévues (et à venir), régularité, volume et variation, records (1RM estimé vs 4 mois d'historique), FC moyenne ; calories et protéines vs objectifs et évolution du poids **uniquement si l'athlète les partage**, sinon « Non partagé par l'athlète ».
   - « Copier le bilan » (texte français prêt à coller) et « Envoyer par email » (`mailto:` prérempli si une adresse est connue). Aucune requête dédiée : données de `useCoachClientInsights` (seul ajout : `protein_pct`, déjà lisible par le coach sous opt-in nutrition).
-  - e2e : `e2e/coach/client-weekly-review.spec.ts`.
-  - Choix documenté : génération **à la volée** à l'ouverture de la fiche, pas de cron ni de table. Restent : vue « Bilans de la semaine » multi-clients, commentaire du coach envoyé en `coach_event`, réponses au check-in (SPEC-COACH-014).
+  - Page « Bilans de la semaine » (`/coach/reviews`, décembre 2026) : `src/components/coach/insights/CoachWeeklyReviewsPage.tsx`, logique pure `src/lib/coach/coach-weekly-reviews.ts`, hook `src/hooks/useCoachWeeklyReviews.ts`. Entrée « Bilans de la semaine » dans la sidebar, sous Clients ; sur mobile, la barre du bas garde 4 onglets : accès par Clients (bouton « Bilans de la semaine », onglet Clients actif sur la page) et par le bloc « Qui a besoin de vous » du tableau de bord.
+    - Tous les clients actifs (hors profil sportif du coach), semaine écoulée par défaut, navigable (15 semaines en arrière, jusqu'à la semaine en cours). Par client : séances faites / prévues, volume et variation, nutrition (kcal/j, écart à l'objectif, jours saisis), poids (dernière pesée, écart), records. Mêmes calculs que la tuile (`buildClientWeeklyReview`, indicateurs courts `weeklyReviewHighlights`) ; contrôles partagés extraits dans `weekly-review-controls.tsx` (navigation de semaine, copie, email).
+    - Tri « à voir en priorité » : ordre de `buildCoachWatchlist` (Prioritaire, puis À voir), puis les clients sans signal par nom (« Sur les rails »). Le classement reflète la situation du jour, quelle que soit la semaine affichée. Recherche nom / email sans accents (`filterClientsByQuery`) et filtre « Tous » / « À voir en priorité ».
+    - Performances : aucune requête par client. Une requête agrégée `GetCoachWeeklyReviews` par lot de 20 clients (lecture seule, permissions existantes, aucune migration) : séances complètes de la semaine et de la précédente, historique allégé de 16 semaines pour les records (nom d'exercice + séries), repas de la semaine, objectifs et pesées (dernière pesée avant la semaine par `distinct_on`) **seulement pour les clients qui partagent**. Programmes et watchlist réutilisent `GetCoachPortfolio`. Affichage par 20 (« Afficher 20 clients de plus ») : un lot n'est chargé que s'il contient un client affiché.
+    - États : squelette, `QueryErrorState` (portefeuille ou bilans, avec « Réessayer »), aucun client actif (CTA « Inviter un client »), recherche sans résultat, semaine vide par client. Aide : `src/content/help/coach/bilans-semaine.mdx`.
+    - Écart assumé avec la tuile : pour une semaine ancienne, les records sont comparés aux 16 semaines qui la précèdent (la tuile compare aux 120 jours chargés depuis aujourd'hui).
+  - e2e : `e2e/coach/client-weekly-review.spec.ts`, `e2e/coach/coach-weekly-reviews.spec.ts` (desktop et mobile 375 px ; données simulées, mutations interceptées ; un test vérifie la requête agrégée contre Hasura avec des identifiants fictifs). Unitaires : `client-weekly-review.test.ts`, `coach-weekly-reviews.test.ts`, `coach-nav.test.ts`, `help-content.test.ts`.
+  - Choix documenté : génération **à la volée** (fiche et vue multi-clients), pas de cron ni de table. Restent : commentaire du coach envoyé en `coach_event` (nécessite une table ou une colonne, non fait), réponses au check-in (SPEC-COACH-014).
 - **Description** : chaque lundi, un bilan est préparé pour chaque client actif à partir des données déjà calculées dans `ClientInsightTiles`. Il contient :
   - les séances réalisées par rapport aux séances prescrites ;
   - le volume de la semaine et sa variation ;
@@ -150,10 +156,11 @@
   - la tendance du poids et la moyenne calorique, si ces données sont partagées ;
   - les réponses au check-in (SPEC-COACH-014).
 - **Critères d'acceptation** :
-  - [ ] Une vue « Bilans de la semaine » liste tous les clients, triés par priorité (risque décroissant). Pour chaque client, le coach peut écrire un commentaire.
+  - [x] Une vue « Bilans de la semaine » liste tous les clients, triés par priorité (risque décroissant).
+  - [ ] Pour chaque client, le coach peut écrire un commentaire (nécessite une table : reste à faire).
   - [ ] Le commentaire du coach est envoyé à l'athlète sous forme d'événement in-app, et d'email si l'athlète l'a accepté.
-  - [ ] Les calculs réutilisent `src/lib/coach/*` (aucune duplication). Ils sont couverts par des tests unitaires sur une semaine de données fixes.
-  - [ ] Génération par un cron trigger Hasura, ou à la volée à l'ouverture de la vue. Ce choix est documenté.
+  - [x] Les calculs réutilisent `src/lib/coach/*` (aucune duplication). Ils sont couverts par des tests unitaires sur une semaine de données fixes.
+  - [x] Génération par un cron trigger Hasura, ou à la volée à l'ouverture de la vue. Ce choix est documenté (à la volée).
 
 ### SPEC-COACH-011 — Alertes d'adhérence proactives
 

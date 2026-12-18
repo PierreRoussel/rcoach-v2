@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { ClipboardList, Mail, Send, UserRound } from 'lucide-react'
+import { ClipboardCheck, ClipboardList, Mail, Send, UserRound } from 'lucide-react'
 import { useState } from 'react'
 
 import { RISK_COLORS } from '@/components/coach/insights/risk-colors'
@@ -23,6 +23,17 @@ const SEVERITY_LABELS: Record<WatchSeverity, string> = {
   high: 'Prioritaire',
   medium: 'À voir',
   low: 'À relancer',
+}
+
+/** Pastille de niveau d'urgence (« Prioritaire », « À voir », « À relancer »). */
+export function WatchSeverityBadge({ severity, testId }: { severity: WatchSeverity; testId?: string }) {
+  const color = SEVERITY_COLORS[severity]
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold" style={{ color }} data-testid={testId}>
+      <i aria-hidden className="inline-block size-2 rounded-full" style={{ background: color }} />
+      {SEVERITY_LABELS[severity]}
+    </span>
+  )
 }
 
 function WatchRowActions({ item }: { item: WatchItem }) {
@@ -69,7 +80,6 @@ function WatchRowActions({ item }: { item: WatchItem }) {
 }
 
 function WatchRow({ item }: { item: WatchItem }) {
-  const color = SEVERITY_COLORS[item.severity]
   return (
     <li
       className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
@@ -81,13 +91,7 @@ function WatchRow({ item }: { item: WatchItem }) {
         <div className="min-w-0">
           <div className="flex min-w-0 items-center gap-2">
             <span className="truncate font-bold">{item.label}</span>
-            <span
-              className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold"
-              style={{ color }}
-            >
-              <i aria-hidden className="inline-block size-2 rounded-full" style={{ background: color }} />
-              {SEVERITY_LABELS[item.severity]}
-            </span>
+            <WatchSeverityBadge severity={item.severity} />
           </div>
           <ul className="mt-0.5 space-y-0.5 text-sm text-text2">
             {item.signals.map((signal) => (
@@ -176,6 +180,15 @@ export function CoachWatchlist({ items, isLoading, error, onRetry }: CoachWatchl
             </button>
           ) : null}
         </>
+      ) : null}
+
+      {!isLoading && !error ? (
+        <Button variant="tonal" size="sm" className="mt-3" asChild>
+          <Link to="/coach/reviews" data-testid="coach-watchlist-reviews-link">
+            <ClipboardCheck className="size-4" aria-hidden />
+            Voir les bilans de la semaine
+          </Link>
+        </Button>
       ) : null}
     </section>
   )

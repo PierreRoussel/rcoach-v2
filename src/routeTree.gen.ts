@@ -46,6 +46,7 @@ import { Route as AppDietRouteRouteImport } from './routes/app/diet/route'
 import { Route as HelpCoachIndexRouteImport } from './routes/help/coach/index'
 import { Route as HelpAthleteIndexRouteImport } from './routes/help/athlete/index'
 import { Route as CoachValidateProductRenamesIndexRouteImport } from './routes/coach/validate-product-renames/index'
+import { Route as CoachReviewsIndexRouteImport } from './routes/coach/reviews/index'
 import { Route as CoachProgramsIndexRouteImport } from './routes/coach/programs/index'
 import { Route as CoachClientsIndexRouteImport } from './routes/coach/clients/index'
 import { Route as CoachAnalyticsIndexRouteImport } from './routes/coach/analytics/index'
@@ -290,6 +291,11 @@ const CoachValidateProductRenamesIndexRoute =
     path: '/validate-product-renames/',
     getParentRoute: () => CoachRouteRoute,
   } as any)
+const CoachReviewsIndexRoute = CoachReviewsIndexRouteImport.update({
+  id: '/reviews/',
+  path: '/reviews/',
+  getParentRoute: () => CoachRouteRoute,
+} as any)
 const CoachProgramsIndexRoute = CoachProgramsIndexRouteImport.update({
   id: '/programs/',
   path: '/programs/',
@@ -650,6 +656,7 @@ export interface FileRoutesByFullPath {
   '/coach/analytics/': typeof CoachAnalyticsIndexRoute
   '/coach/clients/': typeof CoachClientsIndexRoute
   '/coach/programs/': typeof CoachProgramsIndexRoute
+  '/coach/reviews/': typeof CoachReviewsIndexRoute
   '/coach/validate-product-renames/': typeof CoachValidateProductRenamesIndexRoute
   '/help/athlete/': typeof HelpAthleteIndexRoute
   '/help/coach/': typeof HelpCoachIndexRoute
@@ -737,6 +744,7 @@ export interface FileRoutesByTo {
   '/coach/analytics': typeof CoachAnalyticsIndexRoute
   '/coach/clients': typeof CoachClientsIndexRoute
   '/coach/programs': typeof CoachProgramsIndexRoute
+  '/coach/reviews': typeof CoachReviewsIndexRoute
   '/coach/validate-product-renames': typeof CoachValidateProductRenamesIndexRoute
   '/help/athlete': typeof HelpAthleteIndexRoute
   '/help/coach': typeof HelpCoachIndexRoute
@@ -831,6 +839,7 @@ export interface FileRoutesById {
   '/coach/analytics/': typeof CoachAnalyticsIndexRoute
   '/coach/clients/': typeof CoachClientsIndexRoute
   '/coach/programs/': typeof CoachProgramsIndexRoute
+  '/coach/reviews/': typeof CoachReviewsIndexRoute
   '/coach/validate-product-renames/': typeof CoachValidateProductRenamesIndexRoute
   '/help/athlete/': typeof HelpAthleteIndexRoute
   '/help/coach/': typeof HelpCoachIndexRoute
@@ -925,6 +934,7 @@ export interface FileRouteTypes {
     | '/coach/analytics/'
     | '/coach/clients/'
     | '/coach/programs/'
+    | '/coach/reviews/'
     | '/coach/validate-product-renames/'
     | '/help/athlete/'
     | '/help/coach/'
@@ -1012,6 +1022,7 @@ export interface FileRouteTypes {
     | '/coach/analytics'
     | '/coach/clients'
     | '/coach/programs'
+    | '/coach/reviews'
     | '/coach/validate-product-renames'
     | '/help/athlete'
     | '/help/coach'
@@ -1105,6 +1116,7 @@ export interface FileRouteTypes {
     | '/coach/analytics/'
     | '/coach/clients/'
     | '/coach/programs/'
+    | '/coach/reviews/'
     | '/coach/validate-product-renames/'
     | '/help/athlete/'
     | '/help/coach/'
@@ -1401,6 +1413,13 @@ declare module '@tanstack/react-router' {
       path: '/validate-product-renames'
       fullPath: '/coach/validate-product-renames/'
       preLoaderRoute: typeof CoachValidateProductRenamesIndexRouteImport
+      parentRoute: typeof CoachRouteRoute
+    }
+    '/coach/reviews/': {
+      id: '/coach/reviews/'
+      path: '/reviews'
+      fullPath: '/coach/reviews/'
+      preLoaderRoute: typeof CoachReviewsIndexRouteImport
       parentRoute: typeof CoachRouteRoute
     }
     '/coach/programs/': {
@@ -1948,6 +1967,7 @@ interface CoachRouteRouteChildren {
   CoachAnalyticsIndexRoute: typeof CoachAnalyticsIndexRoute
   CoachClientsIndexRoute: typeof CoachClientsIndexRoute
   CoachProgramsIndexRoute: typeof CoachProgramsIndexRoute
+  CoachReviewsIndexRoute: typeof CoachReviewsIndexRoute
   CoachValidateProductRenamesIndexRoute: typeof CoachValidateProductRenamesIndexRoute
   CoachProgramsProgramIdAnalyticsRoute: typeof CoachProgramsProgramIdAnalyticsRoute
   CoachProgramsProgramIdImportRoute: typeof CoachProgramsProgramIdImportRoute
@@ -1964,6 +1984,7 @@ const CoachRouteRouteChildren: CoachRouteRouteChildren = {
   CoachAnalyticsIndexRoute: CoachAnalyticsIndexRoute,
   CoachClientsIndexRoute: CoachClientsIndexRoute,
   CoachProgramsIndexRoute: CoachProgramsIndexRoute,
+  CoachReviewsIndexRoute: CoachReviewsIndexRoute,
   CoachValidateProductRenamesIndexRoute: CoachValidateProductRenamesIndexRoute,
   CoachProgramsProgramIdAnalyticsRoute: CoachProgramsProgramIdAnalyticsRoute,
   CoachProgramsProgramIdImportRoute: CoachProgramsProgramIdImportRoute,

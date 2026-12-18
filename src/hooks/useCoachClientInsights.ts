@@ -7,6 +7,7 @@ import { useMyProfile } from '@/hooks/useProfile'
 import { getClientLabel } from '@/lib/coach/client-dashboard'
 import { buildPortfolioRows } from '@/lib/coach/client-portfolio'
 import { buildCoachWatchlist } from '@/lib/coach/coach-watchlist'
+import { proteinTargetFromSettings } from '@/lib/coach/coach-weekly-reviews'
 import {
   dateKey,
   type InsightMeal,
@@ -16,7 +17,6 @@ import {
 } from '@/lib/coach/client-insights'
 import { GET_COACH_CLIENT_INSIGHTS, GET_COACH_PORTFOLIO } from '@/lib/graphql/operations'
 import { graphqlRequest } from '@/lib/graphql/request'
-import { macroGramsFromPercentages } from '@/lib/nutrition/tdee'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 
 /** Fenêtres de données (jours). */
@@ -27,6 +27,7 @@ export const CLIENT_WEIGHT_DAYS = 366
 export const PORTFOLIO_WORKOUT_DAYS = 56
 export const PORTFOLIO_MEAL_DAYS = 35
 const RECENT_SESSIONS_LIMIT = 8
+const NO_PROGRAMS: PortfolioResponse['programs'] = []
 
 export type CoachClientInsightsData = {
   profile: { id: string; display_name: string } | null
@@ -39,15 +40,6 @@ export type CoachClientInsightsData = {
   programs: InsightProgram[]
   /** Mensurations saisies par l'athlète (métabolisme de base). */
   measurements: { sex: 'male' | 'female' | null; age: number | null; height_cm: number | null } | null
-}
-
-function proteinTargetFromSettings(
-  settings: { daily_calorie_target: number | null; protein_pct: number | string | null } | null,
-): number | null {
-  const kcal = settings?.daily_calorie_target ?? null
-  const pct = Number(settings?.protein_pct)
-  if (!kcal || !Number.isFinite(pct) || pct <= 0) return null
-  return macroGramsFromPercentages(kcal, 0, pct, 0).proteinG
 }
 
 export function useCoachClientInsights(athleteId: string) {
@@ -178,6 +170,8 @@ export function useCoachPortfolio() {
     },
     pendingCount: (clientsQuery.data ?? []).filter((c) => c.status === 'pending').length,
     rows,
+    /** Programmes datés des clients (séances prévues), même requête que la watchlist. */
+    programs: portfolioQuery.data?.programs ?? NO_PROGRAMS,
     selfId,
     isLoading: clientsQuery.isLoading || portfolioQuery.isLoading,
     error: clientsQuery.error ?? portfolioQuery.error ?? null,

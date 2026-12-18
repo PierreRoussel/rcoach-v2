@@ -87,7 +87,7 @@ Vérifié dans le code de `chore/nightly-qol-2026-12-18`. Détail et déploiemen
 | Centre d'aide coach (`/help/coach`) et liens « ? » | SPEC-COACH-009 | fait |
 | Catalogue générique RCoach d'aliments du sportif | SPEC-ATH-020 | fait |
 | Bloc « Qui a besoin de vous » (watchlist coach) | SPEC-COACH-011 | partiel (sans alertes envoyées) |
-| Bilan de la semaine sur la fiche client | SPEC-COACH-010 | partiel (pas de vue multi-clients) |
+| Bilan de la semaine sur la fiche client et vue « Bilans de la semaine » multi-clients | SPEC-COACH-010 | partiel (pas de commentaire envoyé à l'athlète) |
 | Section Rétention des statistiques coach | SPEC-COACH-015 | partiel (CA, cohortes) |
 | App montre : robustesse, accessibilité, confort | SPEC-ATH-009, SPEC-WEAR-001 | partiel |
 | Correctifs de l'audit sécurité, phase 1 | SPEC-SEC-005 | partiel (phase 2 à déployer) |
@@ -132,7 +132,7 @@ Liste consolidée des exigences `partiel` ou `à faire`, avec l'écart principal
 | SPEC-DISP-003 | e2e et builds Gradle (téléphone et montre) en CI, contrôle des `versionCode`. |
 | SPEC-OBS-001, SPEC-NFSEC-002 | Suivi des erreurs, revue de sécurité périodique datée. |
 | SPEC-ATH-013, 014, 017 | Rappels intelligents, hors ligne complet, check-in hebdomadaire. |
-| SPEC-COACH-010, 011, 013, 014 | Vue « Bilans de la semaine » multi-clients et commentaire envoyé, alertes envoyées et configurables, messagerie, check-ins. |
+| SPEC-COACH-010, 011, 013, 014 | Commentaire du coach envoyé avec le bilan, alertes envoyées et configurables, messagerie, check-ins. |
 | SPEC-SEO-004 | Robots IA bloqués par Cloudflare (AI Crawl Control) alors que `robots.txt` les autorise (action manuelle). |
 
 ### P2 — souhaitable

@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import {
+  ClipboardCheck,
   Archive,
   ArchiveRestore,
   Mail,
@@ -286,6 +287,13 @@ export function CoachClientsPage() {
         titleAction={<CoachHelpLink slug="inviter-clients" label="inviter et gérer ses clients" />}
         description="Invitez des athlètes et suivez le statut de la relation coach-client."
       />
+      {/* La barre du bas mobile n'a pas d'onglet « Bilans » : accès depuis Clients. */}
+      <Button variant="tonal" className="w-full sm:w-auto" asChild>
+        <Link to="/coach/reviews" data-testid="coach-clients-weekly-reviews-link">
+          <ClipboardCheck className="size-4" aria-hidden />
+          Bilans de la semaine
+        </Link>
+      </Button>
 
       <Card className="rounded-2xl border-0">
         <CardHeader>

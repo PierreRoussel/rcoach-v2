@@ -13,6 +13,7 @@ import {
 } from '@/lib/help/help-meta'
 import { WATCHLIST_THRESHOLDS } from '@/lib/coach/coach-watchlist'
 import { RETENTION_MILESTONES, RETENTION_MONTHS } from '@/lib/coach/coach-retention'
+import { WEEKLY_REVIEWS_HISTORY_WEEKS, WEEKLY_REVIEWS_PAGE_SIZE } from '@/lib/coach/coach-weekly-reviews'
 import {
   INCOMPLETE_DAY_MIN_KCAL,
   TDEE_MIN_LOGGED_DAYS,
@@ -128,6 +129,17 @@ describe('coach help documents the coach features with their real thresholds', (
     expect(raw).toContain('**Copier le bilan**')
     expect(raw).toContain('séries d’échauffement ne comptent ni dans le volume ni dans les records')
     expect(raw).toContain('Ce client ne fait plus partie de vos athlètes')
+  })
+
+  it('Bilans de la semaine (vue multi-clients)', () => {
+    const raw = coach('bilans-semaine')
+    expect(raw).toContain('## À voir en priorité')
+    expect(raw).toContain(`les ${WEEKLY_REVIEWS_HISTORY_WEEKS} semaines précédentes`)
+    expect(raw).toContain(`par groupes de ${WEEKLY_REVIEWS_PAGE_SIZE}`)
+    expect(raw).toContain(`**Afficher ${WEEKLY_REVIEWS_PAGE_SIZE} clients de plus**`)
+    for (const label of ['**Copier le bilan**', '**Envoyer par email**', '**Prioritaire**', '**À voir**']) {
+      expect(raw).toContain(label)
+    }
   })
 
   it('Rétention (statistiques)', () => {
