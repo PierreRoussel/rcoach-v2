@@ -104,6 +104,23 @@ export async function fetchAllGroupRows(fetchPage, pageSize = CATALOG_PAGE_SIZE,
   return rows
 }
 
+/**
+ * Rejoue `task` jusqu'à `attempts` fois (pause croissante) : une page de la RPC
+ * en échec passager ne doit pas retirer tout un groupe du prérendu.
+ */
+export async function withRetries(task, attempts = 3, delayMs = 1_000) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await task()
+    } catch (error) {
+      if (attempt >= attempts) {
+        throw error
+      }
+      await new Promise((resolve) => setTimeout(resolve, delayMs * attempt))
+    }
+  }
+}
+
 export async function fetchExerciseCatalogPrerenderPaths() {
   loadEnvLocal()
   const subdomain = process.env.VITE_NHOST_SUBDOMAIN
@@ -120,7 +137,7 @@ export async function fetchExerciseCatalogPrerenderPaths() {
   try {
     const groups = await Promise.all(
       Object.keys(GROUP_TO_SLUG).map((muscleGroup) =>
-        fetchAllGroupRows((offset) => fetchGroupPage(endpoint, muscleGroup, offset)),
+        fetchAllGroupRows((offset) => withRetries(() => fetchGroupPage(endpoint, muscleGroup, offset))),
       ),
     )
     for (const groupRows of groups) {

@@ -14,4 +14,5 @@ export function fetchAllGroupRows<T>(
   pageSize?: number,
   maxPages?: number,
 ): Promise<T[]>
+export function withRetries<T>(task: () => Promise<T>, attempts?: number, delayMs?: number): Promise<T>
 export function fetchExerciseCatalogPrerenderPaths(): Promise<string[]>

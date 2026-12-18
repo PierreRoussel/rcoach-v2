@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import http from 'node:http'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -11,6 +12,12 @@ import {
   listPublicPrerenderPathsAsync,
   listSitemapLastmodByPath,
 } from './lib/public-routes.mjs'
+import { loadEnvLocal } from './lib/load-env-local.mjs'
+import {
+  createResponseCache,
+  installPrerenderNetwork,
+  publicGraphqlOrigin,
+} from './lib/prerender-network.mjs'
 import { listStaticPageLastmodByPath } from './lib/static-lastmod.mjs'
 import {
   appendLlmsFullCalculatorText,
@@ -109,7 +116,20 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const distDir = path.resolve(__dirname, '../dist')
 const previewPort = Number(process.env.PRERENDER_PORT ?? 4173)
 const previewOrigin = `http://127.0.0.1:${previewPort}`
-const prerenderConcurrency = Math.max(1, Number(process.env.PRERENDER_CONCURRENCY ?? 8))
+/**
+ * Pages rendues en parallèle : chaque page passe surtout du temps à attendre
+ * (`networkidle`), on dépasse donc le nombre de cœurs. 8 au minimum (machines
+ * de build Cloudflare), 12 au plus (au-delà, plus lent en local sur 20 cœurs).
+ */
+const prerenderConcurrency = Math.max(
+  1,
+  Number(process.env.PRERENDER_CONCURRENCY ?? Math.min(12, Math.max(8, os.availableParallelism()))),
+)
+/**
+ * Au-delà de ce nombre de pages en échec (après essais), on arrête le rendu :
+ * Nhost ou l'app est cassé, inutile d'attendre la fin pour échouer.
+ */
+const maxPrerenderFailures = Math.max(1, Number(process.env.PRERENDER_MAX_FAILURES ?? 20))
 
 function waitForServer(url, timeoutMs = 60_000) {
   const started = Date.now()
@@ -173,12 +193,6 @@ function stopPreview(child) {
 function routeToOutputFile(routePath) {
   return path.join(distDir, prerenderOutputRelativePath(routePath))
 }
-
-/**
- * Polices et médias n'influent pas sur le HTML figé : les bloquer évite
- * d'attendre le réseau pour rien sur chaque page.
- */
-const BLOCKED_RESOURCE_TYPES = new Set(['font', 'image', 'media'])
 
 async function prerenderRouteOnce(context, routePath) {
   const page = await context.newPage()
@@ -302,17 +316,29 @@ async function main() {
     throw new Error('dist/ not found. Run vite build first.')
   }
 
+  const started = Date.now()
+  loadEnvLocal()
   const routes = await listPublicPrerenderPathsAsync()
+  const graphqlOrigin = publicGraphqlOrigin()
+  // Sans les fiches du catalogue (Nhost injoignable au build), le site serait
+  // déployé sans elles et sans erreur : on échoue plutôt.
+  if (graphqlOrigin && !routes.some((routePath) => /^\/exercices\/[^/]+\/[^/]+$/.test(routePath))) {
+    throw new Error('Exercise catalog unavailable: no exercise sheet to prerender (Nhost unreachable?).')
+  }
   const initialRoutes = new Set(routes)
   const queued = new Set(routes)
   let preview = null
   let startedPreview = false
+  let network = null
   const skipped = []
   const unlisted = []
   const calculators = []
+  const failures = []
 
+  // Simple sonde : un preview déjà lancé répond tout de suite. Attendre ici le
+  // délai complet (60 s) retardait d'autant chaque build où on le lance nous-mêmes.
   try {
-    await waitForServer(`${previewOrigin}/`)
+    await waitForServer(`${previewOrigin}/`, 1_000)
   } catch {
     preview = startPreview()
     startedPreview = true
@@ -327,20 +353,28 @@ async function main() {
     })
 
     try {
-      const context = await browser.newContext()
-      await context.route('**/*', (route) =>
-        BLOCKED_RESOURCE_TYPES.has(route.request().resourceType()) ? route.abort() : route.continue(),
-      )
+      // Service worker bloqué : ses requêtes échapperaient à `context.route`.
+      const context = await browser.newContext({ serviceWorkers: 'block' })
+      network = await installPrerenderNetwork(context, {
+        cacheableOrigins: new Set(graphqlOrigin ? [graphqlOrigin] : []),
+        cache: createResponseCache(),
+      })
 
       // Séquentiel, les ~550 pages (fiches exercices Hasura) dépassaient la limite
       // de temps des builds Cloudflare Pages : on les rend par lots en parallèle.
-      const started = Date.now()
       let next = 0
       let done = 0
       const worker = async () => {
-        while (next < routes.length) {
+        while (next < routes.length && failures.length < maxPrerenderFailures) {
           const routePath = routes[next++]
-          const result = await prerenderRoute(context, routePath)
+          let result
+          try {
+            result = await prerenderRoute(context, routePath)
+          } catch (error) {
+            console.error(`Failed ${routePath}: ${error.message}`)
+            failures.push({ routePath, message: error.message })
+            continue
+          }
           if (result.calculator) {
             calculators.push(result.calculator)
           }
@@ -362,6 +396,26 @@ async function main() {
       await Promise.all(Array.from({ length: Math.min(prerenderConcurrency, routes.length) }, worker))
     } finally {
       await browser.close()
+    }
+
+    if (network) {
+      const { stats } = network.cache
+      console.log(
+        `Network: ${stats.upstream} requests to Nhost for ${stats.requests} data requests ` +
+          `(${stats.hits} served from cache, ${stats.retries} retries), ` +
+          `${network.counters.passthroughExternal} other external requests, ` +
+          `${network.counters.blocked} fonts/images blocked.`,
+      )
+    }
+
+    // Site partiel interdit : une page en échec fait échouer le build (code non
+    // nul), avec la liste des routes concernées.
+    if (failures.length > 0) {
+      const stopped = failures.length >= maxPrerenderFailures ? ' (stopped early)' : ''
+      throw new Error(
+        `Prerender failed for ${failures.length} routes${stopped}:\n` +
+          failures.map(({ routePath, message }) => `  - ${routePath}: ${message}`).join('\n'),
+      )
     }
 
     const llmsFullFile = path.join(distDir, 'llms-full.txt')
@@ -399,7 +453,9 @@ async function main() {
       )
     }
 
-    console.log(`Prerendered ${routes.length - skipped.length} public routes.`)
+    console.log(
+      `Prerendered ${routes.length - skipped.length} public routes in ${Math.round((Date.now() - started) / 1000)} s.`,
+    )
   } finally {
     if (startedPreview && preview) {
       stopPreview(preview)
