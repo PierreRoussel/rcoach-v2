@@ -18,6 +18,7 @@ import { Route as LegalTermsRouteImport } from './routes/legal/terms'
 import { Route as LegalSuppressionCompteRouteImport } from './routes/legal/suppression-compte'
 import { Route as LegalPrivacyRouteImport } from './routes/legal/privacy'
 import { Route as LegalMentionsLegalesRouteImport } from './routes/legal/mentions-legales'
+import { Route as LegalHealthConnectRouteImport } from './routes/legal/health-connect'
 import { Route as LegalCgvRouteImport } from './routes/legal/cgv'
 import { Route as CoachBienvenueRouteImport } from './routes/coach_.bienvenue'
 import { Route as AuthVerifyRouteImport } from './routes/auth/verify'
@@ -31,6 +32,7 @@ import { Route as AppImportRouteImport } from './routes/app/import'
 import { Route as AppProfileRouteRouteImport } from './routes/app/profile/route'
 import { Route as AppDietRouteRouteImport } from './routes/app/diet/route'
 import { Route as CoachValidateProductRenamesIndexRouteImport } from './routes/coach/validate-product-renames/index'
+import { Route as CoachReviewsIndexRouteImport } from './routes/coach/reviews/index'
 import { Route as CoachProgramsIndexRouteImport } from './routes/coach/programs/index'
 import { Route as CoachClientsIndexRouteImport } from './routes/coach/clients/index'
 import { Route as CoachAnalyticsIndexRouteImport } from './routes/coach/analytics/index'
@@ -118,6 +120,11 @@ const LegalMentionsLegalesRoute = LegalMentionsLegalesRouteImport.update({
   path: '/legal/mentions-legales',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LegalHealthConnectRoute = LegalHealthConnectRouteImport.update({
+  id: '/legal/health-connect',
+  path: '/legal/health-connect',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LegalCgvRoute = LegalCgvRouteImport.update({
   id: '/legal/cgv',
   path: '/legal/cgv',
@@ -184,6 +191,11 @@ const CoachValidateProductRenamesIndexRoute =
     path: '/validate-product-renames/',
     getParentRoute: () => CoachRouteRoute,
   } as any)
+const CoachReviewsIndexRoute = CoachReviewsIndexRouteImport.update({
+  id: '/reviews/',
+  path: '/reviews/',
+  getParentRoute: () => CoachRouteRoute,
+} as any)
 const CoachProgramsIndexRoute = CoachProgramsIndexRouteImport.update({
   id: '/programs/',
   path: '/programs/',
@@ -411,6 +423,7 @@ export interface FileRoutesByFullPath {
   '/auth/verify': typeof AuthVerifyRoute
   '/coach/bienvenue': typeof CoachBienvenueRoute
   '/legal/cgv': typeof LegalCgvRoute
+  '/legal/health-connect': typeof LegalHealthConnectRoute
   '/legal/mentions-legales': typeof LegalMentionsLegalesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/suppression-compte': typeof LegalSuppressionCompteRoute
@@ -452,6 +465,7 @@ export interface FileRoutesByFullPath {
   '/coach/analytics/': typeof CoachAnalyticsIndexRoute
   '/coach/clients/': typeof CoachClientsIndexRoute
   '/coach/programs/': typeof CoachProgramsIndexRoute
+  '/coach/reviews/': typeof CoachReviewsIndexRoute
   '/coach/validate-product-renames/': typeof CoachValidateProductRenamesIndexRoute
   '/app/diet/foods/new': typeof AppDietFoodsNewRoute
   '/app/diet/meals/$mealType': typeof AppDietMealsMealTypeRoute
@@ -472,6 +486,7 @@ export interface FileRoutesByTo {
   '/auth/verify': typeof AuthVerifyRoute
   '/coach/bienvenue': typeof CoachBienvenueRoute
   '/legal/cgv': typeof LegalCgvRoute
+  '/legal/health-connect': typeof LegalHealthConnectRoute
   '/legal/mentions-legales': typeof LegalMentionsLegalesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/suppression-compte': typeof LegalSuppressionCompteRoute
@@ -513,6 +528,7 @@ export interface FileRoutesByTo {
   '/coach/analytics': typeof CoachAnalyticsIndexRoute
   '/coach/clients': typeof CoachClientsIndexRoute
   '/coach/programs': typeof CoachProgramsIndexRoute
+  '/coach/reviews': typeof CoachReviewsIndexRoute
   '/coach/validate-product-renames': typeof CoachValidateProductRenamesIndexRoute
   '/app/diet/foods/new': typeof AppDietFoodsNewRoute
   '/app/diet/meals/$mealType': typeof AppDietMealsMealTypeRoute
@@ -538,6 +554,7 @@ export interface FileRoutesById {
   '/auth/verify': typeof AuthVerifyRoute
   '/coach_/bienvenue': typeof CoachBienvenueRoute
   '/legal/cgv': typeof LegalCgvRoute
+  '/legal/health-connect': typeof LegalHealthConnectRoute
   '/legal/mentions-legales': typeof LegalMentionsLegalesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/suppression-compte': typeof LegalSuppressionCompteRoute
@@ -579,6 +596,7 @@ export interface FileRoutesById {
   '/coach/analytics/': typeof CoachAnalyticsIndexRoute
   '/coach/clients/': typeof CoachClientsIndexRoute
   '/coach/programs/': typeof CoachProgramsIndexRoute
+  '/coach/reviews/': typeof CoachReviewsIndexRoute
   '/coach/validate-product-renames/': typeof CoachValidateProductRenamesIndexRoute
   '/app/diet/foods/new': typeof AppDietFoodsNewRoute
   '/app/diet/meals/$mealType': typeof AppDietMealsMealTypeRoute
@@ -605,6 +623,7 @@ export interface FileRouteTypes {
     | '/auth/verify'
     | '/coach/bienvenue'
     | '/legal/cgv'
+    | '/legal/health-connect'
     | '/legal/mentions-legales'
     | '/legal/privacy'
     | '/legal/suppression-compte'
@@ -646,6 +665,7 @@ export interface FileRouteTypes {
     | '/coach/analytics/'
     | '/coach/clients/'
     | '/coach/programs/'
+    | '/coach/reviews/'
     | '/coach/validate-product-renames/'
     | '/app/diet/foods/new'
     | '/app/diet/meals/$mealType'
@@ -666,6 +686,7 @@ export interface FileRouteTypes {
     | '/auth/verify'
     | '/coach/bienvenue'
     | '/legal/cgv'
+    | '/legal/health-connect'
     | '/legal/mentions-legales'
     | '/legal/privacy'
     | '/legal/suppression-compte'
@@ -707,6 +728,7 @@ export interface FileRouteTypes {
     | '/coach/analytics'
     | '/coach/clients'
     | '/coach/programs'
+    | '/coach/reviews'
     | '/coach/validate-product-renames'
     | '/app/diet/foods/new'
     | '/app/diet/meals/$mealType'
@@ -731,6 +753,7 @@ export interface FileRouteTypes {
     | '/auth/verify'
     | '/coach_/bienvenue'
     | '/legal/cgv'
+    | '/legal/health-connect'
     | '/legal/mentions-legales'
     | '/legal/privacy'
     | '/legal/suppression-compte'
@@ -772,6 +795,7 @@ export interface FileRouteTypes {
     | '/coach/analytics/'
     | '/coach/clients/'
     | '/coach/programs/'
+    | '/coach/reviews/'
     | '/coach/validate-product-renames/'
     | '/app/diet/foods/new'
     | '/app/diet/meals/$mealType'
@@ -792,6 +816,7 @@ export interface RootRouteChildren {
   AuthVerifyRoute: typeof AuthVerifyRoute
   CoachBienvenueRoute: typeof CoachBienvenueRoute
   LegalCgvRoute: typeof LegalCgvRoute
+  LegalHealthConnectRoute: typeof LegalHealthConnectRoute
   LegalMentionsLegalesRoute: typeof LegalMentionsLegalesRoute
   LegalPrivacyRoute: typeof LegalPrivacyRoute
   LegalSuppressionCompteRoute: typeof LegalSuppressionCompteRoute
@@ -864,6 +889,13 @@ declare module '@tanstack/react-router' {
       path: '/legal/mentions-legales'
       fullPath: '/legal/mentions-legales'
       preLoaderRoute: typeof LegalMentionsLegalesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal/health-connect': {
+      id: '/legal/health-connect'
+      path: '/legal/health-connect'
+      fullPath: '/legal/health-connect'
+      preLoaderRoute: typeof LegalHealthConnectRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/legal/cgv': {
@@ -955,6 +987,13 @@ declare module '@tanstack/react-router' {
       path: '/validate-product-renames'
       fullPath: '/coach/validate-product-renames/'
       preLoaderRoute: typeof CoachValidateProductRenamesIndexRouteImport
+      parentRoute: typeof CoachRouteRoute
+    }
+    '/coach/reviews/': {
+      id: '/coach/reviews/'
+      path: '/reviews'
+      fullPath: '/coach/reviews/'
+      preLoaderRoute: typeof CoachReviewsIndexRouteImport
       parentRoute: typeof CoachRouteRoute
     }
     '/coach/programs/': {
@@ -1363,6 +1402,7 @@ interface CoachRouteRouteChildren {
   CoachAnalyticsIndexRoute: typeof CoachAnalyticsIndexRoute
   CoachClientsIndexRoute: typeof CoachClientsIndexRoute
   CoachProgramsIndexRoute: typeof CoachProgramsIndexRoute
+  CoachReviewsIndexRoute: typeof CoachReviewsIndexRoute
   CoachValidateProductRenamesIndexRoute: typeof CoachValidateProductRenamesIndexRoute
   CoachProgramsProgramIdAnalyticsRoute: typeof CoachProgramsProgramIdAnalyticsRoute
   CoachProgramsProgramIdImportRoute: typeof CoachProgramsProgramIdImportRoute
@@ -1379,6 +1419,7 @@ const CoachRouteRouteChildren: CoachRouteRouteChildren = {
   CoachAnalyticsIndexRoute: CoachAnalyticsIndexRoute,
   CoachClientsIndexRoute: CoachClientsIndexRoute,
   CoachProgramsIndexRoute: CoachProgramsIndexRoute,
+  CoachReviewsIndexRoute: CoachReviewsIndexRoute,
   CoachValidateProductRenamesIndexRoute: CoachValidateProductRenamesIndexRoute,
   CoachProgramsProgramIdAnalyticsRoute: CoachProgramsProgramIdAnalyticsRoute,
   CoachProgramsProgramIdImportRoute: CoachProgramsProgramIdImportRoute,
@@ -1401,6 +1442,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthVerifyRoute: AuthVerifyRoute,
   CoachBienvenueRoute: CoachBienvenueRoute,
   LegalCgvRoute: LegalCgvRoute,
+  LegalHealthConnectRoute: LegalHealthConnectRoute,
   LegalMentionsLegalesRoute: LegalMentionsLegalesRoute,
   LegalPrivacyRoute: LegalPrivacyRoute,
   LegalSuppressionCompteRoute: LegalSuppressionCompteRoute,
