@@ -39,6 +39,10 @@ test.describe('navigation de l’espace coach', () => {
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
       expect(overflow).toBeLessThanOrEqual(0)
       await expect(page.getByRole('link', { name: 'Vue athlète' }).filter({ visible: true })).toBeVisible()
+      // Une seule entrée « Aide » sur mobile : dans le menu du compte, pas en double dans l'en-tête.
+      await expect(
+        page.locator('header').getByRole('link', { name: /aide/i }).filter({ visible: true }),
+      ).toHaveCount(0)
       await page.getByRole('button', { name: 'Menu du compte' }).click()
       const drawer = page.getByRole('dialog', { name: 'Mon compte' })
       await expect(drawer).toBeVisible()

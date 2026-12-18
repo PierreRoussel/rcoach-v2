@@ -31,7 +31,6 @@ import { useMyProfile } from '@/hooks/useProfile'
 import { useFocusMainOnNavigation } from '@/hooks/useFocusMainOnNavigation'
 import { PageMeta } from '@/lib/seo/PageMeta'
 import { createSectionNotFoundRedirect } from '@/lib/router/section-not-found-redirect'
-import { CoachHelpLink } from '@/components/help/CoachHelpLink'
 import { StandaloneDocumentLink } from '@/components/legal/StandaloneDocumentLink'
 import { COACH_HELP_PATH } from '@/lib/help/help-meta'
 
@@ -145,7 +144,6 @@ function CoachLayout() {
           <BrandLogo compact />
           <div className="flex items-center gap-1">
             <ThemeToggle />
-            <CoachHelpLink label="centre d’aide coach" />
             <Button variant="soft" size="sm" asChild>
               <Link to="/app">Vue athlète</Link>
             </Button>
