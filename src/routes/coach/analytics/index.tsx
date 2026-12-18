@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { Activity, Dumbbell, Users } from 'lucide-react'
+import { Activity, Dumbbell, UserPlus, Users } from 'lucide-react'
 import {
   Bar,
   BarChart,
@@ -17,6 +17,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { CoachDeadEnd } from '@/components/coach/CoachDeadEnd'
 import { CoachRecentSessions } from '@/components/coach/CoachRecentSessions'
 import { CoachRetentionSection } from '@/components/coach/insights/CoachRetentionSection'
 import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
@@ -28,6 +29,11 @@ import {
   useClientWorkouts,
   useCoachClients,
 } from '@/hooks/useCoach'
+import {
+  analyticsFirstRunCopy,
+  coachPortfolioState,
+  isFirstRunState,
+} from '@/lib/coach/coach-first-run'
 import { CLIENT_INACTIVITY_DAYS, clientsNeedingAttention } from '@/lib/coach/client-attention'
 import { CoachHelpLink } from '@/components/help/CoachHelpLink'
 import { summarizeDistribution } from '@/lib/ui/chart-summary'
@@ -46,7 +52,7 @@ function volumeTooltip(value: unknown): [string, string] {
 }
 
 function CoachAnalyticsPage() {
-  const { data: clients } = useCoachClients()
+  const { data: clients, isLoading: clientsLoading, error: clientsError } = useCoachClients()
   const { data: workouts, isLoading, error } = useClientWorkouts(100)
   const isMobile = useIsMobile()
 
@@ -59,6 +65,16 @@ function CoachAnalyticsPage() {
     .map((client) => client.athlete_id!)
   const { data: lastWorkouts, isLoading: lastLoading } = useClientsLastWorkout(activeAthleteIds)
   const attention = clientsNeedingAttention(clients ?? [], lastWorkouts ?? [])
+  const portfolioState = coachPortfolioState({
+    loading: clientsLoading,
+    error: clientsError,
+    activeClients,
+    pendingInvites: clients?.filter((client) => client.status === 'pending').length ?? 0,
+  })
+  // Sans client actif : un seul message « pas encore de données » au lieu de chiffres à zéro
+  // et de graphiques vides. La rétention (anciens clients compris) garde son propre état vide.
+  const firstRunCopy = isFirstRunState(portfolioState) ? analyticsFirstRunCopy(portfolioState) : null
+  const showActivity = !firstRunCopy
 
   return (
     <div className="space-y-4">
@@ -70,7 +86,22 @@ function CoachAnalyticsPage() {
         description="Rétention, volume et activité récente de vos clients."
       />
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      {firstRunCopy ? (
+        <CoachDeadEnd
+          to="/coach/clients"
+          title={firstRunCopy.title}
+          actionLabel={firstRunCopy.actionLabel}
+          actionIcon={
+            portfolioState === 'pending' ? <Users className="size-4" /> : <UserPlus className="size-4" />
+          }
+          help={{ slug: 'statistiques', label: 'statistiques des clients' }}
+          testId="coach-analytics-first-run"
+        >
+          {firstRunCopy.body}
+        </CoachDeadEnd>
+      ) : null}
+
+      <div className={showActivity ? 'grid gap-3 sm:grid-cols-3' : 'hidden'}>
         <StatCard
           icon={<Users className="size-4" />}
           label="Clients actifs"
@@ -91,7 +122,7 @@ function CoachAnalyticsPage() {
         />
       </div>
 
-      <Card className="rounded-2xl border-0" data-testid="coach-clients-attention">
+      <Card className="rounded-2xl border-0" data-testid="coach-clients-attention" hidden={!showActivity}>
         <CardHeader>
           <CardTitle className="font-display font-black">Clients à relancer</CardTitle>
           <CardDescription>
@@ -120,7 +151,7 @@ function CoachAnalyticsPage() {
 
       <CoachRetentionSection />
 
-      <Card className="rounded-2xl border-0">
+      <Card className="rounded-2xl border-0" hidden={!showActivity}>
         <CardHeader>
           <CardTitle className="font-display font-black">
             Volume par client
@@ -182,7 +213,7 @@ function CoachAnalyticsPage() {
         </CardContent>
       </Card>
 
-      {!isLoading && !error ? (
+      {showActivity && !isLoading && !error ? (
         <CoachRecentSessions
           workouts={(workouts ?? []).slice(0, 15)}
           title="Séances récentes"
