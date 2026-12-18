@@ -16,10 +16,12 @@ export const meta = {
       { name: 'Configurer la nutrition', text: 'Ouvrez l’onglet Diète : l’assistant Configurer votre nutrition calcule un objectif calorique à partir de votre profil et de votre activité.' },
       { name: 'Régler macros et repas', text: 'Ajustez la répartition glucides, protéines et lipides, puis la part de chaque repas, et touchez Terminer.' },
       { name: 'Définir un objectif de poids', text: 'Depuis l’accueil, touchez Objectif puis Définir un objectif pour choisir perte de poids, conservation ou prise de masse.' },
+      { name: 'Ajuster son objectif calorique (Premium)', text: 'Après trois semaines de journal et quelques pesées, la carte Ajuster mon objectif de la page Objectif poids estime votre dépense réelle et propose une nouvelle cible, à accepter ou ignorer.' },
     ],
   },
   faq: [
     { question: 'Comment RCoach calcule-t-il mon objectif calorique ?', answer: 'Votre métabolisme de base est estimé avec la formule de Mifflin-St Jeor (sexe, âge, taille, poids), puis multiplié par un coefficient selon votre niveau d’activité. L’objectif proposé reste modifiable et ne descend jamais sous 1 200 kcal.' },
+    { question: 'Comment fonctionne l’objectif calorique adaptatif ?', answer: 'RCoach compare ce que vous avez mangé ces 21 derniers jours à l’évolution de votre poids. Si vous perdez 0,5 kg par semaine en mangeant 2 000 kcal, votre dépense est d’environ 2 000 + 0,5 × 7 700 ÷ 7 ≈ 2 550 kcal par jour. C’est une estimation, pas un avis médical : rien n’est appliqué sans votre accord.' },
     { question: 'J’ai touché Plus tard, comment retrouver l’assistant ?', answer: 'Sur l’onglet Diète, la carte Configurez vos objectifs nutritionnels propose Configurer maintenant. Vous pouvez aussi passer par Profil, Mon suivi, Objectifs nutrition.' },
     { question: 'Puis-je changer mes macros plus tard ?', answer: 'Oui, à tout moment depuis Profil, Mon suivi, Objectifs nutrition : calculateur, pourcentages de macros et répartition des repas, puis Enregistrer.' },
   ],
@@ -67,6 +69,31 @@ La page **Objectif poids** est accessible depuis le bouton **Objectif** de l’a
 4. Ajustez macros et répartition des repas, puis touchez **Définir l’objectif**.
 
 Ensuite, la page affiche votre **Poids actuel** (boutons − et + pour une pesée rapide), la **Progression vers la cible** et la **Courbe de poids**. La carte **Projection** (date estimée d’arrivée) est réservée à l’abonnement Premium.
+
+## Ajuster son objectif calorique (Premium)
+
+Les formules de départ (Mifflin-St Jeor et niveau d’activité) donnent une première estimation, mais chacun dépense un peu plus ou un peu moins que prévu. La carte **Ajuster mon objectif**, sur la page **Objectif poids**, corrige cette estimation avec vos propres données.
+
+**Le calcul.** RCoach regarde les 21 derniers jours :
+
+- l’**apport moyen** de vos jours de diète complets ;
+- la **tendance de votre poids**, en kg par semaine.
+
+Un kilo de masse corporelle correspond à environ 7 700 kcal. Si votre poids baisse, vous mangez moins que vous ne dépensez : **dépense estimée = apport moyen − variation du poids × 7 700**. RCoach ajoute ensuite le rythme de votre objectif (−0,5 kg par semaine en perte, +0,25 kg en prise de masse) pour proposer une nouvelle cible.
+
+Exemple : 1 800 kcal par jour en moyenne et un poids stable donnent une dépense d’environ 1 800 kcal. Pour perdre 0,5 kg par semaine, la cible idéale serait d’environ 1 250 kcal.
+
+**Les garde-fous.**
+
+- Il faut au moins **14 jours de diète complets** et **4 pesées** étalées sur 10 jours. Avant, la carte affiche **Pas encore assez de données** et indique ce qui manque.
+- Un jour où vous avez oublié des repas (très en dessous de vos autres jours) n’est pas compté.
+- La tendance du poids est calculée de façon à peu réagir à une pesée isolée (rétention d’eau, repas salé).
+- Chaque ajustement est limité à **150 kcal** (ou 10 % de votre cible si c’est moins). Dans l’exemple, avec une cible actuelle de 1 800 kcal, la proposition serait donc de 1 650 kcal cette semaine, puis un nouvel ajustement la semaine suivante si besoin.
+- La cible proposée ne descend jamais sous **1 200 kcal** par jour.
+
+**Votre décision.** Touchez **Accepter** pour appliquer la cible, ou **Ignorer**. Dans les deux cas, la carte se met en pause une semaine, le temps de voir l’effet sur votre poids. Rien n’est modifié sans votre accord.
+
+> **Bon à savoir** : c’est une estimation, pas un avis médical. La balance varie d’un jour à l’autre (eau, sel, cycle) ; pesez-vous de préférence le matin, à jeun, dans les mêmes conditions. Si vous êtes suivi par un coach, parlez-lui de la proposition avant de l’accepter. En cas de pathologie, de grossesse ou de trouble du comportement alimentaire, demandez l’avis d’un professionnel de santé.
 
 ## La carte Premiers pas
 

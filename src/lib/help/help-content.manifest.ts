@@ -76,7 +76,7 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
     ]
   },
   "athlete/demarrer": {
-    "readingMinutes": 4,
+    "readingMinutes": 7,
     "headings": [
       {
         "id": "la-premiere-ouverture",
@@ -93,6 +93,10 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
       {
         "id": "definir-un-objectif-de-poids",
         "title": "Définir un objectif de poids"
+      },
+      {
+        "id": "ajuster-son-objectif-calorique-premium",
+        "title": "Ajuster son objectif calorique (Premium)"
       },
       {
         "id": "la-carte-premiers-pas",
