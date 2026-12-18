@@ -5,6 +5,7 @@ import {
   buildWeeklyReviewText,
   weekRangeLabel,
   weekStartFromOffset,
+  sessionsSummary,
   weeklyReviewMailto,
   type WeeklyReviewInput,
 } from '@/lib/coach/client-weekly-review'
@@ -210,6 +211,18 @@ describe('semaines et changement d’heure', () => {
     expect(weekRangeLabel(new Date('2026-12-14T00:00:00'))).toBe('du 14 au 20 déc. 2026')
     expect(weekRangeLabel(new Date('2026-11-30T00:00:00'))).toBe('du 30 nov. au 6 déc. 2026')
     expect(weekRangeLabel(new Date('2026-12-28T00:00:00'))).toBe('du 28 déc. 2026 au 3 janv. 2027')
+  })
+})
+
+describe('sessionsSummary', () => {
+  it('accorde « prévue faite » au singulier pour une seule séance planifiée', () => {
+    const review = build({ planned: [planned('s1', '2026-12-15')] })
+    expect(sessionsSummary(review)).toBe('0 séance réalisée · 0 / 1 prévue faite')
+  })
+
+  it('garde le pluriel à partir de deux séances planifiées', () => {
+    const review = build({ planned: [planned('s1', '2026-12-15'), planned('s2', '2026-12-17')] })
+    expect(sessionsSummary(review)).toBe('0 séance réalisée · 0 / 2 prévues faites')
   })
 })
 

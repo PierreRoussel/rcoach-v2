@@ -823,3 +823,12 @@ export function resolveGoalChartProjection(
     isEstimate: true,
   }
 }
+
+/**
+ * Écart calorique quotidien lisible : « déficit de 300 kcal/j » (perte) ou « surplus de
+ * 300 kcal/j » (prise). `dailyDeficitKcal` = maintien estimé − objectif (négatif = surplus).
+ */
+export function formatDailyCalorieGap(dailyDeficitKcal: number): string {
+  const kind = dailyDeficitKcal < 0 ? 'surplus' : 'déficit'
+  return `${kind} de ${Math.abs(Math.round(dailyDeficitKcal))} kcal/j`
+}

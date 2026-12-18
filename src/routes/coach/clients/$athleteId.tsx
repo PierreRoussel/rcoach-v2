@@ -55,6 +55,7 @@ import {
 import { estimateBmr, estimateMaintenance } from '@/lib/coach/body-metrics'
 import { ageFromBirthDate, clientFullName } from '@/lib/coach/client-identity'
 import { scheduledDateForSession } from '@/lib/coach/program-builder'
+import { countLabel } from '@/lib/i18n/plural'
 
 export const Route = createFileRoute('/coach/clients/$athleteId')({
   component: CoachClientDetailPage,
@@ -109,7 +110,7 @@ function CoachClientDetailPage() {
       program,
       programRange:
         programStart && programEnd
-          ? `Du ${format(programStart, 'd MMM', { locale: fr })} au ${format(programEnd, 'd MMM yyyy', { locale: fr })} · ${program?.duration_weeks} semaines`
+          ? `Du ${format(programStart, 'd MMM', { locale: fr })} au ${format(programEnd, 'd MMM yyyy', { locale: fr })} · ${countLabel(program?.duration_weeks ?? 0, 'semaine')}`
           : null,
       lastWorkoutAt,
       risk: computeEngagementRisk({

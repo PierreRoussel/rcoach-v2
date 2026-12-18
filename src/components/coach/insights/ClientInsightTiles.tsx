@@ -28,7 +28,7 @@ import {
 import { NOT_SHARED_HINT, NOT_SHARED_HOW_TO } from '@/lib/coach/data-sharing'
 import { WEEKDAY_LABELS } from '@/lib/coach/program-builder'
 import { MUSCLE_GROUP_LABELS, normalizeMuscleGroup } from '@/lib/stats/muscle-groups'
-import { countLabel } from '@/lib/i18n/plural'
+import { countLabel, pluralWord } from '@/lib/i18n/plural'
 
 // ---------------------------------------------------------------------------
 // Briques
@@ -150,7 +150,7 @@ export function AdherenceTile({ adherence }: { adherence: AdherenceSummary }) {
       </div>
       <span className="rcp-tl">
         {adherence.planned > 0
-          ? `${adherence.done} / ${adherence.planned} séances prévues réalisées`
+          ? `${adherence.done} / ${adherence.planned} ${pluralWord(adherence.planned, 'séance prévue réalisée', 'séances prévues réalisées')}`
           : 'Aucune séance planifiée sur la période'}
       </span>
     </InsightTile>
