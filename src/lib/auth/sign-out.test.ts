@@ -164,4 +164,30 @@ describe('purgeUserScopedLocalStorage (RS-P2-01)', () => {
     purgeUserScopedLocalStorage(store)
     expect([...data.keys()]).toEqual(['theme'])
   })
+
+  it('retire aussi consentement santé, historique de recherche et décision d’objectif adaptatif', async () => {
+    const { purgeUserScopedLocalStorage } = await import('@/lib/auth/sign-out')
+    const { HEALTH_DATA_CONSENT_AT_KEY } = await import('@/lib/health/health-data-consent')
+    const { foodSearchHistoryKey } = await import('@/lib/nutrition/food-search-history')
+    const { adaptiveDecisionKey } = await import('@/lib/goals/adaptive-calorie-target')
+    const { LOCAL_IMPORT_ALIASES_PREFIX } = await import('@/lib/session-import/local-import-aliases')
+    const data = new Map<string, string>([
+      [HEALTH_DATA_CONSENT_AT_KEY, '2026-12-18T08:00:00.000Z'],
+      [foodSearchHistoryKey('user-1'), '["whey"]'],
+      [adaptiveDecisionKey('user-1'), '{"decision":"accepted"}'],
+      [`${LOCAL_IMPORT_ALIASES_PREFIX}user-1`, '[]'],
+      ['theme', 'dark'],
+    ])
+    const store = {
+      get length() {
+        return data.size
+      },
+      key: (index: number) => [...data.keys()][index] ?? null,
+      removeItem: (key: string) => {
+        data.delete(key)
+      },
+    }
+    purgeUserScopedLocalStorage(store)
+    expect([...data.keys()]).toEqual(['theme'])
+  })
 })

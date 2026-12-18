@@ -32,11 +32,18 @@ export const USER_SCOPED_LOCAL_STORAGE_KEYS = [
   'goal-coaching-refusal-count',
   'trial-last-ended-at',
   'rcoach:health_connect_enabled',
+  // Consentement aux données de santé (RGPD art. 9) : propre à la personne. Sans purge,
+  // le compte suivant héritait de l'horodatage, repris dans son export RGPD.
+  'rcoach:health_data_consent_at',
 ]
 export const USER_SCOPED_LOCAL_STORAGE_PREFIXES = [
   'trial-notification-opened:',
   // Correspondances d'import d'exercices (copie locale, la copie serveur reste).
   'rcoach:import-aliases:',
+  // Historique de recherche d'aliments (noms saisis) et décision d'objectif calorique
+  // adaptatif : clés par compte, mais restées sur l'appareil après la déconnexion.
+  'food-search-history:',
+  'adaptive-calorie-target:',
 ]
 
 export function purgeUserScopedLocalStorage(
