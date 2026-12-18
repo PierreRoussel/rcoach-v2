@@ -7,7 +7,7 @@ import {
   useRouterState,
 } from '@tanstack/react-router'
 import { CircleHelp, LogOut } from 'lucide-react'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { CoachAccountMenu } from '@/components/coach/CoachAccountMenu'
@@ -50,10 +50,20 @@ function CoachLayout() {
   const mainRef = useRef<HTMLElement>(null)
   useFocusMainOnNavigation(mainRef)
 
+  // Pendant la déconnexion, la garde d'accès verrait un visiteur anonyme et renverrait
+  // vers la page commerciale coach avant la navigation vers la connexion.
+  const [signingOut, setSigningOut] = useState(false)
+
   async function handleSignOut() {
     if (!(await confirmSignOutWithActiveWorkout())) return
-    await signOutAndClearLocalData({ nhost, queryClient })
-    await navigate({ to: '/auth/login' })
+    setSigningOut(true)
+    try {
+      await signOutAndClearLocalData({ nhost, queryClient })
+      await navigate({ to: '/auth/login' })
+    } catch (error) {
+      setSigningOut(false)
+      throw error
+    }
   }
 
   const access = resolveCoachAccess({
@@ -64,7 +74,7 @@ function CoachLayout() {
   const showAdminNav = isAdminProfile(profile)
   const sidebarItems = showAdminNav ? [...COACH_NAV_ITEMS, ...COACH_ADMIN_NAV_ITEMS] : COACH_NAV_ITEMS
 
-  if (access === 'loading') {
+  if (access === 'loading' || signingOut) {
     // Coque du layout pendant le chargement du profil (plutôt qu'un écran vide).
     return (
       <div className="min-h-svh bg-background md:grid md:grid-cols-[260px_1fr]" aria-busy="true">
