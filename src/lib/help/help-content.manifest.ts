@@ -122,7 +122,7 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
     ]
   },
   "athlete/hors-ligne-synchronisation": {
-    "readingMinutes": 3,
+    "readingMinutes": 4,
     "headings": [
       {
         "id": "pendant-une-seance",
@@ -139,6 +139,10 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
       {
         "id": "quand-l-envoi-d-une-seance-echoue",
         "title": "Quand l’envoi d’une séance échoue"
+      },
+      {
+        "id": "se-deconnecter-sans-perdre-son-journal",
+        "title": "Se déconnecter sans perdre son journal"
       }
     ]
   },
