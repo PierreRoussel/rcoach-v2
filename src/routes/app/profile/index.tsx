@@ -39,6 +39,8 @@ import { useMyProfile, useUpdateProfile } from '@/hooks/useProfile'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { signOutAndClearLocalData } from '@/lib/auth/sign-out'
 import { confirmSignOutWithActiveWorkout } from '@/lib/workout/replace-active-workout'
+import { confirmSignOutWithPendingNutrition } from '@/lib/nutrition/sign-out-pending-nutrition'
+import { runNutritionSync } from '@/hooks/useNutritionSync'
 import { queryClient } from '@/lib/query-client'
 export const Route = createFileRoute('/app/profile/')({
   component: ProfilePage,
@@ -95,10 +97,19 @@ function RpePreferenceToggle({
 }
 
 function LogoutSection() {
-  const { nhost } = useAuth()
+  const { nhost, user } = useAuth()
 
   async function handleSignOut() {
     if (!(await confirmSignOutWithActiveWorkout())) return
+    // Les modifications nutrition non envoyées sont effacées à la déconnexion.
+    if (
+      !(await confirmSignOutWithPendingNutrition({
+        userId: user?.id ?? null,
+        sync: () => runNutritionSync(nhost, queryClient),
+      }))
+    ) {
+      return
+    }
     await signOutAndClearLocalData({ nhost, queryClient })
     window.location.href = '/auth/login'
   }
