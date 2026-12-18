@@ -1,8 +1,9 @@
 import { Link } from '@tanstack/react-router'
-import { Activity, Dumbbell, Search, TrendingUp } from 'lucide-react'
+import { Activity, Dumbbell, FileUp, Play, Search, TrendingUp } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
+import { AthleteEmptyState } from '@/components/app/AthleteEmptyState'
 import { WorkoutCalendarPanel } from '@/components/schedule/CalendarDayDetail'
 import { BodyHeatmap } from '@/components/stats/BodyHeatmap'
 import { ExerciseSearchDrawer } from '@/components/stats/ExerciseSearchDrawer'
@@ -23,6 +24,8 @@ import { useDetailedStats } from '@/hooks/useDetailedStats'
 import { useEntitlement } from '@/hooks/useSubscription'
 import { useExerciseCatalogStats } from '@/hooks/useExerciseCatalogStats'
 import { useStatsWorkouts } from '@/hooks/useStatsWorkouts'
+import { useMyLastCompletedWorkout } from '@/hooks/useWorkouts'
+import { STATS_FIRST_RUN_COPY, hasNeverTrained } from '@/lib/app/athlete-first-run'
 import { ChartFigure } from '@/design-system'
 import type { StatsWorkoutPeriod } from '@/lib/stats/stats-workout-period'
 import {
@@ -62,6 +65,15 @@ export function StatsDashboard({ className }: StatsDashboardProps) {
   } = useDetailedStats(workouts)
 
   const hasData = workouts.length > 0
+  const lastWorkout = useMyLastCompletedWorkout()
+  // Aucune séance jamais terminée : un état vide au lieu de compteurs à 0 et de graphiques vides.
+  const neverTrained =
+    !hasData &&
+    hasNeverTrained({
+      loading: lastWorkout.isLoading,
+      error: lastWorkout.error,
+      lastWorkout: lastWorkout.data,
+    })
 
   useEffect(() => {
     if (!isTabActive || !hasData || !consumeStatsScrollToFeatured()) {
@@ -86,7 +98,34 @@ export function StatsDashboard({ className }: StatsDashboardProps) {
         </p>
       ) : null}
 
-      {!isLoading && !isLoadingAll && !error ? (
+      {!isLoading && !isLoadingAll && !error && neverTrained ? (
+        <AthleteEmptyState
+          variant="card"
+          title={STATS_FIRST_RUN_COPY.title}
+          help={{ slug: 'historique-records', label: 'historique et records' }}
+          testId="stats-first-run"
+          actions={
+            <>
+              <Button variant="pill" asChild>
+                <Link to="/app/workout/active">
+                  <Play className="size-5" aria-hidden />
+                  Démarrer une séance
+                </Link>
+              </Button>
+              <Button variant="soft" asChild>
+                <Link to="/app/import">
+                  <FileUp className="size-4" aria-hidden />
+                  Importer depuis Hevy ou Strong
+                </Link>
+              </Button>
+            </>
+          }
+        >
+          {STATS_FIRST_RUN_COPY.body}
+        </AthleteEmptyState>
+      ) : null}
+
+      {!isLoading && !isLoadingAll && !error && !neverTrained ? (
         <PremiumGate
           entitled={hasAdvancedStats}
           overlayPosition="top"
