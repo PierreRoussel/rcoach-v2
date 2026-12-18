@@ -40,6 +40,8 @@ export function shortExerciseIdSuffix(id: string): string {
 
 /**
  * Garantit des slugs uniques dans une liste (suffixe id court si collision).
+ * Les URL sont par groupe (`/exercices/<groupe>/<slug>`) : un même nom dans
+ * deux groupes garde son slug de base dans chacun.
  */
 export function assignUniqueExerciseSlugs<T extends ExerciseSlugSource>(
   exercises: T[],
@@ -48,8 +50,9 @@ export function assignUniqueExerciseSlugs<T extends ExerciseSlugSource>(
 
   return exercises.map((exercise) => {
     const base = exerciseSlugFr(exercise)
-    const count = used.get(base) ?? 0
-    used.set(base, count + 1)
+    const key = `${exercise.muscle_group}:${base}`
+    const count = used.get(key) ?? 0
+    used.set(key, count + 1)
 
     const catalogSlug =
       count === 0 ? base : `${base}-${shortExerciseIdSuffix(exercise.id)}`
