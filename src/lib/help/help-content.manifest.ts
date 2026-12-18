@@ -105,7 +105,7 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
     ]
   },
   "athlete/historique-records": {
-    "readingMinutes": 4,
+    "readingMinutes": 5,
     "headings": [
       {
         "id": "retrouver-une-seance-passee",

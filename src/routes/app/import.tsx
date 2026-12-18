@@ -13,9 +13,13 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { FeedbackMessage } from '@/components/ui/feedback-message'
+import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import { PageHeader, Pill } from '@/design-system'
 import { useAllExercises, useCreateExercise } from '@/hooks/useExercises'
 import { useImportAliases, useSaveImportAliases } from '@/hooks/useSessionImport'
+import { useMyWorkoutsInRange } from '@/hooks/useWorkouts'
+import { findDuplicateWorkoutIndexes, historyImportRange } from '@/lib/hevy/history-duplicates'
 import {
   buildHistoryReviewItems,
   historyChoices,
@@ -54,6 +58,8 @@ export const Route = createFileRoute('/app/import')({
 type ImportReport = {
   imported: number
   emptyWorkouts: number
+  /** Séances déjà présentes, non réimportées. */
+  skippedDuplicates: number
   ignoredExercises: string[]
   failedAt: number | null
 }
@@ -88,10 +94,26 @@ function ImportPage() {
   const [report, setReport] = useState<ImportReport | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [isImporting, setIsImporting] = useState(false)
+  const [includeDuplicates, setIncludeDuplicates] = useState(false)
+
+  // Séances déjà enregistrées sur la plage du fichier : un réimport ne les duplique pas.
+  const importRange = useMemo(() => (parsed ? historyImportRange(parsed.workouts) : null), [parsed])
+  const existingQuery = useMyWorkoutsInRange(importRange)
+  const duplicateIndexes = useMemo(
+    () =>
+      parsed && existingQuery.data
+        ? findDuplicateWorkoutIndexes(parsed.workouts, existingQuery.data)
+        : new Set<number>(),
+    [parsed, existingQuery.data],
+  )
+  const isCheckingDuplicates = Boolean(importRange) && existingQuery.isPending && !existingQuery.isError
+  const duplicateCount = duplicateIndexes.size
+  const skippedDuplicateCount = includeDuplicates ? 0 : duplicateCount
 
   const summary = summarizeHistoryReview(items)
   const choiceItem = items.find((item) => item.key === choiceKey) ?? null
   const workoutCount = parsed?.workouts.length ?? 0
+  const workoutsToImport = workoutCount - skippedDuplicateCount
 
   function reset() {
     setFileName(null)
@@ -101,6 +123,7 @@ function ImportPage() {
     setProgress(null)
     setReport(null)
     setError(null)
+    setIncludeDuplicates(false)
   }
 
   async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
@@ -158,7 +181,7 @@ function ImportPage() {
   }
 
   async function runImport() {
-    if (!parsed || summary.unknown > 0) return
+    if (!parsed || summary.unknown > 0 || isCheckingDuplicates) return
     setIsImporting(true)
     setError(null)
     // Les correspondances choisies ou validées servent aux imports suivants (local + compte).
@@ -169,11 +192,13 @@ function ImportPage() {
     const ignoredExercises = items
       .filter((item) => item.decision?.kind === 'ignore')
       .map((item) => item.imported.raw_name)
+    const toImport = parsed.workouts.filter((_, index) => includeDuplicates || !duplicateIndexes.has(index))
+    const skippedDuplicates = parsed.workouts.length - toImport.length
     let imported = 0
     let emptyWorkouts = 0
     try {
-      for (const [index, workout] of parsed.workouts.entries()) {
-        setProgress(`Import ${index + 1}/${parsed.workouts.length} — ${workout.title}`)
+      for (const [index, workout] of toImport.entries()) {
+        setProgress(`Import ${index + 1}/${toImport.length} — ${workout.title}`)
         const { object } = buildHistoryWorkoutInsert(workout, choose)
         if (!object) {
           emptyWorkouts += 1
@@ -182,9 +207,15 @@ function ImportPage() {
         await graphqlRequest(nhost, INSERT_WORKOUT, { object })
         imported += 1
       }
-      setReport({ imported, emptyWorkouts, ignoredExercises, failedAt: null })
+      setReport({ imported, emptyWorkouts, skippedDuplicates, ignoredExercises, failedAt: null })
     } catch (importError) {
-      setReport({ imported, emptyWorkouts, ignoredExercises, failedAt: imported + emptyWorkouts + 1 })
+      setReport({
+        imported,
+        emptyWorkouts,
+        skippedDuplicates,
+        ignoredExercises,
+        failedAt: imported + emptyWorkouts + 1,
+      })
       setError(describeActionError(importError, 'Import interrompu.'))
     } finally {
       setIsImporting(false)
@@ -270,6 +301,38 @@ function ImportPage() {
                 {countLabel(parsed.invalidDateCount, 'séance sans date lisible ne sera pas importée.', 'séances sans date lisible ne seront pas importées.')}
               </FeedbackMessage>
             ) : null}
+            {isCheckingDuplicates ? (
+              <p className="mt-2 text-sm text-muted-foreground" aria-live="polite">
+                Recherche des séances déjà présentes…
+              </p>
+            ) : null}
+            {existingQuery.isError ? (
+              <FeedbackMessage variant="info" className="mt-2">
+                Impossible de vérifier les séances déjà présentes : tout le fichier sera importé.
+              </FeedbackMessage>
+            ) : null}
+            {duplicateCount > 0 ? (
+              <div className="mt-3 rounded-xl bg-surface2 p-3" data-testid="history-import-duplicates">
+                <p className="text-sm font-semibold">
+                  {includeDuplicates
+                    ? countLabel(duplicateCount, 'séance déjà présente sera importée à nouveau.', 'séances déjà présentes seront importées à nouveau.')
+                    : countLabel(duplicateCount, 'séance déjà présente sera ignorée.', 'séances déjà présentes seront ignorées.')}
+                </p>
+                <p className="mt-1 text-xs text-text2">Même heure de début, à la minute près.</p>
+                <div className="mt-2 flex items-center justify-between gap-3">
+                  <Label htmlFor="history-include-duplicates" className="text-sm font-normal">
+                    Les importer quand même
+                  </Label>
+                  <Switch
+                    id="history-include-duplicates"
+                    checked={includeDuplicates}
+                    disabled={isImporting}
+                    onCheckedChange={setIncludeDuplicates}
+                    data-testid="history-include-duplicates"
+                  />
+                </div>
+              </div>
+            ) : null}
           </Card>
 
           <ul className="space-y-3">
@@ -294,11 +357,11 @@ function ImportPage() {
           <div className="flex flex-col gap-2">
             <Button
               variant="pill"
-              disabled={summary.unknown > 0 || isImporting}
+              disabled={summary.unknown > 0 || isImporting || isCheckingDuplicates || workoutsToImport === 0}
               onClick={() => void runImport()}
               data-testid="history-import-submit"
             >
-              {isImporting ? 'Import en cours…' : `Importer ${countLabel(workoutCount, 'séance', 'séances')}`}
+              {isImporting ? 'Import en cours…' : `Importer ${countLabel(workoutsToImport, 'séance', 'séances')}`}
             </Button>
             <Button variant="ghost" disabled={isImporting} onClick={reset}>
               Changer de fichier
@@ -324,6 +387,11 @@ function ImportPage() {
             {report.failedAt ? 'Import interrompu : ' : 'Terminé : '}
             {countLabel(report.imported, 'séance importée', 'séances importées')}.
           </p>
+          {report.skippedDuplicates > 0 ? (
+            <p className="mt-1 text-sm text-text2">
+              {countLabel(report.skippedDuplicates, 'séance déjà présente ignorée.', 'séances déjà présentes ignorées.')}
+            </p>
+          ) : null}
           {report.emptyWorkouts > 0 ? (
             <p className="mt-1 text-sm text-text2">
               {countLabel(report.emptyWorkouts, 'séance non importée : tous ses exercices étaient ignorés.', 'séances non importées : tous leurs exercices étaient ignorés.')}
