@@ -4,7 +4,7 @@ Ces documents décrivent ce que RCoach v2 doit faire et respecter. Ils couvrent 
 
 Ils servent à trois choses :
 
-- donner l'état réel du code. Premier constat le 17/12/2026 sur `a308d29` (main) ; **mise à jour le 18/12/2026 sur `chore/nightly-qol-2026-12-18` (`8723daa6`)**, statuts vérifiés dans le code et non d'après les messages de commit ;
+- donner l'état réel du code. Premier constat le 17/12/2026 sur `a308d29` (main) ; **mise à jour le 18/12/2026 sur `chore/nightly-qol-2026-12-18` (`c31a86e8`, branches fusionnées jusqu'à `nightly/domains` comprise)**, statuts vérifiés dans le code et non d'après les messages de commit ;
 - lister les écarts de conformité, chacun avec une priorité ;
 - prioriser les fonctionnalités à venir à partir de critères vérifiables.
 
@@ -94,6 +94,19 @@ Vérifié dans le code de `chore/nightly-qol-2026-12-18`. Détail et déploiemen
 | Accessibilité (contrastes, focus, graphiques, cibles 44 px, `jsx-a11y` en erreur) | SPEC-A11Y-002 | partiel |
 | Audit axe-core WCAG 2.1 AA des pages clés et parcours critiques (clair/sombre, desktop/mobile) | SPEC-A11Y-001 | fait |
 | Mention « estimation » à côté des chiffres calculés (objectif calorique, masse grasse, estimation IA d'un repas, projection de poids) | SPEC-LEGAL-004 | fait |
+| Garde-fous santé des objectifs : plancher 1 200 kcal (femme) / 1 500 kcal (homme **et sexe inconnu**, changement de comportement), perte ≤ 1 % du poids par semaine, objectif sous IMC 18,5 refusé | SPEC-LEGAL-004 | fait |
+| Page publique `/legal/health-connect`, `READ_EXERCISE` retirée, inventaire des permissions testé | SPEC-STORE-001, SPEC-STORE-002 | fait (STORE-001 : reste le test manuel de refus) |
+| Liste blanche des domaines tiers (unitaire + e2e), Gravatar et wger déclarés dans la politique | SPEC-RGPD-007 | partiel (région Nhost, DPA, Data safety, Gravatar à désactiver) |
+| CI : budget de bundle gzip (`bundle-budgets.json`) | SPEC-PERF-002 | partiel (plafonds 150 / 250 Ko non atteints) |
+| CI : scan de secrets gitleaks | SPEC-NFSEC-001 | partiel (procédure de rotation) |
+| CI : job Android (APK debug téléphone et montre, tests Wear, cohérence des `versionCode`) | SPEC-DISP-003 | partiel (e2e et prérendu hors CI) |
+| Programmes coach : duplication en brouillon, saisie rapide « séries × reps », Monter / Descendre, validation du nom | SPEC-COACH-005 | fait |
+| Premier lancement guidé (coach sans client, athlète sur compte neuf) | SPEC-COACH-001, SPEC-ATH-001 | fait (exigences déjà faites, compléments non détaillés dans la spec) |
+| Séance active : pré-remplissage des séries suivantes, ±2,5 kg / ±1 rep, repos visible hors de l'écran, « Séance reprise », récap hors ligne | SPEC-ATH-002 | fait (idem) |
+| Journal alimentaire : macros restantes, « Copier le repas d'hier », quantité modifiée confirmée | SPEC-ATH-005 | fait (idem) |
+| Démarrage athlète allégé ; jauge `Progress` à 3:1 | SPEC-PERF-003, SPEC-A11Y-002 | partiel |
+| Prérendu avec cache Nhost et échec explicite ; FAQ des articles visible ; 3 articles pour les coachs | SPEC-SEO-001, SPEC-SEO-002 | fait |
+| Modale du dessus qui ne ferme plus celle du dessous (`src/lib/ui/outside-dismiss.ts`) | — | correctif |
 | SEO / GEO (prérendu vérifié, JSON-LD, llms.txt, catalogue, calculateurs, blog) | SPEC-SEO-001 à 003 | fait |
 
 ## Reste à faire, par priorité
@@ -104,32 +117,32 @@ Liste consolidée des exigences `partiel` ou `à faire`, avec l'écart principal
 
 | Exigence | Ce qui manque |
 |----------|---------------|
-| SPEC-SEC-005 | Déployer la phase 1 (en cours), puis la phase 2 (`nightly/security-phase2`, à remettre à jour sur l'état final) après adoption de la nouvelle APK. Ré-authentification avant `account-delete`. |
+| SPEC-SEC-005 | Déployer la phase 1, puis la phase 2 (`nightly/security-phase2`, remise à jour à 3 h, à re-fusionner avec l'état final avant déploiement) après adoption de la nouvelle APK. Ré-authentification avant `account-delete` ; « Restaurer » un client archivé rouvre son profil au coach. |
 | SPEC-RGPD-002 | Consentement santé seulement pour Health Connect : rien pour le poids et la nutrition, pas de table versionnée, pas de contrôle dans les permissions `insert`. |
 | SPEC-RGPD-005 | Règle pour l'identité saisie par le coach (`coach_clients`), liste des données conservées (facturation), test « aucune ligne résiduelle ». |
-| SPEC-RGPD-007 | Région Nhost exacte dans la politique, DPA archivés, Data safety (Resend). Liste blanche des domaines et tests unit/e2e faits ; désactiver Gravatar dans Nhost Auth, nettoyer la CSP (Google Fonts, Cloudflare Web Analytics sans appel). |
+| SPEC-RGPD-007 | Région Nhost exacte dans la politique, DPA archivés, Data safety (Resend). Liste blanche des domaines et tests unit/e2e faits. Validation DPO de Gravatar, wger et ML Kit (ML Kit cité nulle part) ; désactiver Gravatar dans Nhost Auth et vider les `avatar_url` existants par migration ; Cloudflare Web Analytics à déclarer s'il est actif, sinon à retirer de la CSP avec Google Fonts. |
 | SPEC-RGPD-009 | FC visible du coach sans opt-in, nutrition lisible par les amis, FC publiée sur le lien de partage sans option. |
 | SPEC-RGPD-011 | Art. 9 non nommé, durées non chiffrées, pas de contact vie privée dédié. |
-| SPEC-STORE-001, 003, 004 | Test manuel du refus de permission Health Connect, déclarations Health apps et Data safety dans la Play Console, FC dans le fil et sur le lien public (SPEC-RGPD-009). Tableau des permissions et retrait de `READ_EXERCISE` faits. |
+| SPEC-STORE-001, 003, 004 | Test manuel du refus de permission Health Connect, formulaires Health apps et Data safety dans la Play Console, FC dans le fil et sur le lien public (SPEC-RGPD-009). Tableau des permissions, retrait de `READ_EXERCISE` et page `/legal/health-connect` faits. |
 | SPEC-STORE-005 | Renseigner `https://rcoach.fr/legal/suppression-compte` dans la Play Console (action manuelle). |
 | SPEC-STORE-006 | Notifications temps réel Google Play (RTDN) absentes. |
 | SPEC-LEGAL-001, 002 | Variables `VITE_LEGAL_*` (directeur, hébergeurs, médiateur) à renseigner au build ; identité de l'EI ; prix et case de renonciation à la rétractation. ⚖️ |
 | SPEC-SEC-001 | Refresh token toujours en clair dans les Preferences (seule l'exclusion des sauvegardes est faite). |
 | SPEC-DISP-002 | `down.sql` testés, contrôle des opérations GraphQL de l'APK N-2. |
 | SPEC-BKP-001 | Sauvegardes Nhost à vérifier et documenter. |
-| SPEC-NFSEC-001 | Scan de secrets en CI, procédure de rotation (dont `NHOST_JWT_SECRET`). |
+| SPEC-NFSEC-001 | Procédure de rotation (dont `NHOST_JWT_SECRET`), contrôle que le secret admin n'est pas dans `dist/`. Scan gitleaks en CI fait. |
 
 ### P1 — sous 3 mois
 
 | Exigence | Ce qui manque |
 |----------|---------------|
 | SPEC-RGPD-001, 003, 006, 008, 010, 012, 013, 014 | Registre, versions des CGU, purges planifiées (aucun cron trigger), garde-fous HDS, DPA coach, âge à l'inscription, procédure de violation, AIPD. ⚖️ |
-| SPEC-STORE-002, 008 | Page `/legal/health-connect` ; agents : scopes santé en clair et journal visible. |
+| SPEC-STORE-008 | Agents : scopes santé en clair et journal visible. |
 | SPEC-WEAR-001 | Mode ambiant, captures store, test sur vraie montre. |
 | SPEC-A11Y-002 | Information portée par la couleur à auditer (niveau de risque client, statut de facturation) ; audit exhaustif des cibles tactiles de 44 px. |
 | SPEC-SEC-002, 003, 004 | CSP à passer en mode bloquant (avec `report-to`), HSTS `includeSubDomains`, CORS en liste blanche, contrôles MASVS restants. |
-| SPEC-PERF-001, 002, 003 | Lighthouse CI, budget de bundle (`size-limit`), mesures de réactivité. |
-| SPEC-DISP-003 | e2e et builds Gradle (téléphone et montre) en CI, contrôle des `versionCode`. |
+| SPEC-PERF-001, 002, 003 | Lighthouse CI ; JS initial ≤ 150 Ko (marketing) et ≤ 250 Ko (`/app`) non atteint (budget en CI fait) ; mesures de réactivité. |
+| SPEC-DISP-003 | e2e Playwright et prérendu en CI, suivi de la durée du build Cloudflare Pages. Builds Gradle et contrôle des `versionCode` faits. |
 | SPEC-OBS-001, SPEC-NFSEC-002 | Suivi des erreurs, revue de sécurité périodique datée. |
 | SPEC-ATH-013, 014, 017 | Rappels intelligents, hors ligne complet, check-in hebdomadaire. |
 | SPEC-COACH-010, 011, 013, 014 | Commentaire du coach envoyé avec le bilan, alertes envoyées et configurables, messagerie, check-ins. |

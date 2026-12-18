@@ -187,7 +187,8 @@ Ajouté le 18/12/2026 : ces exigences n'existaient pas dans le premier constat. 
 - **Critères d'acceptation** :
   - [x] JSON-LD échappé et conforme : `BlogPosting` (dates d'article), `FAQPage` et `BreadcrumbList` (aide), fiches exercices, calculateurs en `WebApplication` gratuite (`CalculatorToolPage.tsx`), `SoftwareApplication` en français.
   - [x] `llms.txt` (prix, section coach, centres d'aide) et `llms-full.txt` générés au build, avec les tableaux des articles en Markdown et la méthode des calculateurs.
-  - [x] Contenus de la nuit : 7 articles de blog (`src/content/blog/`), 10 guides athlète et 13 guides coach (`src/content/help/`), section « Comment est-ce calculé ? » des calculateurs (`src/routes/_marketing/outils/`).
+  - [x] Contenus de la nuit : 10 articles de blog dont 3 pour les coachs (`src/content/blog/`), 10 guides athlète et 14 guides coach (`src/content/help/`), section « Comment est-ce calculé ? » des calculateurs (`src/routes/_marketing/outils/`).
+  - [x] FAQ des articles affichée en bas de page (`src/components/marketing/BlogFaq.tsx`, source unique `meta.faq`) : le JSON-LD `FAQPage` n'est émis qu'avec la FAQ visible.
 
 ### SPEC-SEO-003 — Catalogue public d'exercices complet
 
