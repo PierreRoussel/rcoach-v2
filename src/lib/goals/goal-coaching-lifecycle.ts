@@ -9,7 +9,7 @@ import {
 import type { StoredUserMeasurements } from '@/lib/measurements/types'
 import { addDays, toDateKey } from '@/lib/nutrition/dates'
 import type { NutritionDayAggregate } from '@/lib/nutrition/streak'
-import { CALORIE_TARGET_FLOOR } from '@/lib/nutrition/tdee'
+import { applyCalorieHealthGuards } from '@/lib/nutrition/health-guards'
 import type { NutritionSettings } from '@/lib/nutrition/types'
 
 import {
@@ -260,10 +260,12 @@ export function suggestIntelligentCalorieAdjustment(
   }
 
   const maxCalories = Math.round(base.tdee * 1.15)
-  suggestedCalories = Math.max(
-    CALORIE_TARGET_FLOOR,
-    Math.min(maxCalories, Math.round(suggestedCalories / 10) * 10),
-  )
+  suggestedCalories = applyCalorieHealthGuards({
+    calories: Math.min(maxCalories, Math.round(suggestedCalories / 10) * 10),
+    tdee: base.tdee,
+    weightKg: goal.current_weight_kg,
+    sex: measurements?.sex,
+  })
 
   const sportNote =
     settings.activity_level === 'sedentary' ||

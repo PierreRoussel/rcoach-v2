@@ -1,3 +1,4 @@
+import { applyCalorieHealthGuards } from '@/lib/nutrition/health-guards'
 import type { ActivityLevel, NutritionGoal, NutritionSex } from '@/lib/nutrition/types'
 
 /** Coefficients d’activité appliqués au BMR (exportés pour la page méthode des calculateurs). */
@@ -8,9 +9,6 @@ export const ACTIVITY_MULTIPLIERS: Record<ActivityLevel, number> = {
   active: 1.725,
   very_active: 1.9,
 }
-
-/** Plancher calorique : aucune cible calculée ou proposée ne descend en dessous. */
-export const CALORIE_TARGET_FLOOR = 1200
 
 const GOAL_ADJUSTMENTS: Record<NutritionGoal, number> = {
   lose: -500,
@@ -46,7 +44,13 @@ export function calculateTdee(input: TdeeInput) {
   return {
     bmr: Math.round(bmr),
     tdee,
-    dailyTarget: Math.max(CALORIE_TARGET_FLOOR, tdee + goalAdjustment),
+    // Plancher selon le sexe et perte bornée à 1 % du poids par semaine (SPEC-LEGAL-004).
+    dailyTarget: applyCalorieHealthGuards({
+      calories: tdee + goalAdjustment,
+      tdee,
+      weightKg: input.weightKg,
+      sex: input.sex,
+    }),
   }
 }
 

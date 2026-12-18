@@ -309,6 +309,18 @@ describe('calorie suggestion', () => {
     expect(suggestion!.delta).toBe(0)
     expect(shouldSuggestCalorieUpdate(suggestion)).toBe(false)
   })
+  it('respects the sex-specific floor and the 1 %/week loss cap (SPEC-LEGAL-004)', () => {
+    const sedentary = { ...baseSettings, activity_level: 'sedentary' as const }
+    const small = { ...baseMeasurements, height_cm: 155, age: 40 }
+
+    const female = suggestCalorieTarget(sedentary, 'lose', 48, { ...small, sex: 'female' })!
+    expect(female.suggestedCalories).toBeGreaterThanOrEqual(1200)
+    // 48 kg → 0,48 kg/sem au plus → déficit ≤ 528 kcal/j.
+    expect(female.tdee - female.suggestedCalories).toBeLessThanOrEqual(528)
+
+    const male = suggestCalorieTarget(sedentary, 'lose', 52, { ...small, sex: 'male' })!
+    expect(male.suggestedCalories).toBeGreaterThanOrEqual(1500)
+  })
 })
 
 describe('projectWeightGoalCompletion', () => {

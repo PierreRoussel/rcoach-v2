@@ -20,6 +20,7 @@ import { useMyCoaches } from '@/hooks/useCoachInvitations'
 import { useNutritionLogHistory } from '@/hooks/useNutritionStreak'
 import { useUpsertNutritionSettings } from '@/hooks/useNutritionSettings'
 import { useSubscriptionSummary } from '@/hooks/useSubscription'
+import { useUserMeasurements } from '@/hooks/useUserMeasurements'
 import {
   ADAPTIVE_MAX_STEP_KCAL,
   ADAPTIVE_WINDOW_DAYS,
@@ -166,6 +167,8 @@ export function AdaptiveCalorieTargetCard({
   const { isPremium, isLoading: subscriptionLoading } = useSubscriptionSummary()
   const { data: coaches = [] } = useMyCoaches()
   const upsertNutrition = useUpsertNutritionSettings()
+  const { data: measurements } = useUserMeasurements()
+  const sex = measurements?.sex ?? null
   const currentCalories = nutritionSettings.daily_calorie_target
 
   const today = toDateKey(new Date())
@@ -184,9 +187,11 @@ export function AdaptiveCalorieTargetCard({
             weights: weightEntries,
             currentCalories,
             goalType: goal.goal_type,
+            sex,
+            currentWeightKg: goal.current_weight_kg,
           })
         : null,
-    [currentCalories, goal.goal_type, history.data, weightEntries],
+    [currentCalories, goal.goal_type, goal.current_weight_kg, history.data, sex, weightEntries],
   )
 
   if (subscriptionLoading) return null
@@ -306,7 +311,7 @@ export function AdaptiveCalorieTargetCard({
           ) : null}
           {result.floored ? (
             <p className="text-xs text-muted-foreground">
-              RCoach ne propose jamais moins de 1 200 kcal par jour.
+              RCoach ne propose jamais moins de {kcal(result.floorKcal)} par jour.
             </p>
           ) : null}
           {observation.confidence === 'low' ? (

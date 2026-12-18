@@ -96,12 +96,13 @@ describe('computeAdaptiveCalorieTarget', () => {
   })
 
   it('plateau en perte : propose de baisser, borné à 10 % de la cible', () => {
-    // 1 400 kcal/j, poids stable → dépense 1 400 → cible idéale 850 → plancher 1 200.
+    // 1 400 kcal/j, poids stable → dépense 1 400 → cible idéale 850 → plancher 1 200 (femme).
     const result = computeAdaptiveCalorieTarget({
       meals: meals(21, () => 1400),
       weights: weights(21, 2, () => 64),
       currentCalories: 1400,
       goalType: 'lose',
+      sex: 'female',
       now: NOW,
     })
     expect(result.status).toBe('suggest')
@@ -112,18 +113,39 @@ describe('computeAdaptiveCalorieTarget', () => {
     expect(result.capped).toBe(true)
   })
 
-  it('respecte le plancher calorique existant (1 200 kcal)', () => {
+  it.each([
+    ['female', 1200],
+    ['male', 1500],
+    [null, 1500],
+  ] as const)('plancher calorique selon le sexe (%s → %i kcal)', (sex, floor) => {
     const result = computeAdaptiveCalorieTarget({
       meals: meals(21, () => 1250),
       weights: weights(21, 2, () => 60),
       currentCalories: 1250,
       goalType: 'lose',
+      sex,
       now: NOW,
     })
     expect(result.status).not.toBe('insufficient')
     if (result.status !== 'aligned' && result.status !== 'suggest') return
-    expect(result.suggestedCalories).toBeGreaterThanOrEqual(1200)
-    expect(result.idealCalories).toBe(1200)
+    expect(result.floorKcal).toBe(floor)
+    expect(result.suggestedCalories).toBeGreaterThanOrEqual(floor)
+    expect(result.idealCalories).toBe(floor)
+  })
+
+  it('perte visée bornée à 1 % du poids par semaine', () => {
+    // 40 kg : la perte visée passe de −0,5 à −0,4 kg/sem.
+    const result = computeAdaptiveCalorieTarget({
+      meals: meals(21, () => 2000),
+      weights: weights(21, 2, () => 40),
+      currentCalories: 2000,
+      goalType: 'lose',
+      sex: 'female',
+      now: NOW,
+    })
+    if (result.status !== 'aligned' && result.status !== 'suggest') throw new Error(result.status)
+    expect(result.goalWeeklyRateKg).toBeCloseTo(-0.4, 5)
+    expect(result.idealCalories).toBe(1560)
   })
 
   it('prise de masse sans prise de poids : propose de manger plus', () => {
