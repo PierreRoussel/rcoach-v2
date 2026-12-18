@@ -41,7 +41,11 @@ export function SetQuickAdjust({
     <div
       role="group"
       aria-label={`Ajustement rapide, série ${setNumber}`}
-      className={cn('flex flex-wrap justify-end gap-2', className)}
+      className={cn(
+        'grid gap-1.5',
+        fields.length === 1 ? 'ml-auto w-1/2 grid-cols-2' : 'grid-cols-4',
+        className,
+      )}
       data-testid="set-quick-adjust"
     >
       {fields.flatMap((field) =>
@@ -54,7 +58,7 @@ export function SetQuickAdjust({
               type="button"
               variant="tonal"
               size="sm"
-              className="min-w-[4.5rem] px-3 font-data tabular-nums"
+              className="min-w-0 px-1 font-data text-[13px] tabular-nums whitespace-nowrap"
               disabled={next == null}
               aria-label={`${direction > 0 ? 'Ajouter' : 'Retirer'} ${step} (${FIELD_NOUN[field]}), série ${setNumber}`}
               onClick={() => {
