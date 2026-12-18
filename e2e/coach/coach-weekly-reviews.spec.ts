@@ -206,7 +206,7 @@ test.describe('coach : bilans de la semaine', () => {
     await expect(bruno.getByTestId('weekly-reviews-weight')).toHaveText('79,4 kg')
     await expect(stats).toContainText('−0,6 kg')
     await expect(stats).toContainText('1 record')
-    await expect(bruno.getByRole('link', { name: 'Envoyer le bilan par email à Bruno Régulier' })).toHaveAttribute(
+    await expect(bruno.getByRole('link', { name: 'Envoyer par email le bilan à Bruno Régulier' })).toHaveAttribute(
       'href',
       /^mailto:bruno\.bilans@example\.com\?subject=/,
     )
