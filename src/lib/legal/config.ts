@@ -99,6 +99,7 @@ export const LEGAL_PATHS = {
   cgv: '/legal/cgv',
   mentions: '/legal/mentions-legales',
   accountDeletion: '/legal/suppression-compte',
+  healthConnect: '/legal/health-connect',
   help: '/help',
   about: '/about',
 } as const

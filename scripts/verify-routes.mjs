@@ -34,6 +34,8 @@ const expectedRoutes = [
   '/coach/analytics/',
   '/coach/reviews',
   '/coach/reviews/',
+  // Page publique liée depuis l'écran de justification Health Connect (SPEC-STORE-002).
+  '/legal/health-connect',
 ]
 
 function readRouteTree() {

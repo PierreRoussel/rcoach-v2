@@ -1,7 +1,7 @@
 import { publisherLines, privacyContactLine } from '@/content/legal/shared'
 import { DATA_EXPORT_IN_APP_STEPS } from '@/content/legal/account-deletion'
 import type { LegalDocument } from '@/content/legal/types'
-import { LEGAL_PUBLISHER_NAME, SUPPORT_EMAIL } from '@/lib/legal/config'
+import { LEGAL_PATHS, LEGAL_PUBLISHER_NAME, SUPPORT_EMAIL } from '@/lib/legal/config'
 
 export const privacyPolicyDocument: LegalDocument = {
   title: 'Politique de confidentialité',
@@ -22,7 +22,7 @@ export const privacyPolicyDocument: LegalDocument = {
         `Nutrition : journal alimentaire, objectifs, mesures corporelles (poids, tour de taille).`,
         `Social : code ami, invitations, messages de motivation entre amis.`,
         `Abonnement Premium : statut d’abonnement, période d’essai, identifiants de facturation (Google Play ou Stripe).`,
-        `Santé (optionnel, Android) : données d’activité synchronisées via Health Connect si vous activez la fonctionnalité.`,
+        `Santé (optionnel, Android) : si vous activez Health Connect, RCoach y écrit vos séances terminées et y lit la fréquence cardiaque mesurée pendant chaque séance. Ces données ne sont ni vendues ni utilisées à des fins publicitaires. Le détail figure sur la page « Données Health Connect ».`,
         `Fonctions IA (optionnelles) : texte, photos ou tableurs que vous soumettez pour importer une séance, et texte libre décrivant un repas pour la saisie IA.`,
         // À valider DPO : visibilité coach décrite d'après les permissions Hasura (opt-in share_body_metrics / share_nutrition).
         `Coaching (optionnel) : si vous acceptez l’invitation d’un coach, celui-ci consulte, tant que la relation est active, vos séances (exercices, séries, charges, notes), la fréquence cardiaque de vos séances, votre profil et vos programmes. Il ne voit vos mesures corporelles (poids, tour de taille, mensurations) que si vous activez le partage des mesures, et votre journal alimentaire et vos objectifs nutritionnels que si vous activez le partage de la nutrition. Vous pouvez désactiver ces partages à tout moment ; ils sont désactivés quand la relation prend fin.`,
@@ -30,6 +30,7 @@ export const privacyPolicyDocument: LegalDocument = {
         `Données saisies par votre coach (optionnel) : un coach peut renseigner dans sa fiche client votre prénom, votre nom, votre date de naissance, votre téléphone, un email de contact et le suivi des montants qu’il vous facture. Ces informations ne sont visibles que de ce coach et de vous.`,
         `Technique : jetons de session, préférences d’affichage, logs techniques limités.`,
       ],
+      links: [{ label: 'Données Health Connect : détail et révocation', path: LEGAL_PATHS.healthConnect }],
     },
     {
       id: 'finalites',

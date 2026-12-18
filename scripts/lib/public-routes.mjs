@@ -139,6 +139,7 @@ export const MARKETING_STATIC_PATHS = [
   '/legal/cgv',
   '/legal/mentions-legales',
   '/legal/suppression-compte',
+  '/legal/health-connect',
   '/modeles-seance',
 ]
 
