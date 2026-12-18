@@ -12,7 +12,8 @@ import {
   fetchPublicExerciseCatalogForGroupSlug,
   publicExerciseDisplayName,
 } from '@/lib/seo/public-exercise-catalog'
-import { MUSCLE_GROUP_LABELS } from '@/lib/stats/muscle-groups'
+import { buildExerciseGroupSeoMeta } from '@/lib/seo/exercise-seo'
+import { formatEquipmentLabel } from '@/lib/workout/exercise-labels'
 import { Pill } from '@/design-system'
 
 export const Route = createFileRoute('/_marketing/exercices/$group/')({
@@ -33,7 +34,12 @@ function ExerciseGroupPage() {
 
   const label = muscleGroupLabelFromSlug(groupSlug) ?? groupSlug
   const path = `/exercices/${groupSlug}`
-  const description = `Exercices de musculation pour ${label.toLowerCase()} : fiches RCoach en français (catalogue public).`
+  const { title, description } = buildExerciseGroupSeoMeta({
+    muscleGroup,
+    label,
+    exercises,
+    equipmentLabel: formatEquipmentLabel,
+  })
 
   const listItems = exercises.map((exercise) => ({
     name: publicExerciseDisplayName(exercise),
@@ -49,9 +55,10 @@ function ExerciseGroupPage() {
 
   return (
     <>
-      <PageMeta title={`Exercices ${label}`} description={description} path={path} />
+      <PageMeta title={title} description={description} path={path} />
       <JsonLdScript
         data={breadcrumbJsonLd([
+          { name: 'Accueil', path: '/' },
           { name: 'Exercices', path: '/exercices' },
           { name: label, path },
         ])}
@@ -95,8 +102,7 @@ function ExerciseGroupPage() {
                 >
                   <p className="text-base font-bold">{publicExerciseDisplayName(exercise)}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <Pill tone="default">{MUSCLE_GROUP_LABELS[exercise.muscleGroup]}</Pill>
-                    <span className="text-xs text-text3">{exercise.contentStatus}</span>
+                    <Pill tone="default">{formatEquipmentLabel(exercise.equipment)}</Pill>
                   </div>
                 </Link>
               </li>

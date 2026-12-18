@@ -6,14 +6,15 @@ import { exerciseSlugFr } from '@/lib/seo/exercise-slugs'
 import {
   CATALOG_MUSCLE_GROUPS,
   muscleGroupSlug,
+  publicMuscleGroupLabel,
 } from '@/lib/seo/muscle-group-slugs'
 import {
   publicExerciseDisplayName,
   type PublicExerciseCatalogItem,
 } from '@/lib/seo/public-exercise-catalog'
-import { MUSCLE_GROUP_LABELS } from '@/lib/stats/muscle-groups'
 import type { MuscleGroup } from '@/lib/workout/exercise-meta'
 import { cn } from '@/lib/utils'
+import { formatEquipmentLabel } from '@/lib/workout/exercise-labels'
 
 type ExerciseCatalogHubProps = {
   exercises: PublicExerciseCatalogItem[]
@@ -85,7 +86,7 @@ export function ExerciseCatalogHub({
                   : 'bg-surface text-text2',
               )}
             >
-              {MUSCLE_GROUP_LABELS[group]}
+              {publicMuscleGroupLabel(group)}
             </button>
           )
         })}
@@ -131,10 +132,10 @@ export function ExerciseCatalogHub({
                         {label}
                       </p>
                       <p className="mt-1 text-sm text-text2">
-                        {MUSCLE_GROUP_LABELS[exercise.muscleGroup]}
+                        {publicMuscleGroupLabel(exercise.muscleGroup)}
                       </p>
                     </div>
-                    <Pill tone="default">{exercise.contentStatus}</Pill>
+                    <Pill tone="default">{formatEquipmentLabel(exercise.equipment)}</Pill>
                   </div>
                 </Link>
               )

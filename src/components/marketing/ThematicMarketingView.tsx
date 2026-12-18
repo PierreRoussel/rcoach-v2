@@ -50,7 +50,7 @@ export function ThematicMarketingView({
   const jsonLd = [
     softwareApplicationJsonLd(),
     organizationJsonLd(),
-    ...howTos.map(howToJsonLd),
+    ...howTos.map((howto) => howToJsonLd(howto)),
     ...(page.faq?.length ? [faqPageJsonLd(page.faq)] : []),
   ]
 
