@@ -102,18 +102,15 @@ export function useStatsWorkouts(
     [query.data?.pages],
   )
 
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query
+  const loadedPageCount = query.data?.pages.length
   useEffect(() => {
-    if (!query.hasNextPage || query.isFetchingNextPage) {
+    if (!hasNextPage || isFetchingNextPage) {
       return
     }
 
-    void query.fetchNextPage()
-  }, [
-    query.hasNextPage,
-    query.isFetchingNextPage,
-    query.fetchNextPage,
-    query.data?.pages.length,
-  ])
+    void fetchNextPage()
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, loadedPageCount])
 
   return {
     workouts,

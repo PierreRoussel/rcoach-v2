@@ -401,6 +401,7 @@ function ActiveWorkoutPage() {
       return null
     }
     return getFreeOverloadAdviceState(user.id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- overloadQuotaVersion force la relecture du quota stocké hors React.
   }, [user?.id, overloadQuotaVersion])
 
   const wearSyncEnabled =

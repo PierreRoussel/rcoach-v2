@@ -156,6 +156,7 @@ export function useNutritionHintAvailability(
       hasActionableHint: isNutritionHintVisible(metrics, hint.id),
       hintId: hint.id,
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- cacheRevision est une clé d'invalidation : le cache React Query est lu hors des deps.
   }, [anchorDate, cacheRevision, queryClient, settings, userId, weightKg, windowDates])
 }
 
