@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { ArrowLeft, Plus, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { z } from 'zod'
 
 import { AiMealEntrySheet } from '@/components/nutrition/ai-entry/AiMealEntrySheet'
@@ -61,6 +62,7 @@ const addSearchSchema = z.object({
 type AddFoodTab = 'frequent' | 'recent' | 'favorites'
 
 const QUICK_ADD_SUCCESS_MS = 1500
+const OFFLINE_SAVED_MESSAGE = 'Enregistré localement. Synchronisation à la reconnexion.'
 const SEARCH_HISTORY_DEBOUNCE_MS = 700
 const SEARCH_BLUR_DELAY_MS = 150
 const ADD_SEARCH_FOCUS_HISTORY_KEY = '__dietAddSearchFocus'
@@ -340,10 +342,7 @@ function AddFoodPage() {
       })
 
       if (addResult.offline) {
-        setFeedback({
-          text: 'Enregistré localement. Synchronisation à la reconnexion.',
-          variant: 'success',
-        })
+        setFeedback({ text: OFFLINE_SAVED_MESSAGE, variant: 'success' })
       }
 
       setQuickAddState({ foodId: result.id, status: 'success' })
@@ -639,10 +638,8 @@ function AddFoodPage() {
             .then((result) => {
               setSelectedFood(null)
               if (result.offline) {
-                setFeedback({
-          text: 'Enregistré localement. Synchronisation à la reconnexion.',
-          variant: 'success',
-        })
+                // La page change juste après : un message local serait perdu.
+                toast(OFFLINE_SAVED_MESSAGE)
               }
               void navigate({
                 to: '/app/diet/meals/$mealType',
@@ -665,10 +662,7 @@ function AddFoodPage() {
         personalCandidates={personalFoodSearchCandidates}
         onAdded={({ offline }) => {
           if (offline) {
-            setFeedback({
-              text: 'Enregistré localement. Synchronisation à la reconnexion.',
-              variant: 'success',
-            })
+            toast(OFFLINE_SAVED_MESSAGE)
           }
           void navigate({
             to: '/app/diet/meals/$mealType',
