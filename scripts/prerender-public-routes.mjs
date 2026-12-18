@@ -11,6 +11,12 @@ import {
   listPublicPrerenderPathsAsync,
   listSitemapLastmodByPath,
 } from './lib/public-routes.mjs'
+import { loadEnvLocal } from './lib/load-env-local.mjs'
+import {
+  createResponseCache,
+  installPrerenderNetwork,
+  publicGraphqlOrigin,
+} from './lib/prerender-network.mjs'
 import { listStaticPageLastmodByPath } from './lib/static-lastmod.mjs'
 import {
   appendLlmsFullCalculatorText,
@@ -174,12 +180,6 @@ function routeToOutputFile(routePath) {
   return path.join(distDir, prerenderOutputRelativePath(routePath))
 }
 
-/**
- * Polices et médias n'influent pas sur le HTML figé : les bloquer évite
- * d'attendre le réseau pour rien sur chaque page.
- */
-const BLOCKED_RESOURCE_TYPES = new Set(['font', 'image', 'media'])
-
 async function prerenderRouteOnce(context, routePath) {
   const page = await context.newPage()
   const url = routePath === '/' ? `${previewOrigin}/` : `${previewOrigin}${routePath}`
@@ -302,11 +302,15 @@ async function main() {
     throw new Error('dist/ not found. Run vite build first.')
   }
 
+  const started = Date.now()
+  loadEnvLocal()
   const routes = await listPublicPrerenderPathsAsync()
+  const graphqlOrigin = publicGraphqlOrigin()
   const initialRoutes = new Set(routes)
   const queued = new Set(routes)
   let preview = null
   let startedPreview = false
+  let network = null
   const skipped = []
   const unlisted = []
   const calculators = []
@@ -327,14 +331,15 @@ async function main() {
     })
 
     try {
-      const context = await browser.newContext()
-      await context.route('**/*', (route) =>
-        BLOCKED_RESOURCE_TYPES.has(route.request().resourceType()) ? route.abort() : route.continue(),
-      )
+      // Service worker bloqué : ses requêtes échapperaient à `context.route`.
+      const context = await browser.newContext({ serviceWorkers: 'block' })
+      network = await installPrerenderNetwork(context, {
+        cacheableOrigins: new Set(graphqlOrigin ? [graphqlOrigin] : []),
+        cache: createResponseCache(),
+      })
 
       // Séquentiel, les ~550 pages (fiches exercices Hasura) dépassaient la limite
       // de temps des builds Cloudflare Pages : on les rend par lots en parallèle.
-      const started = Date.now()
       let next = 0
       let done = 0
       const worker = async () => {
@@ -362,6 +367,16 @@ async function main() {
       await Promise.all(Array.from({ length: Math.min(prerenderConcurrency, routes.length) }, worker))
     } finally {
       await browser.close()
+    }
+
+    if (network) {
+      const { stats } = network.cache
+      console.log(
+        `Network: ${stats.upstream} requests to Nhost for ${stats.requests} data requests ` +
+          `(${stats.hits} served from cache, ${stats.retries} retries), ` +
+          `${network.counters.passthroughExternal} other external requests, ` +
+          `${network.counters.blocked} fonts/images blocked.`,
+      )
     }
 
     const llmsFullFile = path.join(distDir, 'llms-full.txt')
@@ -399,7 +414,9 @@ async function main() {
       )
     }
 
-    console.log(`Prerendered ${routes.length - skipped.length} public routes.`)
+    console.log(
+      `Prerendered ${routes.length - skipped.length} public routes in ${Math.round((Date.now() - started) / 1000)} s.`,
+    )
   } finally {
     if (startedPreview && preview) {
       stopPreview(preview)
