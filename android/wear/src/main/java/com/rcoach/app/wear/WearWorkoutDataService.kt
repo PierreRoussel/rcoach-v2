@@ -17,6 +17,7 @@ class WearWorkoutDataService : WearableListenerService() {
 
             val snapshot = parseWorkoutSnapshot(event) ?: continue
 
+            WearOngoingSession.handleSnapshot(applicationContext, snapshot)
             WearSessionLauncher.handleSnapshot(applicationContext, snapshot)
             WearSessionBridge.emitSnapshot(snapshot)
         }

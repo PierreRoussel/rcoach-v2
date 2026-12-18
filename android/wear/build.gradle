@@ -82,6 +82,8 @@ dependencies {
     implementation "androidx.core:core-ktx:$androidxCoreVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation 'com.google.android.gms:play-services-wearable:18.2.0'
+    // Ongoing Activity (cadran + Récents) pendant une séance — Wear App Quality WO-V4.
+    implementation 'androidx.wear:wear-ongoing:1.1.0'
     implementation platform('androidx.compose:compose-bom:2024.08.00')
     implementation 'androidx.compose.ui:ui'
     implementation 'androidx.compose.animation:animation'

@@ -14,6 +14,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalDensity
+import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
+import androidx.wear.compose.foundation.rotary.rotaryScrollable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,14 +56,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.wear.compose.material.ButtonDefaults
-import androidx.wear.compose.material.Chip
+import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.CompactButton
 import androidx.wear.compose.material.CompactChip
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -81,20 +88,24 @@ private enum class PickerMode {
     Rpe,
 }
 
-private val WearRoundHorizontalPadding = 18.dp
-private val WearRoundTopPadding = 20.dp
-private val WearRoundBottomPadding = 18.dp
+/** Au-delà de cette échelle de police, les cases de valeur passent l'une sous l'autre. */
+private const val WearLargeFontScale = 1.15f
+
+@Composable
+private fun wearSafeInsets(narrowEdges: Boolean = false): WearSafeArea.Insets {
+    val configuration = LocalConfiguration.current
+    return WearSafeArea.insets(
+        screenWidthDp = configuration.screenWidthDp,
+        screenHeightDp = configuration.screenHeightDp,
+        isRound = configuration.isScreenRound,
+        narrowEdges = narrowEdges,
+    )
+}
 
 @Composable
 private fun Modifier.wearRoundSafePadding(): Modifier {
-    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
-    val horizontal = maxOf(WearRoundHorizontalPadding, screenWidth * 0.14f)
-    return this.padding(
-        start = horizontal,
-        end = horizontal,
-        top = WearRoundTopPadding,
-        bottom = WearRoundBottomPadding,
-    )
+    val insets = wearSafeInsets()
+    return this.padding(horizontal = insets.horizontalDp.dp, vertical = insets.verticalDp.dp)
 }
 
 @Composable
@@ -206,9 +217,9 @@ private fun ActiveWorkoutContent(
     // rien n'est tronqué, l'utilisateur fait défiler (doigt ou couronne).
     WearScrollableScreen {
         if (state.commandFailed) {
-            item { CommandFailedBanner() }
+            CommandFailedBanner()
         }
-        item {
+        run {
             // targetState = état complet, contentKey = série : pendant la transition, le panneau
             // sortant garde l'ancienne série au lieu d'afficher deux fois la nouvelle.
             AnimatedContent(
@@ -236,7 +247,7 @@ private fun ActiveWorkoutContent(
             }
         }
 
-        item {
+        run {
             BottomActionBar(
                 canGoPrev = state.canGoPrev,
                 canGoNext = state.canGoNext,
@@ -255,38 +266,46 @@ private fun ActiveWorkoutContent(
 }
 
 /**
- * Liste défilable adaptée aux écrans ronds : marges latérales proportionnelles à la largeur
- * (zone sûre du cercle), marges haute/basse pour que le premier et le dernier élément puissent
- * être centrés, défilement couronne (focus automatique dans wear-compose 1.4).
+ * Écran défilable tenu dans la zone sûre de la montre (carré inscrit sur écran rond) : un contenu
+ * court est centré et entièrement visible, un contenu long (petit écran, grande police) défile
+ * au doigt ou à la couronne et chaque élément peut être amené en entier dans la zone sûre.
+ *
+ * [narrowEdges] : premier et dernier éléments étroits (voir [WearSafeArea]) — marges verticales
+ * réduites pour que l'écran tienne sans défilement sur une montre de 192 dp.
  */
 @Composable
 internal fun WearScrollableScreen(
-    content: androidx.wear.compose.foundation.lazy.ScalingLazyListScope.() -> Unit,
+    narrowEdges: Boolean = false,
+    itemSpacing: androidx.compose.ui.unit.Dp = 6.dp,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
-    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
-    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
-    val horizontal = maxOf(WearRoundHorizontalPadding, screenWidth * 0.1f)
+    val scrollState = rememberScrollState()
+    val focusRequester = remember { FocusRequester() }
+    val insets = wearSafeInsets(narrowEdges)
+    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     Scaffold(
         modifier = Modifier.background(WearBackground),
-        positionIndicator = { PositionIndicator(scalingLazyListState = listState) },
+        positionIndicator = { PositionIndicator(scrollState = scrollState) },
     ) {
-        ScalingLazyColumn(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(WearBackground),
-            state = listState,
-            // Pas d'auto-centrage : la liste démarre en haut, le contenu long reste lisible.
-            autoCentering = null,
-            contentPadding = PaddingValues(
-                start = horizontal,
-                end = horizontal,
-                top = WearRoundTopPadding,
-                bottom = WearRoundBottomPadding,
-            ),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                .background(WearBackground)
+                .rotaryScrollable(
+                    behavior = RotaryScrollableDefaults.behavior(scrollableState = scrollState),
+                    focusRequester = focusRequester,
+                )
+                .verticalScroll(scrollState)
+                .heightIn(min = screenHeight)
+                .padding(horizontal = insets.horizontalDp.dp, vertical = insets.verticalDp.dp),
+            verticalArrangement = Arrangement.spacedBy(itemSpacing, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
             content = content,
         )
+    }
+    LaunchedEffect(Unit) {
+        // Focus requis pour recevoir les événements de la couronne.
+        runCatching { focusRequester.requestFocus() }
     }
 }
 
@@ -338,51 +357,84 @@ private fun WorkoutStepPanel(
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-        ) {
-            ValueBox(
-                label = stringResource(R.string.wear_label_kg),
-                value = WearFormat.weight(state.weightKg),
-                valueColor = WearBlue,
-                onClick = onWeightTap,
-                modifier = Modifier.weight(1f),
-            )
-            ValueBox(
-                label = stringResource(R.string.wear_label_reps),
-                value = state.reps?.toString() ?: "-",
-                valueColor = Color.White,
-                onClick = onRepsTap,
-                modifier = Modifier.weight(1f),
-            )
-        }
+        ValuePair(
+            first = { modifier ->
+                ValueBox(
+                    label = stringResource(R.string.wear_label_kg),
+                    value = WearFormat.weight(state.weightKg),
+                    valueColor = WearBlue,
+                    onClick = onWeightTap,
+                    modifier = modifier,
+                )
+            },
+            second = { modifier ->
+                ValueBox(
+                    label = stringResource(R.string.wear_label_reps),
+                    value = state.reps?.toString() ?: "-",
+                    valueColor = Color.White,
+                    onClick = onRepsTap,
+                    modifier = modifier,
+                )
+            },
+        )
 
         Spacer(modifier = Modifier.height(6.dp))
 
         // P2-07 : RPE et type de série éditables au poignet.
+        // Le type de série (« Échauffement ») a besoin de plus de largeur que la valeur RPE.
+        ValuePair(
+            secondWeight = 2f,
+            first = { modifier ->
+                ValueBox(
+                    label = stringResource(R.string.wear_label_rpe),
+                    value = state.rpe?.let { WearFormat.rpe(it) } ?: stringResource(R.string.wear_rpe_none),
+                    valueColor = WearGold,
+                    onClick = onRpeTap,
+                    modifier = modifier,
+                )
+            },
+            second = { modifier ->
+                SetTypeBox(
+                    setType = state.setType,
+                    onClick = onCycleSetType,
+                    modifier = modifier,
+                )
+            },
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        PreviousSetLine(previousSet = state.previousSet)
+    }
+}
+
+/**
+ * Deux cases côte à côte ; l'une sous l'autre quand la police système est agrandie, pour que
+ * les valeurs ne soient jamais rognées (Wear App Quality WO-V1).
+ */
+@Composable
+private fun ValuePair(
+    secondWeight: Float = 1f,
+    first: @Composable (Modifier) -> Unit,
+    second: @Composable (Modifier) -> Unit,
+) {
+    if (LocalDensity.current.fontScale > WearLargeFontScale) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            first(Modifier.fillMaxWidth())
+            second(Modifier.fillMaxWidth())
+        }
+    } else {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.Bottom,
         ) {
-            ValueBox(
-                label = stringResource(R.string.wear_label_rpe),
-                value = state.rpe?.let { WearFormat.rpe(it) } ?: stringResource(R.string.wear_rpe_none),
-                valueColor = WearGold,
-                onClick = onRpeTap,
-                modifier = Modifier.weight(1f),
-            )
-            SetTypeBox(
-                setType = state.setType,
-                onClick = onCycleSetType,
-                modifier = Modifier.weight(1f),
-            )
+            first(Modifier.weight(1f))
+            second(Modifier.weight(secondWeight))
         }
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        PreviousSetLine(previousSet = state.previousSet)
     }
 }
 
@@ -404,7 +456,7 @@ private fun SetTypeBox(
             .background(WearBoxBackground)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = "$changeLabel : $label" }
-            .padding(vertical = 8.dp, horizontal = 4.dp),
+            .padding(vertical = 8.dp, horizontal = 2.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -413,7 +465,7 @@ private fun SetTypeBox(
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -558,7 +610,7 @@ private fun BottomActionBar(
         modifier = modifier
             .fillMaxWidth()
             .padding(bottom = 2.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         NavArrow(
@@ -610,10 +662,11 @@ private fun NavArrow(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    // Cible tactile 48 dp (recommandation Wear OS), symbole inchangé visuellement.
+    // Cible tactile 48 dp de haut ; 44 dp de large pour que les trois boutons tiennent dans la
+    // zone sûre d'un petit écran rond (136 dp utiles à 192 dp).
     Box(
         modifier = Modifier
-            .size(48.dp)
+            .size(width = 44.dp, height = 48.dp)
             .clip(CircleShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
@@ -783,24 +836,20 @@ fun WearIdleScreen(phoneReachable: Boolean) {
     val title = if (phoneReachable) R.string.wear_idle_message else R.string.wear_phone_disconnected
     val hint = if (phoneReachable) R.string.wear_idle_hint else R.string.wear_phone_disconnected_hint
     WearScrollableScreen {
-        item {
-            Text(
-                stringResource(title),
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center,
-                color = if (phoneReachable) Color.White else WearWarning,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-        item {
-            Text(
-                stringResource(hint),
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center,
-                color = WearMuted,
-                fontSize = 12.sp,
-            )
-        }
+        Text(
+            stringResource(title),
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center,
+            color = if (phoneReachable) Color.White else WearWarning,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            stringResource(hint),
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center,
+            color = WearMuted,
+            fontSize = 12.sp,
+        )
     }
 }
 
@@ -833,74 +882,54 @@ fun WearRestScreen(
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
     }
-    WearScrollableScreen {
+    // Titre et bouton « Passer » étroits en haut et en bas : marges réduites, les boutons portent
+    // déjà leur propre marge tactile (48 dp), d'où l'absence d'espacement supplémentaire.
+    WearScrollableScreen(narrowEdges = true, itemSpacing = 0.dp) {
         if (commandFailed) {
-            item { CommandFailedBanner() }
+            CommandFailedBanner()
         }
-        item {
+        Text(
+            stringResource(R.string.wear_rest_label, WearRestClock.format(restSecondsLeft)),
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center,
+            color = Color.White,
+            style = MaterialTheme.typography.title2,
+        )
+        nextStepLabel?.let { label ->
+            // « Ensuite » et la prochaine série sur un seul bloc : gagne une ligne sur petit écran.
             Text(
-                stringResource(R.string.wear_rest_label, WearRestClock.format(restSecondsLeft)),
+                "${stringResource(R.string.wear_next_up)} : $label",
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
-                color = Color.White,
-                style = MaterialTheme.typography.title2,
+                color = WearMuted,
+                fontSize = 12.sp,
             )
         }
-        nextStepLabel?.let { label ->
-            item {
-                Text(
-                    stringResource(R.string.wear_next_up),
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Center,
-                    color = WearBlue,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-            item {
-                Text(
-                    label,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Center,
-                    color = WearMuted,
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        item {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val minusLabel = stringResource(R.string.wear_rest_minus_a11y)
-                val plusLabel = stringResource(R.string.wear_rest_plus_a11y)
-                CompactChip(
-                    onClick = { onAdjustRest(-15) },
-                    modifier = Modifier.semantics { contentDescription = minusLabel },
-                    label = { Text(stringResource(R.string.wear_rest_minus), maxLines = 1) },
-                )
-                CompactChip(
-                    onClick = { onAdjustRest(15) },
-                    modifier = Modifier.semantics { contentDescription = plusLabel },
-                    label = { Text(stringResource(R.string.wear_rest_plus), maxLines = 1) },
-                )
-            }
-        }
-        item {
-            Chip(
-                onClick = onSkipRest,
-                modifier = Modifier.fillMaxWidth(),
-                label = {
-                    Text(
-                        stringResource(R.string.wear_skip_rest),
-                        modifier = Modifier.fillMaxWidth(),
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
+        // Boutons compacts à largeur de contenu : ils tiennent dans la zone sûre de l'écran rond
+        // et passent à la ligne si la police système est agrandie.
+        @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            val minusLabel = stringResource(R.string.wear_rest_minus_a11y)
+            val plusLabel = stringResource(R.string.wear_rest_plus_a11y)
+            CompactChip(
+                onClick = { onAdjustRest(-15) },
+                modifier = Modifier.semantics { contentDescription = minusLabel },
+                colors = ChipDefaults.secondaryChipColors(),
+                label = { Text(stringResource(R.string.wear_rest_minus), maxLines = 1) },
+            )
+            CompactChip(
+                onClick = { onAdjustRest(15) },
+                modifier = Modifier.semantics { contentDescription = plusLabel },
+                colors = ChipDefaults.secondaryChipColors(),
+                label = { Text(stringResource(R.string.wear_rest_plus), maxLines = 1) },
             )
         }
+        CompactChip(
+            onClick = onSkipRest,
+            label = { Text(stringResource(R.string.wear_skip_rest), maxLines = 1) },
+        )
     }
 }

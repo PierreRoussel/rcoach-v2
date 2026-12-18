@@ -1,9 +1,12 @@
 package com.rcoach.app.wear
 
+import android.Manifest
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.google.android.gms.wearable.DataMapItem
@@ -11,6 +14,7 @@ import com.google.android.gms.wearable.Wearable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
@@ -28,6 +32,13 @@ import kotlinx.coroutines.tasks.await
 import org.json.JSONObject
 
 class MainActivity : ComponentActivity() {
+    private var notificationPermissionAsked = false
+
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) publishOngoingSession()
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Écran de démarrage Wear OS : icône 48x48dp sur fond noir (Wear App Quality / Branded launch).
         installSplashScreen()
@@ -36,7 +47,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 ProvideWearSyncRepository {
-                    WearApp()
+                    WearApp(onSessionActive = ::ensureOngoingSession)
                 }
             }
         }
@@ -46,6 +57,27 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Au retour de veille ou d'une autre app : relit le dernier état publié par le téléphone.
         refreshLatestWorkoutSnapshot()
+    }
+
+    /**
+     * Séance en cours : publie l'Ongoing Activity (cadran + Récents). Sur Wear OS 4+, demande
+     * d'abord l'autorisation de notification — une seule fois par ouverture de l'app.
+     */
+    private fun ensureOngoingSession() {
+        if (WearOngoingSession.canPost(this)) {
+            publishOngoingSession()
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !notificationPermissionAsked) {
+            notificationPermissionAsked = true
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    private fun publishOngoingSession() {
+        WearSessionBridge.snapshots.replayCache.lastOrNull()?.let { snapshot ->
+            WearOngoingSession.handleSnapshot(this, snapshot)
+        }
     }
 
     private fun registerWearCapability() {
@@ -75,7 +107,10 @@ class MainActivity : ComponentActivity() {
                     .getString("snapshotJson")
                     ?: return@launch
 
-                WearSessionBridge.emitSnapshot(JSONObject(snapshotJson))
+                val snapshot = JSONObject(snapshotJson)
+                // Séance terminée pendant que l'app était fermée : retire aussi l'indicateur.
+                WearOngoingSession.handleSnapshot(this@MainActivity, snapshot)
+                WearSessionBridge.emitSnapshot(snapshot)
             } catch (_: Exception) {
                 // Pas de snapshot en cache — normal hors séance.
             }
@@ -88,7 +123,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun WearApp() {
+fun WearApp(onSessionActive: () -> Unit = {}) {
     val context = LocalContext.current
     val viewModel: WearWorkoutViewModel = viewModel(
         factory = WearWorkoutViewModelFactory(
@@ -108,6 +143,10 @@ fun WearApp() {
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(state.sessionId) {
+        if (state.sessionActive) onSessionActive()
     }
 
     if (!state.sessionActive) {

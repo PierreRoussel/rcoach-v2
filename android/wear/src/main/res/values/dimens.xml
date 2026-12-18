@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Icône ronde : occupe tout l'espace par défaut de l'écran de démarrage Wear OS. -->
+    <dimen name="splash_screen_icon_size">48dp</dimen>
+</resources>
