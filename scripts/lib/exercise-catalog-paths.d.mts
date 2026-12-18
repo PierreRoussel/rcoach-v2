@@ -6,6 +6,12 @@ export type ExerciseCatalogRow = {
 }
 
 export const EXERCISE_CATALOG_GROUP_PATHS: string[]
+export const CATALOG_PAGE_SIZE: number
 
 export function exerciseDetailPaths(groupRows: readonly ExerciseCatalogRow[]): string[]
+export function fetchAllGroupRows<T>(
+  fetchPage: (offset: number) => Promise<T[]>,
+  pageSize?: number,
+  maxPages?: number,
+): Promise<T[]>
 export function fetchExerciseCatalogPrerenderPaths(): Promise<string[]>

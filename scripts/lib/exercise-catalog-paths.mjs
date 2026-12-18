@@ -18,8 +18,13 @@ export const EXERCISE_CATALOG_GROUP_PATHS = Object.values(GROUP_TO_SLUG).map(
   (slug) => `/exercices/${slug}`,
 )
 
-/** `DEFAULT_LIMIT` de src/lib/seo/public-exercise-catalog.ts (une page par groupe). */
-const APP_CATALOG_GROUP_LIMIT = 100
+/**
+ * `PUBLIC_CATALOG_PAGE_SIZE` / `PUBLIC_CATALOG_MAX_PAGES` de
+ * src/lib/seo/public-exercise-catalog.ts : la RPC plafonne `p_limit` à 200, on
+ * enchaîne les pages tant qu'elles sont pleines (comme l'app).
+ */
+export const CATALOG_PAGE_SIZE = 200
+const CATALOG_MAX_PAGES = 25
 
 function exerciseSlug(nameFr, name) {
   const base = slugifyFr((nameFr ?? name ?? 'exercice').trim())
@@ -53,26 +58,27 @@ export function exerciseDetailPaths(groupRows) {
     })
 }
 
-/** Même requête que l'app : RPC publique, une page par groupe musculaire. */
-async function fetchGroupRows(endpoint, muscleGroup) {
+async function fetchGroupPage(endpoint, muscleGroup, offset) {
   const response = await fetch(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       query: `
-        query ExerciseCatalogPrerender($muscleGroup: String, $limit: Int) {
-          list_public_exercises(args: { p_muscle_group: $muscleGroup, p_limit: $limit }) {
+        query ExerciseCatalogPrerender($muscleGroup: String, $limit: Int, $offset: Int) {
+          list_public_exercises(
+            args: { p_muscle_group: $muscleGroup, p_limit: $limit, p_offset: $offset }
+          ) {
             value
           }
         }
       `,
-      variables: { muscleGroup, limit: APP_CATALOG_GROUP_LIMIT },
+      variables: { muscleGroup, limit: CATALOG_PAGE_SIZE, offset },
     }),
   })
   const payload = await response.json()
   const rows = payload?.data?.list_public_exercises?.value
   if (!Array.isArray(rows)) {
-    throw new Error(`list_public_exercises(${muscleGroup}) returned no rows`)
+    throw new Error(`list_public_exercises(${muscleGroup}, offset ${offset}) returned no rows`)
   }
   return rows.map((row) => ({
     id: String(row.id),
@@ -80,6 +86,22 @@ async function fetchGroupRows(endpoint, muscleGroup) {
     name_fr: row.nameFr,
     muscle_group: row.muscleGroup,
   }))
+}
+
+/**
+ * Toutes les lignes d'un groupe : pages successives jusqu'à une page incomplète
+ * (même boucle que `collectCatalogPages` côté app).
+ */
+export async function fetchAllGroupRows(fetchPage, pageSize = CATALOG_PAGE_SIZE, maxPages = CATALOG_MAX_PAGES) {
+  const rows = []
+  for (let page = 0; page < maxPages; page += 1) {
+    const batch = await fetchPage(rows.length)
+    rows.push(...batch)
+    if (batch.length < pageSize) {
+      break
+    }
+  }
+  return rows
 }
 
 export async function fetchExerciseCatalogPrerenderPaths() {
@@ -97,11 +119,20 @@ export async function fetchExerciseCatalogPrerenderPaths() {
 
   try {
     const groups = await Promise.all(
-      Object.keys(GROUP_TO_SLUG).map((muscleGroup) => fetchGroupRows(endpoint, muscleGroup)),
+      Object.keys(GROUP_TO_SLUG).map((muscleGroup) =>
+        fetchAllGroupRows((offset) => fetchGroupPage(endpoint, muscleGroup, offset)),
+      ),
     )
     for (const groupRows of groups) {
       paths.push(...exerciseDetailPaths(groupRows))
     }
+    console.log(
+      `Exercise catalog: ${groups.reduce((sum, rows) => sum + rows.length, 0)} public sheets (${Object.keys(
+        GROUP_TO_SLUG,
+      )
+        .map((group, index) => `${group} ${groups[index].length}`)
+        .join(', ')})`,
+    )
   } catch {
     return ['/exercices', ...EXERCISE_CATALOG_GROUP_PATHS]
   }

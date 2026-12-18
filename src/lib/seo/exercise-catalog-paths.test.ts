@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { exerciseDetailPaths } from '../../../scripts/lib/exercise-catalog-paths.mjs'
+import {
+  CATALOG_PAGE_SIZE,
+  exerciseDetailPaths,
+  fetchAllGroupRows,
+} from '../../../scripts/lib/exercise-catalog-paths.mjs'
 
 describe('exerciseDetailPaths (prérendu des fiches exercices)', () => {
   it('suffixe un slug déjà pris dans le groupe, dans l’ordre renvoyé par la RPC', () => {
@@ -26,5 +30,18 @@ describe('exerciseDetailPaths (prérendu des fiches exercices)', () => {
 
   it('ignore les groupes musculaires inconnus de l’app', () => {
     expect(exerciseDetailPaths([{ id: 'x', name: 'Stretch', muscle_group: 'mobility' }])).toEqual([])
+  })
+})
+
+describe('fetchAllGroupRows (prérendu : toutes les pages d’un groupe)', () => {
+  it('enchaîne les pages jusqu’à une page incomplète', async () => {
+    const offsets: number[] = []
+    const rows = await fetchAllGroupRows(async (offset) => {
+      offsets.push(offset)
+      return Array.from({ length: Math.min(CATALOG_PAGE_SIZE, 279 - offset) }, (_, index) => offset + index)
+    })
+
+    expect(rows).toHaveLength(279)
+    expect(offsets).toEqual([0, 200])
   })
 })

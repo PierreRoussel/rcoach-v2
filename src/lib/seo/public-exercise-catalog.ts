@@ -29,7 +29,14 @@ export type PublicExerciseCatalogItem = {
   catalogSlug?: string
 }
 
-const DEFAULT_LIMIT = 100
+/**
+ * Taille de page de la RPC `list_public_exercises` : elle plafonne `p_limit` à
+ * 200 (migration 1765650000000). Une page de plus est demandée tant que la
+ * précédente est pleine.
+ */
+export const PUBLIC_CATALOG_PAGE_SIZE = 200
+/** Garde-fou de la boucle de pages (25 × 200 = 5 000 fiches par groupe). */
+export const PUBLIC_CATALOG_MAX_PAGES = 25
 
 function parseCatalogRow(raw: unknown): PublicExerciseCatalogItem | null {
   if (!raw || typeof raw !== 'object') {
@@ -71,34 +78,26 @@ function parseCatalogJson(value: unknown): PublicExerciseCatalogItem[] {
     .filter((entry): entry is PublicExerciseCatalogItem => entry != null)
 }
 
-export async function fetchPublicExerciseCatalog(options?: {
+type CatalogQuery = {
   muscleGroup?: MuscleGroup | null
   exerciseId?: string | null
-  limit?: number
-  offset?: number
-}): Promise<PublicExerciseCatalogItem[]> {
+}
+
+/** Une page brute de la RPC, sans slugs (à calculer sur la liste complète). */
+export async function fetchPublicExerciseCatalogRows(
+  query: CatalogQuery & { limit: number; offset: number },
+): Promise<PublicExerciseCatalogItem[]> {
   try {
     const data = await publicGraphqlRequest<{
       list_public_exercises: { value: unknown }
     }>(LIST_PUBLIC_EXERCISES_CATALOG, {
-      muscleGroup: options?.muscleGroup ?? null,
-      exerciseId: options?.exerciseId ?? null,
-      limit: options?.limit ?? DEFAULT_LIMIT,
-      offset: options?.offset ?? 0,
+      muscleGroup: query.muscleGroup ?? null,
+      exerciseId: query.exerciseId ?? null,
+      limit: query.limit,
+      offset: query.offset,
     })
 
-    const rows = parseCatalogJson(data.list_public_exercises?.value)
-    return assignUniqueExerciseSlugs(
-      rows.map((row) => ({
-        id: row.id,
-        name: row.name,
-        name_fr: row.nameFr,
-        muscle_group: row.muscleGroup,
-      })),
-    ).map((slugRow, index) => ({
-      ...rows[index]!,
-      catalogSlug: slugRow.catalogSlug,
-    }))
+    return parseCatalogJson(data.list_public_exercises?.value)
   } catch (error) {
     if (isGraphqlMissingFieldError(error, 'list_public_exercises')) {
       return []
@@ -106,6 +105,69 @@ export async function fetchPublicExerciseCatalog(options?: {
 
     throw error
   }
+}
+
+/** Slugs uniques (par groupe musculaire) dans l'ordre renvoyé par la RPC. */
+export function withPublicCatalogSlugs(
+  rows: PublicExerciseCatalogItem[],
+): PublicExerciseCatalogItem[] {
+  return assignUniqueExerciseSlugs(
+    rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      name_fr: row.nameFr,
+      muscle_group: row.muscleGroup,
+    })),
+  ).map((slugRow, index) => ({
+    ...rows[index]!,
+    catalogSlug: slugRow.catalogSlug,
+  }))
+}
+
+/**
+ * Enchaîne les pages (`offset` croissant) jusqu'à une page incomplète. Une page
+ * vide ou le garde-fou `maxPages` arrêtent aussi la boucle.
+ */
+export async function collectCatalogPages<T>(
+  fetchPage: (offset: number, limit: number) => Promise<T[]>,
+  pageSize = PUBLIC_CATALOG_PAGE_SIZE,
+  maxPages = PUBLIC_CATALOG_MAX_PAGES,
+): Promise<T[]> {
+  const rows: T[] = []
+  for (let page = 0; page < maxPages; page += 1) {
+    const batch = await fetchPage(rows.length, pageSize)
+    rows.push(...batch)
+    if (batch.length < pageSize) {
+      break
+    }
+  }
+  return rows
+}
+
+/** Une page du catalogue public (hub `/exercices`, « Afficher plus »). */
+export async function fetchPublicExerciseCatalog(
+  options?: CatalogQuery & { limit?: number; offset?: number },
+): Promise<PublicExerciseCatalogItem[]> {
+  const rows = await fetchPublicExerciseCatalogRows({
+    muscleGroup: options?.muscleGroup,
+    exerciseId: options?.exerciseId,
+    limit: options?.limit ?? PUBLIC_CATALOG_PAGE_SIZE,
+    offset: options?.offset ?? 0,
+  })
+  return withPublicCatalogSlugs(rows)
+}
+
+/**
+ * Toutes les fiches d'un filtre (un groupe musculaire), page par page : les
+ * groupes dépassent la taille d'une page (jambes : 179 fiches).
+ */
+export async function fetchAllPublicExerciseCatalog(
+  query: CatalogQuery,
+): Promise<PublicExerciseCatalogItem[]> {
+  const rows = await collectCatalogPages((offset, limit) =>
+    fetchPublicExerciseCatalogRows({ ...query, limit, offset }),
+  )
+  return withPublicCatalogSlugs(rows)
 }
 
 export async function fetchPublicExerciseCatalogForGroupSlug(
@@ -116,10 +178,10 @@ export async function fetchPublicExerciseCatalogForGroupSlug(
     return []
   }
 
-  return fetchPublicExerciseCatalog({ muscleGroup })
+  return fetchAllPublicExerciseCatalog({ muscleGroup })
 }
 
-/** Fiche demandée + les fiches de son groupe (maillage « autres exercices »), en une requête. */
+/** Fiche demandée + toutes les fiches de son groupe (maillage « autres exercices »). */
 export async function resolvePublicExerciseDetailWithGroup(
   groupSlug: string,
   exerciseSlug: string,
@@ -129,7 +191,7 @@ export async function resolvePublicExerciseDetailWithGroup(
     return { exercise: null, group: [] }
   }
 
-  const inGroup = await fetchPublicExerciseCatalog({ muscleGroup })
+  const inGroup = await fetchAllPublicExerciseCatalog({ muscleGroup })
   const exercise =
     inGroup.find((item) => item.catalogSlug === exerciseSlug) ??
     inGroup.find((item) => legacyExerciseSlugs(item).includes(exerciseSlug)) ??
