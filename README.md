@@ -143,6 +143,17 @@ npx tsc -b               # 0 erreur attendue (CI : .github/workflows/ci.yml)
 node scripts/seed-e2e-coach.mjs  # comptes e2e coach/athlète locaux (voir e2e/README.md)
 ```
 
+### Intégration continue
+
+`.github/workflows/ci.yml` tourne sur chaque PR et chaque push sur `main` :
+
+- **verify** : `npm run typecheck`, `npm run lint` (0 erreur), `npm test`.
+- **build** : `vite build` web puis shell Android (`--mode android`, contrôlé par `scripts/verify-android-shell-dist.mjs`), chacun suivi du budget de bundle gzip `npm run check:bundle -- web|android`. Les plafonds sont dans `bundle-budgets.json` (mesure + 10 %). Un dépassement fait échouer la CI : alléger le bundle, ou relever le plafond explicitement avec `npm run check:bundle -- web --update` après un build et le justifier en revue.
+- **secrets** : gitleaks sur les commits de la PR, configuration `.gitleaks.toml` (règles par défaut + faux positifs connus). Un secret détecté se révoque d'abord ; ne jamais l'ajouter à la liste blanche.
+- **android** : JDK 17, `npm run check:android-versions` (versionCode montre = téléphone + `wearVersionCodeOffset`, même versionName, source unique `android/variables.gradle`), `npm run build:android`, puis `./gradlew :app:assembleDebug :wear:assembleDebug :wear:testDebugUnitTest`.
+
+Le prérendu (`build:web`) et les e2e Playwright ne tournent pas encore en CI.
+
 ## Verification
 
 ```bash

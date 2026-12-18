@@ -1,0 +1,25 @@
+# Scan de secrets (SPEC-NFSEC-001) — job `secrets` de .github/workflows/ci.yml.
+# Règles par défaut de gitleaks + liste blanche minimale de faux positifs connus.
+# Ne jamais ajouter ici un vrai secret « pour faire passer la CI » : le révoquer d'abord.
+title = "RCoach v2 — gitleaks"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Empreintes d'intégrité npm (sha512) du lockfile"
+paths = ['''(^|/)package-lock\.json$''']
+
+[[allowlists]]
+description = "Valeurs factices documentées (.env.example, docs, scripts) et fixtures de tests"
+regexes = [
+  # Placeholders de .env.example / docs : your-admin-secret, YOUR_PASSWORD, your-subdomain…
+  '''(?i)your[-_][a-z0-9_-]+''',
+  # Préfixes Stripe tronqués dans les commentaires (sk_test_..., whsec_..., price_...).
+  '''(?i)\b(sk|rk|pk)_(test|live)_\.\.\.''',
+  '''\bwhsec_\.\.\.''',
+  # Secret JWT de test (functions/_billing/auth.test.ts).
+  '''test-billing-jwt-secret''',
+  # Jetons de partage factices des specs e2e (UUID nuls).
+  '''00000000-0000-4000-8000-0{10}[0-9a-f]{2}''',
+]
