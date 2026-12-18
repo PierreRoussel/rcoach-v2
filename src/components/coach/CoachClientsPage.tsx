@@ -626,7 +626,8 @@ function ClientsEmptyState({
     <div className="space-y-3 rounded-xl bg-surface2 p-4" data-testid="coach-clients-empty">
       <p className="text-sm text-text2">
         Aucun client pour le moment. Invitez votre premier athlète avec son email : il recevra
-        un lien pour rejoindre votre espace.
+        un lien pour rejoindre votre espace. Un code d’invitation s’affiche ensuite dans cette
+        liste, à lui transmettre s’il utilise une autre adresse.
       </p>
       <Button
         type="button"

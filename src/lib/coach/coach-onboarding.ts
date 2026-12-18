@@ -268,7 +268,7 @@ export function nextStepsFor(
     {
       id: 'invite',
       title: 'Inviter un premier client',
-      description: 'Envoyez un lien, il vous rejoint en 1 minute.',
+      description: 'Par email ou avec un code d’invitation : il vous rejoint en 1 minute.',
       why: null,
       to: '/coach/clients',
       helpSlug: 'inviter-clients',
@@ -528,6 +528,8 @@ export type CoachStartProgress = {
   /** Au moins un client actif ou une invitation envoyée. */
   invited: boolean
   hasTemplate: boolean
+  /** Au moins un programme construit (brouillon ou assigné), hors modèles. */
+  hasProgram?: boolean
   hasAssignedProgram: boolean
 }
 
@@ -541,30 +543,62 @@ export function dashboardNextSteps(
   const done: Record<NextStepId, boolean> = {
     invite: progress.invited,
     template: progress.hasTemplate,
-    program: progress.hasAssignedProgram,
+    // « Construire un programme » : fait dès le premier programme enregistré, même sans client.
+    program: Boolean(progress.hasProgram) || progress.hasAssignedProgram,
     assign: progress.hasAssignedProgram,
     profile: Boolean(row?.onboarding_completed_at),
   }
   return steps.map((step) => ({ ...step, done: done[step.id] }))
 }
 
+type CoachProgramOwnership = {
+  is_template: boolean
+  athlete_id?: string | null
+  coach_id?: string | null
+}
+
+/** Programme (non modèle) construit par ce coach pour un client ou en brouillon. */
+function isCoachClientProgram(program: CoachProgramOwnership, coachId: string): boolean {
+  return (
+    !program.is_template &&
+    program.athlete_id !== coachId &&
+    (!program.coach_id || program.coach_id === coachId)
+  )
+}
+
+/** Le coach a déjà construit un programme (brouillon sans client compris). */
+export function hasBuiltClientProgram(
+  programs: ReadonlyArray<CoachProgramOwnership>,
+  coachId: string | null | undefined,
+): boolean {
+  if (!coachId) return false
+  return programs.some((program) => isCoachClientProgram(program, coachId))
+}
+
 /** Un programme (non modèle) de ce coach est assigné à un autre compte que le sien. */
 export function hasAssignedClientProgram(
-  programs: ReadonlyArray<{
-    is_template: boolean
-    athlete_id?: string | null
-    coach_id?: string | null
-  }>,
+  programs: ReadonlyArray<CoachProgramOwnership>,
   coachId: string | null | undefined,
 ): boolean {
   if (!coachId) return false
   return programs.some(
-    (program) =>
-      !program.is_template &&
-      Boolean(program.athlete_id) &&
-      program.athlete_id !== coachId &&
-      (!program.coach_id || program.coach_id === coachId),
+    (program) => Boolean(program.athlete_id) && isCoachClientProgram(program, coachId),
   )
+}
+
+/** Avancement « Pour bien démarrer » : étapes faites sur le total, pour la barre de progression. */
+export function nextStepsProgress(steps: ReadonlyArray<Pick<NextStep, 'done'>>): {
+  done: number
+  total: number
+  label: string
+} {
+  const done = steps.filter((step) => step.done).length
+  const total = steps.length
+  return {
+    done,
+    total,
+    label: `${done} étape${done > 1 ? 's' : ''} faite${done > 1 ? 's' : ''} sur ${total}`,
+  }
 }
 
 /** La carte « Pour bien démarrer » reste affichée jusqu'au premier programme assigné. */

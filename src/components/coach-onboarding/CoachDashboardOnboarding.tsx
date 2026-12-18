@@ -6,6 +6,7 @@ import { NextStepsList } from '@/components/coach-onboarding/NextStepsList'
 import { CoachHelpLink } from '@/components/help/CoachHelpLink'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { SegmentedProgress } from '@/design-system'
 import { useCoachPrograms } from '@/hooks/useCoach'
 import { useMyCoachProfile } from '@/hooks/useCoachProfile'
 import { useDismissibleTip } from '@/hooks/useDismissibleTip'
@@ -15,6 +16,8 @@ import {
   bannerDismissKey,
   dashboardNextSteps,
   hasAssignedClientProgram,
+  hasBuiltClientProgram,
+  nextStepsProgress,
   remainingStepsLabel,
   shouldShowCoachNextSteps,
   shouldShowCompletionBanner,
@@ -97,9 +100,11 @@ export function CoachNextStepsCard({
   const steps = dashboardNextSteps(row, {
     invited,
     hasTemplate: (templatesQuery.data?.length ?? 0) > 0,
+    hasProgram: hasBuiltClientProgram(programsQuery.data ?? [], user?.id),
     hasAssignedProgram,
   })
-  const doneCount = steps.filter((step) => step.done).length
+  const progress = nextStepsProgress(steps)
+  const doneCount = progress.done
 
   return (
     <Card className="gap-1 rounded-[20px] border-0 p-5" data-testid="coach-dashboard-next-steps">
@@ -123,6 +128,16 @@ export function CoachNextStepsCard({
           <X className="size-4" aria-hidden />
         </Button>
       </div>
+      {/* Pas de barre vide à 0 % (rule 36) : elle apparaît avec la première étape faite. */}
+      {progress.done > 0 ? (
+        <SegmentedProgress
+          total={progress.total}
+          filled={progress.done}
+          label="Avancement du démarrage"
+          valueText={progress.label}
+          className="mt-3"
+        />
+      ) : null}
       <NextStepsList
         steps={steps}
         linked

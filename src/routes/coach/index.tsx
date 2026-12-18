@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
-import { Activity, AlertTriangle, Eye, LayoutDashboard, Users } from 'lucide-react'
+import { Activity, AlertTriangle, Eye, LayoutDashboard, UserPlus, Users } from 'lucide-react'
 
+import { CoachDeadEnd } from '@/components/coach/CoachDeadEnd'
 import { CoachClientPortfolio } from '@/components/coach/insights/CoachClientPortfolio'
 import { CoachWatchlist } from '@/components/coach/insights/CoachWatchlist'
 import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
@@ -20,6 +21,11 @@ import { useCoachPortfolio } from '@/hooks/useCoachClientInsights'
 import { useMyProfile } from '@/hooks/useProfile'
 import { RISK_LABELS, type RiskLevel } from '@/lib/coach/client-insights'
 import { summarizePortfolio } from '@/lib/coach/client-portfolio'
+import {
+  coachPortfolioState,
+  dashboardFirstRunCopy,
+  isFirstRunState,
+} from '@/lib/coach/coach-first-run'
 import { isAdminProfile } from '@/lib/profile/roles'
 import { CoachHelpLink } from '@/components/help/CoachHelpLink'
 import { describeActionError } from '@/lib/ui/query-error'
@@ -36,6 +42,15 @@ function CoachHomePage() {
   const [filter, setFilter] = useState<RiskLevel | null>(null)
   const toggle = (level: RiskLevel | null) => setFilter((current) => (current === level ? null : level))
   const visibleRows = filter ? rows.filter((row) => !row.isSelf && row.risk.level === filter) : rows
+  const portfolioState = coachPortfolioState({
+    loading: isLoading,
+    error,
+    activeClients: summary.total,
+    pendingInvites: pendingCount,
+  })
+  // Sans client actif : ni chiffres à zéro, ni message sans destinataire, ni activité vide.
+  const firstRun = isFirstRunState(portfolioState)
+  const firstRunCopy = firstRun ? dashboardFirstRunCopy(portfolioState, pendingCount) : null
   const scrollToSessions = () =>
     document.getElementById('coach-recent-sessions')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
@@ -76,7 +91,7 @@ function CoachHomePage() {
 
       {isLoading ? <CoachPageSkeleton variant="dashboard" /> : null}
 
-      <div className={isLoading ? 'hidden' : 'grid gap-3 sm:grid-cols-2 xl:grid-cols-4'}>
+      <div className={isLoading || firstRun ? 'hidden' : 'grid gap-3 sm:grid-cols-2 xl:grid-cols-4'}>
         <StatCard icon={<Users className="size-4" />} label="Clients actifs" value={String(summary.total)} tone="primary" onClick={() => setFilter(null)} active={filter === null} />
         <StatCard
           icon={<AlertTriangle className="size-4" />}
@@ -96,11 +111,26 @@ function CoachHomePage() {
         />
       </div>
 
-      {isLoading || error || summary.total + pendingCount > 0 ? (
+      {!firstRun ? (
         <CoachWatchlist items={watchlist} isLoading={isLoading} error={error} onRetry={refetch} />
       ) : null}
 
-      {pendingCount > 0 ? (
+      {firstRunCopy ? (
+        <CoachDeadEnd
+          to="/coach/clients"
+          title={firstRunCopy.title}
+          actionLabel={firstRunCopy.actionLabel}
+          actionIcon={
+            portfolioState === 'pending' ? <Users className="size-4" /> : <UserPlus className="size-4" />
+          }
+          help={{ slug: 'inviter-clients', label: 'inviter et gérer ses clients' }}
+          testId="coach-dashboard-first-run"
+        >
+          {firstRunCopy.body}
+        </CoachDeadEnd>
+      ) : null}
+
+      {pendingCount > 0 && !firstRun ? (
         <Card className="rounded-[20px] border-0">
           <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -139,11 +169,15 @@ function CoachHomePage() {
         {!isLoading && (!filter || visibleRows.length > 0) ? <CoachClientPortfolio rows={visibleRows} /> : null}
       </section>
 
-      <CoachPostComposer />
+      {firstRun ? null : (
+        <>
+          <CoachPostComposer />
 
-      <div id="coach-recent-sessions" className="scroll-mt-4">
-        <CoachRecentSessions workouts={recentWorkouts} />
-      </div>
+          <div id="coach-recent-sessions" className="scroll-mt-4">
+            <CoachRecentSessions workouts={recentWorkouts} />
+          </div>
+        </>
+      )}
     </div>
   )
 }

@@ -7,6 +7,8 @@ import {
   draftKey,
   emptyAnswers,
   hasAssignedClientProgram,
+  hasBuiltClientProgram,
+  nextStepsProgress,
   firstNameOf,
   formatFromDeliveryModes,
   deliveryModesFromFormat,
@@ -193,6 +195,50 @@ describe('prochaines étapes', () => {
       ['assign', false],
     ])
     expect(dashboardNextSteps(null)[0]?.done).toBeUndefined()
+  })
+
+  it('dashboard : « Construire un programme » fait dès un brouillon, sans attendre l’assignation', () => {
+    const answers = row({ specialties: ['force'], monthly_clients_range: '6-15' })
+    const progress = { invited: false, hasTemplate: true, hasAssignedProgram: false }
+    expect(dashboardNextSteps(answers, progress).map((s) => [s.id, s.done])).toEqual([
+      ['invite', false],
+      ['template', true],
+      ['program', false],
+    ])
+    expect(
+      dashboardNextSteps(answers, { ...progress, hasProgram: true }).find((s) => s.id === 'program')?.done,
+    ).toBe(true)
+    // L'étape « assigner » reste liée à l'assignation réelle.
+    expect(
+      dashboardNextSteps(null, { ...progress, hasProgram: true }).find((s) => s.id === 'assign')?.done,
+    ).toBe(false)
+  })
+
+  it('dashboard : ordre logique inviter → modèle → programme', () => {
+    const steps = dashboardNextSteps(row({ specialties: ['hiit'], monthly_clients_range: '16-40' }))
+    expect(steps.map((s) => s.id)).toEqual(['invite', 'template', 'program'])
+  })
+
+  it('programme construit : brouillon ou assigné, jamais un modèle ni un programme perso', () => {
+    const coach = 'coach-1'
+    expect(hasBuiltClientProgram([], coach)).toBe(false)
+    expect(hasBuiltClientProgram([{ is_template: true, athlete_id: null, coach_id: coach }], coach)).toBe(false)
+    expect(hasBuiltClientProgram([{ is_template: false, athlete_id: coach, coach_id: null }], coach)).toBe(false)
+    expect(hasBuiltClientProgram([{ is_template: false, athlete_id: 'a', coach_id: 'other' }], coach)).toBe(false)
+    expect(hasBuiltClientProgram([{ is_template: false, athlete_id: null, coach_id: coach }], coach)).toBe(true)
+    expect(hasBuiltClientProgram([{ is_template: false, athlete_id: 'a', coach_id: coach }], coach)).toBe(true)
+    expect(hasBuiltClientProgram([{ is_template: false, athlete_id: null, coach_id: coach }], null)).toBe(false)
+  })
+
+  it('progression des étapes', () => {
+    expect(nextStepsProgress([{ done: false }, { done: false }, { done: false }])).toEqual({
+      done: 0,
+      total: 3,
+      label: '0 étape faite sur 3',
+    })
+    expect(nextStepsProgress([{ done: true }, { done: true }, { done: false }]).label).toBe(
+      '2 étapes faites sur 3',
+    )
   })
 
   it('programme assigné : seulement un programme client du coach', () => {
