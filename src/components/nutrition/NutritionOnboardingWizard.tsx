@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 
+import { CalorieTargetHealthNotice } from '@/components/goals/CalorieTargetHealthNotice'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -205,6 +206,21 @@ export function NutritionOnboardingWizard({
               <Label>Objectif calorique journalier</Label>
               <Input value={dailyCalories} onChange={(event) => setDailyCalories(event.target.value)} inputMode="numeric" />
             </div>
+            <CalorieTargetHealthNotice
+              calories={Number(dailyCalories)}
+              tdee={
+                calculateTdee({
+                  sex,
+                  age: Number(age) || 30,
+                  heightCm: Number(heightCm) || 175,
+                  weightKg: Number(weightKg) || 75,
+                  activityLevel,
+                  goal: GOAL_FOR_TDEE,
+                }).tdee
+              }
+              weightKg={Number(weightKg)}
+              sex={sex}
+            />
           </div>
         ) : null}
 

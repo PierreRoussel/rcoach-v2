@@ -188,21 +188,21 @@ Constat sur la base `a308d29` (17/12/2026), mis à jour sur `chore/nightly-qol-2
 
 ### SPEC-LEGAL-004 — Allégations santé et nutrition
 
-- **Priorité** : P1 | **Statut** : partiel — avertissement santé dans `src/content/legal/terms.ts` ; mention « pas un avis médical » sur la carte « Ajuster mon objectif » (`AdaptiveCalorieTargetCard.tsx`) et sur les calculateurs publics (`src/components/marketing/calculators/CalculatorDisclaimer.tsx`) ; plancher unique de 1 200 kcal (`CALORIE_TARGET_FLOOR`, `src/lib/nutrition/tdee.ts`)
+- **Priorité** : P1 | **Statut** : partiel — garde-fous des objectifs et test des allégations faits le 18/12/2026 ; reste la mention « estimation » sur la masse grasse, l'estimation IA d'un repas et la projection de poids. Avertissement santé dans `src/content/legal/terms.ts` ; mention « pas un avis médical » sur la carte « Ajuster mon objectif » (`AdaptiveCalorieTargetCard.tsx`) et sur les calculateurs publics (`src/components/marketing/calculators/CalculatorDisclaimer.tsx`). Seuils centralisés dans `src/lib/nutrition/health-guards.ts`.
 - **Description** : le règlement (CE) 1924/2006 encadre les allégations nutritionnelles et de santé. Le Code de la santé publique interdit l'exercice illégal de la médecine et de la diététique. Les calculs de RCoach sont des estimations ; ils ne constituent ni un diagnostic ni une prescription. Calculs concernés :
   - TDEE de Mifflin-St Jeor (`src/lib/nutrition/tdee.ts`) ;
   - taux de masse grasse (`src/lib/measurements/body-fat.ts`) ;
-  - suggestions caloriques (`src/lib/goals/weight-goal.ts`) ;
+  - suggestions caloriques (`src/lib/goals/weight-goal.ts`, `adaptive-calorie-target.ts`, `goal-coaching-lifecycle.ts`) ;
   - estimation de repas par IA.
 - **Critères d'acceptation** :
-  - [ ] Une mention « estimation, ne remplace pas l'avis d'un professionnel de santé » apparaît à côté de chaque estimation chiffrée : objectif calorique, masse grasse, estimation IA d'un repas, projection de poids.
-  - [ ] Des garde-fous bornent les objectifs :
-    - apport calorique suggéré jamais inférieur à 1200 kcal (femme) ou 1500 kcal (homme) ;
+  - [ ] Une mention « estimation, ne remplace pas l'avis d'un professionnel de santé » apparaît à côté de chaque estimation chiffrée : objectif calorique (**fait** : récapitulatif de l'assistant d'objectif, carte « Ajuster mon objectif », calculateurs), masse grasse, estimation IA d'un repas, projection de poids (**à faire**).
+  - [x] Des garde-fous bornent les objectifs (`src/lib/nutrition/health-guards.ts`, appliqués par `calculateTdee`, l'objectif adaptatif et l'ajustement intelligent) :
+    - apport calorique suggéré jamais inférieur à 1200 kcal (femme) ou 1500 kcal (homme) ; sexe inconnu : 1500 kcal, la valeur la plus prudente ;
     - perte de poids cible au plus 1 % du poids par semaine.
-    
-    Tests unitaires sur `tdee.ts` et `weight-goal.ts`.
-  - [ ] Aucun texte marketing (`src/content/marketing/**`, fiche Play) n'utilise les termes « soigner », « guérir », « traiter », « médical », ni de promesse de perte de poids chiffrée. Un test unitaire parcourt le contenu marketing à la recherche de ces termes.
-  - [ ] IMC ou poids cible en zone d'insuffisance pondérale (IMC < 18,5) : l'objectif est refusé ou un avertissement est affiché, avec un renvoi vers un professionnel.
+
+    Une cible saisie à la main sous ces bornes est signalée sans blocage (assistant d'objectif, onboarding nutrition, réglages : `CalorieTargetHealthNotice.tsx`). Tests unitaires : `tdee.test.ts`, `health-guards.test.ts`, `weight-goal.test.ts`, `adaptive-calorie-target.test.ts`.
+  - [x] Aucun texte marketing (`src/content/marketing/**`, fiche Play) n'utilise les termes « soigner », « guérir », « traiter », « médical », ni de promesse de perte de poids chiffrée. Un test unitaire parcourt le contenu marketing à la recherche de ces termes : `src/content/health-claims-guard.test.ts` couvre aussi l'aide, le blog, l'UI et `assets/play-store/` (plus « brûle les graisses », « détox », « résultats garantis », « régime miracle »). « Traiter » n'est refusé qu'à propos d'une maladie (le traitement des données reste permis) ; « médical » est admis dans une négation (« pas un avis médical »).
+  - [x] IMC ou poids cible en zone d'insuffisance pondérale (IMC < 18,5) : l'objectif est refusé ou un avertissement est affiché, avec un renvoi vers un professionnel. L'assistant d'objectif poids refuse une perte dont la cible (ou le poids actuel) est sous un IMC de 18,5 et indique le poids minimal pour la taille ; un objectif existant dont la cible ne change pas reçoit un avertissement, sans blocage. Le coach ne fixe pas de cible calorique ni de poids (lecture seule) : rien à borner côté coach. E2e : `e2e/athlete/weight-goal-health-guards.spec.ts`.
 
 ## 6. Accès des agents IA tiers
 

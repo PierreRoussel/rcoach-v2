@@ -20,7 +20,7 @@ export const meta = {
     ],
   },
   faq: [
-    { question: 'Comment RCoach calcule-t-il mon objectif calorique ?', answer: 'Votre métabolisme de base est estimé avec la formule de Mifflin-St Jeor (sexe, âge, taille, poids), puis multiplié par un coefficient selon votre niveau d’activité. L’objectif proposé reste modifiable et ne descend jamais sous 1 200 kcal.' },
+    { question: 'Comment RCoach calcule-t-il mon objectif calorique ?', answer: 'Votre métabolisme de base est estimé avec la formule de Mifflin-St Jeor (sexe, âge, taille, poids), puis multiplié par un coefficient selon votre niveau d’activité. L’objectif proposé reste modifiable. Il ne descend jamais sous 1 200 kcal pour une femme ou 1 500 kcal pour un homme (1 500 kcal si le sexe n’est pas renseigné), et la perte visée ne dépasse pas 1 % de votre poids par semaine.' },
     { question: 'Comment fonctionne l’objectif calorique adaptatif ?', answer: 'RCoach compare ce que vous avez mangé ces 21 derniers jours à l’évolution de votre poids. Si vous perdez 0,5 kg par semaine en mangeant 2 000 kcal, votre dépense est d’environ 2 000 + 0,5 × 7 700 ÷ 7 ≈ 2 550 kcal par jour. C’est une estimation, pas un avis médical : rien n’est appliqué sans votre accord.' },
     { question: 'J’ai touché Plus tard, comment retrouver l’assistant ?', answer: 'Sur l’onglet Diète, la carte Configurez vos objectifs nutritionnels propose Configurer maintenant. Vous pouvez aussi passer par Profil, Mon suivi, Objectifs nutrition.' },
     { question: 'Puis-je changer mes macros plus tard ?', answer: 'Oui, à tout moment depuis Profil, Mon suivi, Objectifs nutrition : calculateur, pourcentages de macros et répartition des repas, puis Enregistrer.' },
@@ -68,6 +68,14 @@ La page **Objectif poids** est accessible depuis le bouton **Objectif** de l’a
 3. Vérifiez vos données corporelles : RCoach affiche votre dépense estimée et l’**Objectif calorique** qui en découle (avec un déficit ou un surplus).
 4. Ajustez macros et répartition des repas, puis touchez **Définir l’objectif**.
 
+**Des objectifs raisonnables.** RCoach encadre ses propositions :
+
+- l’objectif calorique proposé ne descend jamais sous **1 200 kcal** par jour pour une femme et **1 500 kcal** pour un homme. Si votre sexe n’est pas renseigné, c’est 1 500 kcal ;
+- la perte visée ne dépasse pas **1 % de votre poids par semaine** (0,6 kg pour 60 kg) ;
+- un poids cible qui correspond à un **IMC sous 18,5** (insuffisance pondérale) n’est pas accepté pour une perte de poids : l’assistant indique le poids minimal pour votre taille. Si votre IMC est déjà sous 18,5, RCoach ne propose pas d’objectif de perte.
+
+Si vous saisissez vous-même un objectif calorique plus bas, ou qui ferait perdre plus vite, l’assistant vous le signale sans vous bloquer. Ce sont des estimations : en cas de doute, parlez-en à un professionnel de santé (médecin ou diététicien).
+
 Ensuite, la page affiche votre **Poids actuel** (boutons − et + pour une pesée rapide), la **Progression vers la cible** et la **Courbe de poids**. La carte **Projection** (date estimée d’arrivée) est réservée à l’abonnement Premium.
 
 ## Ajuster son objectif calorique (Premium)
@@ -89,7 +97,8 @@ Exemple : 1 800 kcal par jour en moyenne et un poids stable donnent une dépense
 - Un jour où vous avez oublié des repas (très en dessous de vos autres jours) n’est pas compté.
 - La tendance du poids est calculée de façon à peu réagir à une pesée isolée (rétention d’eau, repas salé).
 - Chaque ajustement est limité à **150 kcal** (ou 10 % de votre cible si c’est moins). Dans l’exemple, avec une cible actuelle de 1 800 kcal, la proposition serait donc de 1 650 kcal cette semaine, puis un nouvel ajustement la semaine suivante si besoin.
-- La cible proposée ne descend jamais sous **1 200 kcal** par jour.
+- La cible proposée ne descend jamais sous **1 200 kcal** par jour pour une femme, **1 500 kcal** pour un homme ou si le sexe n’est pas renseigné.
+- Le rythme de perte visé ne dépasse pas **1 % de votre poids** par semaine.
 
 **Votre décision.** Touchez **Accepter** pour appliquer la cible, ou **Ignorer**. Dans les deux cas, la carte se met en pause une semaine, le temps de voir l’effet sur votre poids. Rien n’est modifié sans votre accord.
 

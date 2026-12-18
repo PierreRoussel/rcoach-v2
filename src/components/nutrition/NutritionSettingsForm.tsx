@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 
+import { CalorieTargetHealthNotice } from '@/components/goals/CalorieTargetHealthNotice'
 import { FeedbackMessage } from '@/components/ui/feedback-message'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -231,6 +232,21 @@ export function NutritionSettingsForm() {
             </p>
           ) : null}
           <Field label="Objectif calorique journalier" value={dailyCalories} onChange={setDailyCalories} />
+          <CalorieTargetHealthNotice
+            calories={Number(dailyCalories)}
+            tdee={
+              calculateTdee({
+                sex,
+                age: Number(age) || 30,
+                heightCm: Number(heightCm) || 175,
+                weightKg: Number(weightKg) || 75,
+                activityLevel,
+                goal: tdeeGoal,
+              }).tdee
+            }
+            weightKg={Number(weightKg)}
+            sex={sex}
+          />
         </CardContent>
       </Card>
 

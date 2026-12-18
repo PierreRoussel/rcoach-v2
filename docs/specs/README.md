@@ -125,7 +125,7 @@ Liste consolidée des exigences `partiel` ou `à faire`, avec l'écart principal
 | SPEC-STORE-002, 008 | Page `/legal/health-connect` ; agents : scopes santé en clair et journal visible. |
 | SPEC-WEAR-001 | Mode ambiant, captures store, test sur vraie montre. |
 | SPEC-A11Y-001, 002 | `@axe-core/playwright` absent ; règle ESLint `jsx-a11y` absente ; information portée par la couleur à auditer. |
-| SPEC-LEGAL-004 | Planchers par sexe, borne de perte de 1 %/semaine, test des termes interdits, IMC < 18,5. |
+| SPEC-LEGAL-004 | Mention « estimation » sur la masse grasse, l'estimation IA d'un repas et la projection de poids (garde-fous des objectifs et test des termes interdits faits le 18/12/2026). |
 | SPEC-SEC-002, 003, 004 | CSP à passer en mode bloquant (avec `report-to`), HSTS `includeSubDomains`, CORS en liste blanche, contrôles MASVS restants. |
 | SPEC-PERF-001, 002, 003 | Lighthouse CI, budget de bundle (`size-limit`), mesures de réactivité. |
 | SPEC-DISP-003 | e2e et builds Gradle (téléphone et montre) en CI, contrôle des `versionCode`. |

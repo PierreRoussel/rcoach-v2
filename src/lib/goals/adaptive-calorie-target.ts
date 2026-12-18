@@ -7,8 +7,8 @@ import {
   type TdeeConfidence,
   type WeighInEntry,
 } from '@/lib/nutrition/adaptive-tdee'
-import { CALORIE_TARGET_FLOOR } from '@/lib/nutrition/tdee'
-import type { NutritionGoal } from '@/lib/nutrition/types'
+import { boundWeeklyRateKg, calorieFloorForSex } from '@/lib/nutrition/health-guards'
+import type { NutritionGoal, NutritionSex } from '@/lib/nutrition/types'
 
 import { CALORIE_SUGGESTION_THRESHOLD } from './weight-goal'
 
@@ -83,6 +83,8 @@ export type AdaptiveCalorieTarget =
       capped: boolean
       /** La proposition a été relevée au plancher calorique. */
       floored: boolean
+      /** Plancher appliqué (selon le sexe, le plus prudent s'il est inconnu). */
+      floorKcal: number
     }
 
 export function adaptiveMaxStepKcal(currentCalories: number) {
@@ -97,6 +99,10 @@ export function computeAdaptiveCalorieTarget(input: {
   weights: WeighInEntry[]
   currentCalories: number
   goalType: NutritionGoal
+  /** Sexe pour le plancher calorique ; inconnu → plancher le plus prudent. */
+  sex?: NutritionSex | null
+  /** Poids actuel pour borner la perte à 1 % par semaine ; à défaut, dernière pesée. */
+  currentWeightKg?: number | null
   now?: Date
 }): AdaptiveCalorieTarget {
   const { meals, weights, currentCalories, goalType, now = new Date() } = input
@@ -141,9 +147,13 @@ export function computeAdaptiveCalorieTarget(input: {
     return { status: 'implausible', observation }
   }
 
-  const goalWeeklyRateKg = ADAPTIVE_GOAL_WEEKLY_RATE_KG[goalType]
+  const floorKcal = calorieFloorForSex(input.sex)
+  const goalWeeklyRateKg = boundWeeklyRateKg(
+    ADAPTIVE_GOAL_WEEKLY_RATE_KG[goalType],
+    input.currentWeightKg ?? latestWeightKg(weights),
+  )
   const idealCalories = Math.max(
-    CALORIE_TARGET_FLOOR,
+    floorKcal,
     intakeForWeeklyChange(estimate.maintenance, goalWeeklyRateKg),
   )
   const maxStep = adaptiveMaxStepKcal(currentCalories)
@@ -151,7 +161,7 @@ export function computeAdaptiveCalorieTarget(input: {
   const boundedDelta = Math.max(-maxStep, Math.min(maxStep, rawDelta))
   const capped = boundedDelta !== rawDelta
   const bounded = Math.round((currentCalories + boundedDelta) / 10) * 10
-  const suggestedCalories = Math.max(CALORIE_TARGET_FLOOR, bounded)
+  const suggestedCalories = Math.max(floorKcal, bounded)
   const floored = suggestedCalories !== bounded
   const delta = suggestedCalories - currentCalories
 
@@ -165,7 +175,16 @@ export function computeAdaptiveCalorieTarget(input: {
     delta,
     capped,
     floored,
+    floorKcal,
   }
+}
+
+function latestWeightKg(weights: WeighInEntry[]) {
+  let latest: WeighInEntry | null = null
+  for (const entry of weights) {
+    if (!latest || entry.logged_at > latest.logged_at) latest = entry
+  }
+  return latest ? Number(latest.weight_kg) : Number.NaN
 }
 
 // ---------------------------------------------------------------------------
