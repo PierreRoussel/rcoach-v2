@@ -66,8 +66,7 @@ function buildEntries(dir) {
 }
 
 function manifestSource(exportName, typeName, entries) {
-  return `/* eslint-disable */
-// Fichier généré par scripts/sync-blog-content-manifest.mjs — ne pas éditer à la main.
+  return `// Fichier généré par scripts/sync-blog-content-manifest.mjs — ne pas éditer à la main.
 import type { BlogHeading } from '@/lib/seo/blog-headings'
 
 export type ${typeName} = {
