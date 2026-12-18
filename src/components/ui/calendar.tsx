@@ -93,6 +93,7 @@ function DayMarker({ modifiers }: { modifiers: DayButtonProps['modifiers'] }) {
 function CalendarWeekday({ className, children, ...props }: WeekdayProps) {
   return (
     <div
+      role="columnheader"
       {...props}
       className={cn(
         'flex h-8 items-center justify-center text-[0.65rem] font-bold uppercase text-muted-foreground/80',
@@ -203,18 +204,18 @@ function Calendar({
           </div>
         ),
         Weekdays: ({ className, children, ...weekdaysProps }) => (
-          <div className={cn('grid w-full grid-cols-7', className)} {...weekdaysProps}>
+          <div role="row" className={cn('grid w-full grid-cols-7', className)} {...weekdaysProps}>
             {children}
           </div>
         ),
         Weekday: CalendarWeekday,
         Weeks: ({ className, children, ...weeksProps }) => (
-          <div className={className} {...weeksProps}>
+          <div role="rowgroup" className={className} {...weeksProps}>
             {children}
           </div>
         ),
         Week: ({ className, children, week: _week, ...weekProps }: WeekProps) => (
-          <div className={cn('mt-1 grid w-full grid-cols-7', className)} {...weekProps}>
+          <div role="row" className={cn('mt-1 grid w-full grid-cols-7', className)} {...weekProps}>
             {children}
           </div>
         ),
