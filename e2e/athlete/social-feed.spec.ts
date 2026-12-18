@@ -301,4 +301,40 @@ test.describe('fil Social', () => {
     expect(feed.inserts[0]).toMatchObject({ format: 'gauges', caption: 'Belle séance' })
     expect(feed.inserts[0].photo_file_id).toBeNull()
   })
+
+  // Déploiement sécurité (docs/deploiement-securite-2026-12.md) : en phase 2, le stockage
+  // refuse les photos du fil en anonyme. Le nouveau front les télécharge avec la session,
+  // il marche donc avec la metadata de phase 1 comme avec celle de phase 2.
+  test('photo du fil chargée avec la session, même si l’accès anonyme est refusé', async ({
+    page,
+  }) => {
+    const PHOTO_ID = '44444444-4444-4444-8444-444444444444'
+    // PNG 1×1 transparent.
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+      'base64',
+    )
+    const storageCalls: Array<{ authorized: boolean }> = []
+    await page.route(new RegExp(`/v1/files/${PHOTO_ID}`), async (route) => {
+      const authorized = Boolean(route.request().headers()['authorization'])
+      storageCalls.push({ authorized })
+      if (!authorized) {
+        await route.fulfill({ status: 403, json: { error: 'forbidden' } })
+        return
+      }
+      await route.fulfill({ status: 200, contentType: 'image/png', body: png })
+    })
+    await mockFeed(page, [{ ...FRIEND_POST, format: 'photo', photo_file_id: PHOTO_ID }])
+    await loginWithLocalAccount(page, account!)
+    await page.goto('/app/friends')
+
+    const photo = page.getByTestId('feed-post').getByRole('img', { name: /Photo de la séance/ })
+    await expect(photo).toBeVisible({ timeout: 20_000 })
+    await expect(photo).toHaveAttribute('src', /^blob:/)
+    await expect
+      .poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0)
+    expect(storageCalls.length).toBeGreaterThan(0)
+    expect(storageCalls.every((call) => call.authorized)).toBe(true)
+  })
 })
