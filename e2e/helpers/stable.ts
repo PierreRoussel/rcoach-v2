@@ -73,7 +73,9 @@ export async function dismissAccountDialogs(page: Page) {
     await page.addLocatorHandler(later, (button) => button.click(), { noWaitAfter: true })
   }
   const shown = await later
-    .waitFor({ state: 'visible', timeout: 5_000 })
+    // Attente courte : le gestionnaire couvre une modale tardive, et une attente longue
+    // laisserait expirer les toasts que le test vérifie ensuite (« Séance reprise », 4 s).
+    .waitFor({ state: 'visible', timeout: 1_000 })
     .then(() => true)
     .catch(() => false)
   // Le clic passe par le gestionnaire (déclenché par l'assertion) : un `click()` direct
