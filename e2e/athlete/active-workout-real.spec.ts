@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { loginWithLocalAccount, readLocalTestAccount } from '../helpers/auth'
 import { dismissAccountDialogs, prepareStablePage } from '../helpers/stable'
+import { writeActiveDraft } from '../helpers/workout-draft'
 
 /**
  * Audit RS-P2-03 — séance active réelle, sans mock réseau :
@@ -40,27 +41,6 @@ async function expectBothSetsValidated(page: Page) {
   }
   await expect(page.getByRole('button', { name: 'Dévalider la série 1' })).toBeVisible()
   await expect(devalider2).toBeVisible()
-}
-
-async function writeActiveDraft(page: Page, draft: unknown | null) {
-  await page.evaluate(async (value) => {
-    await new Promise<void>((resolve, reject) => {
-      const open = indexedDB.open('rcoach-v2')
-      open.onerror = () => reject(open.error)
-      open.onsuccess = () => {
-        const db = open.result
-        const tx = db.transaction('activeDraft', 'readwrite')
-        const store = tx.objectStore('activeDraft')
-        if (value) store.put(value)
-        else store.delete('current')
-        tx.oncomplete = () => {
-          db.close()
-          resolve()
-        }
-        tx.onerror = () => reject(tx.error)
-      }
-    })
-  }, draft)
 }
 
 test.describe('séance active réelle (RS-P2-03)', () => {
