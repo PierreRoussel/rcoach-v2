@@ -1,7 +1,8 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
 import { enableTips, loginWithLocalAccount, readLocalTestAccount } from '../helpers/auth'
 import { dismissAccountDialogs, prepareStablePage } from '../helpers/stable'
+import { writeActiveDraft } from '../helpers/workout-draft'
 
 /**
  * Séance active : écran maintenu allumé (Screen Wake Lock) et avertissement des
@@ -9,27 +10,6 @@ import { dismissAccountDialogs, prepareStablePage } from '../helpers/stable'
  * puis on abandonne le brouillon local).
  */
 const account = readLocalTestAccount()
-
-async function writeActiveDraft(page: Page, draft: unknown | null) {
-  await page.evaluate(async (value) => {
-    await new Promise<void>((resolve, reject) => {
-      const open = indexedDB.open('rcoach-v2')
-      open.onerror = () => reject(open.error)
-      open.onsuccess = () => {
-        const db = open.result
-        const tx = db.transaction('activeDraft', 'readwrite')
-        const store = tx.objectStore('activeDraft')
-        if (value) store.put(value)
-        else store.delete('current')
-        tx.oncomplete = () => {
-          db.close()
-          resolve()
-        }
-        tx.onerror = () => reject(tx.error)
-      }
-    })
-  }, draft)
-}
 
 function exerciseLine(lineKey: string, name: string, setCount: number) {
   return {
