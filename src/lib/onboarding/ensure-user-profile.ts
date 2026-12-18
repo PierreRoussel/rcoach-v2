@@ -1,5 +1,6 @@
 import type { NhostClient } from '@nhost/nhost-js'
 
+import { primeMyProfileCache } from '@/lib/auth/guard-profile'
 import { ENSURE_USER_PROFILE } from '@/lib/graphql/operations'
 import { graphqlRequest } from '@/lib/graphql/request'
 import { fetchMyProfile } from '@/lib/graphql/profile-request'
@@ -37,7 +38,10 @@ async function waitForAccessToken(nhost: NhostClient, maxWaitMs = ACCESS_TOKEN_W
 
 async function tryFetchProfile(nhost: NhostClient, userId: string) {
   try {
-    return await fetchMyProfile(nhost, userId)
+    const profile = await fetchMyProfile(nhost, userId)
+    // Démarrage : le garde d'onboarding relit ce même profil juste après (une requête en cascade).
+    if (profile?.id) primeMyProfileCache(userId, profile)
+    return profile
   } catch {
     return null
   }
