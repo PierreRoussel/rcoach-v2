@@ -42,6 +42,9 @@ describe('neutralizeFormula', () => {
   it('laisse les nombres négatifs et le texte ordinaire', () => {
     expect(neutralizeFormula('-12')).toBe('-12')
     expect(neutralizeFormula('-0,5')).toBe('-0,5')
+    expect(neutralizeFormula('-1+1')).toBe("'-1+1")
+    expect(neutralizeFormula('-2*A1')).toBe("'-2*A1")
+    expect(neutralizeFormula('-.5')).toBe("'-.5")
     expect(neutralizeFormula('Crème brûlée')).toBe('Crème brûlée')
   })
 })

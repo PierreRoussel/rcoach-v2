@@ -19,14 +19,16 @@ export type CsvOptions = {
 const UTF8_BOM = '\uFEFF'
 
 /**
- * Injection de formule (CWE-1236) : un texte commençant par `=`, `+`, `@`
- * ou `-` suivi d'autre chose qu'un chiffre serait interprété par le tableur.
- * On le préfixe d'une apostrophe ; les nombres négatifs (`-12`) restent intacts.
+ * Injection de formule (CWE-1236) : un texte commençant par `=`, `+`, `@` ou `-`
+ * serait interprété par le tableur. On le préfixe d'une apostrophe. Seul un nombre
+ * négatif entier ou décimal (`-12`, `-0,5`) reste intact : `-1+1` est une formule
+ * (revue F10).
  */
-const FORMULA_PREFIX = /^(?:[=+@\t\r]|-(?![\d.,]))/
+const FORMULA_PREFIX = /^[=+@\t\r-]/
+const NEGATIVE_NUMBER = /^-\d+(?:[.,]\d+)?$/
 
 export function neutralizeFormula(text: string): string {
-  return FORMULA_PREFIX.test(text) ? `'${text}` : text
+  return FORMULA_PREFIX.test(text) && !NEGATIVE_NUMBER.test(text) ? `'${text}` : text
 }
 
 function formatCell(value: CsvCell, decimalComma: boolean): string {
