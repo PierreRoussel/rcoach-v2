@@ -6,12 +6,6 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
-/** Garde les options d'une règle mais ramène `error` à `warn` (`off` reste `off`). */
-function downgradeToWarn(setting) {
-  const [level, ...options] = Array.isArray(setting) ? setting : [setting]
-  return level === 'off' || level === 0 ? 'off' : ['warn', ...options]
-}
-
 export default defineConfig([
   // Artefacts générés (build web, assets copiés par Capacitor, builds Gradle des plugins).
   globalIgnores([
@@ -62,21 +56,15 @@ export default defineConfig([
         'warn',
         { allowConstantExport: true },
       ],
-      // Accessibilité (SPEC-A11Y-002) : règles recommandées de jsx-a11y en warn au
-      // départ — les avertissements restants sont de la dette suivie ; à repasser en
-      // error une fois résorbés. Les violations réelles à l'exécution sont bloquées
-      // par l'audit axe-core des e2e (`e2e/a11y/axe.spec.ts`).
-      ...Object.fromEntries(
-        Object.entries(jsxA11y.flatConfigs.recommended.rules).map(([rule, setting]) => [
-          rule,
-          downgradeToWarn(setting),
-        ]),
-      ),
+      // Accessibilité (SPEC-A11Y-002) : règles recommandées de jsx-a11y en erreur
+      // (`jsxA11y.flatConfigs.recommended` ci-dessus). Les violations réelles à
+      // l'exécution sont aussi bloquées par l'audit axe-core des e2e
+      // (`e2e/a11y/axe.spec.ts`).
       // `<label>` qui enveloppe le champ du design system (`Input`) : association valide.
-      'jsx-a11y/label-has-associated-control': ['warn', { controlComponents: ['Input'] }],
+      'jsx-a11y/label-has-associated-control': ['error', { controlComponents: ['Input'] }],
       // Zone défilante nommée (`role="region"`) focalisable pour le clavier (WCAG 2.1.1,
       // règle axe `scrollable-region-focusable`).
-      'jsx-a11y/no-noninteractive-tabindex': ['warn', { tags: [], roles: ['tabpanel', 'region'] }],
+      'jsx-a11y/no-noninteractive-tabindex': ['error', { tags: [], roles: ['tabpanel', 'region'] }],
     },
   },
   {
