@@ -7,7 +7,8 @@
     <!-- Miroir des permissions du module :wear (embarquement wearApp / Push vers la montre). -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <uses-permission android:name="android.permission.health.READ_EXERCISE" />
+    <!-- Health Connect (SPEC-STORE-001) : écriture des séances terminées, lecture de la FC
+         de la séance. Liste identique à HealthConnectPlugin.healthPermissions. -->
     <uses-permission android:name="android.permission.health.WRITE_EXERCISE" />
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
 
