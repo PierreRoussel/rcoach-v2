@@ -8,7 +8,7 @@ import { COACH_PLANS } from '@/content/marketing/coach-landing'
  */
 export const AFFILIATE_RULES = {
   /** Commission du coach sur l'abonnement Premium de ses clients, pendant 12 mois. */
-  coachCommissionRate: 0.2,
+  coachCommissionRate: 0.3,
   commissionMonths: 12,
   /** Part du prix payé qui sert de base : hors TVA (20 %) et frais store/paiement (15 %). */
   netShareOfPrice: (1 / 1.2) * 0.85,

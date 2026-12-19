@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { simulateAthleteEarnings, simulateCoachEarnings } from '@/lib/affiliate/earnings'
 
 describe('simulateCoachEarnings', () => {
-  it('20 % du net encaissé sur les clients Premium', () => {
+  it('30 % du net encaissé sur les clients Premium', () => {
     const r = simulateCoachEarnings({ clients: 10, premiumShare: 0.5, annualShare: 0, coachReferrals: 0 })
     expect(r.premiumClients).toBe(5)
-    // 999 c / 1,2 × 0,85 × 0,2 ≈ 141,5 c par client
-    expect(r.monthlyCommissionCents).toBe(708)
-    expect(r.yearlyCommissionCents).toBe(708 * 12)
+    // 999 c / 1,2 × 0,85 × 0,3 ≈ 212,3 c par client
+    expect(r.monthlyCommissionCents).toBe(1061)
+    expect(r.yearlyCommissionCents).toBe(1061 * 12)
   })
 
   it('plafonne les mois Pro offerts à 6', () => {
