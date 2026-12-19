@@ -74,3 +74,7 @@
 - "!include public_coach_profiles.yaml"
 - "!include public_feed_posts.yaml"
 - "!include public_coach_posts.yaml"
+- "!include public_roadmap_item_stats.yaml"
+- "!include public_roadmap_votes.yaml"
+- "!include public_roadmap_comments.yaml"
+- "!include public_roadmap_submissions.yaml"

@@ -141,6 +141,7 @@ export const MARKETING_STATIC_PATHS = [
   '/legal/suppression-compte',
   '/legal/health-connect',
   '/modeles-seance',
+  '/roadmap',
 ]
 
 export function listExerciseCatalogStaticPaths() {

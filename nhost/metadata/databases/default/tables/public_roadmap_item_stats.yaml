@@ -1,0 +1,18 @@
+table:
+  name: roadmap_item_stats
+  schema: public
+select_permissions:
+  - role: public
+    permission:
+      columns:
+        - item_slug
+        - vote_count
+        - comment_count
+      filter: {}
+  - role: user
+    permission:
+      columns:
+        - item_slug
+        - vote_count
+        - comment_count
+      filter: {}

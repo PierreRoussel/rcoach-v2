@@ -4,6 +4,7 @@ import {
   CalendarDays,
   ClipboardCheck,
   LayoutDashboard,
+  Map,
   Tag,
   Users,
   type LucideIcon,
@@ -20,4 +21,5 @@ export const COACH_NAV_ICONS: Record<CoachNavItemId, LucideIcon> = {
   analytics: BarChart2,
   admin: LayoutDashboard,
   renames: Tag,
+  roadmap: Map,
 }

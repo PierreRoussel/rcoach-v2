@@ -10,6 +10,7 @@ export type CoachNavItemId =
   | 'analytics'
   | 'admin'
   | 'renames'
+  | 'roadmap'
 
 export type CoachNavItem = {
   id: CoachNavItemId
@@ -46,6 +47,12 @@ export const COACH_ADMIN_NAV_ITEMS: readonly CoachNavItem[] = [
     to: '/coach/validate-product-renames',
     label: 'Renommages produit',
     shortLabel: 'Renommages',
+  },
+  {
+    id: 'roadmap',
+    to: '/coach/roadmap-moderation',
+    label: 'Roadmap : idées et bugs',
+    shortLabel: 'Roadmap',
   },
 ]
 
@@ -85,10 +92,15 @@ export function isCoachNavItemActive(
     case 'admin':
       return (
         under('/coach/admin') ||
-        Boolean(options.mergedAdmin && under('/coach/validate-product-renames'))
+        Boolean(
+          options.mergedAdmin &&
+            (under('/coach/validate-product-renames') || under('/coach/roadmap-moderation')),
+        )
       )
     case 'renames':
       return under('/coach/validate-product-renames')
+    case 'roadmap':
+      return under('/coach/roadmap-moderation')
   }
 }
 

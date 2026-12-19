@@ -106,9 +106,14 @@ function AdminPlatformDashboardPage() {
         description="KPI agrégés, tableaux et listes récentes — données pseudonymisées (pas d'email)."
       />
       {/* Mobile : la barre du bas n'a qu'un onglet « Admin », les renommages passent par ici. */}
-      <Button variant="tonal" size="sm" className="md:hidden" asChild>
-        <Link to="/coach/validate-product-renames">Renommages produit</Link>
-      </Button>
+      <div className="flex flex-wrap gap-2 md:hidden">
+        <Button variant="tonal" size="sm" asChild>
+          <Link to="/coach/validate-product-renames">Renommages produit</Link>
+        </Button>
+        <Button variant="tonal" size="sm" asChild>
+          <Link to="/coach/roadmap-moderation">Roadmap : idées et bugs</Link>
+        </Button>
+      </div>
 
       <div className="flex flex-wrap items-center gap-2">
         {RANGE_OPTIONS.map((option) => (

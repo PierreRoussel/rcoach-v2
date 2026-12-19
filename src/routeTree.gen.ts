@@ -36,6 +36,7 @@ import { Route as AppStatsRouteImport } from './routes/app/stats'
 import { Route as AppOnboardingRouteImport } from './routes/app/onboarding'
 import { Route as AppImportRouteImport } from './routes/app/import'
 import { Route as MarketingTarifsRouteImport } from './routes/_marketing/tarifs'
+import { Route as MarketingRoadmapRouteImport } from './routes/_marketing/roadmap'
 import { Route as MarketingPourLesCoachsRouteImport } from './routes/_marketing/pour-les-coachs'
 import { Route as MarketingGenerateurEntrainementRouteImport } from './routes/_marketing/generateur-entrainement'
 import { Route as MarketingFonctionnalitesRouteImport } from './routes/_marketing/fonctionnalites'
@@ -47,6 +48,7 @@ import { Route as AppDietRouteRouteImport } from './routes/app/diet/route'
 import { Route as HelpCoachIndexRouteImport } from './routes/help/coach/index'
 import { Route as HelpAthleteIndexRouteImport } from './routes/help/athlete/index'
 import { Route as CoachValidateProductRenamesIndexRouteImport } from './routes/coach/validate-product-renames/index'
+import { Route as CoachRoadmapModerationIndexRouteImport } from './routes/coach/roadmap-moderation/index'
 import { Route as CoachReviewsIndexRouteImport } from './routes/coach/reviews/index'
 import { Route as CoachProgramsIndexRouteImport } from './routes/coach/programs/index'
 import { Route as CoachClientsIndexRouteImport } from './routes/coach/clients/index'
@@ -237,6 +239,11 @@ const MarketingTarifsRoute = MarketingTarifsRouteImport.update({
   path: '/tarifs',
   getParentRoute: () => MarketingRouteRoute,
 } as any)
+const MarketingRoadmapRoute = MarketingRoadmapRouteImport.update({
+  id: '/roadmap',
+  path: '/roadmap',
+  getParentRoute: () => MarketingRouteRoute,
+} as any)
 const MarketingPourLesCoachsRoute = MarketingPourLesCoachsRouteImport.update({
   id: '/pour-les-coachs',
   path: '/pour-les-coachs',
@@ -295,6 +302,12 @@ const CoachValidateProductRenamesIndexRoute =
   CoachValidateProductRenamesIndexRouteImport.update({
     id: '/validate-product-renames/',
     path: '/validate-product-renames/',
+    getParentRoute: () => CoachRouteRoute,
+  } as any)
+const CoachRoadmapModerationIndexRoute =
+  CoachRoadmapModerationIndexRouteImport.update({
+    id: '/roadmap-moderation/',
+    path: '/roadmap-moderation/',
     getParentRoute: () => CoachRouteRoute,
   } as any)
 const CoachReviewsIndexRoute = CoachReviewsIndexRouteImport.update({
@@ -598,6 +611,7 @@ export interface FileRoutesByFullPath {
   '/fonctionnalites': typeof MarketingFonctionnalitesRoute
   '/generateur-entrainement': typeof MarketingGenerateurEntrainementRoute
   '/pour-les-coachs': typeof MarketingPourLesCoachsRoute
+  '/roadmap': typeof MarketingRoadmapRoute
   '/tarifs': typeof MarketingTarifsRoute
   '/app/import': typeof AppImportRoute
   '/app/onboarding': typeof AppOnboardingRoute
@@ -664,6 +678,7 @@ export interface FileRoutesByFullPath {
   '/coach/clients/': typeof CoachClientsIndexRoute
   '/coach/programs/': typeof CoachProgramsIndexRoute
   '/coach/reviews/': typeof CoachReviewsIndexRoute
+  '/coach/roadmap-moderation/': typeof CoachRoadmapModerationIndexRoute
   '/coach/validate-product-renames/': typeof CoachValidateProductRenamesIndexRoute
   '/help/athlete/': typeof HelpAthleteIndexRoute
   '/help/coach/': typeof HelpCoachIndexRoute
@@ -686,6 +701,7 @@ export interface FileRoutesByTo {
   '/fonctionnalites': typeof MarketingFonctionnalitesRoute
   '/generateur-entrainement': typeof MarketingGenerateurEntrainementRoute
   '/pour-les-coachs': typeof MarketingPourLesCoachsRoute
+  '/roadmap': typeof MarketingRoadmapRoute
   '/tarifs': typeof MarketingTarifsRoute
   '/app/import': typeof AppImportRoute
   '/app/onboarding': typeof AppOnboardingRoute
@@ -753,6 +769,7 @@ export interface FileRoutesByTo {
   '/coach/clients': typeof CoachClientsIndexRoute
   '/coach/programs': typeof CoachProgramsIndexRoute
   '/coach/reviews': typeof CoachReviewsIndexRoute
+  '/coach/roadmap-moderation': typeof CoachRoadmapModerationIndexRoute
   '/coach/validate-product-renames': typeof CoachValidateProductRenamesIndexRoute
   '/help/athlete': typeof HelpAthleteIndexRoute
   '/help/coach': typeof HelpCoachIndexRoute
@@ -782,6 +799,7 @@ export interface FileRoutesById {
   '/_marketing/fonctionnalites': typeof MarketingFonctionnalitesRoute
   '/_marketing/generateur-entrainement': typeof MarketingGenerateurEntrainementRoute
   '/_marketing/pour-les-coachs': typeof MarketingPourLesCoachsRoute
+  '/_marketing/roadmap': typeof MarketingRoadmapRoute
   '/_marketing/tarifs': typeof MarketingTarifsRoute
   '/app/import': typeof AppImportRoute
   '/app/onboarding': typeof AppOnboardingRoute
@@ -849,6 +867,7 @@ export interface FileRoutesById {
   '/coach/clients/': typeof CoachClientsIndexRoute
   '/coach/programs/': typeof CoachProgramsIndexRoute
   '/coach/reviews/': typeof CoachReviewsIndexRoute
+  '/coach/roadmap-moderation/': typeof CoachRoadmapModerationIndexRoute
   '/coach/validate-product-renames/': typeof CoachValidateProductRenamesIndexRoute
   '/help/athlete/': typeof HelpAthleteIndexRoute
   '/help/coach/': typeof HelpCoachIndexRoute
@@ -879,6 +898,7 @@ export interface FileRouteTypes {
     | '/fonctionnalites'
     | '/generateur-entrainement'
     | '/pour-les-coachs'
+    | '/roadmap'
     | '/tarifs'
     | '/app/import'
     | '/app/onboarding'
@@ -945,6 +965,7 @@ export interface FileRouteTypes {
     | '/coach/clients/'
     | '/coach/programs/'
     | '/coach/reviews/'
+    | '/coach/roadmap-moderation/'
     | '/coach/validate-product-renames/'
     | '/help/athlete/'
     | '/help/coach/'
@@ -967,6 +988,7 @@ export interface FileRouteTypes {
     | '/fonctionnalites'
     | '/generateur-entrainement'
     | '/pour-les-coachs'
+    | '/roadmap'
     | '/tarifs'
     | '/app/import'
     | '/app/onboarding'
@@ -1034,6 +1056,7 @@ export interface FileRouteTypes {
     | '/coach/clients'
     | '/coach/programs'
     | '/coach/reviews'
+    | '/coach/roadmap-moderation'
     | '/coach/validate-product-renames'
     | '/help/athlete'
     | '/help/coach'
@@ -1062,6 +1085,7 @@ export interface FileRouteTypes {
     | '/_marketing/fonctionnalites'
     | '/_marketing/generateur-entrainement'
     | '/_marketing/pour-les-coachs'
+    | '/_marketing/roadmap'
     | '/_marketing/tarifs'
     | '/app/import'
     | '/app/onboarding'
@@ -1129,6 +1153,7 @@ export interface FileRouteTypes {
     | '/coach/clients/'
     | '/coach/programs/'
     | '/coach/reviews/'
+    | '/coach/roadmap-moderation/'
     | '/coach/validate-product-renames/'
     | '/help/athlete/'
     | '/help/coach/'
@@ -1358,6 +1383,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MarketingTarifsRouteImport
       parentRoute: typeof MarketingRouteRoute
     }
+    '/_marketing/roadmap': {
+      id: '/_marketing/roadmap'
+      path: '/roadmap'
+      fullPath: '/roadmap'
+      preLoaderRoute: typeof MarketingRoadmapRouteImport
+      parentRoute: typeof MarketingRouteRoute
+    }
     '/_marketing/pour-les-coachs': {
       id: '/_marketing/pour-les-coachs'
       path: '/pour-les-coachs'
@@ -1433,6 +1465,13 @@ declare module '@tanstack/react-router' {
       path: '/validate-product-renames'
       fullPath: '/coach/validate-product-renames/'
       preLoaderRoute: typeof CoachValidateProductRenamesIndexRouteImport
+      parentRoute: typeof CoachRouteRoute
+    }
+    '/coach/roadmap-moderation/': {
+      id: '/coach/roadmap-moderation/'
+      path: '/roadmap-moderation'
+      fullPath: '/coach/roadmap-moderation/'
+      preLoaderRoute: typeof CoachRoadmapModerationIndexRouteImport
       parentRoute: typeof CoachRouteRoute
     }
     '/coach/reviews/': {
@@ -1830,6 +1869,7 @@ interface MarketingRouteRouteChildren {
   MarketingFonctionnalitesRoute: typeof MarketingFonctionnalitesRoute
   MarketingGenerateurEntrainementRoute: typeof MarketingGenerateurEntrainementRoute
   MarketingPourLesCoachsRoute: typeof MarketingPourLesCoachsRoute
+  MarketingRoadmapRoute: typeof MarketingRoadmapRoute
   MarketingTarifsRoute: typeof MarketingTarifsRoute
   MarketingIndexRoute: typeof MarketingIndexRoute
   MarketingBlogSlugRoute: typeof MarketingBlogSlugRoute
@@ -1852,6 +1892,7 @@ const MarketingRouteRouteChildren: MarketingRouteRouteChildren = {
   MarketingFonctionnalitesRoute: MarketingFonctionnalitesRoute,
   MarketingGenerateurEntrainementRoute: MarketingGenerateurEntrainementRoute,
   MarketingPourLesCoachsRoute: MarketingPourLesCoachsRoute,
+  MarketingRoadmapRoute: MarketingRoadmapRoute,
   MarketingTarifsRoute: MarketingTarifsRoute,
   MarketingIndexRoute: MarketingIndexRoute,
   MarketingBlogSlugRoute: MarketingBlogSlugRoute,
@@ -1988,6 +2029,7 @@ interface CoachRouteRouteChildren {
   CoachClientsIndexRoute: typeof CoachClientsIndexRoute
   CoachProgramsIndexRoute: typeof CoachProgramsIndexRoute
   CoachReviewsIndexRoute: typeof CoachReviewsIndexRoute
+  CoachRoadmapModerationIndexRoute: typeof CoachRoadmapModerationIndexRoute
   CoachValidateProductRenamesIndexRoute: typeof CoachValidateProductRenamesIndexRoute
   CoachProgramsProgramIdAnalyticsRoute: typeof CoachProgramsProgramIdAnalyticsRoute
   CoachProgramsProgramIdImportRoute: typeof CoachProgramsProgramIdImportRoute
@@ -2005,6 +2047,7 @@ const CoachRouteRouteChildren: CoachRouteRouteChildren = {
   CoachClientsIndexRoute: CoachClientsIndexRoute,
   CoachProgramsIndexRoute: CoachProgramsIndexRoute,
   CoachReviewsIndexRoute: CoachReviewsIndexRoute,
+  CoachRoadmapModerationIndexRoute: CoachRoadmapModerationIndexRoute,
   CoachValidateProductRenamesIndexRoute: CoachValidateProductRenamesIndexRoute,
   CoachProgramsProgramIdAnalyticsRoute: CoachProgramsProgramIdAnalyticsRoute,
   CoachProgramsProgramIdImportRoute: CoachProgramsProgramIdImportRoute,

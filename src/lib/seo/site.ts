@@ -69,6 +69,7 @@ export const MARKETING_HEADER_NAV = [
   { label: 'Fonctionnalités', to: '/fonctionnalites' as const },
   { label: 'Tarifs', to: '/tarifs' as const },
   { label: 'Blog', to: '/blog' as const },
+  { label: 'Roadmap', to: '/roadmap' as const },
   { label: 'FAQ', to: '/' as const, hash: 'faq' as const },
 ] as const
 
@@ -83,6 +84,7 @@ export const MARKETING_NAV = [
   { label: 'Coachs', to: '/pour-les-coachs' },
   { label: 'Tarifs', to: '/tarifs' },
   { label: 'Blog', to: '/blog' },
+  { label: 'Roadmap', to: '/roadmap' },
 ] as const
 
 // Liste des pages publiques prérendues (prérendu, sitemap, _routes.json) :

@@ -1,0 +1,77 @@
+table:
+  name: roadmap_submissions
+  schema: public
+select_permissions:
+  - role: user
+    permission:
+      columns:
+        - id
+        - user_id
+        - kind
+        - title
+        - description
+        - expected
+        - category
+        - screen
+        - platform
+        - app_version
+        - status
+        - response
+        - created_at
+        - updated_at
+      filter:
+        _or:
+          - user_id:
+              _eq: X-Hasura-User-Id
+          - _exists:
+              _table:
+                name: profiles
+                schema: public
+              _where:
+                id:
+                  _eq: X-Hasura-User-Id
+                role:
+                  _eq: admin
+insert_permissions:
+  - role: user
+    permission:
+      check:
+        user_id:
+          _eq: X-Hasura-User-Id
+      set:
+        user_id: x-hasura-User-Id
+      columns:
+        - kind
+        - title
+        - description
+        - expected
+        - category
+        - screen
+        - platform
+        - app_version
+update_permissions:
+  - role: user
+    permission:
+      columns:
+        - status
+        - response
+      filter:
+        _exists:
+          _table:
+            name: profiles
+            schema: public
+          _where:
+            id:
+              _eq: X-Hasura-User-Id
+            role:
+              _eq: admin
+      check:
+        _exists:
+          _table:
+            name: profiles
+            schema: public
+          _where:
+            id:
+              _eq: X-Hasura-User-Id
+            role:
+              _eq: admin

@@ -1,7 +1,7 @@
 import { COACH_ACTIVATION_PATH, COACH_LANDING_PATH } from '@/lib/coach/coach-access'
 
 /** Safe in-app destinations after login / register (relative path + optional query). */
-const ALLOWED_RETURN_TO_PREFIXES = ['/app', '/coach', '/oauth/agent'] as const
+const ALLOWED_RETURN_TO_PREFIXES = ['/app', '/coach', '/oauth/agent', '/roadmap'] as const
 
 export const COACH_COCKPIT_RETURN_TO = '/coach'
 
