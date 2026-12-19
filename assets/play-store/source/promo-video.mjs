@@ -18,7 +18,7 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { BEAT, synthesizeMusic } from './promo-music.mjs'
 import { loadHumanBodySvg, promoOverloadHtml, promoStatsBodyHtml } from './promo.mjs'
@@ -53,7 +53,7 @@ const SNAP = 'cubic-bezier(.16,1,.3,1)'
 const SPRING = 'cubic-bezier(.3,1.75,.45,1)'
 
 /** Monogramme officiel (C jauge + R) — même géométrie que `assets/brand/icon/`. */
-function brandMark({ track, gauge, r, drawAt }) {
+export function brandMark({ track, gauge, r, drawAt }) {
   const stroke = (d, color, width, extra = '') =>
     `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`
   const draw = (delay) => `pathLength="1" class="draw" style="animation-delay:${(drawAt + delay).toFixed(2)}s"`
@@ -66,7 +66,7 @@ function brandMark({ track, gauge, r, drawAt }) {
 }
 
 /** Mots révélés un par un, chacun derrière un masque. `*ligne*` = ligne en couleur d’accent. */
-function kineticTitle(title, { start, accent, stagger = 0.06 }) {
+export function kineticTitle(title, { start, accent, stagger = 0.06 }) {
   let index = 0
   return title
     .split('\n')
@@ -85,12 +85,12 @@ function kineticTitle(title, { start, accent, stagger = 0.06 }) {
     .join('')
 }
 
-function burst(color, delay) {
+export function burst(color, delay) {
   const dots = Array.from({ length: 10 }, (_, i) => `<i style="--a:${i * 36 + 8}deg"></i>`).join('')
   return `<div class="burst" style="color:${color};--d:${delay.toFixed(2)}s">${dots}</div>`
 }
 
-function css({ width, height, vertical }) {
+export function css({ width, height, vertical }) {
   // Géométrie par format : bloc de texte, téléphone.
   const g = vertical
     ? { copyLeft: 60, copyTop: 250, copyWidth: 960, align: 'center', title: 98,
@@ -184,7 +184,7 @@ function chipPositions(vertical, flip) {
  * Scène « fonctionnalité » (4 s = 2 mesures). Temps relatifs au début :
  * tap puis état B sur le 3ᵉ temps, pastilles sur les temps suivants, sortie juste avant la coupe.
  */
-function featureScene({ start, end, backdrop, tag, title, shotA, shotB, tap, chips, origin, vertical, flip }) {
+export function featureScene({ start, end, backdrop, tag, title, shotA, shotB, tap, chips, origin, vertical, flip }) {
   const b = BACKDROPS[backdrop]
   const at = (seconds) => `animation-delay:${(start + seconds).toFixed(2)}s`
   const swapAt = 3 * BEAT
@@ -413,7 +413,10 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(error)
-  process.exit(1)
-})
+// Exécuté seulement en direct : les autres vidéos importent ses briques (scènes, titres, styles).
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((error) => {
+    console.error(error)
+    process.exit(1)
+  })
+}

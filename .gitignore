@@ -55,3 +55,6 @@ e2e/.auth/
 # Artefacts Gradle des plugins Capacitor locaux
 packages/*/android/build/
 packages/*/android/.gradle/
+
+# Rendus vidéo marketing (régénérables par assets/play-store/source/*-video.mjs)
+assets/play-store/video/
