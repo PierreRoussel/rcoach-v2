@@ -230,6 +230,8 @@ describe('prerenderOutputRelativePath', () => {
     expect(prerenderOutputRelativePath('/tarifs')).toBe('tarifs.html')
     expect(prerenderOutputRelativePath('/tarifs/')).toBe('tarifs.html')
     expect(prerenderOutputRelativePath('/blog')).toBe('blog.html')
+    // Page servie par Cloudflare Pages avec le statut 404 pour toute URL inconnue.
+    expect(prerenderOutputRelativePath('/404')).toBe('404.html')
     expect(prerenderOutputRelativePath('/blog/volume-entrainement-musculation')).toBe(
       'blog/volume-entrainement-musculation.html',
     )

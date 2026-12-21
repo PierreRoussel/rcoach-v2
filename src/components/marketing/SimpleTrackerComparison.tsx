@@ -14,7 +14,7 @@ export function SimpleTrackerComparison() {
           <MarketingSectionHeader
             eyebrow="Comparaison"
             title="Face à un tracker « simple et gratuit »"
-            description="Pas de classement inventé : uniquement ce que RCoach couvre, et où un tracker monofonction peut suffire."
+            description="Ce que RCoach fait, et les cas où une app plus simple vous suffit."
             align="center"
             className="mb-10"
             titleId="aeo-compare-title"

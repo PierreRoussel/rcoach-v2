@@ -17,11 +17,14 @@ import { formatEquipmentLabel } from '@/lib/workout/exercise-labels'
 import { Pill } from '@/design-system'
 
 export const Route = createFileRoute('/_marketing/exercices/$group/')({
-  loader: ({ params }) =>
-    fetchPublicExerciseCatalogForGroupSlug(params.group).then((exercises) => ({
-      exercises,
-      groupSlug: params.group,
-    })),
+  loader: async ({ params }) => {
+    // Groupe inconnu : page 404 (levé au rendu, notFound() tombait dans le gestionnaire d'erreur).
+    if (!muscleGroupFromSlug(params.group)) {
+      throw notFound()
+    }
+    const exercises = await fetchPublicExerciseCatalogForGroupSlug(params.group)
+    return { exercises, groupSlug: params.group }
+  },
   component: ExerciseGroupPage,
 })
 

@@ -112,7 +112,7 @@ export function MarketingHero({
                 Gratuit pour démarrer · Sans carte · Même compte web & Android
               </p>
               <p className="mt-2 text-sm font-semibold text-brand-accent">
-                À droite : terminez la séance pour voir le récap records
+                Essayez l’aperçu : terminez la séance pour voir vos records
               </p>
             </MarketingReveal>
           </div>

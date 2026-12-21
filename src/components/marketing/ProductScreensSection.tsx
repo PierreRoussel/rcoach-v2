@@ -37,7 +37,7 @@ export function ProductScreensSection({ className }: ProductScreensSectionProps)
           <MarketingSectionHeader
             eyebrow="Produit"
             title="L’app telle qu’elle est"
-            description="Captures réelles — home, stats et surcharge progressive."
+            description="Captures de l’app : accueil, statistiques et surcharge progressive."
             className="mb-12 md:mb-14"
           />
         </MarketingReveal>

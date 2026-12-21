@@ -40,15 +40,27 @@ describe('public/_redirects', () => {
     })
   })
 
-  it('never shadows the SPA fallback with a catch-all or a 404 rule', () => {
-    for (const rule of rules) {
-      expect(rule.from, rule.from).not.toContain('*')
-      expect(rule.status, rule.from).not.toBe(404)
-      expect(rule.from).not.toMatch(/^\/(app|coach|auth|share|oauth)(\/|$)/)
+  /** Espaces rendus côté client : non prérendus, ils doivent rester servis par la coquille de l'app. */
+  const SPA_SECTIONS = ['/app', '/coach', '/auth', '/share', '/oauth']
+
+  it('rewrites every client-rendered section to the app shell with a 200', () => {
+    for (const section of SPA_SECTIONS) {
+      expect(rules, section).toContainEqual({ from: `${section}/*`, to: '/', status: 200 })
+    }
+    for (const section of ['/app', '/coach']) {
+      expect(rules, section).toContainEqual({ from: section, to: '/', status: 200 })
     }
   })
 
-  it('ships no 404.html (Cloudflare would stop serving index.html for client routes)', () => {
+  it('keeps wildcards for those rewrites only (unknown public URLs must reach 404.html)', () => {
+    for (const rule of rules.filter((r) => r.from.includes('*'))) {
+      expect(SPA_SECTIONS.some((section) => rule.from === `${section}/*`), rule.from).toBe(true)
+    }
+    expect(rules.some((rule) => rule.from === '/*')).toBe(false)
+    expect(rules.some((rule) => rule.status === 404)).toBe(false)
+  })
+
+  it('ships no static public/404.html (the prerender writes dist/404.html from the app)', () => {
     expect(fs.existsSync(path.resolve(__dirname, '../../../public/404.html'))).toBe(false)
   })
 })

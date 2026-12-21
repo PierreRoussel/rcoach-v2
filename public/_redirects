@@ -2,7 +2,17 @@
 # Anciennes URL légales : 301 côté serveur au lieu d'une redirection JavaScript
 # servie avec un statut 200 (les routes cgu.tsx / confidentialite.tsx restent
 # pour la navigation interne de l'app).
-# Pas de 404.html : il couperait le repli SPA des routes /app, /coach, /auth, /share.
+# Le prérendu produit dist/404.html : toute URL inconnue reçoit un vrai 404 (plus de
+# soft 404 servant l'accueil en 200). Les espaces rendus côté client (non prérendus)
+# sont donc réécrits explicitement vers la coquille de l'app, avec le statut 200.
+/app / 200
+/app/* / 200
+/coach / 200
+/coach/* / 200
+/auth/* / 200
+/oauth/* / 200
+/share/* / 200
+
 /cgu /legal/terms 301
 /cgu/ /legal/terms 301
 /confidentialite /legal/privacy 301

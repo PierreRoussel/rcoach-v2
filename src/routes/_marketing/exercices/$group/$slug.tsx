@@ -36,7 +36,15 @@ import { Pill } from '@/design-system'
 import { SITE_DEFAULT_OG_IMAGE } from '@/lib/seo/site'
 
 export const Route = createFileRoute('/_marketing/exercices/$group/$slug')({
-  loader: ({ params }) => resolvePublicExerciseDetailWithGroup(params.group, params.slug),
+  // Fiche absente : notFound() levé dans le loader (levé au rendu, il tombait
+  // dans le gestionnaire d'erreur au lieu de la page 404).
+  loader: async ({ params }) => {
+    const data = await resolvePublicExerciseDetailWithGroup(params.group, params.slug)
+    if (!data.exercise || muscleGroupFromSlug(params.group) !== data.exercise.muscleGroup) {
+      throw notFound()
+    }
+    return data
+  },
   component: ExerciseDetailPage,
 })
 

@@ -27,6 +27,9 @@ import {
   prerenderOutputRelativePath,
 } from './lib/seo-deploy.mjs'
 
+/** Page 404 du site public (NotFoundContent), figée en `dist/404.html`. */
+const NOT_FOUND_ROUTE = '/404'
+
 // Miroir de src/lib/seo/static-head.ts (script Node sans alias TS).
 const STATIC_HEAD_ATTRIBUTE = 'data-static-head'
 const PAGE_META_HEAD_SELECTOR = [
@@ -240,6 +243,12 @@ async function prerenderRouteOnce(context, routePath) {
       const href = links[links.length - 1]?.getAttribute('href')
       return href ? new URL(href, location.href).pathname.replace(/(.)\/$/, '$1') : null
     })
+    // Fiche dépubliée ou slug inconnu : l'app affiche la page 404 à cette URL.
+    if (canonicalPath === NOT_FOUND_ROUTE) {
+      await page.close()
+      console.warn(`Skipped ${routePath}: the app shows the 404 page`)
+      return { rendered: false }
+    }
     if (canonicalPath && canonicalPath !== routePath && isCatalogDetailPath(canonicalPath)) {
       console.warn(`Unlisted ${routePath}: its canonical page is ${canonicalPath}`)
       expectedCanonicalPath = canonicalPath
@@ -299,6 +308,14 @@ async function prerenderRouteOnce(context, routePath) {
     inSitemap,
     ...(calculator ? { calculator } : {}),
     ...(expectedCanonicalPath !== routePath ? { canonicalPath: expectedCanonicalPath } : {}),
+  }
+}
+
+async function prerenderNotFoundPage(context) {
+  const result = await prerenderRoute(context, NOT_FOUND_ROUTE)
+  const html = fs.readFileSync(routeToOutputFile(NOT_FOUND_ROUTE), 'utf8')
+  if (!result.rendered || !isNoIndexHtml(html) || !html.includes('Page introuvable')) {
+    throw new Error('404 page check failed: expected a noindex "Page introuvable" page')
   }
 }
 
@@ -405,6 +422,15 @@ async function main() {
         }
       }
       await Promise.all(Array.from({ length: Math.min(prerenderConcurrency, routes.length) }, worker))
+
+      // Page 404 : une URL inconnue rend NotFoundContent. Figée en `404.html`,
+      // Cloudflare Pages la sert avec le statut 404 (et non plus l'accueil en 200).
+      // Les espaces connectés gardent leur repli via les réécritures de `_redirects`.
+      try {
+        await prerenderNotFoundPage(context)
+      } catch (error) {
+        failures.push({ routePath: NOT_FOUND_ROUTE, message: error.message })
+      }
     } finally {
       await browser.close()
     }

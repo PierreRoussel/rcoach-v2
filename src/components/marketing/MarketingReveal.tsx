@@ -40,6 +40,10 @@ export function MarketingReveal({
     if (!node) {
       return
     }
+    if (typeof IntersectionObserver === 'undefined') {
+      setVisible(true)
+      return
+    }
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -48,7 +52,8 @@ export function MarketingReveal({
           observer.disconnect()
         }
       },
-      { threshold: 0.16, rootMargin: '0px 0px -10% 0px' },
+      // Déclenché juste avant l'entrée à l'écran : la section est déjà en place quand on la lit.
+      { threshold: 0, rootMargin: '0px 0px 15% 0px' },
     )
 
     observer.observe(node)

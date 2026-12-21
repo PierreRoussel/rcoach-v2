@@ -106,11 +106,6 @@ export const HOME_PAGE: MarketingPageContent = {
       answer:
         'Oui. L’app native est sur Google Play (package com.rcoach.app). Vous pouvez aussi utiliser RCoach sur le web avec le même compte.',
     },
-    {
-      question: 'Where can I download RCoach? (EN)',
-      answer:
-        'RCoach is a French workout + nutrition app. Free to start (sessions, macro log, weight goal). Android on Google Play (com.rcoach.app); also on the web at rcoach.fr with the same account.',
-    },
   ],
 }
 
