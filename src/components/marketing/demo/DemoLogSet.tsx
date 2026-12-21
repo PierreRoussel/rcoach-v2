@@ -98,7 +98,7 @@ export function DemoLogSet() {
             <p className="font-display text-xl font-bold text-[color:var(--mkt-demo-text)]">
               2 nouveaux records !
             </p>
-            <p className="mt-1 text-[12px] leading-snug text-[color:var(--mkt-demo-muted)]">
+            <p className="mt-1 text-[13px] leading-snug text-[color:var(--mkt-demo-muted)]">
               Performance exceptionnelle, tu progresses à vue d’œil.
             </p>
             <p className="mt-2 text-sm font-bold text-[color:var(--mkt-demo-text)]">
@@ -133,18 +133,18 @@ export function DemoLogSet() {
             <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl bg-[color:var(--mkt-demo-surface2)] text-[color:var(--mkt-demo-flame)]">
               <Flame className="size-3.5" strokeWidth={1.75} aria-hidden />
             </span>
-            <p className="text-[11px] leading-snug text-[color:var(--mkt-demo-text)]">
+            <p className="text-[13px] leading-snug text-[color:var(--mkt-demo-text)]">
               <span className="font-semibold">Vous avancez vers votre objectif !</span> 312 kcal ≈
               35 g de gras brûlé !
             </p>
           </div>
 
-          <p className="text-center text-[11px] tabular-nums text-[color:var(--mkt-demo-muted)]">
+          <p className="text-center text-[13px] tabular-nums text-[color:var(--mkt-demo-muted)]">
             4 séries validées
           </p>
 
           <div className="space-y-2">
-            <p className="text-[12px] font-semibold text-[color:var(--mkt-demo-text)]">
+            <p className="text-[13px] font-semibold text-[color:var(--mkt-demo-text)]">
               Nouveaux records
             </p>
             <ul className="space-y-1.5">
@@ -155,14 +155,14 @@ export function DemoLogSet() {
                   style={{ animationDelay: `${120 + index * 90}ms` }}
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-[12px] font-bold text-[color:var(--mkt-demo-text)]">
+                    <p className="truncate text-[13px] font-bold text-[color:var(--mkt-demo-text)]">
                       {record.name}
                     </p>
-                    <p className="text-[10px] tabular-nums text-[color:var(--mkt-demo-muted)]">
+                    <p className="text-[13px] tabular-nums text-[color:var(--mkt-demo-muted)]">
                       {record.detail}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-[color:var(--mkt-demo-cta-bg)] px-2 py-0.5 text-[9px] font-bold text-[color:var(--mkt-demo-cta-fg)]">
+                  <span className="shrink-0 rounded-full bg-[color:var(--mkt-demo-cta-bg)] px-2 py-0.5 text-[13px] font-bold text-[color:var(--mkt-demo-cta-fg)]">
                     {record.kind}
                   </span>
                 </li>
@@ -194,18 +194,18 @@ export function DemoLogSet() {
         >
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-[15px] font-bold text-[color:var(--mkt-demo-text)]">Squat barre</p>
-              <p className="text-[11px] text-[color:var(--mkt-demo-muted)]">Jambes · Barre</p>
+              <p className="text-base font-bold text-[color:var(--mkt-demo-text)]">Squat barre</p>
+              <p className="text-[13px] text-[color:var(--mkt-demo-muted)]">Jambes · Barre</p>
             </div>
-            <span className="rounded-full bg-[color:var(--mkt-demo-surface2)] px-2 py-1 text-[10px] font-semibold text-[color:var(--mkt-demo-accent)]">
+            <span className="rounded-full bg-[color:var(--mkt-demo-surface2)] px-2 py-1 text-[13px] font-semibold text-[color:var(--mkt-demo-accent)]">
               Série 2/4
             </span>
           </div>
 
           <div className="mt-3 rounded-[14px] bg-[color:var(--mkt-demo-surface2)] p-2.5">
-            <p className="flex items-center gap-1.5 text-[10px] font-semibold text-[color:var(--mkt-demo-muted)]">
+            <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[color:var(--mkt-demo-muted)]">
               <TrendingUp className="size-3.5 text-[color:var(--mkt-demo-accent)]" aria-hidden />
-              Séance précédente (5 déc.)
+              Dernière fois (5 déc.)
             </p>
             <p className="mt-1 text-[13px] font-bold tabular-nums text-[color:var(--mkt-demo-text)]">
               140 kg × 5 @ 8
@@ -213,7 +213,7 @@ export function DemoLogSet() {
             <div className="mt-2 flex flex-wrap gap-1.5">
               <button
                 type="button"
-                className="rounded-full bg-[color:var(--mkt-demo-cta-bg)] px-2.5 py-1.5 text-[10px] font-bold text-[color:var(--mkt-demo-cta-fg)]"
+                className="rounded-full bg-[color:var(--mkt-demo-cta-bg)] px-2.5 py-1.5 text-[13px] font-bold text-[color:var(--mkt-demo-cta-fg)]"
                 onClick={() => setSuggested(142.5)}
                 data-testid="demo-apply-overload"
               >
@@ -221,31 +221,28 @@ export function DemoLogSet() {
               </button>
               <button
                 type="button"
-                className="rounded-full bg-[color:var(--mkt-demo-surface)] px-2.5 py-1.5 text-[10px] font-semibold text-[color:var(--mkt-demo-text)]"
+                className="rounded-full bg-[color:var(--mkt-demo-surface)] px-2.5 py-1.5 text-[13px] font-semibold text-[color:var(--mkt-demo-text)]"
                 onClick={bumpSuggestion}
               >
                 +2,5 kg
               </button>
             </div>
-            <p className="mt-1.5 text-[9px] italic text-[color:var(--mkt-demo-muted)]">
-              Appliqué aux séries de travail uniquement.
-            </p>
           </div>
 
           <div className="mt-3 grid grid-cols-2 gap-2">
             <div className="rounded-[14px] bg-[color:var(--mkt-demo-surface2)] px-2.5 py-2 text-center">
-              <p className="text-[10px] text-[color:var(--mkt-demo-muted)]">Charge</p>
+              <p className="text-[13px] text-[color:var(--mkt-demo-muted)]">Charge</p>
               <p className="font-display text-lg font-bold tabular-nums text-[color:var(--mkt-demo-text)]">
                 {formatWeightKg(suggested)}
               </p>
-              <p className="text-[10px] text-[color:var(--mkt-demo-muted)]">kg</p>
+              <p className="text-[13px] text-[color:var(--mkt-demo-muted)]">kg</p>
             </div>
             <div className="rounded-[14px] bg-[color:var(--mkt-demo-surface2)] px-2.5 py-2 text-center">
-              <p className="text-[10px] text-[color:var(--mkt-demo-muted)]">Reps</p>
+              <p className="text-[13px] text-[color:var(--mkt-demo-muted)]">Reps</p>
               <p className="font-display text-lg font-bold tabular-nums text-[color:var(--mkt-demo-text)]">
                 5
               </p>
-              <p className="text-[10px] text-[color:var(--mkt-demo-muted)]">cibles</p>
+              <p className="text-[13px] text-[color:var(--mkt-demo-muted)]">cibles</p>
             </div>
           </div>
 
@@ -321,7 +318,7 @@ function RecapStat({
       <p className="text-[15px] font-bold tabular-nums leading-none text-[color:var(--mkt-demo-text)]">
         {value}
       </p>
-      <p className="mt-1 text-[10px] font-semibold text-[color:var(--mkt-demo-muted)]">{label}</p>
+      <p className="mt-1 text-[13px] font-semibold text-[color:var(--mkt-demo-muted)]">{label}</p>
     </div>
   )
 }

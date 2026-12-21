@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test'
 import { expectCoachHeaderLinkVisible } from '../helpers/marketing-nav'
 import { prepareStablePage } from '../helpers/stable'
 import { expectTouchTarget, textContrastRatio } from '../helpers/a11y'
+import { mainTextSizes } from '../helpers/seo-structure'
 
 test.describe('marketing landing', () => {
   test('home visual', async ({ page }) => {
@@ -150,5 +151,62 @@ test.describe('marketing landing', () => {
     await page.reload()
     await expect(html).toHaveClass(/\bdark\b/)
     await expect(page.locator('#demo img[src="/marketing/phone-home.webp"]')).toBeAttached()
+  })
+
+  test('hero : un seul logo, kicker multiplateforme, deux écrans de l’app dès l’arrivée', async ({
+    page,
+    isMobile,
+  }) => {
+    await page.goto('/')
+    await prepareStablePage(page)
+
+    const hero = page.locator('main > section').first()
+    await expect(hero.getByText('Android, Wear OS et web')).toBeVisible()
+    // Le logo ne figure plus que dans l'en-tête.
+    await expect(page.locator('main img[alt="RCoach"]')).toHaveCount(0)
+
+    const screens = page.getByTestId('hero-screens')
+    await expect(screens.getByTestId('demo-active')).toBeVisible()
+    await expect(screens.locator('img[src="/marketing/phone-diet-light.webp"]')).toBeVisible()
+
+    const viewport = page.viewportSize()!
+    const h1 = await page.getByRole('heading', { level: 1 }).boundingBox()
+    const demo = await screens.locator('.marketing-phone-frame--live').boundingBox()
+    // Sur mobile, le H1 monte sous l'en-tête ; partout, la séance dépasse au-dessus du pli.
+    if (isMobile) expect(h1!.y).toBeLessThan(160)
+    expect(demo!.y).toBeLessThan(viewport.height - 120)
+  })
+
+  test('accueil : texte courant ≥ 16 px et libellés ≥ 13 px', async ({ page }) => {
+    await page.goto('/')
+    await prepareStablePage(page)
+
+    const sizes = await mainTextSizes(page, 16)
+    expect(sizes.smallest, `plus petit texte : « ${sizes.smallestText} »`).toBeGreaterThanOrEqual(13)
+    expect(sizes.smallRunningText).toEqual([])
+  })
+
+  test('preuve sociale masquée tant que les chiffres réels sont vides', async ({ page }) => {
+    await page.goto('/')
+    await prepareStablePage(page)
+    await expect(page.getByTestId('social-proof')).toHaveCount(0)
+  })
+
+  test('mobile : un seul CTA dans le hero, barre collante avec Google Play au défilement', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, 'Barre collante et hero mobile : projet chromium-mobile')
+    await page.goto('/')
+    await prepareStablePage(page)
+
+    const hero = page.locator('main > section').first()
+    await expect(hero.getByRole('link', { name: /Google Play/ })).toBeHidden()
+    await expect(hero.getByRole('link', { name: 'Commencer gratuitement' })).toBeVisible()
+
+    await page.mouse.wheel(0, 900)
+    const sticky = page.locator('.marketing-sticky-convert')
+    await expect(sticky.getByRole('link', { name: /Google Play/ })).toBeVisible()
+    await expect(sticky.getByRole('link', { name: 'Commencer gratuit' })).toBeVisible()
   })
 })

@@ -33,7 +33,7 @@ export const HOME_PAGE: MarketingPageContent = {
   metaDescription:
     'App française gratuite pour noter macros, suivre le poids et logger ses séances. RCoach : carnet musculation + nutrition sur Google Play et le web.',
   eyebrow: 'Musculation & nutrition',
-  badge: 'App Android · Google Play',
+  badge: 'Android, Wear OS et web',
   headline: 'Le carnet de musculation ',
   headlineHighlight: 'qui suit aussi vos macros',
   headlineAfter: '.',
@@ -305,12 +305,10 @@ export const COACH_PAGE: MarketingPageContent = {
 export const PRICING_PAGE: MarketingPageContent = {
   path: '/tarifs',
   title: 'Tarifs — gratuit macros & séances, Premium',
-  metaDescription:
-    'RCoach gratuit pour noter macros, suivre le poids et logger les séances. Premium avec essai : historique illimité, stats et conseils nutrition.',
+  metaDescription: `RCoach gratuit pour noter macros, poids et séances. Premium : essai gratuit de ${PREMIUM_PLAN.trialDays} jours, historique illimité, stats et conseils nutrition.`,
   eyebrow: 'Tarifs',
   headline: 'Gratuit pour entraîner, Premium pour analyser',
-  description:
-    'Commencez sans carte. Passez Premium quand vous voulez l’historique long, les stats et les conseils nutrition.',
+  description: `Commencez sans carte. Passez Premium quand vous voulez l’historique long, les stats et les conseils nutrition, avec un essai gratuit de ${PREMIUM_PLAN.trialDays} jours.`,
   faq: [
     {
       question: 'Y a-t-il un essai Premium ?',
@@ -333,6 +331,18 @@ export const PRICING_PAGE: MarketingPageContent = {
     },
   ],
 }
+
+/**
+ * Ligne de rassurance sous les cartes de prix. Uniquement des faits vérifiés dans le code :
+ * paiement `functions/stripe-checkout` + `functions/play-verify-purchase`, résiliation
+ * `functions/stripe-portal` (web) ou abonnements Google Play (Android), export RGPD
+ * `AccountDataExportSection` (CSV + JSON, offert à tous les comptes).
+ */
+export const PRICING_REASSURANCE = [
+  'Paiement par Stripe ou Google Play',
+  'Résiliation en ligne : portail Stripe ou Google Play',
+  'Export de vos données (CSV, JSON) depuis votre profil',
+] as const
 
 export const BLOG_INDEX_PAGE = {
   path: '/blog',

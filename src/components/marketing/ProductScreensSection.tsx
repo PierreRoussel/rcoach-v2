@@ -57,7 +57,7 @@ export function ProductScreensSection({ className }: ProductScreensSectionProps)
               />
               <div className="mt-5 text-center sm:text-left">
                 <h3 className="font-display text-base font-bold text-foreground">{item.title}</h3>
-                <p className="mt-1.5 text-sm leading-snug text-text2">{item.caption}</p>
+                <p className="mt-1.5 text-base leading-snug text-text2">{item.caption}</p>
               </div>
             </MarketingReveal>
           ))}

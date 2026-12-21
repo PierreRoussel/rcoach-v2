@@ -29,7 +29,7 @@ export function HomeValueProps() {
               <p className="font-display text-base font-bold tracking-tight text-foreground md:text-lg">
                 {item.title}
               </p>
-              <p className="mt-2 text-sm leading-snug text-text2">{item.label}</p>
+              <p className="mt-2 text-base leading-snug text-text2">{item.label}</p>
             </MarketingReveal>
           ))}
         </div>

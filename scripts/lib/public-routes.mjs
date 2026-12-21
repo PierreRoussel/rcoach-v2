@@ -10,6 +10,7 @@ import {
   EXERCISE_CATALOG_GROUP_PATHS,
   fetchExerciseCatalogPrerenderPaths,
 } from './exercise-catalog-paths.mjs'
+import { listStaticPageLastmodByPath } from './static-lastmod.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const blogDir = path.resolve(__dirname, '../../src/content/blog')
@@ -111,11 +112,25 @@ export function listHelpPaths(articles = listAllHelpArticles()) {
   })
 }
 
-/** `lastmod` du sitemap : uniquement les dates réelles des articles. */
+/** Date la plus récente (AAAA-MM-JJ) d'une liste, ou `undefined`. */
+function latestDate(dates) {
+  return dates.filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date ?? '')).sort().at(-1)
+}
+
+/**
+ * `lastmod` du sitemap : uniquement les dates réelles des articles. Le sommaire
+ * d'un centre d'aide prend la date de sa page la plus récemment mise à jour.
+ */
 export function listSitemapLastmodByPath(posts = listBlogPosts(), helpArticles = listAllHelpArticles()) {
+  const helpIndexes = HELP_AUDIENCES.map((audience) => [
+    `/help/${audience}`,
+    latestDate(helpArticles.filter((article) => article.audience === audience).map((article) => article.updatedAt)),
+  ]).filter(([, date]) => date)
+
   return Object.fromEntries([
     ...posts.map((post) => [`/blog/${post.slug}`, post.updatedAt ?? post.publishedAt]),
     ...helpArticles.map((article) => [article.path, article.updatedAt]),
+    ...helpIndexes,
   ])
 }
 
@@ -146,6 +161,19 @@ export const MARKETING_STATIC_PATHS = [
 
 export function listExerciseCatalogStaticPaths() {
   return ['/exercices', ...EXERCISE_CATALOG_GROUP_PATHS]
+}
+
+/**
+ * Tous les `lastmod` du sitemap (génération et reconstruction après prérendu) :
+ * dates git des pages statiques et des hubs exercices, dates éditoriales du blog
+ * et de l'aide. Fiches exercices et modèles : aucune date tant que l'API publique
+ * Hasura ne l'expose pas.
+ */
+export function listAllSitemapLastmodByPath(posts = listBlogPosts()) {
+  return {
+    ...listStaticPageLastmodByPath([...MARKETING_STATIC_PATHS, ...listExerciseCatalogStaticPaths()]),
+    ...listSitemapLastmodByPath(posts),
+  }
 }
 
 /**

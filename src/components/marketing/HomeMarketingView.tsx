@@ -6,6 +6,7 @@ import { MarketingCta } from '@/components/marketing/MarketingCta'
 import { MarketingFaq } from '@/components/marketing/MarketingFaq'
 import { MarketingHero } from '@/components/marketing/MarketingHero'
 import { ProductScreensSection } from '@/components/marketing/ProductScreensSection'
+import { SocialProof } from '@/components/marketing/SocialProof'
 import { SimpleTrackerComparison } from '@/components/marketing/SimpleTrackerComparison'
 import { AEO_HOWTOS } from '@/content/marketing/aeo'
 import { HOME_PAGE } from '@/content/marketing/pages'
@@ -52,6 +53,7 @@ export function HomeMarketingView() {
         description={page.description}
         ctaLabel={page.ctaLabel ?? 'Commencer gratuitement'}
         ctaTo="/auth/register"
+        socialProof={<SocialProof className="mt-5" />}
       />
 
       <HomeValueProps />

@@ -1,6 +1,5 @@
 import { JsonLdScript } from '@/components/marketing/JsonLdScript'
 import { FeatureDetailCard } from '@/components/marketing/FeatureDetailCard'
-import { FreePremiumOverview } from '@/components/marketing/FreePremiumOverview'
 import { MarketingCta } from '@/components/marketing/MarketingCta'
 import { MarketingFaq } from '@/components/marketing/MarketingFaq'
 import { MarketingHero } from '@/components/marketing/MarketingHero'
@@ -10,7 +9,7 @@ import { SubscriptionCompareTable } from '@/components/subscription/Subscription
 import { PRICING_PAGE } from '@/content/marketing/pages'
 import { PAGE_FEATURE_IDS, getFeaturesByIds } from '@/content/marketing/features-catalog'
 import { PageMeta } from '@/lib/seo/PageMeta'
-import { PREMIUM_PLAN } from '@/lib/subscription/plans'
+import { trialLabel } from '@/lib/subscription/plans'
 import { faqPageJsonLd, organizationJsonLd, softwareApplicationJsonLd } from '@/lib/seo/json-ld'
 
 export function PricingMarketingView() {
@@ -32,11 +31,8 @@ export function PricingMarketingView() {
         eyebrow={page.eyebrow}
         headline={page.headline}
         description={page.description}
-        ctaLabel="Essayer Premium"
+        ctaLabel="Commencer gratuitement"
         ctaTo="/auth/register"
-        secondaryCtaLabel="Rester en gratuit"
-        secondaryCtaTo="/auth/register"
-        showPlayStore
       />
 
       <PricingTable />
@@ -54,8 +50,6 @@ export function PricingMarketingView() {
         </div>
       </section>
 
-      <FreePremiumOverview showCta={false} />
-
       <section className="mx-auto max-w-6xl px-4 pb-12">
         <MarketingSectionHeader
           eyebrow="Comparatif"
@@ -71,7 +65,7 @@ export function PricingMarketingView() {
 
       <MarketingCta
         title="Prêt à tester Premium ?"
-        description={`Créez votre compte et profitez de ${PREMIUM_PLAN.trialDays} jours d’essai Premium gratuit. Vous pouvez commencer gratuitement et passer Premium quand vous le souhaitez.`}
+        description={`Créez votre compte gratuitement. ${trialLabel()} pour Premium, sans carte bancaire, quand vous le souhaitez.`}
       />
     </>
   )

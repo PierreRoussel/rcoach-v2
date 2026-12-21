@@ -115,3 +115,37 @@ export function monthlyEquivalentFromAnnual(plan: PlanDefinition): string {
   const monthlyCents = Math.round(plan.annualPriceCents / 12)
   return formatPriceEuros(monthlyCents)
 }
+
+/** Formulation unique de l'essai sur le site : « Essai gratuit de 7 jours ». */
+export function trialLabel(plan: PlanDefinition = PREMIUM_PLAN): string {
+  return `Essai gratuit de ${plan.trialDays} jours`
+}
+
+export type PeriodPrice = {
+  /** Prix affiché en gros, ramené au mois. */
+  price: string
+  unit: '/ mois'
+  /** Ligne sous le prix : montant réellement facturé. */
+  billing: string
+  /** Économie de l'annuel par rapport à 12 mensualités (0 en mensuel). */
+  savingsPercent: number
+}
+
+/** Prix d'une offre pour la période choisie (bascule Mensuel / Annuel des tarifs). */
+export function priceForPeriod(plan: PlanDefinition, period: BillingPeriod): PeriodPrice {
+  if (period === 'monthly') {
+    return {
+      price: formatPriceEuros(plan.monthlyPriceCents),
+      unit: '/ mois',
+      billing: 'Facturé chaque mois, sans engagement',
+      savingsPercent: 0,
+    }
+  }
+
+  return {
+    price: monthlyEquivalentFromAnnual(plan),
+    unit: '/ mois',
+    billing: `Facturé ${formatPriceEuros(plan.annualPriceCents)} par an au lieu de ${formatPriceEuros(plan.monthlyPriceCents * 12)}`,
+    savingsPercent: annualSavingsPercent(plan),
+  }
+}

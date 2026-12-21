@@ -4,8 +4,8 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { AEO_MACHINE_SUMMARY_EN, AEO_MACHINE_SUMMARY_FR } from '@/content/marketing/aeo'
-import { PRICING_PAGE } from '@/content/marketing/pages'
-import { PREMIUM_PLAN } from '@/lib/subscription/plans'
+import { PRICING_PAGE, PRICING_REASSURANCE } from '@/content/marketing/pages'
+import { PREMIUM_PLAN, priceForPeriod, trialLabel } from '@/lib/subscription/plans'
 
 const MIGRATIONS_DIR = path.resolve(__dirname, '../../../nhost/migrations/default')
 
@@ -47,5 +47,40 @@ describe('durée de l’essai Premium (SPEC-STORE-007)', () => {
     expect(AEO_MACHINE_SUMMARY_FR).toContain(`${PREMIUM_PLAN.trialDays} jours`)
     expect(AEO_MACHINE_SUMMARY_EN).toContain(`${PREMIUM_PLAN.trialDays}-day`)
     expect(llms).not.toMatch(/14 jours d’essai|selon offre|depends on offer/)
+  })
+})
+
+describe('prix par période (bascule Mensuel / Annuel des tarifs)', () => {
+  it('ramène l’annuel au mois, avec le total facturé et l’économie', () => {
+    expect(priceForPeriod(PREMIUM_PLAN, 'annual')).toEqual({
+      price: '4,17 €',
+      unit: '/ mois',
+      billing: 'Facturé 49,99 € par an au lieu de 119,88 €',
+      savingsPercent: 58,
+    })
+  })
+
+  it('affiche le prix mensuel sans économie', () => {
+    expect(priceForPeriod(PREMIUM_PLAN, 'monthly')).toMatchObject({
+      price: '9,99 €',
+      unit: '/ mois',
+      savingsPercent: 0,
+    })
+  })
+
+  it('tire la formulation de l’essai de la durée appliquée par le serveur', () => {
+    expect(trialLabel()).toBe(`Essai gratuit de ${PREMIUM_PLAN.trialDays} jours`)
+    expect(trialLabel()).toBe('Essai gratuit de 7 jours')
+  })
+
+  it('n’annonce que des moyens de paiement et de résiliation réellement branchés', () => {
+    const functionsDir = path.resolve(__dirname, '../../../functions')
+    for (const fn of ['stripe-checkout', 'stripe-portal', 'play-verify-purchase']) {
+      expect(fs.existsSync(path.join(functionsDir, fn)), fn).toBe(true)
+    }
+    expect(PRICING_REASSURANCE.join(' ')).toMatch(/Stripe ou Google Play/)
+    expect(
+      fs.existsSync(path.resolve(__dirname, '../../components/profile/AccountDataExportSection.tsx')),
+    ).toBe(true)
   })
 })

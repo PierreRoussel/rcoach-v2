@@ -13,6 +13,10 @@ export function routeFileCandidates(routePath) {
   if (segment === '') {
     return ['routes/_marketing/index.tsx']
   }
+  // Hubs des groupes musculaires : une seule route dynamique (`exercices/$group`).
+  if (/^exercices\/[^/]+$/.test(segment)) {
+    return ['routes/_marketing/exercices/$group/index.tsx']
+  }
   return [
     `routes/_marketing/${segment}.tsx`,
     `routes/_marketing/${segment}/index.tsx`,
@@ -44,17 +48,34 @@ export function pageSourceFiles(routePath, readFile = (file) => fs.readFileSync(
 }
 
 function git(args) {
-  const result = spawnSync('git', args, { cwd: repoRoot, encoding: 'utf8' })
+  const result = spawnSync('git', args, { cwd: repoRoot, encoding: 'utf8', timeout: 120_000 })
   return result.status === 0 ? result.stdout.trim() : null
 }
 
 /**
- * `lastmod` des pages statiques : date (AAAA-MM-JJ) du dernier commit qui a
- * touché leurs sources. Rien si l'historique git est absent ou superficiel
- * (clone `--depth 1`) : une date de build fausserait le signal.
+ * Historique complet nécessaire aux dates par fichier. Les builds Cloudflare Pages
+ * clonent en superficiel : on rapatrie alors les commits et arbres (sans blobs).
+ * `SITEMAP_GIT_UNSHALLOW=0` désactive ce rapatriement. Renvoie `false` sans git.
  */
-export function listStaticPageLastmodByPath(paths) {
-  if (git(['rev-parse', '--is-shallow-repository']) !== 'false') {
+export function ensureFullGitHistory(run = git, env = process.env) {
+  const shallow = run(['rev-parse', '--is-shallow-repository'])
+  if (shallow === 'false') {
+    return true
+  }
+  if (shallow !== 'true' || env.SITEMAP_GIT_UNSHALLOW === '0') {
+    return false
+  }
+  run(['fetch', '--unshallow', '--filter=blob:none', '--quiet'])
+  return run(['rev-parse', '--is-shallow-repository']) === 'false'
+}
+
+/**
+ * `lastmod` des pages statiques : date (AAAA-MM-JJ) du dernier commit qui a
+ * touché leurs sources. Rien si l'historique git reste absent ou superficiel
+ * (clone `--depth 1` sans accès au dépôt) : une date de build fausserait le signal.
+ */
+export function listStaticPageLastmodByPath(paths, { hasHistory = ensureFullGitHistory } = {}) {
+  if (!hasHistory()) {
     return {}
   }
 

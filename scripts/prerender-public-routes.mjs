@@ -8,9 +8,8 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 
 import {
-  MARKETING_STATIC_PATHS,
+  listAllSitemapLastmodByPath,
   listPublicPrerenderPathsAsync,
-  listSitemapLastmodByPath,
 } from './lib/public-routes.mjs'
 import { loadEnvLocal } from './lib/load-env-local.mjs'
 import {
@@ -18,7 +17,6 @@ import {
   installPrerenderNetwork,
   publicGraphqlOrigin,
 } from './lib/prerender-network.mjs'
-import { listStaticPageLastmodByPath } from './lib/static-lastmod.mjs'
 import {
   appendLlmsFullCalculatorText,
   buildSitemapXml,
@@ -476,10 +474,7 @@ async function main() {
         )
         fs.writeFileSync(
           sitemapFile,
-          buildSitemapXml(siteUrl, kept, {
-            ...listStaticPageLastmodByPath(MARKETING_STATIC_PATHS),
-            ...listSitemapLastmodByPath(),
-          }),
+          buildSitemapXml(siteUrl, kept, listAllSitemapLastmodByPath()),
           'utf8',
         )
       }

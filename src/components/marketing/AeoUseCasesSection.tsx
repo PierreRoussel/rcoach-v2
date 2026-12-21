@@ -30,10 +30,10 @@ export function AeoUseCasesSection() {
                 <h3 className="font-display text-lg font-bold tracking-tight text-foreground">
                   {useCase.title}
                 </h3>
-                <p className="mt-3 flex-1 text-sm leading-relaxed text-text2">{useCase.answer}</p>
+                <p className="mt-3 flex-1 text-base leading-relaxed text-text2">{useCase.answer}</p>
                 <Link
                   to={useCase.href}
-                  className="mt-5 text-sm font-semibold text-brand-accent underline-offset-2 hover:underline"
+                  className="mt-5 text-base font-semibold text-brand-accent underline-offset-2 hover:underline"
                 >
                   {useCase.hrefLabel}
                 </Link>

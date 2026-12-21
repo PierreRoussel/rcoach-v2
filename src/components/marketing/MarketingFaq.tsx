@@ -27,8 +27,8 @@ export function MarketingFaq({ items, title = 'Questions fréquentes', id }: Mar
         <Accordion type="single" collapsible className="mt-8">
           {items.map((item, index) => (
             <AccordionItem key={item.question} value={`faq-${index}`}>
-              <AccordionTrigger className="text-left font-semibold">{item.question}</AccordionTrigger>
-              <AccordionContent className="text-muted-foreground">{item.answer}</AccordionContent>
+              <AccordionTrigger className="text-left text-base font-semibold">{item.question}</AccordionTrigger>
+              <AccordionContent className="text-base text-muted-foreground">{item.answer}</AccordionContent>
             </AccordionItem>
           ))}
         </Accordion>

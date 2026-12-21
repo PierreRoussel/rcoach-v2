@@ -2,13 +2,15 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { ExerciseCatalogHub } from '@/components/marketing/ExerciseCatalogHub'
+import { ExerciseIntroSections } from '@/components/marketing/ExerciseIntroSections'
 import { JsonLdScript } from '@/components/marketing/JsonLdScript'
 import { MarketingHero } from '@/components/marketing/MarketingHero'
+import { EXERCISE_HUB_INTRO } from '@/content/marketing/exercise-intros'
 import { usePublicExerciseCatalogHub } from '@/hooks/usePublicExerciseCatalogHub'
 import { PageMeta } from '@/lib/seo/PageMeta'
 import { exerciseCatalogPath } from '@/lib/seo/exercise-slugs'
 import { itemListJsonLd } from '@/lib/seo/json-ld'
-import { muscleGroupSlug } from '@/lib/seo/muscle-group-slugs'
+import { listCatalogGroupSlugs, muscleGroupLabelFromSlug } from '@/lib/seo/muscle-group-slugs'
 import {
   fetchPublicExerciseCatalog,
   publicExerciseDisplayName,
@@ -21,8 +23,6 @@ const PAGE = {
     'Catalogue public d’exercices RCoach : fiches en français par groupe musculaire (pectoraux, dos, jambes…) avec consignes et démonstrations.',
   eyebrow: 'Catalogue',
   headline: 'Exercices de musculation',
-  heroDescription:
-    'Parcourez les mouvements publics du catalogue RCoach : nom en français, groupe musculaire, équipement et conseils d’exécution quand la fiche est prête.',
 }
 
 export const Route = createFileRoute('/_marketing/exercices/')({
@@ -68,26 +68,28 @@ function ExerciseCatalogIndexPage() {
       <MarketingHero
         eyebrow={PAGE.eyebrow}
         headline={PAGE.headline}
-        description={PAGE.heroDescription}
+        description={EXERCISE_HUB_INTRO.lead}
         showMockups={false}
         secondaryCtaLabel=""
       />
 
-      <section className="mx-auto max-w-6xl px-4 pb-16">
-        <div className="mb-4 flex flex-wrap gap-2 text-sm">
-          {Array.from(
-            new Set(exercises.map((item) => muscleGroupSlug(item.muscleGroup))),
-          ).map((slug) => (
-            <Link
-              key={slug}
-              to="/exercices/$group"
-              params={{ group: slug }}
-              className="font-semibold text-brand-accent hover:underline"
-            >
-              Voir {slug}
-            </Link>
+      <section className="mx-auto max-w-6xl px-4 pb-12" aria-labelledby="exercise-catalog-title">
+        <h2 id="exercise-catalog-title" className="text-[28px] font-bold text-foreground">
+          Les fiches par groupe musculaire
+        </h2>
+        <ul className="mb-6 mt-4 flex flex-wrap gap-x-4 gap-y-2 text-base">
+          {listCatalogGroupSlugs().map((slug) => (
+            <li key={slug}>
+              <Link
+                to="/exercices/$group"
+                params={{ group: slug }}
+                className="font-semibold text-brand-accent hover:underline"
+              >
+                {muscleGroupLabelFromSlug(slug)}
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
         <ExerciseCatalogHub
           exercises={hub.exercises}
           selectedGroupSlug={selectedGroupSlug}
@@ -97,6 +99,10 @@ function ExerciseCatalogIndexPage() {
           loadingMore={hub.loadingMore}
           onLoadMore={hub.loadMore}
         />
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 pb-16">
+        <ExerciseIntroSections intro={EXERCISE_HUB_INTRO} />
       </section>
     </>
   )

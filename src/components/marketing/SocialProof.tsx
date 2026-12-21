@@ -1,31 +1,33 @@
-import { Pill } from '@/design-system'
-import { PREMIUM_PLAN } from '@/lib/subscription/plans'
+import { SOCIAL_PROOF, socialProofItems, type SocialProofFigures } from '@/content/marketing/social-proof'
+import { cn } from '@/lib/utils'
 
-const STATS = [
-  { value: '3-en-1', label: 'Séances, nutrition, objectifs' },
-  { value: 'PWA', label: 'Web + Android installable' },
-  { value: 'FR', label: 'Interface en français' },
-  { value: `${PREMIUM_PLAN.trialDays}j`, label: 'Essai Premium possible' },
-] as const
+type SocialProofProps = {
+  figures?: SocialProofFigures
+  className?: string
+}
 
-export function SocialProof() {
+/**
+ * Bandeau de preuve sociale (note Google Play, utilisateurs). Rien n'est rendu
+ * tant que les chiffres réels ne sont pas renseignés dans `SOCIAL_PROOF`.
+ */
+export function SocialProof({ figures = SOCIAL_PROOF, className }: SocialProofProps) {
+  const items = socialProofItems(figures)
+  if (items.length === 0) {
+    return null
+  }
+
   return (
-    <section className="border-y border-border/70 bg-muted/25">
-      <div className="mx-auto grid max-w-6xl grid-cols-2 gap-4 px-4 py-8 md:grid-cols-4">
-        {STATS.map((stat) => (
-          <div key={stat.value} className="text-center">
-            <p className="font-display text-2xl font-black text-brand-accent md:text-3xl">{stat.value}</p>
-            <p className="mt-1 text-xs text-muted-foreground md:text-sm">{stat.label}</p>
-          </div>
-        ))}
-      </div>
-      <div className="mx-auto flex max-w-6xl flex-wrap justify-center gap-2 px-4 pb-8">
-        <Pill tone="secondary">Suivi musculation</Pill>
-        <Pill tone="secondary">Journal nutrition</Pill>
-        <Pill tone="secondary">Macros & calories</Pill>
-        <Pill tone="secondary">Objectif poids</Pill>
-        <Pill tone="secondary">Badges & streaks</Pill>
-      </div>
-    </section>
+    <ul
+      className={cn('flex flex-wrap gap-x-6 gap-y-2 text-base text-text2', className)}
+      aria-label="Ils utilisent RCoach"
+      data-testid="social-proof"
+    >
+      {items.map((item) => (
+        <li key={item.id}>
+          <strong className="font-bold tabular-nums text-foreground">{item.value}</strong>{' '}
+          {item.label}
+        </li>
+      ))}
+    </ul>
   )
 }

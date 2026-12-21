@@ -34,6 +34,7 @@ export function listSitemapLastmodByPath(
 ): Record<string, string>
 export const MARKETING_STATIC_PATHS: string[]
 export function listExerciseCatalogStaticPaths(): string[]
+export function listAllSitemapLastmodByPath(posts?: readonly BlogPostSummary[]): Record<string, string>
 export function listPublicPrerenderPaths(catalogSessionPaths?: readonly string[]): string[]
 export function listPublicSitemapPathsAsync(): Promise<string[]>
 export function listPublicPrerenderPathsAsync(): Promise<string[]>

@@ -12,6 +12,8 @@ type MarketingDeviceProps = {
   label: string
   /** Capture marketing (section preuve) — sinon children HTML live. */
   imageSrc?: string
+  /** Capture au-dessus du pli : chargement immédiat au lieu de `lazy`. */
+  eager?: boolean
 }
 
 /**
@@ -24,6 +26,7 @@ export function MarketingDevice({
   interactiveTilt = false,
   label,
   imageSrc,
+  eager = false,
 }: MarketingDeviceProps) {
   const reducedMotion = usePrefersReducedMotion()
   const shellRef = useRef<HTMLDivElement | null>(null)
@@ -81,7 +84,14 @@ export function MarketingDevice({
           aria-label={label}
         >
           {imageSrc ? (
-            <img src={imageSrc} alt={label} width={390} height={844} loading="lazy" decoding="async" />
+            <img
+              src={imageSrc}
+              alt={label}
+              width={390}
+              height={844}
+              loading={eager ? 'eager' : 'lazy'}
+              decoding="async"
+            />
           ) : (
             <div className="mkt-demo-screen">{children}</div>
           )}

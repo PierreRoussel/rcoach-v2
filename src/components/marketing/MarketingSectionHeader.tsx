@@ -28,7 +28,7 @@ export function MarketingSectionHeader({
       )}
     >
       {eyebrow ? (
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-accent">
+        <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-brand-accent">
           {eyebrow}
         </p>
       ) : null}
@@ -47,7 +47,7 @@ export function MarketingSectionHeader({
 
 export function FeatureTierPill({ tier }: { tier: MarketingFeatureTier }) {
   return (
-    <Pill tone={tier === 'premium' ? 'solid-purple' : 'secondary'} className="text-[10px]">
+    <Pill tone={tier === 'premium' ? 'solid-purple' : 'secondary'} className="text-[13px]">
       {tier === 'premium' ? 'Premium' : 'Gratuit'}
     </Pill>
   )

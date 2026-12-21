@@ -29,7 +29,7 @@ export function SimpleTrackerComparison() {
             aria-labelledby="aeo-compare-title"
             tabIndex={0}
           >
-            <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
+            <table className="w-full min-w-[36rem] border-collapse text-left text-base">
               <thead>
                 <tr className="border-b border-line">
                   <th scope="col" className="px-5 py-4 font-semibold text-foreground">

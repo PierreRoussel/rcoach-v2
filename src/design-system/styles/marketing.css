@@ -91,7 +91,8 @@
 }
 
 .marketing-phone-frame--live {
-  aspect-ratio: 9 / 17.5;
+  /* Ratio d'un téléphone récent (≈ 9/19,5) : la démo garde un texte ≥ 13 px sans couper le bas. */
+  aspect-ratio: 9 / 19;
   background: var(--bg);
 }
 
@@ -153,7 +154,7 @@
 }
 
 .mkt-demo-kicker {
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -200,7 +201,7 @@
   border-radius: 999px;
   background: var(--mkt-demo-surface);
   padding: 8px 14px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--mkt-demo-muted);
 }
 
@@ -242,7 +243,7 @@
 }
 
 .mkt-demo-bar-label {
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--mkt-demo-muted);
 }
@@ -272,7 +273,7 @@
 
 .mkt-demo-set-idx {
   color: var(--mkt-demo-muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .mkt-demo-set-status {

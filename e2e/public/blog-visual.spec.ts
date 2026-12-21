@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 
+import { expectNoHeadingSkip } from '../helpers/seo-structure'
 import { prepareStablePage } from '../helpers/stable'
 
 function countFaqPageJsonLd(page: Page): Promise<number> {
@@ -34,6 +35,26 @@ test.describe('blog SEO visuel', () => {
     await expect(cover).toBeVisible()
 
     await expect(page).toHaveScreenshot('blog-index.png', { fullPage: true })
+  })
+
+  test('index : articles groupés par thème, un H2 par thème', async ({ page }) => {
+    await page.goto('/blog')
+    await prepareStablePage(page)
+
+    for (const theme of ['Musculation', 'Nutrition', 'Coaching']) {
+      const section = page.getByTestId('blog-section').filter({
+        has: page.getByRole('heading', { level: 2, name: theme, exact: true }),
+      })
+      await expect(section).toHaveCount(1)
+      await expect(section.getByRole('heading', { level: 3 }).first()).toBeVisible()
+    }
+    // Chaque carte appartient à un thème.
+    const cards = await page.locator('main article').count()
+    expect(await page.getByTestId('blog-section').locator('article').count()).toBe(cards)
+    await expectNoHeadingSkip(page)
+
+    await page.getByRole('navigation', { name: 'Thèmes du blog' }).getByRole('link', { name: /Nutrition/ }).click()
+    await expect(page).toHaveURL(/#nutrition$/)
   })
 
   test('article avec sommaire et figure produit', async ({ page }) => {

@@ -11,14 +11,12 @@ import {
   buildSitemapXml,
   mdxBodyToMarkdown,
 } from './lib/seo-deploy.mjs'
-import { listStaticPageLastmodByPath } from './lib/static-lastmod.mjs'
 import {
-  MARKETING_STATIC_PATHS,
+  listAllSitemapLastmodByPath,
   listBlogPosts,
   listHelpArticles,
   HELP_AUDIENCES,
   listPublicSitemapPathsAsync,
-  listSitemapLastmodByPath,
 } from './lib/public-routes.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -30,10 +28,7 @@ fs.mkdirSync(distDir, { recursive: true })
 const publicPaths = await listPublicSitemapPathsAsync()
 
 const blogPosts = listBlogPosts()
-const lastmodByPath = {
-  ...listStaticPageLastmodByPath(MARKETING_STATIC_PATHS),
-  ...listSitemapLastmodByPath(blogPosts),
-}
+const lastmodByPath = listAllSitemapLastmodByPath(blogPosts)
 const sitemap = buildSitemapXml(siteUrl, publicPaths, lastmodByPath)
 fs.writeFileSync(path.join(distDir, 'sitemap.xml'), sitemap, 'utf8')
 
@@ -60,7 +55,8 @@ const llmsFull = appendLlmsFullHelpText(
 fs.writeFileSync(path.join(distDir, 'llms-full.txt'), llmsFull, 'utf8')
 
 const urlCount = publicPaths.length
-console.log(`Wrote sitemap with ${urlCount} URLs to dist/sitemap.xml`)
+const lastmodCount = publicPaths.filter((pathname) => lastmodByPath[pathname]).length
+console.log(`Wrote sitemap with ${urlCount} URLs (${lastmodCount} with lastmod) to dist/sitemap.xml`)
 console.log(
   `Wrote llms.txt and llms-full.txt with ${blogPosts.length} blog articles and ${helpArticles.length} help pages`,
 )

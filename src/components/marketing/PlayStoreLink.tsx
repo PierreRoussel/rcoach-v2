@@ -27,7 +27,7 @@ export function PlayStoreLink({ className, size = 'default' }: PlayStoreLinkProp
     >
       <PlayStoreGlyph className={size === 'lg' ? 'size-6' : 'size-5'} />
       <span className="flex flex-col items-start leading-none">
-        <span className="text-[10px] font-medium opacity-80">Disponible sur</span>
+        <span className="text-[13px] font-medium">Disponible sur</span>
         {' '}
         <span className={size === 'lg' ? 'mt-0.5 text-sm font-bold' : 'mt-0.5 text-[13px] font-bold'}>
           Google Play

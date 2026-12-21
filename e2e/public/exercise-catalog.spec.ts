@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 
+import { expectNoHeadingSkip } from '../helpers/seo-structure'
 import { prepareStablePage } from '../helpers/stable'
 
 const MOCK_CATALOG = {
@@ -52,6 +53,35 @@ test.describe('exercise catalog SEO', () => {
     await expect(page).toHaveScreenshot('exercise-catalog-hub.png', {
       fullPage: true,
     })
+  })
+
+  test('hub : introduction structurée en H2 et lien vers les modèles de séance', async ({ page }) => {
+    await page.goto('/exercices')
+    await prepareStablePage(page)
+
+    await expect(page.getByRole('heading', { level: 2, name: 'Les fiches par groupe musculaire' })).toBeVisible()
+    const intro = page.getByTestId('exercise-intro')
+    await expect(intro.getByRole('heading', { level: 2, name: 'Comment choisir vos exercices' })).toBeVisible()
+    await expect(intro.getByRole('link', { name: 'modèle de séance' })).toHaveAttribute('href', '/modeles-seance')
+    await expect(page.getByRole('link', { name: 'Pectoraux', exact: true })).toHaveAttribute(
+      'href',
+      '/exercices/pectoraux',
+    )
+    await expectNoHeadingSkip(page)
+  })
+
+  test('groupe : introduction du groupe musculaire sous le H1 et H2 structurants', async ({ page }) => {
+    await page.goto('/exercices/pectoraux')
+    await prepareStablePage(page)
+
+    await expect(page.getByRole('heading', { level: 1, name: /Pectoraux/ })).toBeVisible()
+    await expect(page.getByText(/sollicitent le grand pectoral/)).toBeVisible()
+    await expect(page.getByRole('heading', { level: 2, name: /Fiches d’exercices — Pectoraux/ })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Comment choisir vos exercices de pectoraux' }),
+    ).toBeVisible()
+    await expect(page.getByTestId('exercise-intro').getByRole('link', { name: 'modèle de séance' })).toBeVisible()
+    await expectNoHeadingSkip(page)
   })
 
   test('exercise detail meta and content', async ({ page }) => {
