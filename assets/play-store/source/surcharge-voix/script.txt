@@ -1,0 +1,8 @@
+0.1|Tu stagnes en muscu ?
+1.5|Plus de poids, ou plus de répétitions ?
+4.15|Une étude de 2022 a comparé les deux : les deux font progresser.
+8.15|<sub alias='R coach'>RCoach</sub> ajoute d'abord une répétition, à charge égale.
+12.15|Huit atteintes ? On ajoute du poids, une répétition de moins.
+16.7|En séance, la suggestion s'affiche. Un tap, c'est appliqué.
+22.0|Série trop dure, à une rep de l'échec ? On garde la charge.
+26.35|Une répétition à la fois. Et toi, tu notes tes séances ?

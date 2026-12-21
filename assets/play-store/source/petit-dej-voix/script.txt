@@ -1,0 +1,7 @@
+0.05|Lequel a le plus de calories ?
+2.6|Bol granola… ou croissant ? Fais ton pari.
+6.3|Une phrase suffit : <sub alias='R coach'>RCoach</sub> retrouve chaque aliment dans la table <sub alias='Sikal'>Ciqual</sub> de l'Anses, et calcule.
+12.3|Verdict : plus du double.
+14.4|Mais en protéines, aucun des deux n'atteint les vingt-cinq à trente grammes conseillés par repas.
+20.4|Version rassasiante : moins de calories, et vingt-sept grammes et demi de protéines.
+26.2|Pour sécher, c'est le total de ta journée qui compte. Et toi : bol ou croissant ?

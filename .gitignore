@@ -55,3 +55,10 @@ e2e/.auth/
 # Artefacts Gradle des plugins Capacitor locaux
 packages/*/android/build/
 packages/*/android/.gradle/
+
+# Shorts : vidéos, musiques et voix générées (régénérables avec assets/play-store/source/*-video.mjs)
+assets/play-store/video/
+# Voix : jamais dans git, quelques secondes suffisent à cloner une voix.
+# Les enregistrements de l'utilisateur vivent dans %USERPROFILE%\tools\voix (voir petit-dej-voix/README.md).
+*.m4a
+assets/play-store/source/**/*.wav

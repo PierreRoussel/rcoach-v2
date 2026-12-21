@@ -1,0 +1,7 @@
+0.05|Une appli pour la muscu, une autre pour les calories ?
+2.55|Et si tout tenait dans une seule ?
+4.05|Sur l'accueil de <sub alias='R coach'>RCoach</sub> : ta séance du jour, et tes calories restantes.
+8.05|Ton repas ? Décris-le en une phrase : calories et macros sont estimées.
+12.0|Un produit emballé ? Scanne son code-barres.
+14.05|Séances et repas : c'est gratuit pour démarrer.
+18.1|Et toi, tu en utilises combien ?
