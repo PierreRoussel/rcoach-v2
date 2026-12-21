@@ -261,7 +261,7 @@ Module Wear (`android/wear/src/main/AndroidManifest.xml`) : `WAKE_LOCK`, `VIBRAT
 - `android:allowBackup="true"`, mais la session est exclue des sauvegardes depuis le 18/12/2026 (`CapacitorStorage.xml` et `app_webview/` exclus dans `android/app/src/main/res/xml/backup_rules.xml` et `data_extraction_rules.xml`).
 - Session Nhost recopiée dans Capacitor Preferences (SharedPreferences, non chiffré) : `src/lib/auth/native-session-storage.ts`.
 - `public/_headers` : `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Strict-Transport-Security: max-age=31536000`, `Permissions-Policy` et une CSP en **`Content-Security-Policy-Report-Only`**, sans point de collecte.
-- Introspection GraphQL fermée au rôle `public` (`nhost/metadata/graphql_schema_introspection.yaml`).
+- Introspection GraphQL **encore ouverte aux visiteurs anonymes** (constaté le 18/12/2026). `nhost/metadata/graphql_schema_introspection.yaml` déclare `disabled_for_roles: [public]` et la prod l'a bien chargé, mais Nhost fait tourner Hasura Community Edition (`v2.48.10-ce`), qui ignore ce réglage : la fermeture par rôle est réservée aux éditions Cloud et Enterprise. Même une requête admin avec `x-hasura-role: public` obtient le schéma. Aucun réglage Nhost ne ferme seulement le rôle `public` : l'allow list de CE est globale et toucherait aussi le rôle `user`. **Risque accepté le 18/12/2026** : les permissions Hasura protègent toujours les données, et le bundle JS public contient déjà les requêtes GraphQL. `npm run verify:graphql` affiche un avertissement tant que l'introspection anonyme répond, et le fichier de métadonnées reste en place pour le jour où l'édition Hasura le prendra en charge.
 - CORS des fonctions : il renvoie l'`Origin` de la requête quelle qu'elle soit (`functions/_shared/cors.ts`).
 - `functions/open-food-facts` n'exige pas d'authentification.
 
@@ -318,7 +318,7 @@ Module Wear (`android/wear/src/main/AndroidManifest.xml`) : `WAKE_LOCK`, `VIBRAT
   - JSON-LD échappé (`serializeJsonLd`), exercices créés par un utilisateur jamais publics, enrichissement d'exercice réservé à l'auteur ;
   - JWT HS256 accepté seulement si `NHOST_JWT_SECRET` est de type `HS256` (`functions/_billing/auth.ts`) ;
   - invitations coach plafonnées, nom affiché assaini ; fiches Open Food Facts partagées liées à un produit identifié ;
-  - introspection fermée au rôle `public`, en-têtes HSTS, `Permissions-Policy`, CSP Report-Only ;
+  - en-têtes HSTS, `Permissions-Policy`, CSP Report-Only. L'introspection anonyme n'est **pas** fermée : voir l'état constaté de la section 7 ;
   - données locales du compte (consentement santé, historique de recherche d'aliments, décision d'objectif adaptatif) purgées à la déconnexion (`src/lib/auth/sign-out.ts`).
   - Droits de compatibilité gardés pour l'ancien APK, figés par `src/lib/permissions/security-compat-phase1.test.ts`.
 - **Critères d'acceptation** :

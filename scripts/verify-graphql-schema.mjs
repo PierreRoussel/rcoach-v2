@@ -4,6 +4,8 @@ import { readFileSync, existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import pg from 'pg'
 
+import { probeAnonymousIntrospection } from './lib/graphql-introspection.mjs'
+
 function loadEnvLocal() {
   const envPath = resolve(process.cwd(), '.env.local')
   if (!existsSync(envPath)) {
@@ -214,6 +216,17 @@ async function main() {
   }
 
   console.log('OK: GraphQL schema exposes required RCoach fields (role: user).')
+
+  const anonymous = await probeAnonymousIntrospection(endpoint)
+  if (anonymous.open) {
+    // Risque accepté le 18/12/2026 (audit M3) : Hasura CE sur Nhost ignore disabled_for_roles.
+    console.warn(
+      'WARN: anonymous GraphQL introspection answers (audit M3, accepted risk: Hasura CE ignores graphql_schema_introspection.disabled_for_roles).',
+    )
+    console.warn('See docs/specs/conformite-stores-et-accessibilite.md, section 7.')
+  } else {
+    console.log('OK: anonymous GraphQL introspection is refused.')
+  }
   console.log(`Endpoint: ${endpoint}`)
 }
 
