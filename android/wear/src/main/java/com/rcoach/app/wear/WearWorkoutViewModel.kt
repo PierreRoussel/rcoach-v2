@@ -125,10 +125,9 @@ class WearWorkoutViewModel(
     }
 
     private fun applySnapshot(json: JSONObject) {
-        val sessionId = json.optString("sessionId", "")
-        val sessionActive = sessionId.isNotBlank()
+        val sessionId = json.optText("sessionId")
 
-        if (!sessionActive) {
+        if (sessionId == null) {
             restJob?.cancel()
             totalSteps = 0
             activeStepIndex = 0
@@ -143,14 +142,14 @@ class WearWorkoutViewModel(
         val isResting = json.optBoolean("isResting", false)
         val restSecondsLeft = json.optInt("restSecondsLeft", 0)
         val restTargetSeconds = json.optInt("restTargetSeconds", restSecondsLeft)
-        val nextStepLabel = json.optString("nextStepLabel", "").ifBlank { null }
+        val nextStepLabel = json.optText("nextStepLabel")
 
-        val exerciseName = currentStep?.optString("exerciseName", "")?.ifBlank { null } ?: defaultExerciseName
+        val exerciseName = currentStep?.optText("exerciseName") ?: defaultExerciseName
         val setNumber = currentStep?.optInt("setNumber", 1) ?: 1
         val totalSets = currentStep?.optInt("totalSets", 0) ?: 0
         val exerciseIndex = currentStep?.optInt("exerciseIndex", 0) ?: 0
         val setIndex = currentStep?.optInt("setIndex", 0) ?: 0
-        val exerciseId = currentStep?.optString("exerciseId", "")?.ifBlank { null }
+        val exerciseId = currentStep?.optText("exerciseId")
         val weightKg = if (currentStep != null && currentStep.has("weightKg") && !currentStep.isNull("weightKg")) {
             currentStep.optDouble("weightKg")
         } else {
@@ -193,11 +192,7 @@ class WearWorkoutViewModel(
             previous.activeSetIndex == setIndex
         val setType = if (sameStep) previous.setType else WearSetTypes.NORMAL
 
-        val prescriptionLabel = if (currentStep != null && currentStep.has("prescriptionLabel") && !currentStep.isNull("prescriptionLabel")) {
-            currentStep.optString("prescriptionLabel", "").ifBlank { null }
-        } else {
-            null
-        }
+        val prescriptionLabel = currentStep?.optText("prescriptionLabel")
 
         val heartRateBpm = if (json.has("heartRateBpm") && !json.isNull("heartRateBpm")) {
             json.optInt("heartRateBpm")
@@ -212,7 +207,7 @@ class WearWorkoutViewModel(
 
         _uiState.value = WearUiState(
             sessionActive = true,
-            title = json.optString("title", "").ifBlank { defaultSessionTitle },
+            title = json.optText("title") ?: defaultSessionTitle,
             exerciseName = exerciseName,
             setNumber = setNumber,
             totalSets = totalSets,

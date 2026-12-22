@@ -92,8 +92,10 @@ dependencies {
     implementation platform('androidx.compose:compose-bom:2024.08.00')
     implementation 'androidx.compose.ui:ui'
     implementation 'androidx.compose.animation:animation'
-    implementation 'androidx.wear.compose:compose-material:1.4.0'
-    implementation 'androidx.wear.compose:compose-foundation:1.4.0'
+    // 1.4.1 minimum : 1.4.0 lit le réglage système reduce_motion, interdit aux apps targetSdk 35+
+    // sur Wear OS 5, et plante à l'ouverture des sélecteurs (poids, reps, RPE).
+    implementation 'androidx.wear.compose:compose-material:1.4.1'
+    implementation 'androidx.wear.compose:compose-foundation:1.4.1'
     implementation 'androidx.activity:activity-compose:1.9.3'
     // Play Services tire un Fragment antérieur à 1.3.0, incompatible avec la demande de permission
     // (registerForActivityResult) : lintVital refuse le build release sans cette version.

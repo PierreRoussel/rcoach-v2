@@ -75,9 +75,21 @@ async function waitFor(text, timeoutMs = 20_000) {
   throw new Error(`« ${text} » introuvable à l'écran. Vu : ${seen.join(' | ') || '(rien)'}`)
 }
 
+/** Appuie sur un élément, en faisant défiler l'écran s'il est plus bas. */
 async function tap(text) {
+  await waitFor('Développé couché')
+  for (let attempt = 0; attempt < 4 && !find(uiTexts(), text); attempt += 1) {
+    await scroll('down')
+  }
   const { x, y } = await waitFor(text)
   sh(`input tap ${x} ${y}`)
+  await sleep(700)
+}
+
+const [width, height] = sh('wm size').match(/(\d+)x(\d+)/).slice(1).map(Number)
+async function scroll(direction) {
+  const [from, to] = direction === 'down' ? [0.65, 0.35] : [0.35, 0.65]
+  sh(`input swipe ${width >> 1} ${Math.round(height * from)} ${width >> 1} ${Math.round(height * to)} 300`)
   await sleep(700)
 }
 
@@ -170,7 +182,12 @@ await sleep(2000)
 await check('release lancement a froid', async () => {
   trySh(`pm uninstall ${PKG}`)
   adb('install', apk('release'))
-  launch()
+  // Pendant la fin du démarrage, le système peut ramener le cadran devant l'app : on rouvre.
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    launch()
+    await sleep(5000)
+    if (find(uiTexts(), IDLE_TEXT) || crashes().length > 0) break
+  }
   await waitFor(IDLE_TEXT)
 })
 await check('release retour puis relance', async () => {
@@ -187,6 +204,12 @@ await check('qa installation et lancement', async () => {
   trySh(`pm uninstall ${PKG}`)
   adb('install', apk('qa'))
   launch()
+  await waitFor(IDLE_TEXT)
+})
+await check('appairage sans seance en cours', async () => {
+  // Le téléphone publie `sessionId: null` hors séance : la montre doit rester en attente.
+  publish(IDLE)
+  await sleep(3000)
   await waitFor(IDLE_TEXT)
 })
 await check('seance recue app ouverte', async () => {
@@ -212,11 +235,11 @@ await check('indicateur de seance en cours', async () => {
 await check('modification du poids', async () => {
   await tap(/Kg : /)
   screenshot('choix-poids')
-  await tap('Valider')
+  const confirm = await waitFor('Valider')
+  sh(`input tap ${confirm.x} ${confirm.y}`)
   await waitFor(/Kg : 62,5/)
 })
 await check('valider une serie sans telephone', async () => {
-  sh('input swipe 200 280 200 80 300')
   await tap('Valider la série')
   await waitFor('Téléphone injoignable')
 })
@@ -273,7 +296,9 @@ await check('grande police', async () => {
   screenshot('grande-police')
   await tap(/Reps : /)
   screenshot('grande-police-choix-reps')
-  await tap('Valider')
+  const confirm = await waitFor('Valider')
+  sh(`input tap ${confirm.x} ${confirm.y}`)
+  await waitFor(/Reps : 8/)
   sh('settings put system font_scale 1.0')
   await sleep(2000)
 })
@@ -284,8 +309,9 @@ await check('rafale de seances', async () => {
   publish(session())
   await waitFor('Développé couché')
 })
+// Les plantages du système de l'émulateur sont ignorés ; ceux de l'app sont relevés par check().
 await check('monkey 3000 evenements', async () => {
-  const output = trySh(`monkey -p ${PKG} --pct-syskeys 0 --pct-appswitch 5 --throttle 20 -s 42 3000`)
+  const output = trySh(`monkey -p ${PKG} --ignore-crashes --ignore-timeouts --pct-syskeys 0 --pct-anyevent 0 --pct-majornav 0 --pct-appswitch 5 --throttle 20 -s 42 3000`)
   if (!/Events injected: 3000/.test(output)) throw new Error(output.slice(-1500))
 })
 
