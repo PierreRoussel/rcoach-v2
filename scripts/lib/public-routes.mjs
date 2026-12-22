@@ -146,6 +146,7 @@ export const MARKETING_STATIC_PATHS = [
   '/application-nutrition',
   '/pour-les-coachs',
   '/tarifs',
+  '/parrainage',
   '/blog',
   '/help',
   '/about',

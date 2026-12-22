@@ -90,6 +90,20 @@ function AccountSettingsPage() {
 
       <Card>
         <CardHeader>
+          <CardTitle className="text-base">Parrainage</CardTitle>
+          <CardDescription className="text-sm">
+            Estimez ce que vous rapporte le parrainage, en mois offerts ou en commission.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button variant="soft" asChild>
+            <Link to="/app/profile/parrainage" data-testid="referral-simulator-link">Simuler mes gains</Link>
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle className="text-base">Connecteurs agents</CardTitle>
           <CardDescription className="text-sm">
             Autorisez Claude, ChatGPT ou Gemini à accéder à vos données RCoach.
