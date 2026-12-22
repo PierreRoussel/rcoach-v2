@@ -162,6 +162,7 @@ async function check(name, run) {
   if (error) {
     failures.push(name)
     console.log(error)
+    console.log(trySh('logcat -d -v time -s RCoachQa:* RCoachWear:* WearableLS:* | tail -15'))
   }
 }
 
