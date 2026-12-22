@@ -159,6 +159,14 @@ trySh('settings put global window_animation_scale 1')
 trySh('svc power stayon true')
 trySh('input keyevent KEYCODE_WAKEUP')
 
+// Émulateur tout juste démarré : laisse passer l'écran « Ready to go! » qui recouvrirait l'app.
+for (let attempt = 0; attempt < 30; attempt += 1) {
+  await sleep(2000)
+  if (uiTexts() && !find(uiTexts(), /Ready to go|Getting ready/i)) break
+}
+sh('input keyevent KEYCODE_HOME')
+await sleep(2000)
+
 await check('release lancement a froid', async () => {
   trySh(`pm uninstall ${PKG}`)
   adb('install', apk('release'))

@@ -13,6 +13,11 @@
 -keep class com.google.android.gms.wearable.** { *; }
 -dontwarn com.google.android.gms.wearable.**
 
+# wear-ongoing : R8 recopiait dans WearOngoingSession du code qui lit OngoingActivityData, classe
+# privée à son package, d'où un IllegalAccessError à la première séance reçue du téléphone
+# (rejet Play 1000013). Le keep interdit ce déplacement de code.
+-keep class androidx.wear.ongoing.** { *; }
+
 # Compose / coroutines: libraries ship consumer rules; silence optional probes.
 -dontwarn androidx.compose.**
 -dontwarn kotlinx.coroutines.**

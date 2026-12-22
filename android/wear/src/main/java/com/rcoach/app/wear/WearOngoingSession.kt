@@ -116,6 +116,9 @@ object WearOngoingSession {
         } catch (error: Exception) {
             // Jamais bloquant : la séance reste utilisable sans indicateur.
             Log.w(TAG, "Ongoing Activity non publiée", error)
+        } catch (error: LinkageError) {
+            // Erreur de liaison du code minifié (non couverte par Exception) : même repli.
+            Log.e(TAG, "Ongoing Activity indisponible", error)
         }
     }
 
