@@ -1,5 +1,6 @@
 package com.rcoach.app.wear
 
+import android.util.Log
 import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.WearableListenerService
@@ -16,6 +17,7 @@ class WearWorkoutDataService : WearableListenerService() {
             }
 
             val snapshot = parseWorkoutSnapshot(event) ?: continue
+            Log.i("RCoachWear", "Séance reçue du Data Layer")
 
             WearOngoingSession.handleSnapshot(applicationContext, snapshot)
             WearSessionLauncher.handleSnapshot(applicationContext, snapshot)

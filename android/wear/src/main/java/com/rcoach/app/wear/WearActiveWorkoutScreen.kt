@@ -216,9 +216,6 @@ private fun ActiveWorkoutContent(
     // Contenu défilable : sur petit écran rond (192dp) ou avec une grande taille de police,
     // rien n'est tronqué, l'utilisateur fait défiler (doigt ou couronne).
     WearScrollableScreen {
-        if (state.commandFailed) {
-            CommandFailedBanner()
-        }
         run {
             // targetState = état complet, contentKey = série : pendant la transition, le panneau
             // sortant garde l'ancienne série au lieu d'afficher deux fois la nouvelle.
@@ -245,6 +242,11 @@ private fun ActiveWorkoutContent(
                     onCycleSetType = onCycleSetType,
                 )
             }
+        }
+
+        // Juste au-dessus des boutons : visible là où l'utilisateur vient d'appuyer, même défilé.
+        if (state.commandFailed) {
+            CommandFailedBanner()
         }
 
         run {

@@ -5,8 +5,8 @@ ext {
     compileSdkVersion = 36
     targetSdkVersion = 36
     // Keep phone/wear versionName in sync; Wear form-factor APK needs a unique versionCode on Play.
-    appVersionCode = 13
-    appVersionName = '1.3.0'
+    appVersionCode = 14
+    appVersionName = '1.3.1'
     // Offset keeps Multi-APK / Wear OS form factor versionCodes unique vs phone.
     wearVersionCodeOffset = 1000000
     androidxBrowserVersion = '1.8.0'

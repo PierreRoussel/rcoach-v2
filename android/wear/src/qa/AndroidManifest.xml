@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Variante de test uniquement (jamais publiée) : voir docs/wear-os-testing.md. -->
+    <application>
+        <receiver
+            android:name=".qa.QaDataLayerReceiver"
+            android:exported="true" />
+    </application>
+</manifest>

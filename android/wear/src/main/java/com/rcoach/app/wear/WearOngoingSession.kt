@@ -34,13 +34,13 @@ object WearOngoingSession {
 
     fun handleSnapshot(context: Context, snapshot: JSONObject) {
         val appContext = context.applicationContext
-        val sessionId = snapshot.optString("sessionId", "")
-        if (sessionId.isBlank()) {
+        val sessionId = snapshot.optText("sessionId")
+        if (sessionId == null) {
             cancel(appContext)
             return
         }
-        val title = snapshot.optString("title", "")
-            .ifBlank { appContext.getString(R.string.wear_default_session_title) }
+        val title = snapshot.optText("title")
+            ?: appContext.getString(R.string.wear_default_session_title)
         show(appContext, sessionId, title)
     }
 
@@ -116,6 +116,9 @@ object WearOngoingSession {
         } catch (error: Exception) {
             // Jamais bloquant : la séance reste utilisable sans indicateur.
             Log.w(TAG, "Ongoing Activity non publiée", error)
+        } catch (error: LinkageError) {
+            // Erreur de liaison du code minifié (non couverte par Exception) : même repli.
+            Log.e(TAG, "Ongoing Activity indisponible", error)
         }
     }
 
