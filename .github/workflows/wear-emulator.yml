@@ -10,6 +10,10 @@ on:
       - 'scripts/*wear-emulator-check.mjs'
       - '.github/workflows/wear-emulator.yml'
 
+concurrency:
+  group: wear-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -67,10 +71,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: 30, arch: x86, profile: wearos_small_round }
-          - { api: 33, arch: x86_64, profile: wearos_small_round }
-          - { api: 34, arch: x86_64, profile: wearos_large_round }
-          - { api: 34, arch: x86_64, profile: wearos_square }
+          # Wear OS 3, 4, 5, 5.1, 6 et 7 ; petit, grand et carré.
+          - { api: 30, image: '30', target: android-wear, arch: x86, profile: wearos_small_round }
+          - { api: 33, image: '33', target: android-wear, arch: x86_64, profile: wearos_small_round }
+          - { api: 34, image: '34', target: android-wear, arch: x86_64, profile: wearos_large_round }
+          - { api: 34, image: '34', target: android-wear, arch: x86_64, profile: wearos_square }
+          - { api: 35, image: 35-ext15, target: android-wear, arch: x86_64, profile: wearos_small_round }
+          - { api: 36, image: '36', target: android-wear-signed, arch: x86_64, profile: wearos_large_round }
+          - { api: 36, image: '37.0', target: android-wear-signed, arch: x86_64, profile: wearos_small_round }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -85,10 +93,11 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - uses: ReactiveCircus/android-emulator-runner@e93c997dcab69054e999e3924af3d21c4a736e13 # v2.9.0
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: ${{ matrix.api }}
-          target: android-wear
+          system-image-api-level: ${{ matrix.image }}
+          target: ${{ matrix.target }}
           arch: ${{ matrix.arch }}
           profile: ${{ matrix.profile }}
           disable-animations: false
@@ -96,7 +105,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: captures-api${{ matrix.api }}-${{ matrix.profile }}
+          name: captures-api${{ matrix.image }}-${{ matrix.profile }}
           path: wear-captures
 
   telephone:
@@ -116,7 +125,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - uses: ReactiveCircus/android-emulator-runner@e93c997dcab69054e999e3924af3d21c4a736e13 # v2.9.0
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
           target: google_apis
