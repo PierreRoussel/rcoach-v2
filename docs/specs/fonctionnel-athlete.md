@@ -301,3 +301,19 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
 - **Priorité** : P0 | **Statut** : fait — Profil → Compte et sécurité → Aide & légal → « Supprimer mon compte » (`src/components/profile/AccountLegalSupportSection.tsx`, `src/lib/legal/delete-my-account.ts`)
 - **Description** : la suppression passe par la function `account-delete` (résiliation Stripe, suppression du compte, fichiers personnels). Si la function n'est pas encore déployée, l'application retombe sur la mutation `delete_my_account`. Un abonnement Google Play actif déclenche un avertissement avec le lien « Gérer mes abonnements Google Play », car RCoach ne peut pas le résilier.
 - **Critères d'acceptation** : voir SPEC-RGPD-005 (effacement) et SPEC-STORE-005 (page publique). e2e : `e2e/athlete/account-deletion-billing.spec.ts`, `e2e/public/account-deletion.spec.ts`.
+
+### SPEC-ATH-023 — Niveau de force à partager
+
+- **Priorité** : P1 | **Statut** : fait, sauf le contrôle sur un appareil Android réel
+  - Calcul : `src/lib/strength/` ; repères `strength-reference.ts`, régénérés par `scripts/build-strength-reference.py` (OpenPowerlifting, domaine public)
+  - Écrans : `src/components/strength/`, dans `StatsDashboard` et la page d'un exercice, hors de `PremiumGate`
+  - Partage : `src/lib/workout/share-image.ts`, `src/hooks/useStoryImage.ts` (aussi pour les stories de séance)
+- **Description** : l'athlète voit son niveau, de Débutant à Élite, au squat, au développé couché, au soulevé de terre et au total, selon son poids et son sexe, et en partage une image. Gratuit. Aucune migration : le résultat est calculé sur l'appareil et n'est pas enregistré.
+- **Critères d'acceptation** :
+  - [x] À charge égale, le niveau change selon le poids et le sexe (`strength-level.test.ts`).
+  - [x] Seules comptent les séries à la barre de 1 à 10 répétitions des 12 derniers mois, sur les six exercices du catalogue retenus.
+  - [x] Un compte gratuit voit et partage son niveau (`e2e/athlete/strength-level.spec.ts`).
+  - [x] La saisie rapide du sexe conserve l'âge, la taille et le tour de taille.
+  - [x] L'image ne montre ni poids, ni sexe, ni âge, et jamais charge et classement ensemble (`strength-story.test.ts`).
+  - [x] Aucun percentile sans source ne reste dans l'app.
+  - [ ] Sur un téléphone Android, l'image arrive bien dans WhatsApp ou Instagram, pour cette carte et pour les stories de séance (contrôle manuel).

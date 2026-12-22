@@ -152,7 +152,7 @@ export const WorkoutStoryPhoto = forwardRef<HTMLDivElement, WorkoutStoryPhotoPro
             }}
           >
             <span>{timelineCaption(model)}</span>
-            <span>rcoach.app</span>
+            <span>rcoach.fr</span>
           </div>
         </div>
       </div>
@@ -173,7 +173,7 @@ export const WorkoutStoryData = forwardRef<HTMLDivElement, { model: RecapModel }
     const score = wear ? model.effort!.score : model.load.score
     const record = model.bestRecord ?? model.bestSet
     // Une seule ligne (« Plus forte progression ») : à deux, la story 360×640
-    // débordait et coupait le pied (séries · durée · rcoach.app).
+    // débordait et coupait le pied (séries · durée · rcoach.fr).
     const topProgressions = [...model.progressions]
       .filter((row) => row.changePct > 0)
       .sort((a, b) => b.changePct - a.changePct)
@@ -308,7 +308,7 @@ export const WorkoutStoryData = forwardRef<HTMLDivElement, { model: RecapModel }
         ) : null}
         <div className="rcp-s-ft" style={{ marginTop: 'auto' }}>
           <span>{footer}</span>
-          <span>rcoach.app</span>
+          <span>rcoach.fr</span>
         </div>
       </div>
     )

@@ -9,7 +9,11 @@ async function runNutritionSync(
   nhost: ReturnType<typeof useAuth>['nhost'],
   queryClient: ReturnType<typeof useQueryClient>,
 ) {
-  await flushSyncQueue(nhost)
+  const sentWorkouts = await flushSyncQueue(nhost)
+  if (sentWorkouts > 0) {
+    // Séance faite hors ligne puis envoyée : historique, stats et niveau de force à relire.
+    await queryClient.invalidateQueries({ queryKey: ['workouts'] })
+  }
   await queryClient.invalidateQueries({ queryKey: ['nutrition-day'] })
   await queryClient.invalidateQueries({ queryKey: ['nutrition-hints'] })
   await queryClient.invalidateQueries({ queryKey: ['nutrition-log-history'] })

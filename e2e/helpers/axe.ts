@@ -37,10 +37,16 @@ function describeViolations(violations: AxeViolation[]): string {
 
 /**
  * Analyse axe-core de la page (WCAG 2.1 A/AA) et échoue sur toute violation non
- * couverte par une exclusion ciblée.
+ * couverte par une exclusion ciblée. `scope` : sélecteur CSS du seul bloc à analyser.
  */
-export async function expectNoAxeViolations(page: Page, exclusions: AxeExclusion[] = []): Promise<void> {
-  const results = await new AxeBuilder({ page }).withTags(WCAG21_AA_TAGS).analyze()
+export async function expectNoAxeViolations(
+  page: Page,
+  exclusions: AxeExclusion[] = [],
+  scope?: string,
+): Promise<void> {
+  const builder = new AxeBuilder({ page }).withTags(WCAG21_AA_TAGS)
+  if (scope) builder.include(scope)
+  const results = await builder.analyze()
   const violations = (results.violations as AxeViolation[])
     .map((violation) => ({
       ...violation,

@@ -2636,6 +2636,50 @@ export type WeightEntryInput = {
   source?: string
 }
 
+/** Séries candidates au niveau de force. `user_id` : un coach lit aussi les séances de ses clients. */
+export const LIST_STRENGTH_LEVEL_SETS = `
+  query StrengthLevelSets($userId: uuid!, $since: timestamptz!, $names: [String!]!) {
+    workout_exercises(
+      where: {
+        workout: {
+          user_id: { _eq: $userId }
+          ended_at: { _is_null: false }
+          started_at: { _gte: $since }
+        }
+        exercise: {
+          _or: [
+            { is_public: { _eq: true }, name: { _in: $names } }
+            { forked_from: { is_public: { _eq: true }, name: { _in: $names } } }
+          ]
+        }
+      }
+    ) {
+      id
+      equipment
+      workout {
+        id
+        started_at
+      }
+      exercise {
+        id
+        name
+        equipment
+        is_public
+        forked_from {
+          name
+          is_public
+        }
+      }
+      sets(where: { set_type: { _neq: "warmup" }, reps: { _gte: 1, _lte: 10 }, weight_kg: { _gt: 0 } }) {
+        id
+        weight_kg
+        reps
+        set_type
+      }
+    }
+  }
+`
+
 export const LIST_WEIGHT_ENTRIES = `
   query ListWeightEntries($userId: uuid!) {
     weight_entries(

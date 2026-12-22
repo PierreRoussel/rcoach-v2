@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
 
 import { ExerciseStatsPanel } from '@/components/stats/ExerciseStatsPanel'
+import { StrengthLevelCard } from '@/components/strength/StrengthLevelCard'
 import { PremiumGate } from '@/components/subscription/PremiumGate'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/design-system'
@@ -18,6 +19,7 @@ import { formatEquipmentLabel } from '@/lib/workout/exercise-labels'
 import { exercisePeriodToStatsWorkoutFetchPeriod } from '@/lib/stats/stats-workout-period'
 import { markStatsScrollToFeatured } from '@/lib/stats/scroll-to-featured'
 import { MUSCLE_GROUP_LABELS, normalizeMuscleGroup } from '@/lib/stats/muscle-groups'
+import { strengthCatalogName } from '@/lib/strength/strength-level'
 import { describeActionError } from '@/lib/ui/query-error'
 
 type ExerciseStatsSearch = {
@@ -105,6 +107,16 @@ function ExerciseStatsDetailPage() {
       currentPerformance: null,
     }
   }, [allExercises, catalogEntry, exerciseId])
+
+  // Copie modifiée : c'est l'original public qui désigne le mouvement.
+  const strengthExerciseName = useMemo(() => {
+    const exercise = allExercises.find((item) => item.id === exerciseId)
+    if (!exercise || (selectedEquipment ?? exercise.equipment) !== 'barbell') {
+      return null
+    }
+    const forkedFrom = allExercises.find((item) => item.id === exercise.forked_from_id)
+    return strengthCatalogName({ ...exercise, forked_from: forkedFrom })
+  }, [allExercises, exerciseId, selectedEquipment])
 
   const displayExerciseName = useExerciseDisplayName(
     exerciseMeta?.name,
@@ -195,6 +207,10 @@ function ExerciseStatsDetailPage() {
                 onSelect={setEquipment}
               />
             </div>
+          ) : null}
+
+          {strengthExerciseName ? (
+            <StrengthLevelCard exerciseCatalogName={strengthExerciseName} />
           ) : null}
 
           <PremiumGate

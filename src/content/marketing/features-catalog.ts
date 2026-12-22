@@ -126,6 +126,16 @@ export const MARKETING_FEATURES_CATALOG: CatalogFeature[] = [
     bullets: ['PR par exercice', 'Médailles de records', 'Volume cumulé suivi'],
   },
   {
+    id: 'strength-level',
+    title: 'Niveau de force',
+    description: 'Votre niveau au squat, au développé couché et au soulevé de terre, à partager.',
+    longDescription:
+      'De Débutant à Élite, selon votre poids et votre sexe, avec des repères issus de compétiteurs de force athlétique (données OpenPowerlifting). Partagez-le en image, sans montrer votre poids.',
+    tier: 'free',
+    category: 'musculation',
+    bullets: ['Six niveaux par mouvement', 'Charge à atteindre pour le suivant', 'Image au format story'],
+  },
+  {
     id: 'exercise-library',
     title: 'Bibliothèque d’exercices',
     description: 'Exercices intégrés et possibilité d’en créer pour votre pratique.',
