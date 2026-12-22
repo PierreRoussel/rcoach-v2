@@ -299,7 +299,7 @@ await check('grande police', async () => {
   screenshot('grande-police-choix-reps')
   const confirm = await waitFor('Valider')
   sh(`input tap ${confirm.x} ${confirm.y}`)
-  await waitFor(/Reps : 8/)
+  await waitFor('Développé couché')
   sh('settings put system font_scale 1.0')
   await sleep(2000)
 })

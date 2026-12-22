@@ -16,6 +16,12 @@ object WearSessionBridge {
 
     val snapshots: SharedFlow<JSONObject> = _snapshots.asSharedFlow()
 
+    /** `true` si ce snapshot (même horodatage téléphone) est déjà le dernier diffusé. */
+    fun isCurrent(snapshot: JSONObject): Boolean {
+        val last = snapshots.replayCache.lastOrNull() ?: return false
+        return last.optText("updatedAt") == snapshot.optText("updatedAt")
+    }
+
     fun emitSnapshot(snapshotJson: JSONObject) {
         _snapshots.tryEmit(snapshotJson)
     }

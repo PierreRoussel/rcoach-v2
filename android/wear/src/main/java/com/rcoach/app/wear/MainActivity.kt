@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.Wearable
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +28,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import org.json.JSONObject
@@ -44,6 +47,7 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         registerWearCapability()
+        keepSnapshotFresh()
         setContent {
             MaterialTheme {
                 ProvideWearSyncRepository {
@@ -51,12 +55,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        // Au retour de veille ou d'une autre app : relit le dernier état publié par le téléphone.
-        refreshLatestWorkoutSnapshot()
     }
 
     /**
@@ -92,32 +90,49 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun refreshLatestWorkoutSnapshot() {
+    /**
+     * App au premier plan : relit l'état publié par le téléphone à la reprise, puis régulièrement.
+     * Filet de sécurité si une notification du Data Layer se perd (constaté sur Wear OS 7).
+     */
+    private fun keepSnapshotFresh() {
         lifecycleScope.launch {
-            try {
-                val items = Wearable.getDataClient(this@MainActivity)
-                    .getDataItems(Uri.parse("wear://*/rcoach/workout_snapshot"))
-                    .await()
-
-                val latest = items.maxByOrNull { item ->
-                    DataMapItem.fromDataItem(item).dataMap.getLong("updatedAt", 0L)
-                } ?: return@launch
-
-                val snapshotJson = DataMapItem.fromDataItem(latest).dataMap
-                    .getString("snapshotJson")
-                    ?: return@launch
-
-                val snapshot = JSONObject(snapshotJson)
-                // Séance terminée pendant que l'app était fermée : retire aussi l'indicateur.
-                WearOngoingSession.handleSnapshot(this@MainActivity, snapshot)
-                WearSessionBridge.emitSnapshot(snapshot)
-            } catch (_: Exception) {
-                // Pas de snapshot en cache — normal hors séance.
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                while (true) {
+                    refreshLatestWorkoutSnapshot()
+                    delay(SNAPSHOT_REFRESH_MS)
+                }
             }
         }
     }
 
+    private suspend fun refreshLatestWorkoutSnapshot() {
+        try {
+            val items = Wearable.getDataClient(this)
+                .getDataItems(Uri.parse("wear://*/rcoach/workout_snapshot"))
+                .await()
+            val snapshotJson = try {
+                items.map { DataMapItem.fromDataItem(it).dataMap }
+                    .maxByOrNull { it.getLong("updatedAt", 0L) }
+                    ?.getString("snapshotJson")
+            } finally {
+                items.release()
+            } ?: return
+
+            val snapshot = JSONObject(snapshotJson)
+            // Déjà affiché : ne pas écraser le poids ou les reps en cours de modification.
+            if (WearSessionBridge.isCurrent(snapshot)) return
+            // Séance terminée pendant que l'app était fermée : retire aussi l'indicateur.
+            WearOngoingSession.handleSnapshot(this, snapshot)
+            WearSessionBridge.emitSnapshot(snapshot)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Pas de snapshot en cache — normal hors séance.
+        }
+    }
+
     companion object {
+        private const val SNAPSHOT_REFRESH_MS = 5_000L
         private const val WEAR_CAPABILITY = "rcoach_wear"
     }
 }
