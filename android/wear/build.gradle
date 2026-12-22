@@ -58,6 +58,11 @@ android {
                 signingConfig signingConfigs.release
             }
         }
+        // Copie conforme de `release` (R8 compris) + un récepteur qui simule le téléphone, pour
+        // tester la réception des séances sur émulateur (scripts/wear-emulator-check.mjs). Jamais publiée.
+        qa {
+            initWith release
+        }
     }
 
     // Wear OS (Pixel Watch 2 inclus) : préférer l'extraction classique des .so plutôt que
