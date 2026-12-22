@@ -33,6 +33,10 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
       {
         "id": "decrire-son-repas-en-une-phrase",
         "title": "Décrire son repas en une phrase"
+      },
+      {
+        "id": "prendre-son-repas-en-photo",
+        "title": "Prendre son repas en photo"
       }
     ]
   },

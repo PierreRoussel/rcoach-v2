@@ -4302,6 +4302,23 @@ export const UPDATE_MY_HEART_RATE_SETTINGS = `
   }
 `
 
+/** Aliments du référentiel IA (`food-reference.ts`), chargés en une seule requête. */
+export const GET_AI_REFERENCE_FOODS = `
+  query GetAiReferenceFoods($ciqualCodes: [String!]!, $catalogSlugs: [String!]!) {
+    foods(
+      where: {
+        _or: [
+          { source: { _eq: ciqual }, ciqual_code: { _in: $ciqualCodes } }
+          { source: { _eq: rcoach }, catalog_slug: { _in: $catalogSlugs } }
+        ]
+      }
+    ) {
+${FOOD_SEARCH_FIELDS}
+      catalog_slug
+    }
+  }
+`
+
 /** Analyses IA consommées depuis `$since` (minuit Europe/Paris) pour une feature. */
 export const GET_AI_USAGE_TODAY = `
   query GetAiUsageToday($feature: String!, $since: timestamptz!) {

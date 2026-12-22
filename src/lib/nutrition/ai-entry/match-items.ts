@@ -4,6 +4,12 @@
  * repli « Saisie rapide ». Fonctions pures, la recherche est injectée.
  */
 import type { AiMealItem } from '@/lib/nutrition/ai-entry/contract'
+import {
+  findFoodReference,
+  OIL_REFERENCE_KEY,
+  referencePortionGrams,
+  type FoodReference,
+} from '@/lib/nutrition/ai-entry/food-reference'
 import type { AiMealMatch } from '@/lib/nutrition/ai-entry/types'
 import { mapFoodToSearchResult } from '@/lib/nutrition/food-search-result'
 import {
@@ -88,6 +94,63 @@ export function estimateItemGrams(item: AiMealItem, food: Food | null): GramsEst
   return { grams: Math.max(1, Math.round(grams)), estimated }
 }
 
+/** Unités où « 1 » désigne bien `unitG` : une tranche de baguette n'est pas une baguette. */
+const SLICE_KEYS = new Set([
+  'pain',
+  'pain_complet',
+  'pain_de_mie',
+  'jambon_blanc',
+  'jambon_cru',
+  'saumon_fume',
+])
+const MEASURED_UNITS = new Set<AiMealItem['unit']>(['g', 'ml', 'cuillere_soupe', 'cuillere_cafe'])
+
+function countedUnitGrams(item: AiMealItem, reference: FoodReference | null) {
+  // Produit de marque : sa propre portion (« 1 pot (150 g) ») est plus juste.
+  if (!reference?.unitG || item.brand) return null
+  if (item.unit === 'unite' || item.unit === 'pot') return reference.unitG
+  return item.unit === 'tranche' && SLICE_KEYS.has(reference.key) ? reference.unitG : null
+}
+
+function roundVisualGrams(grams: number) {
+  const step = grams < 100 ? 5 : 10
+  return Math.max(step, Math.round(grams / step) * step)
+}
+
+export type ResolvedGrams = GramsEstimate & { unusual: boolean }
+
+/**
+ * Grammes d'un aliment : seule fonction de calcul, commune au texte et à la photo.
+ * Sans `gramsSource` (ancienne fonction serveur), règle historique inchangée.
+ */
+export function resolveItemGrams(item: AiMealItem, food: Food | null): ResolvedGrams {
+  const reference = findFoodReference(item.foodKey)
+
+  if (item.gramsSource === 'visual') {
+    const grams = roundVisualGrams(item.gramsEstimate)
+    const unusual = Boolean(
+      reference && (grams < reference.portionsG[0] * 0.5 || grams > reference.portionsG[2] * 1.5),
+    )
+    return { grams, estimated: true, unusual }
+  }
+
+  if (item.gramsSource === 'portion') {
+    const grams = reference
+      ? item.quantity * referencePortionGrams(reference, item.portion)
+      : item.gramsEstimate
+    return { grams: Math.max(1, Math.round(grams)), estimated: true, unusual: false }
+  }
+
+  if (item.gramsSource && !MEASURED_UNITS.has(item.unit)) {
+    const unitGrams = countedUnitGrams(item, reference)
+    if (unitGrams) {
+      return { grams: Math.max(1, Math.round(item.quantity * unitGrams)), estimated: false, unusual: false }
+    }
+  }
+
+  return { ...estimateItemGrams(item, food), unusual: false }
+}
+
 export function foodKcalForGrams(food: Food, grams: number) {
   return scaleNutrientsPer100g(food, { mode: 'grams', quantityG: grams }).calories
 }
@@ -139,9 +202,30 @@ export function rankFoodsForItem(
   )
 }
 
+/** Le produit trouvé est bien de la marque citée (« Danone » ↔ « Danone, Activia »). */
+function isOfBrand(food: Food | undefined, brand: string) {
+  const wanted = normalizeFoodSearchQuery(brand)
+  return Boolean(wanted) && normalizeFoodSearchQuery(food?.brand ?? '').includes(wanted)
+}
+
+/** Fiches à 0 ou 1 kcal (données manquantes) écartées des alternatives d'un aliment calorique. */
+const EMPTY_FOOD_MAX_KCAL = 5
+const CALORIC_FOOD_MIN_KCAL = 20
+
+/** Aliment du référentiel en premier, la recherche ne fournit que les alternatives. */
+export function rankWithReference(referenceFood: Food, ranked: Food[]): Food[] {
+  const caloric = referenceFood.calories > CALORIC_FOOD_MIN_KCAL
+  return [
+    referenceFood,
+    ...ranked.filter(
+      (food) => food.id !== referenceFood.id && !(caloric && food.calories < EMPTY_FOOD_MAX_KCAL),
+    ),
+  ]
+}
+
 export function buildAiMealMatch(item: AiMealItem, ranked: Food[], key: string): AiMealMatch {
   const food = ranked[0] ?? null
-  const { grams, estimated } = estimateItemGrams(item, food)
+  const { grams, estimated, unusual } = resolveItemGrams(item, food)
   return {
     key,
     item,
@@ -152,7 +236,15 @@ export function buildAiMealMatch(item: AiMealItem, ranked: Food[], key: string):
     needsReview: item.confidence < AI_MEAL_LOW_CONFIDENCE || estimated,
     selected: Boolean(food),
     quickEntry: false,
+    unusualPortion: unusual,
   }
+}
+
+/** Kcal d'une saisie rapide : suivent les grammes si l'IA a donné une densité. */
+function quickEntryKcal(item: AiMealItem, grams: number) {
+  return Math.round(
+    item.kcal100Estimate == null ? (item.estimatedKcal ?? 0) : (item.kcal100Estimate * grams) / 100,
+  )
 }
 
 export function setMatchGrams(match: AiMealMatch, grams: number): AiMealMatch {
@@ -160,8 +252,13 @@ export function setMatchGrams(match: AiMealMatch, grams: number): AiMealMatch {
   return {
     ...match,
     grams: safe,
-    kcal: match.food ? foodKcalForGrams(match.food, safe) : match.kcal,
+    kcal: match.food
+      ? foodKcalForGrams(match.food, safe)
+      : match.quickEntry
+        ? quickEntryKcal(match.item, safe)
+        : match.kcal,
     needsReview: false,
+    unusualPortion: false,
   }
 }
 
@@ -170,7 +267,7 @@ export function setMatchFood(match: AiMealMatch, food: Food): AiMealMatch {
   const pool = [match.food, ...match.alternatives].filter(
     (candidate): candidate is Food => Boolean(candidate) && candidate!.id !== food.id,
   )
-  const grams = match.food ? match.grams : estimateItemGrams(match.item, food).grams
+  const grams = match.food ? match.grams : resolveItemGrams(match.item, food).grams
   return {
     ...match,
     food,
@@ -187,7 +284,7 @@ export function setMatchQuickEntry(match: AiMealMatch): AiMealMatch {
   return {
     ...match,
     food: null,
-    kcal: Math.round(match.item.estimatedKcal ?? 0),
+    kcal: quickEntryKcal(match.item, match.grams),
     selected: true,
     quickEntry: true,
   }
@@ -199,6 +296,49 @@ export function summarizeAiMealMatches(matches: AiMealMatch[]) {
     count: selected.length,
     kcal: Math.round(selected.reduce((total, match) => total + match.kcal, 0)),
   }
+}
+
+const FAT_QUESTION_GROUPS = new Set(['feculent', 'proteine', 'legume'])
+const FAT_INCLUDED_GROUPS = new Set(['matiere_grasse', 'plat'])
+
+/** « Huile ou beurre ajouté ? » : plat à cuisiner sans aucune matière grasse reconnue. */
+export function shouldAskAddedFat(matches: AiMealMatch[]) {
+  const groups = matches
+    .filter((match) => match.selected)
+    .flatMap((match) => findFoodReference(match.item.foodKey)?.group ?? [])
+  return (
+    groups.some((group) => FAT_QUESTION_GROUPS.has(group)) &&
+    !groups.some((group) => FAT_INCLUDED_GROUPS.has(group))
+  )
+}
+
+export const ADDED_FAT_OPTIONS = [
+  { label: '1 c. à café', grams: 5 },
+  { label: '1 c. à soupe', grams: 14 },
+] as const
+
+const OIL_KCAL_100 = 900
+
+/** Ligne d'huile ajoutée depuis la revue, sans appel IA. */
+export function buildAddedFatMatch(grams: number, oil: Food | null): AiMealMatch {
+  const match = buildAiMealMatch(
+    {
+      label: 'huile ajoutée',
+      quantity: grams,
+      unit: 'g',
+      gramsEstimate: grams,
+      searchQuery: "huile d'olive",
+      confidence: 1,
+      estimatedKcal: null,
+      foodKey: OIL_REFERENCE_KEY,
+      gramsSource: 'explicit',
+      portion: null,
+      kcal100Estimate: OIL_KCAL_100,
+    },
+    oil ? [oil] : [],
+    'added-fat',
+  )
+  return oil ? match : setMatchQuickEntry(match)
 }
 
 export type FoodSearchFn = (query: string) => Promise<Food[]>
@@ -217,14 +357,42 @@ async function mapWithConcurrency<T, R>(items: T[], limit: number, run: (item: T
   return results
 }
 
+/** Charge en une requête les aliments du référentiel, indexés par clé. */
+export type ReferenceFoodsLoader = (references: FoodReference[]) => Promise<Map<string, Food>>
+
+export async function loadItemReferenceFoods(items: AiMealItem[], load?: ReferenceFoodsLoader) {
+  const references = new Map<string, FoodReference>()
+  for (const item of items) {
+    const reference = findFoodReference(item.foodKey)
+    if (reference) references.set(reference.key, reference)
+  }
+  if (!load || references.size === 0) return new Map<string, Food>()
+  // L'huile est chargée en même temps : la question sur la matière grasse n'attend rien.
+  const oil = findFoodReference(OIL_REFERENCE_KEY)
+  if (oil) references.set(oil.key, oil)
+  // Serveur pas encore à jour ou erreur réseau : repli sur la recherche, sans bloquer.
+  return load([...references.values()]).catch(() => new Map<string, Food>())
+}
+
 /** Cherche chaque aliment dans le catalogue et construit les lignes de revue. */
 export async function matchAiMealItems(
   items: AiMealItem[],
-  options: { search: FoodSearchFn; personal: PersonalFoodSearchCandidate[]; userId?: string | null },
+  options: {
+    search: FoodSearchFn
+    personal: PersonalFoodSearchCandidate[]
+    userId?: string | null
+    referenceFoods?: Map<string, Food>
+  },
 ): Promise<AiMealMatch[]> {
   return mapWithConcurrency(items, SEARCH_CONCURRENCY, async (item, index) => {
-    const foods = await options.search(item.searchQuery).catch(() => [])
-    const ranked = rankFoodsForItem(item, foods, options.personal, options.userId)
-    return buildAiMealMatch(item, ranked, `${index}-${item.searchQuery}`)
+    const key = `${index}-${item.searchQuery}`
+    const reference = findFoodReference(item.foodKey)
+    const referenceFood = reference ? options.referenceFoods?.get(reference.key) : undefined
+    // Marque citée ou lisible : recherche du produit, l'aliment générique sert de repli.
+    const query = item.brand ? item.searchQuery : (reference?.canonicalQuery ?? item.searchQuery)
+    const foods = await options.search(query).catch(() => [])
+    const ranked = rankFoodsForItem({ searchQuery: query }, foods, options.personal, options.userId)
+    const useReference = referenceFood && !(item.brand && isOfBrand(ranked[0], item.brand))
+    return buildAiMealMatch(item, useReference ? rankWithReference(referenceFood, ranked) : ranked, key)
   })
 }

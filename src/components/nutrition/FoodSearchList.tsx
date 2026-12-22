@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Barcode, Clock, History, Leaf, Plus, Sparkles, Star, Utensils } from 'lucide-react'
+import { Barcode, Camera, Clock, History, Leaf, Plus, Sparkles, Star, Utensils } from 'lucide-react'
 
 import { FoodCookingStatePill } from '@/components/nutrition/FoodCookingStatePill'
 import { Button } from '@/components/ui/button'
@@ -207,12 +207,15 @@ export function FoodQuickActions({
   mealType,
   onScan,
   onDescribe,
+  onPhoto,
 }: {
   date: string
   mealType: MealType
   onScan?: () => void
   /** Saisie assistée IA (texte libre). */
   onDescribe?: () => void
+  /** Saisie assistée IA (photo du repas). */
+  onPhoto?: () => void
 }) {
   const tonalClass = 'min-h-12 flex-1 rounded-3xl px-4 text-sm font-semibold'
 
@@ -230,17 +233,27 @@ export function FoodQuickActions({
         </Link>
       </Button>
     </div>
-    {onDescribe ? (
-      <Button
-        type="button"
-        variant="tonal"
-        className="min-h-12 w-full rounded-3xl px-4 text-sm font-semibold"
-        onClick={onDescribe}
-        data-testid="ai-meal-open"
-      >
-        <Sparkles className="size-[18px]" strokeWidth={1.75} />
-        Décrire mon repas
-      </Button>
+    {onDescribe || onPhoto ? (
+      <div className="flex gap-3">
+        {onDescribe ? (
+          <Button type="button" variant="tonal" className={tonalClass} onClick={onDescribe} data-testid="ai-meal-open">
+            <Sparkles className="size-[18px]" strokeWidth={1.75} />
+            Décrire mon repas
+          </Button>
+        ) : null}
+        {onPhoto ? (
+          <Button
+            type="button"
+            variant="tonal"
+            className={tonalClass}
+            onClick={onPhoto}
+            data-testid="ai-meal-photo-open"
+          >
+            <Camera className="size-[18px]" strokeWidth={1.75} />
+            Photo du repas
+          </Button>
+        ) : null}
+      </div>
     ) : null}
     </div>
   )

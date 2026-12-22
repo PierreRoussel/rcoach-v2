@@ -28,7 +28,7 @@ Constat effectué sur la base `a308d29` (17/12/2026), mis à jour sur `chore/nig
 | Social | amis, posts du fil (photo, légende), messages de motivation | `friendships`, `feed_posts` (`photo_file_id`), `friend_motivations`, bucket `feed-photos` | Non, sauf contenu publié |
 | Données saisies par le coach | prénom, nom, **date de naissance**, téléphone, email de contact, montants facturés | `coach_clients` (migration `1765790000000_coach_client_identity_billing`), `coach_client_charges` | Non (identité et financier) |
 | Facturation | statut d'abonnement, fournisseur, référence, motif de résiliation | `subscriptions`, `subscription_cancellation_feedback` | Non |
-| IA | contenu soumis (photos, texte, tableur, texte de repas) **transmis puis non conservé** ; compteurs d'usage | `session_imports` (métadonnées), `ai_usage_events` | Variable, selon le contenu |
+| IA | contenu soumis (photos, texte, tableur, texte et photo de repas) **transmis puis non conservé** ; compteurs d'usage | `session_imports` (métadonnées), `ai_usage_events` (date, type, statut, modèle, tokens, coût) | Variable, selon le contenu |
 | Agents externes (MCP) | jetons hachés, journal d'audit des outils appelés | `agent_access_tokens`, `agent_refresh_tokens`, `agent_audit_logs` | Non (mais ces agents donnent accès aux données ci-dessus) |
 | Support | sujet, message | `support_requests` | Variable |
 
@@ -48,7 +48,7 @@ Le registre de l'art. 30 RGPD n'existe pas dans le dépôt. Le tableau ci-dessou
 | T6 | Relation coach / athlète | Suivi sportif par un coach | Contrat entre coach et athlète ; consentement pour le partage de santé | Athlètes, coachs | Coach | Durée de la relation, puis voir RGPD-010 |
 | T7 | Fiche client tenue par le coach (identité, facturation manuelle) | Gestion de clientèle du coach | Intérêt légitime ou contrat **du coach** (RCoach agit alors comme sous-traitant) | Athlètes (y compris non inscrits) | Coach | À définir par le coach (à cadrer dans le DPA) |
 | T8 | Abonnement Premium | Facturation | Contrat ; obligation légale (comptabilité) | Athlètes | Stripe, Google Play | 10 ans pour les pièces comptables (C. com. L123-22) |
-| T9 | Import IA de séance / saisie de repas IA | Fonctionnalité optionnelle | Consentement (action explicite) | Athlètes | Anthropic (États-Unis) | Contenu non conservé ; compteurs : durée du compte |
+| T9 | Import IA de séance / saisie de repas IA (texte ou photo) | Fonctionnalité optionnelle | Consentement (action explicite) | Athlètes | Anthropic (États-Unis) | Contenu non conservé ; compteurs : durée du compte |
 | T10 | Réseau social (amis, fil, motivations) | Fonctionnalité sociale | Contrat | Athlètes | Amis acceptés | Durée du compte |
 | T11 | Emails transactionnels (invitations, événements coach) | Notifications | Contrat | Athlètes, invités non inscrits | **Resend** ; Nhost (emails d'authentification) | Journaux du prestataire |
 | T12 | Accès d'agents IA tiers (OAuth / MCP) | Intégration choisie par l'utilisateur | Consentement (autorisation OAuth) | Athlètes | Client OAuth autorisé par l'utilisateur | Jetons : jusqu'à révocation ; audit : à définir |

@@ -5,16 +5,10 @@
  * Quota : 3 analyses réussies / jour (Europe/Paris) / utilisateur (ai_usage_events).
  * Le texte n'est ni stocké ni journalisé.
  */
-import type Anthropic from '@anthropic-ai/sdk'
-
 import { readBearerToken, readUserIdFromAccessToken } from '../_billing/auth.ts'
 import { graphqlAdminRequest } from '../_exercise/hasura.ts'
 import { consumePersistentRateLimit, rateLimitKey } from '../_agent/rate-limit.ts'
-import {
-  AI_FUNCTIONS_MODEL,
-  isAnthropicUnavailableError,
-  sharedAnthropicClient,
-} from '../_shared/anthropic.ts'
+import { sharedAnthropicClient } from '../_shared/anthropic.ts'
 import { applyFunctionCors, handleFunctionCorsPreflight } from '../_shared/cors.ts'
 import {
   handleMealText,
@@ -22,11 +16,7 @@ import {
   UNAVAILABLE_MESSAGE,
   type MealTextRequest,
 } from '../_meal-text/handler.ts'
-import {
-  buildMealTextUserMessage,
-  MEAL_TEXT_OUTPUT_SCHEMA,
-  MEAL_TEXT_SYSTEM_PROMPT,
-} from '../_meal-text/prompt.ts'
+import { analyzeMealText } from '../_meal-text/analyze.ts'
 import { AI_MEAL_TEXT_FEATURE } from '../../src/lib/nutrition/ai-entry/contract.ts'
 
 type FunctionRequest = {
@@ -43,8 +33,6 @@ type FunctionResponse = {
   send?: (body?: string) => void
   end?: () => void
 }
-
-const MODEL_TIMEOUT_MS = 9_000
 
 async function readUserId(headers: FunctionRequest['headers']) {
   const token = readBearerToken(headers)
@@ -87,38 +75,10 @@ async function releaseUsage(reservationId: string) {
 async function analyze(input: MealTextRequest) {
   const client = sharedAnthropicClient()
   if (!client) throw new MealTextError(503, UNAVAILABLE_MESSAGE)
-
-  try {
-    const response = await client.beta.messages.create(
-      {
-        model: AI_FUNCTIONS_MODEL,
-        max_tokens: 4000,
-        output_config: {
-          effort: 'low',
-          format: { type: 'json_schema', schema: MEAL_TEXT_OUTPUT_SCHEMA },
-        },
-        system: [
-          { type: 'text', text: MEAL_TEXT_SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } },
-        ],
-        messages: [{ role: 'user', content: buildMealTextUserMessage(input.text, input.mealType) }],
-      } as Anthropic.Beta.MessageCreateParamsNonStreaming,
-      { timeout: MODEL_TIMEOUT_MS, maxRetries: 0 },
-    )
-
-    if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') {
-      throw new MealTextError(422, UNAVAILABLE_MESSAGE)
-    }
-
-    return response.content
-      .flatMap((block) => (block.type === 'text' ? [block.text] : []))
-      .join('')
-  } catch (error) {
-    if (error instanceof MealTextError) throw error
-    throw new MealTextError(isAnthropicUnavailableError(error) ? 503 : 502, UNAVAILABLE_MESSAGE)
-  }
+  return analyzeMealText(client, input)
 }
 
-export default async function analyzeMealText(req: FunctionRequest, res: FunctionResponse) {
+export default async function analyzeMealTextFunction(req: FunctionRequest, res: FunctionResponse) {
   if (handleFunctionCorsPreflight(req, res)) return
   applyFunctionCors(req, res)
 

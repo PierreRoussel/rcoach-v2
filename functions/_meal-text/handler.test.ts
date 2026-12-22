@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { aiMealAnalysisSchema, startOfParisDay } from '../../src/lib/nutrition/ai-entry/contract.ts'
 import { handleMealText, MealTextError, parseMealTextRequest, type MealTextDeps } from './handler.ts'
-import { MEAL_TEXT_OUTPUT_SCHEMA } from './prompt.ts'
+import { MEAL_ANALYSIS_OUTPUT_SCHEMA } from '../_meal-analysis/prompt.ts'
 
 const item = {
   label: 'riz',
@@ -54,6 +54,19 @@ describe('handleMealText', () => {
     expect(result.status).toBe(200)
     expect(result.body).toMatchObject({ items: [item], remaining: 2 })
     expect(usage).toHaveLength(1)
+  })
+
+  it('garde une clé du référentiel et remplace une clé inventée par null', async () => {
+    const items = [
+      { ...item, foodKey: 'riz_blanc', gramsSource: 'explicit', kcal100Estimate: 130 },
+      { ...item, foodKey: 'licorne', gramsSource: 'visual', kcal100Estimate: 210 },
+    ]
+    const { deps: d } = deps({ analyze: async () => JSON.stringify({ items }) })
+    const { body } = await handleMealText(d, request)
+    expect(body.items).toMatchObject([
+      { foodKey: 'riz_blanc', gramsSource: 'explicit', kcal100Estimate: null },
+      { foodKey: null, gramsSource: 'portion', kcal100Estimate: 210 },
+    ])
   })
 
   it('compte 0 aliment comme une analyse réussie', async () => {
@@ -131,9 +144,9 @@ describe('startOfParisDay', () => {
   })
 })
 
-describe('MEAL_TEXT_OUTPUT_SCHEMA', () => {
+describe('MEAL_ANALYSIS_OUTPUT_SCHEMA', () => {
   it('reste aligné sur le schéma zod', () => {
-    const required = MEAL_TEXT_OUTPUT_SCHEMA.properties.items.items.required
+    const required = MEAL_ANALYSIS_OUTPUT_SCHEMA.properties.items.items.required
     expect([...required].sort()).toEqual(Object.keys(aiMealAnalysisSchema.shape.items.element.shape).sort())
   })
 })

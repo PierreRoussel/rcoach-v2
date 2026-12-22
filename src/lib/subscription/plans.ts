@@ -2,6 +2,7 @@ import {
   PREMIUM_ANNUAL_PRICE_CENTS,
   PREMIUM_MONTHLY_PRICE_CENTS,
 } from '@/lib/admin/subscription-mrr-cents'
+import { FREE_LIFETIME_MEAL_PHOTOS, PREMIUM_MONTHLY_MEAL_PHOTOS } from '@/lib/nutrition/ai-entry/contract'
 import type { PremiumFeature } from '@/lib/subscription/entitlements'
 
 export type BillingPeriod = 'monthly' | 'annual'
@@ -40,6 +41,7 @@ export const PREMIUM_PLAN: PlanDefinition = {
     'Projection de fin d’objectif',
     'Coach dynamique anti-stagnation',
     'Conseils nutrition personnalisés',
+    `Calories par photo : ${PREMIUM_MONTHLY_MEAL_PHOTOS} repas par mois`,
     'Couleurs d’accent Premium et badge sur votre avatar',
   ],
   entitlements: [
@@ -88,6 +90,12 @@ export const COMPARE_FEATURES = [
     premium: true,
   },
   { id: 'nutrition_advice', label: 'Conseils nutrition', free: false, premium: 'Illimité' },
+  {
+    id: 'meal_photo',
+    label: 'Calories par photo',
+    free: `${FREE_LIFETIME_MEAL_PHOTOS} offertes`,
+    premium: `${PREMIUM_MONTHLY_MEAL_PHOTOS} par mois`,
+  },
   { id: 'themes', label: 'Couleurs d’accent Premium', free: false, premium: true },
   { id: 'badge', label: 'Badge Pro sur l’avatar', free: false, premium: true },
 ] as const

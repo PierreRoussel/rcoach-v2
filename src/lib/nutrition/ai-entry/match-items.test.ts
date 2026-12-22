@@ -2,13 +2,17 @@ import { describe, expect, it } from 'vitest'
 
 import type { AiMealItem } from '@/lib/nutrition/ai-entry/contract'
 import {
+  buildAddedFatMatch,
   buildAiMealMatch,
   estimateItemGrams,
   matchAiMealItems,
+  loadItemReferenceFoods,
   rankFoodsForItem,
+  resolveItemGrams,
   setMatchFood,
   setMatchGrams,
   setMatchQuickEntry,
+  shouldAskAddedFat,
   summarizeAiMealMatches,
 } from '@/lib/nutrition/ai-entry/match-items'
 import {
@@ -16,6 +20,8 @@ import {
   extractFoodSearchTokens,
   foodSearchTokenMatches,
 } from '@/lib/nutrition/food-search-tokens'
+import { findFoodReference } from '@/lib/nutrition/ai-entry/food-reference'
+import { indexReferenceFoods } from '@/lib/nutrition/ai-entry/reference-foods'
 import type { PersonalFoodSearchCandidate } from '@/lib/nutrition/personal-food-search'
 import type { Food } from '@/lib/nutrition/types'
 
@@ -243,5 +249,152 @@ describe('édition des lignes', () => {
   it('totalise les lignes cochées', () => {
     const none = buildAiMealMatch(item('inconnu'), [], 'n')
     expect(summarizeAiMealMatches([base, none, { ...base, selected: false }])).toEqual({ count: 1, kcal: 195 })
+  })
+})
+
+describe('référentiel commun texte / photo', () => {
+  const row = (name: string, calories: number, id: { ciqual_code?: string; catalog_slug?: string }) => ({
+    ...food(name, { calories, ciqual_code: null, ...(id.ciqual_code ? { ciqual_code: id.ciqual_code } : {}) }),
+    catalog_slug: id.catalog_slug ?? null,
+  })
+  const ROWS = [
+    row('Riz blanc, cuit, sans sel ajouté', 155, { ciqual_code: '9104' }),
+    row('Pâtes sèches, standard, cuites, sans sel ajouté', 167, { ciqual_code: '9811' }),
+    row('Fromage blanc, nature, 2-3% MG', 76, { ciqual_code: '19646' }),
+    row('Boeuf, steak haché 15% MG cuit', 239, { ciqual_code: '6255' }),
+    row('Yaourt ou lait fermenté, nature', 50, { ciqual_code: '19593' }),
+    row("Huile d'olive", 900, { catalog_slug: 'huile-olive' }),
+  ]
+  const load = async (references: Parameters<typeof indexReferenceFoods>[0]) => indexReferenceFoods(references, ROWS)
+
+  async function match(items: AiMealItem[], search = fakeSearch) {
+    const referenceFoods = await loadItemReferenceFoods(items, load)
+    return matchAiMealItems(items, { search, personal: [], userId: USER_ID, referenceFoods })
+  }
+
+  it('mêmes aliments et mêmes poids par texte ou par photo : mêmes kcal', async () => {
+    const text = [
+      item('spaghetti cuits', { label: 'spaghettis', foodKey: 'pates', quantity: 180, gramsEstimate: 200, gramsSource: 'explicit' }),
+      item('steak haché', { foodKey: 'steak_hache', quantity: 125, gramsEstimate: 100, gramsSource: 'explicit' }),
+    ]
+    const photo = [
+      item('pâtes', { label: 'pâtes', foodKey: 'pates', quantity: 180, gramsEstimate: 260, gramsSource: 'explicit', confidence: 0.7 }),
+      item('steak haché cuit', { foodKey: 'steak_hache', quantity: 125, gramsEstimate: 140, gramsSource: 'explicit' }),
+    ]
+    const pick = (matches: Awaited<ReturnType<typeof match>>) =>
+      matches.map(({ food: matched, grams, kcal }) => ({ id: matched?.id, grams, kcal }))
+    const fromText = pick(await match(text))
+    expect(fromText).toEqual(pick(await match(photo)))
+    expect(fromText.map(({ kcal }) => Math.round(kcal))).toEqual([301, 299])
+  })
+
+  it.each([
+    ['pâtes cuites', 'pates', 167],
+    ['spaghetti cuits', 'pates', 167],
+    ['riz cuit', 'riz_blanc', 155],
+    ['fromage blanc', 'fromage_blanc', 76],
+    ['steak haché cuit', 'steak_hache', 239],
+  ])('« %s » garde l’aliment de la clé %s malgré une recherche trompeuse', async (query, foodKey, kcal100) => {
+    const misleading = async () => [food('Fromage à pâte pressée cuite', { calories: 396 })]
+    const [line] = await match([item(query, { foodKey, gramsSource: 'explicit' })], misleading)
+    expect(line).toMatchObject({ kcal: kcal100, needsReview: false })
+    expect(line!.alternatives.map(({ name }) => name)).toEqual(['Fromage à pâte pressée cuite'])
+  })
+
+  it('écarte les fiches vides des alternatives', async () => {
+    const search = async () => [food('Pâtes sans valeurs', { calories: 0 }), food('Pâtes fraîches, cuites', { calories: 150 })]
+    const [line] = await match([item('pâtes cuites', { foodKey: 'pates', gramsSource: 'explicit' })], search)
+    expect(line!.alternatives.map(({ name }) => name)).toEqual(['Pâtes fraîches, cuites'])
+  })
+
+  it('marque trouvée : elle l’emporte sur la clé ; introuvable : aliment générique', async () => {
+    const branded = item('yaourt nature Danone', { foodKey: 'yaourt_nature', brand: 'Danone', quantity: 1, unit: 'pot', gramsSource: 'count' })
+    const [found] = await match([branded])
+    expect(found).toMatchObject({ grams: 125 })
+    expect(found!.food?.brand).toBe('Danone')
+
+    const [missing] = await match([{ ...branded, brand: 'Inconnue', searchQuery: 'yaourt nature Inconnue' }])
+    expect(missing!.food?.ciqual_code).toBe('19593')
+  })
+
+  it('ligne absente ou serveur pas à jour : repli sur la recherche', async () => {
+    const items = [item('riz', { foodKey: 'riz_blanc', gramsSource: 'explicit' })]
+    const failing = await loadItemReferenceFoods(items, async () => {
+      throw new Error("field 'catalog_slug' not found")
+    })
+    const [line] = await matchAiMealItems(items, { search: fakeSearch, personal: [], referenceFoods: failing })
+    expect(line!.food?.name).toBe('Riz blanc, cuit')
+  })
+
+  it('sans clé, aucune requête de référentiel', async () => {
+    let calls = 0
+    await loadItemReferenceFoods([item('riz')], async () => {
+      calls += 1
+      return new Map()
+    })
+    expect(calls).toBe(0)
+  })
+})
+
+describe('resolveItemGrams', () => {
+  const grams = (overrides: Partial<AiMealItem>) => resolveItemGrams(item('aliment', overrides), null)
+
+  it('explicit : valeur exacte, jamais à vérifier', () => {
+    expect(grams({ foodKey: 'riz_blanc', gramsSource: 'explicit', quantity: 173, gramsEstimate: 150 })).toEqual({ grams: 173, estimated: false, unusual: false })
+    expect(resolveItemGrams(item("huile d'olive", { foodKey: 'huile', gramsSource: 'explicit', quantity: 1, unit: 'cuillere_soupe' }), null).grams).toBe(14)
+  })
+
+  it('count : poids unitaire du référentiel, sinon estimation à vérifier', () => {
+    expect(grams({ foodKey: 'oeuf_dur', gramsSource: 'count', quantity: 2, unit: 'unite', gramsEstimate: 130 })).toMatchObject({ grams: 100, estimated: false })
+    expect(grams({ foodKey: 'jambon_blanc', gramsSource: 'count', quantity: 3, unit: 'tranche', gramsEstimate: 90 })).toMatchObject({ grams: 120, estimated: false })
+    // Une tranche de baguette ou une part de pizza n'est pas l'unité entière.
+    expect(grams({ foodKey: 'baguette', gramsSource: 'count', quantity: 2, unit: 'tranche', gramsEstimate: 40 })).toMatchObject({ grams: 40, estimated: true })
+    expect(grams({ foodKey: 'pizza', gramsSource: 'count', quantity: 1, unit: 'portion', gramsEstimate: 130 })).toMatchObject({ grams: 130, estimated: true })
+  })
+
+  it('portion : quantité × portion du référentiel', () => {
+    const base = { foodKey: 'pates', gramsSource: 'portion', quantity: 1, unit: 'portion', gramsEstimate: 250 } as const
+    expect(grams({ ...base, portion: 'petite' })).toMatchObject({ grams: 120, estimated: true })
+    expect(grams({ ...base, portion: null })).toMatchObject({ grams: 200, estimated: true })
+    expect(grams({ ...base, portion: 'grande', quantity: 2 })).toMatchObject({ grams: 600, estimated: true })
+    expect(grams({ ...base, foodKey: null })).toMatchObject({ grams: 250, estimated: true })
+  })
+
+  it('visual : arrondi à 5 g puis 10 g, hors bornes signalé sans être corrigé', () => {
+    const visual = (gramsEstimate: number) => grams({ foodKey: 'riz_blanc', gramsSource: 'visual', gramsEstimate })
+    expect(visual(83)).toEqual({ grams: 85, estimated: true, unusual: false })
+    expect(visual(184)).toEqual({ grams: 180, estimated: true, unusual: false })
+    expect(visual(42)).toMatchObject({ grams: 40, unusual: true })
+    expect(visual(520)).toMatchObject({ grams: 520, unusual: true })
+  })
+
+  it('réponse de l’ancienne fonction : règle historique', () => {
+    const legacy = item('pâtes', { quantity: 1, unit: 'bol', gramsEstimate: 250 })
+    expect(resolveItemGrams(legacy, null)).toEqual({ ...estimateItemGrams(legacy, null), unusual: false })
+  })
+})
+
+describe('saisie rapide et matière grasse', () => {
+  it('recalcule la saisie rapide selon les grammes si la densité est connue', () => {
+    const unknown = buildAiMealMatch(item('bibimbap', { gramsSource: 'visual', gramsEstimate: 400, kcal100Estimate: 140, estimatedKcal: 600 }), [], 'b')
+    const quick = setMatchQuickEntry(unknown)
+    expect(quick).toMatchObject({ grams: 400, kcal: 560 })
+    expect(setMatchGrams(quick, 200).kcal).toBe(280)
+    const legacy = setMatchQuickEntry(buildAiMealMatch(item('bibimbap', { estimatedKcal: 600 }), [], 'l'))
+    expect(setMatchGrams(legacy, 200).kcal).toBe(600)
+  })
+
+  it('pose la question sans matière grasse ni plat complet, puis ajoute l’huile', () => {
+    const line = (foodKey: string) => buildAiMealMatch(item(foodKey, { foodKey }), [food(foodKey)], foodKey)
+    expect(shouldAskAddedFat([line('riz_blanc'), line('pomme')])).toBe(true)
+    expect(shouldAskAddedFat([line('pomme')])).toBe(false)
+    expect(shouldAskAddedFat([line('riz_blanc'), line('beurre')])).toBe(false)
+    expect(shouldAskAddedFat([line('salade_verte'), line('lasagnes')])).toBe(false)
+
+    const oil = food("Huile d'olive", { calories: 900 })
+    expect(buildAddedFatMatch(14, oil)).toMatchObject({ food: oil, grams: 14, kcal: 126, selected: true })
+    // Aliment pas encore en base : saisie rapide équivalente.
+    expect(buildAddedFatMatch(5, null)).toMatchObject({ food: null, quickEntry: true, kcal: 45 })
+    expect(findFoodReference('huile')).not.toBeNull()
   })
 })

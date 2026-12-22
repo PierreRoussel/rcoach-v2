@@ -21,6 +21,9 @@ describe('privacy policy — AI processing (audit P0-06)', () => {
 
   it('declares AI inputs among collected data', () => {
     expect(section('donnees')).toMatch(/Fonctions IA/)
+    expect(section('donnees')).toMatch(/photo d’un repas/)
+    expect(section('finalites')).toMatch(/pris en photo/)
+    expect(section('sous-traitants')).toMatch(/photos de séance ou de repas/)
   })
 })
 

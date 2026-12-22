@@ -25,6 +25,8 @@
     "preview": "vite preview",
     "codegen": "graphql-codegen --config codegen.ts",
     "eval:session-import": "tsx scripts/eval-session-import.ts",
+    "eval:meal-analysis": "tsx --tsconfig tsconfig.app.json scripts/eval-meal-analysis.ts",
+    "check:food-reference": "tsx --tsconfig tsconfig.app.json scripts/check-food-reference.ts",
     "verify:graphql": "node scripts/verify-graphql-schema.mjs",
     "verify:routes": "npm run build && node scripts/verify-routes.mjs",
     "check:bundle": "node scripts/check-bundle-budget.mjs",

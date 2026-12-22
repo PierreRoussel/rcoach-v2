@@ -39,12 +39,12 @@ Déclarer au minimum :
 | Photos (avatar) | Optionnel | Non | Profil |
 | Achats in-app | Oui | Google Play | Abonnement Premium |
 | Caméra | Optionnel | Non | Scan code-barres nutrition |
-| Contenu soumis à l'IA (texte, photos, tableurs de séance ; texte de repas) | Optionnel, à l'initiative de l'utilisateur | Oui — Anthropic (sous-traitant, traitement éphémère) | Import de séance IA, saisie de repas IA |
+| Contenu soumis à l'IA (texte, photos, tableurs de séance ; texte et photos de repas) | Optionnel, à l'initiative de l'utilisateur | Oui — Anthropic (sous-traitant, traitement éphémère) | Import de séance IA, saisie de repas IA |
 
 Sous-traitants à mentionner : Nhost (UE), Cloudflare, Google (OAuth, Play, Health Connect), Stripe (web), **Anthropic (IA, États-Unis)**.
 
 Formulaire Play Console — fonctions IA (audit P0-06) :
-- « Photos et vidéos > Photos » : collectées, **optionnelles**, transmises à un sous-traitant (Anthropic), **non conservées** par RCoach après traitement, finalité « Fonctionnalité de l'application ».
+- « Photos et vidéos > Photos » (import de séance **et photos de repas**, SPEC-ATH-022) : collectées, **optionnelles**, transmises à un sous-traitant (Anthropic), **non conservées** par RCoach après traitement, finalité « Fonctionnalité de l'application ».
 - « Fichiers et documents » (tableurs importés) : idem.
 - « Santé et remise en forme > Informations sur la remise en forme » et « Nutrition » : déjà déclarées ; cocher « partagées avec un sous-traitant » pour l'IA.
 - Données chiffrées en transit : oui. Suppression à la demande : oui (suppression de compte).

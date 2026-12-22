@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { AdminAnalyticsTab } from '@/components/admin/AdminAnalyticsTab'
 import { AdminBadgesTab } from '@/components/admin/AdminBadgesTab'
 import { AdminCatalogTab } from '@/components/admin/AdminCatalogTab'
+import { AdminMealPhotoUsageCard } from '@/components/admin/AdminMealPhotoUsageCard'
 import { AdminOverviewTab } from '@/components/admin/AdminOverviewTab'
 import { AdminSubscriptionsTab } from '@/components/admin/AdminSubscriptionsTab'
 import { AdminSupportTab } from '@/components/admin/AdminSupportTab'
@@ -188,7 +189,8 @@ function AdminPlatformDashboardPage() {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="mt-6">
+        <TabsContent value="overview" className="mt-6 space-y-6">
+          <AdminMealPhotoUsageCard />
           {isLoading ? (
             <p className="text-sm text-muted-foreground">Chargement des métriques…</p>
           ) : data ? (

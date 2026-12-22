@@ -16,4 +16,6 @@ export type AiMealMatch = {
   selected: boolean
   /** Repli « Saisie rapide » : kcal estimées par l'IA, sans aliment catalogue. */
   quickEntry: boolean
+  /** Poids estimé sur la photo très éloigné des portions usuelles (jamais corrigé de force). */
+  unusualPortion?: boolean
 }

@@ -57,6 +57,8 @@ const addSearchSchema = z.object({
   tab: z.enum(['frequent', 'recent', 'favorites']).optional(),
   /** Ouvre directement la saisie assistée IA (« Décrire mon repas »). */
   ai: z.boolean().optional(),
+  /** Ouvre directement la photo du repas. */
+  aiPhoto: z.boolean().optional(),
 })
 
 type AddFoodTab = 'frequent' | 'recent' | 'favorites'
@@ -79,6 +81,7 @@ function AddFoodPage() {
   const mealType = (search.mealType ?? 'breakfast') as MealType
   const activeTab = search.tab ?? 'frequent'
   const aiEntryOpen = search.ai === true
+  const aiPhotoOpen = search.aiPhoto === true
 
   useDietAddBackNavigation(date, mealType)
 
@@ -391,6 +394,25 @@ function AddFoodPage() {
     })
   }
 
+  function setAiPhotoOpen(open: boolean) {
+    void navigate({
+      search: (current) => ({ ...current, aiPhoto: open ? true : undefined }),
+      replace: !open,
+    })
+  }
+
+  function handleAiMealAdded({ offline }: { offline: boolean }) {
+    if (offline) {
+      toast(OFFLINE_SAVED_MESSAGE)
+    }
+    void navigate({
+      to: '/app/diet/meals/$mealType',
+      params: { mealType },
+      search: { date },
+      replace: true,
+    })
+  }
+
   async function handleScan() {
     setFeedback(null)
 
@@ -525,6 +547,7 @@ function AddFoodPage() {
             mealType={mealType}
             onScan={() => void handleScan()}
             onDescribe={() => setAiEntryOpen(true)}
+            onPhoto={() => setAiPhotoOpen(true)}
           />
         </div>
       </div>
@@ -660,17 +683,23 @@ function AddFoodPage() {
         date={date}
         mealType={mealType}
         personalCandidates={personalFoodSearchCandidates}
-        onAdded={({ offline }) => {
-          if (offline) {
-            toast(OFFLINE_SAVED_MESSAGE)
-          }
+        onAdded={handleAiMealAdded}
+      />
+
+      <AiMealEntrySheet
+        mode="photo"
+        open={aiPhotoOpen}
+        onOpenChange={setAiPhotoOpen}
+        date={date}
+        mealType={mealType}
+        personalCandidates={personalFoodSearchCandidates}
+        onAdded={handleAiMealAdded}
+        onDescribeInstead={() =>
           void navigate({
-            to: '/app/diet/meals/$mealType',
-            params: { mealType },
-            search: { date },
+            search: (current) => ({ ...current, aiPhoto: undefined, ai: true }),
             replace: true,
           })
-        }}
+        }
       />
 
       {scanner}

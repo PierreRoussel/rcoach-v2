@@ -16,6 +16,7 @@
 - "!include public_admin_delete_catalog_template.yaml"
 - "!include public_reserve_session_import.yaml"
 - "!include public_reserve_ai_usage_event.yaml"
+- "!include public_reserve_ai_meal_photo.yaml"
 - "!include public_consume_rate_limit.yaml"
 - "!include public_admin_approve_exercise_fork.yaml"
 - "!include public_admin_reject_exercise_fork.yaml"
