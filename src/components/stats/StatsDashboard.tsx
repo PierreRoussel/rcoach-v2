@@ -9,6 +9,7 @@ import { BodyHeatmap } from '@/components/stats/BodyHeatmap'
 import { ExerciseSearchDrawer } from '@/components/stats/ExerciseSearchDrawer'
 import { MuscleRadarChart } from '@/components/stats/MuscleRadarChart'
 import { MuscleZoneInsights } from '@/components/stats/MuscleZoneInsights'
+import { StrengthLevelCard } from '@/components/strength/StrengthLevelCard'
 import { StatsPeriodSelector } from '@/components/stats/StatsPeriodSelector'
 import { Button } from '@/components/ui/button'
 import {
@@ -124,6 +125,9 @@ export function StatsDashboard({ className }: StatsDashboardProps) {
           {STATS_FIRST_RUN_COPY.body}
         </AthleteEmptyState>
       ) : null}
+
+      {/* Gratuit, hors de PremiumGate. Masqué tant qu'aucune séance n'est enregistrée. */}
+      {hasData || (!lastWorkout.isLoading && !neverTrained) ? <StrengthLevelCard /> : null}
 
       {!isLoading && !isLoadingAll && !error && !neverTrained ? (
         <PremiumGate
@@ -281,8 +285,7 @@ export function StatsDashboard({ className }: StatsDashboardProps) {
                         Exercice phare par zone
                       </CardTitle>
                       <CardDescription>
-                        L&apos;exo le plus utilisé par muscle, avec estimation de percentile
-                        de force (1RM estimé vs repères population).
+                        L&apos;exo le plus utilisé par muscle, avec son 1RM estimé.
                       </CardDescription>
                     </div>
                     <Button

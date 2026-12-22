@@ -1,8 +1,8 @@
 import { Capacitor } from '@capacitor/core'
-import { Share } from '@capacitor/share'
 import { toBlob } from 'html-to-image'
 
-import { downloadBlob } from '@/lib/device/save-file'
+import { saveFile, type SaveFileOutcome } from '@/lib/device/save-file'
+import { isShareCancelled } from '@/lib/social/share-friend-code'
 
 /** Stories : maquette 360 × 640, export 1080 × 1920. */
 export const STORY_EXPORT_PIXEL_RATIO = 3
@@ -29,47 +29,75 @@ export async function exportShareCardElement(
   return blob
 }
 
-export async function downloadShareImage(blob: Blob, filename = 'rcoach-seance.png') {
-  downloadBlob(blob, filename)
+export type ShareImageOutcome = SaveFileOutcome | 'cancelled'
+
+/** Une annulation n'affiche ni succès ni erreur. */
+export const SHARE_OUTCOME_MESSAGES: Record<ShareImageOutcome, string | null> = {
+  shared: 'Image partagée.',
+  downloaded: 'Image enregistrée.',
+  cancelled: null,
 }
 
+const DEFAULT_FILENAME = 'rcoach-seance.png'
+
+/**
+ * App Android : `navigator.share` y est absent et la WebView ne télécharge pas un `blob:`.
+ * Le fichier passe par le cache de l'app, puis par la feuille de partage.
+ */
+async function saveImage(
+  blob: Blob,
+  input: { filename: string; title: string; text?: string },
+): Promise<ShareImageOutcome> {
+  try {
+    return await saveFile({
+      bytes: new Uint8Array(await blob.arrayBuffer()),
+      filename: input.filename,
+      mimeType: 'image/png',
+      shareTitle: input.title,
+      shareText: input.text,
+    })
+  } catch (error) {
+    if (isShareCancelled(error)) {
+      return 'cancelled'
+    }
+    throw error
+  }
+}
+
+export function downloadShareImage(
+  blob: Blob,
+  options: { title: string; filename?: string },
+): Promise<ShareImageOutcome> {
+  return saveImage(blob, { title: options.title, filename: options.filename ?? DEFAULT_FILENAME })
+}
+
+/** À appeler dans la foulée du clic (image déjà prête) : certains navigateurs refusent sinon. */
 export async function shareWorkoutImage(
   blob: Blob,
-  options: { title: string; text?: string; url?: string },
-) {
-  const file = new File([blob], 'rcoach-seance.png', { type: 'image/png' })
+  options: { title: string; text?: string; filename?: string },
+): Promise<ShareImageOutcome> {
+  const { title, text, filename = DEFAULT_FILENAME } = options
 
-  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-    try {
-      const shareData: ShareData = {
-        title: options.title,
-        text: options.text,
-        url: options.url,
-      }
-
-      if (!navigator.canShare || navigator.canShare({ ...shareData, files: [file] })) {
-        await navigator.share({ ...shareData, files: [file] })
-        return
-      }
-    } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') {
-        return
+  if (!Capacitor.isNativePlatform() && typeof navigator.share === 'function') {
+    const shareData: ShareData = {
+      title,
+      text,
+      files: [new File([blob], filename, { type: 'image/png' })],
+    }
+    if (!navigator.canShare || navigator.canShare(shareData)) {
+      try {
+        await navigator.share(shareData)
+        return 'shared'
+      } catch (error) {
+        if (isShareCancelled(error)) {
+          return 'cancelled'
+        }
+        // Partage refusé par le navigateur : téléchargement en repli.
       }
     }
   }
 
-  if (Capacitor.isNativePlatform()) {
-    await downloadShareImage(blob)
-    await Share.share({
-      title: options.title,
-      text: options.text ?? 'Ma séance RCoach',
-      url: options.url,
-      dialogTitle: 'Partager ma séance',
-    })
-    return
-  }
-
-  await downloadShareImage(blob)
+  return saveImage(blob, { title, text, filename })
 }
 
 /** Convertit un fichier image en data URL (une URL blob: donnerait une image vide à l'export). */

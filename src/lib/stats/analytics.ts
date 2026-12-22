@@ -6,10 +6,7 @@ import {
   RADAR_MUSCLE_GROUPS,
 } from '@/lib/stats/muscle-groups'
 import { getWeightedMuscles, readExerciseMuscles } from '@/lib/stats/muscle-weights'
-import {
-  getStrengthPercentile,
-  type StrengthPercentileResult,
-} from '@/lib/stats/strength-benchmarks'
+import { bestSetByOneRm, setEstimatedOneRm } from '@/lib/stats/rpe-analytics'
 import {
   exerciseInstanceKey,
   normalizeInstanceEquipment,
@@ -41,9 +38,8 @@ export type TopExerciseByZone = {
   exerciseNameFr?: string | null
   sets: number
   volume: number
-  bestWeightKg: number
-  bestReps: number
-  strength: StrengthPercentileResult | null
+  /** Meilleur 1RM estimé ; null sans série chargée. */
+  oneRmKg: number | null
 }
 
 type ExerciseAccumulator = {
@@ -53,8 +49,7 @@ type ExerciseAccumulator = {
   nameFr: string | null
   sets: number
   volume: number
-  bestWeightKg: number
-  bestReps: number
+  oneRmKg: number | null
 }
 
 function isWorkingSet(set: { set_type: string; weight_kg: number | null; reps: number | null }) {
@@ -152,8 +147,7 @@ export function computeTopExerciseByZone(
         nameFr: exercise.name_fr ?? null,
         sets: 0,
         volume: 0,
-        bestWeightKg: 0,
-        bestReps: 0,
+        oneRmKg: null,
       }
 
       for (const set of entry.sets) {
@@ -163,13 +157,12 @@ export function computeTopExerciseByZone(
 
         current.sets += 1
         current.volume += scoreSet(set.weight_kg, set.reps)
+      }
 
-        const setScore = scoreSet(set.weight_kg, set.reps)
-        const bestScore = current.bestWeightKg * current.bestReps
-        if (setScore > bestScore) {
-          current.bestWeightKg = set.weight_kg ?? 0
-          current.bestReps = set.reps ?? 0
-        }
+      const bestSet = bestSetByOneRm(entry.sets)
+      const oneRmKg = bestSet ? setEstimatedOneRm(bestSet) : null
+      if (oneRmKg != null && oneRmKg > (current.oneRmKg ?? 0)) {
+        current.oneRmKg = oneRmKg
       }
 
       exerciseMap.set(instanceKey, current)
@@ -194,9 +187,7 @@ export function computeTopExerciseByZone(
         exerciseName: '—',
         sets: 0,
         volume: 0,
-        bestWeightKg: 0,
-        bestReps: 0,
-        strength: null,
+        oneRmKg: null,
       }
     }
 
@@ -209,15 +200,7 @@ export function computeTopExerciseByZone(
       exerciseNameFr: top.nameFr,
       sets: top.sets,
       volume: top.volume,
-      bestWeightKg: top.bestWeightKg,
-      bestReps: top.bestReps,
-      strength: getStrengthPercentile(
-        top.name,
-        muscle,
-        top.bestWeightKg,
-        top.bestReps,
-        top.equipment,
-      ),
+      oneRmKg: top.oneRmKg,
     }
   }).filter((item) => item.sets > 0)
 }

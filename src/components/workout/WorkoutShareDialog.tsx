@@ -1,6 +1,7 @@
 import { Camera, Download, Link2, Loader2, Share2 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 
+import { StoryPreview, StoryTabs } from '@/components/workout/recap/StorySharePreview'
 import {
   WorkoutStoryData,
   WorkoutStoryPhoto,
@@ -20,21 +21,26 @@ import {
   ensureWorkoutShareToken,
   useEnableWorkoutShare,
 } from '@/hooks/useWorkoutSharing'
+import { useStoryImage } from '@/hooks/useStoryImage'
 import { useStoredWorkoutRecap } from '@/hooks/useWorkoutRecap'
 import type { WorkoutDetail, WorkoutSummary } from '@/lib/graphql/operations'
 import { isGraphqlMissingFieldError } from '@/lib/graphql/schema-errors'
 import {
   downloadShareImage,
-  exportShareCardElement,
   readFileAsDataUrl,
+  SHARE_OUTCOME_MESSAGES,
   shareWorkoutImage,
-  STORY_EXPORT_PIXEL_RATIO,
+  type ShareImageOutcome,
 } from '@/lib/workout/share-image'
 import type { RecapModel } from '@/lib/workout/recap-metrics'
-import { cn } from '@/lib/utils'
 import { describeActionError } from '@/lib/ui/query-error'
 
 export type ShareStoryKind = 'photo' | 'data'
+
+const STORY_KINDS = [
+  { value: 'photo', label: 'Photo' },
+  { value: 'data', label: 'Data' },
+] as const
 
 type WorkoutShareDialogProps = {
   open: boolean
@@ -50,7 +56,7 @@ export function WorkoutShareDialog({
   workout,
   recapModel,
 }: WorkoutShareDialogProps) {
-  const cardRef = useRef<HTMLDivElement>(null)
+  const [card, setCard] = useState<HTMLDivElement | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const enableShare = useEnableWorkoutShare()
   const stored = useStoredWorkoutRecap(workout, open && !recapModel)
@@ -59,6 +65,11 @@ export function WorkoutShareDialog({
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
   const [place, setPlace] = useState('')
   const [shareToken, setShareToken] = useState(workout.share_token ?? null)
+  const storyContent = useMemo(
+    () => ({ kind, model, photoUrl, place }),
+    [kind, model, photoUrl, place],
+  )
+  const image = useStoryImage(card, storyContent)
   const [isBusy, setIsBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -72,16 +83,6 @@ export function WorkoutShareDialog({
         return result
       },
     )
-  }
-
-  async function exportCard() {
-    if (!cardRef.current) {
-      throw new Error("L'aperçu n'est pas prêt.")
-    }
-
-    return exportShareCardElement(cardRef.current, {
-      pixelRatio: STORY_EXPORT_PIXEL_RATIO,
-    })
   }
 
   async function handlePhotoSelected(file: File | undefined) {
@@ -98,51 +99,43 @@ export function WorkoutShareDialog({
     }
   }
 
-  async function handleShareImage() {
+  async function sendImage(
+    send: (blob: Blob) => Promise<ShareImageOutcome>,
+    errorMessage: string,
+  ) {
+    if (!image.blob) {
+      return
+    }
     setError(null)
     setMessage(null)
     setIsBusy(true)
 
     try {
-      await resolveShareToken()
-      const blob = await exportCard()
-      await shareWorkoutImage(blob, {
-        title: workout.title,
-        text: `Ma séance « ${workout.title} » sur RCoach`,
-      })
-      setMessage('Image partagée.')
-    } catch (shareError) {
-      if (isGraphqlMissingFieldError(shareError, 'share_token')) {
-        setError(
-          'Le partage nécessite un redéploiement Nhost (migration workout_sharing).',
-        )
-        return
-      }
-
-      setError(
-        describeActionError(shareError, "Impossible de partager l'image."),
-      )
+      setMessage(SHARE_OUTCOME_MESSAGES[await send(image.blob)])
+    } catch (sendError) {
+      setError(describeActionError(sendError, errorMessage))
     } finally {
       setIsBusy(false)
     }
   }
 
-  async function handleDownloadImage() {
-    setError(null)
-    setMessage(null)
-    setIsBusy(true)
+  // L'image ne contient aucun lien : pas de jeton public créé ici (seul « Copier le lien » en crée un).
+  function handleShareImage() {
+    return sendImage(
+      (blob) =>
+        shareWorkoutImage(blob, {
+          title: workout.title,
+          text: `Ma séance « ${workout.title} » sur RCoach`,
+        }),
+      "Impossible de partager l'image.",
+    )
+  }
 
-    try {
-      const blob = await exportCard()
-      await downloadShareImage(blob)
-      setMessage('Image enregistrée.')
-    } catch (downloadError) {
-      setError(
-        describeActionError(downloadError, "Impossible d'enregistrer l'image."),
-      )
-    } finally {
-      setIsBusy(false)
-    }
+  function handleDownloadImage() {
+    return sendImage(
+      (blob) => downloadShareImage(blob, { title: workout.title }),
+      "Impossible d'enregistrer l'image.",
+    )
   }
 
   async function handleCopyLink() {
@@ -182,46 +175,20 @@ export function WorkoutShareDialog({
         </DrawerHeader>
 
         <div className="flex min-h-0 flex-1 flex-col items-center gap-4 overflow-y-auto px-4 pb-4">
-          <div
-            role="tablist"
-            aria-label="Type de story"
-            className="grid w-full max-w-sm grid-cols-2 gap-1 rounded-full bg-surface2 p-1"
-          >
-            {(['photo', 'data'] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                role="tab"
-                aria-selected={kind === value}
-                data-testid={`share-story-${value}`}
-                className={cn(
-                  'h-10 rounded-full text-sm font-semibold transition-colors',
-                  kind === value ? 'bg-surface text-foreground' : 'text-text2',
-                )}
-                onClick={() => setKind(value)}
-              >
-                {value === 'photo' ? 'Photo' : 'Data'}
-              </button>
-            ))}
-          </div>
+          <StoryTabs
+            label="Type de story"
+            value={kind}
+            options={STORY_KINDS}
+            onChange={setKind}
+          />
 
-          {/* Aperçu entier de la story 360×640 (`shrink-0` : sinon le tiroir l'écrasait et
-              la tronquait), réduit selon la hauteur d'écran pour tenir avec les actions. */}
-          <div
-            className="shrink-0 overflow-hidden rounded-2xl [--story-scale:0.8] [@media(max-height:779px)]:[--story-scale:0.6] [@media(min-height:780px)_and_(max-height:899px)]:[--story-scale:0.675]"
-            style={{
-              width: 'calc(360px * var(--story-scale))',
-              height: 'calc(640px * var(--story-scale))',
-            }}
-          >
-            <div className="origin-top-left" style={{ transform: 'scale(var(--story-scale))' }}>
-              {kind === 'photo' ? (
-                <WorkoutStoryPhoto ref={cardRef} model={model} photoUrl={photoUrl} place={place} />
-              ) : (
-                <WorkoutStoryData ref={cardRef} model={model} />
-              )}
-            </div>
-          </div>
+          <StoryPreview>
+            {kind === 'photo' ? (
+              <WorkoutStoryPhoto ref={setCard} model={model} photoUrl={photoUrl} place={place} />
+            ) : (
+              <WorkoutStoryData ref={setCard} model={model} />
+            )}
+          </StoryPreview>
 
           {kind === 'photo' ? (
             <div className="grid w-full max-w-sm grid-cols-1 gap-2">
@@ -252,7 +219,11 @@ export function WorkoutShareDialog({
           ) : null}
 
           {message ? <FeedbackMessage variant="success">{message}</FeedbackMessage> : null}
-          {error ? <FeedbackMessage variant="error">{error}</FeedbackMessage> : null}
+          {error || image.error ? (
+            <FeedbackMessage variant="error">
+              {error ?? 'Impossible de préparer l’image. Fermez puis rouvrez cette fenêtre.'}
+            </FeedbackMessage>
+          ) : null}
         </div>
 
         {/* Actions toujours visibles sous l'aperçu. Mobile : principale pleine largeur,
@@ -262,10 +233,10 @@ export function WorkoutShareDialog({
             type="button"
             variant="pill"
             className="col-span-2 sm:col-span-1"
-            disabled={isBusy}
+            disabled={isBusy || !image.blob}
             onClick={() => void handleShareImage()}
           >
-            {isBusy ? (
+            {isBusy || image.isPreparing ? (
               <Loader2 className="size-4 animate-spin" />
             ) : (
               <Share2 className="size-4" />
@@ -276,7 +247,7 @@ export function WorkoutShareDialog({
             type="button"
             variant="soft"
             className="sm:h-14"
-            disabled={isBusy}
+            disabled={isBusy || !image.blob}
             onClick={() => void handleDownloadImage()}
           >
             <Download className="size-4" />

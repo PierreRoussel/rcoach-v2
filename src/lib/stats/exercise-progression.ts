@@ -75,7 +75,10 @@ function resolveTarget(target: ExerciseStatsTarget): {
 type WorkoutLine = WorkoutSummary['workout_exercises'][number]
 
 /** Équipement de lecture : ligne, repli catalogue (`other` reste une instance à part). */
-export function workoutLineEquipment(line: WorkoutLine): string {
+export function workoutLineEquipment(line: {
+  equipment?: string | null
+  exercise: Pick<NonNullable<WorkoutLine['exercise']>, 'equipment'> | null
+}): string {
   return normalizeInstanceEquipment(line.equipment ?? line.exercise?.equipment)
 }
 
