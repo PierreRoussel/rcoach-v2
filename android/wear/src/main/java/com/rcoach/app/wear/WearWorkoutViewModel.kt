@@ -151,7 +151,7 @@ class WearWorkoutViewModel(
         val setIndex = currentStep?.optInt("setIndex", 0) ?: 0
         val exerciseId = currentStep?.optText("exerciseId")
         val weightKg = if (currentStep != null && currentStep.has("weightKg") && !currentStep.isNull("weightKg")) {
-            currentStep.optDouble("weightKg")
+            currentStep.optDouble("weightKg").takeIf { it.isFinite() }
         } else {
             null
         }
@@ -163,7 +163,7 @@ class WearWorkoutViewModel(
 
         val previousSet = currentStep?.optJSONObject("previousSet")?.let { previous ->
             val previousWeight = if (previous.has("weightKg") && !previous.isNull("weightKg")) {
-                previous.optDouble("weightKg")
+                previous.optDouble("weightKg").takeIf { it.isFinite() }
             } else {
                 null
             }
