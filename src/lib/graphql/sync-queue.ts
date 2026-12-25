@@ -198,14 +198,15 @@ async function insertWorkoutObjectWithSetFallback(nhost: NhostClient, object: ob
   }
 }
 
-let inFlightFlush: Promise<void> | null = null
+let inFlightFlush: Promise<number> | null = null
 
 /**
  * Rejoue la file hors ligne. Les appels concurrents (retour en ligne, montage de
  * `/app`, sync nutrition) partagent le même passage : sans cela une même entrée
  * pouvait être insérée deux fois avant sa suppression.
+ * Renvoie le nombre de séances envoyées (à l'appelant de rafraîchir les séances).
  */
-export function flushSyncQueue(nhost: NhostClient): Promise<void> {
+export function flushSyncQueue(nhost: NhostClient): Promise<number> {
   if (!inFlightFlush) {
     inFlightFlush = runFlushSyncQueue(nhost).finally(() => {
       inFlightFlush = null
@@ -232,6 +233,7 @@ async function runFlushSyncQueue(nhost: NhostClient) {
     }
   }
   const pending = all.filter((item) => isSyncItemOwnedBy(item, userId))
+  let sentWorkouts = 0
 
   for (const item of pending) {
     if (item.type !== 'insert_workout' || item.failed) {
@@ -245,6 +247,7 @@ async function runFlushSyncQueue(nhost: NhostClient) {
         getCurrentExerciseMergeMap(),
       ) as object
       await insertWorkoutObject(nhost, object)
+      sentWorkouts += 1
       if (item.id != null) {
         await db.syncQueue.delete(item.id)
       }
@@ -256,6 +259,7 @@ async function runFlushSyncQueue(nhost: NhostClient) {
   }
 
   await flushNutritionSyncQueue(nhost)
+  return sentWorkouts
 }
 
 /** `sets.weight_kg` est NUMERIC(6, 2) : au-delà, Postgres rejette l'insert. */

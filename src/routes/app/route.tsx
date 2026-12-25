@@ -120,7 +120,11 @@ function AppLayout() {
           void queryClient.invalidateQueries({ queryKey: ['workouts'] })
         }
       })
-      .finally(() => flushSyncQueue(nhost))
+      .finally(async () => {
+        if ((await flushSyncQueue(nhost)) > 0) {
+          void queryClient.invalidateQueries({ queryKey: ['workouts'] })
+        }
+      })
   }, [hydrate, navigate, nhost, queryClient])
 
   const showCoachLink =

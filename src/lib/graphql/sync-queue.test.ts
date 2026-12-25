@@ -162,9 +162,10 @@ describe('syncWorkoutDraft / flushSyncQueue', () => {
   it('rejoue la file une fois en ligne puis la vide', async () => {
     await enqueueWorkoutInsert({ title: 'A' }, 'u1')
     insert.mockResolvedValue({ insert_workouts_one: { id: 'w1' } })
-    await flushSyncQueue(nhostFor('u1'))
+    await expect(flushSyncQueue(nhostFor('u1'))).resolves.toBe(1)
     expect(insert).toHaveBeenCalledTimes(1)
     expect(queue.rows.size).toBe(0)
+    await expect(flushSyncQueue(nhostFor('u1'))).resolves.toBe(0)
   })
 
   it('ne rejoue pas la séance d’un autre compte après changement d’utilisateur', async () => {

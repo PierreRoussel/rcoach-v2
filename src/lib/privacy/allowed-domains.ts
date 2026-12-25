@@ -198,6 +198,24 @@ export const ALLOWED_DOMAINS: readonly AllowedDomain[] = [
 
   // --- Liens hypertextes et redirections -------------------------------------------------
   {
+    pattern: 'gitlab.com',
+    usage: 'reference',
+    processor: null,
+    purpose: 'Dépôt OpenPowerlifting cité en commentaire comme source des repères de force',
+    surfaces: ['web'],
+    privacyPolicyName: null,
+    inPrivacyPolicy: false,
+  },
+  {
+    pattern: 'www.openpowerlifting.org',
+    usage: 'navigation',
+    processor: 'OpenPowerlifting',
+    purpose: 'Source des repères de force, citée dans l’aide (données embarquées dans l’app)',
+    surfaces: ['web'],
+    privacyPolicyName: null,
+    inPrivacyPolicy: false,
+  },
+  {
     pattern: 'play.google.com',
     usage: 'navigation',
     processor: 'Google',

@@ -1,7 +1,7 @@
 export const meta = {
   title: 'Historique, records personnels et statistiques',
-  description: 'Retrouver ses séances passées, comprendre les records volume et 1RM estimé, et suivre sa progression par exercice dans les statistiques RCoach.',
-  updatedAt: '2026-12-18',
+  description: 'Retrouver ses séances passées, comprendre les records, le 1RM estimé et le niveau de force, et suivre sa progression par exercice dans RCoach.',
+  updatedAt: '2026-12-22',
   section: 'entrainement',
   order: 5,
   screens: [
@@ -19,6 +19,7 @@ export const meta = {
   },
   faq: [
     { question: 'Comment RCoach calcule-t-il le 1RM estimé ?', answer: 'Avec la formule d’Epley : charge × (1 + répétitions ÷ 30), à partir de vos séries de travail. Les séries d’échauffement ne comptent pas.' },
+    { question: 'Mon poids apparaît-il quand je partage mon niveau de force ?', answer: 'Non. L’image montre vos niveaux et, au choix, vos charges ou votre classement. Votre poids, votre sexe, votre âge et votre nom n’y figurent jamais. Elle est créée sur votre appareil, sans lien public.' },
     { question: 'Pourquoi je ne vois que mes dernières semaines ?', answer: 'Sans abonnement Premium, l’historique affiche les quatre dernières semaines. Premium débloque l’historique illimité et les statistiques avancées.' },
     { question: 'Puis-je récupérer mes séances Hevy ou Strong ?', answer: 'Oui. Exportez votre historique en CSV depuis Hevy ou Strong, puis ouvrez Profil → Paramètres → Importer mon historique. RCoach rapproche chaque exercice du catalogue, y compris les noms anglais, et vous montre ce qu’il n’a pas reconnu : vous choisissez, créez un exercice perso ou ignorez, rien n’est écarté sans vous.' },
     { question: 'Que se passe-t-il si j’importe deux fois le même fichier ?', answer: 'Les séances déjà présentes dans votre historique (même heure de début, à la minute près) sont repérées et ignorées : elles ne sont pas recréées. Vous pouvez tout de même les importer en activant Les importer quand même avant de lancer l’import.' },
@@ -46,13 +47,45 @@ RCoach suit deux records par exercice, calculés sur vos séries de travail :
 
 Un nouveau record est mis en avant dans le récapitulatif de fin de séance.
 
+## Votre niveau de force
+
+En haut de l’onglet **Stats**, le bloc **Niveau de force** situe votre meilleure série au squat, au développé couché et au soulevé de terre, selon votre poids et votre sexe. Il est gratuit.
+
+Il y a six niveaux :
+
+- **Débutant** : dès la première série ;
+- **Novice** : 40 % de la médiane des compétiteurs de votre gabarit ;
+- **Intermédiaire** : 60 % ;
+- **Avancé** : 80 % ;
+- **Expert** : la médiane des compétiteurs, un sur deux soulève moins ;
+- **Élite** : les 10 % de compétiteurs les plus forts.
+
+Les paliers de 40, 60 et 80 % sont une convention de RCoach. Expert et Élite viennent directement des données.
+
+### Les séries qui comptent
+
+- Les 12 derniers mois, à la barre : Squat, Full Squat, Développé couché (avec ou sans pause), Soulevé de terre classique ou sumo.
+- De 1 à 10 répétitions, hors échauffement. Au-delà, l’estimation du 1RM est trop imprécise.
+- Chaque série est comparée avec votre pesée la plus proche de sa date.
+- Une charge supérieure à la meilleure performance connue à votre gabarit est ignorée et signalée : c’est presque toujours une erreur de saisie.
+
+Le **Total** additionne vos trois 1RM, dès que les trois mouvements ont une série.
+
+### D’où viennent les repères
+
+Données [OpenPowerlifting](https://www.openpowerlifting.org) : des compétiteurs sans équipement de 18 à 39 ans, en majorité américains, depuis 2015. Vous êtes donc comparé à des personnes qui s’entraînent pour la compétition, pas à l’ensemble des pratiquants. Les repères ne sont pas corrigés selon l’âge, et le niveau est disponible à partir de 18 ans.
+
+### Partager votre niveau
+
+Touchez **Partager mon niveau**, puis choisissez **Charges** ou **Classement**. L’image ne montre jamais les deux ensemble, car on pourrait en déduire votre poids.
+
 ## Les statistiques générales
 
 L’onglet **Stats** de **Séances** présente, sur **3 mois**, **6 mois** ou **Toujours** :
 
 - le nombre de **Séances** et le **Volume** (kg × répétitions) ;
 - les **Zones actives**, un **Calendrier** de vos séances et le **Volume hebdomadaire** ;
-- une **Carte musculaire** et l’exercice phare par zone.
+- une **Carte musculaire** et l’exercice phare par zone, avec son 1RM estimé.
 
 Ces statistiques avancées font partie de l’abonnement Premium.
 

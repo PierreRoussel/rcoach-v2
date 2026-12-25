@@ -131,6 +131,17 @@ npm test
 
 Couvre le protocole JSON phone/watch (`src/lib/wear/workout-sync-protocol.test.ts`).
 
+### Émulateurs Wear OS en CI
+
+Le workflow `Wear OS` (`.github/workflows/wear-emulator.yml`) compile les APK **minifiés** et les lance
+sur des émulateurs Wear OS 3 à 7 (petit, grand, carré). `scripts/wear-emulator-check.mjs` déroule une
+séance complète et échoue au moindre crash. La variante `qa` = `release` + un récepteur qui écrit dans le
+Data Layer à la place du téléphone ; ne jamais la publier.
+
+Toujours tester la version minifiée avant un envoi au Play Store : le rejet 1000013 venait d'un crash
+absent du build debug. L'appairage Bluetooth réel téléphone ↔ montre n'est pas couvert, voir les
+scénarios manuels.
+
 ## Limites v1
 
 - Sync disponible uniquement via l'APK Android Capacitor, pas via la PWA navigateur.

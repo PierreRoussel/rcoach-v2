@@ -54,6 +54,8 @@ export async function saveFile(input: {
   filename: string
   mimeType: string
   shareTitle: string
+  /** Texte joint au fichier dans la feuille de partage (app Android). */
+  shareText?: string
 }): Promise<SaveFileOutcome> {
   if (!Capacitor.isNativePlatform()) {
     downloadBlob(new Blob([input.bytes as BlobPart], { type: input.mimeType }), input.filename)
@@ -67,6 +69,7 @@ export async function saveFile(input: {
   })
   await Share.share({
     title: input.shareTitle,
+    ...(input.shareText ? { text: input.shareText } : {}),
     files: [written.uri],
     dialogTitle: input.shareTitle,
   })

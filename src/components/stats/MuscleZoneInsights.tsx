@@ -1,26 +1,12 @@
 import { useNavigate } from '@tanstack/react-router'
-import { Trophy } from 'lucide-react'
 
-import { Pill } from '@/design-system'
 import { DisplayExerciseName } from '@/components/workout/DisplayExerciseName'
 import type { TopExerciseByZone } from '@/lib/stats/analytics'
+import { formatStrengthKg } from '@/lib/strength/strength-level'
 import { cn } from '@/lib/utils'
 
 type MuscleZoneInsightsProps = {
   zones: TopExerciseByZone[]
-}
-
-function percentileTone(percentile: number): 'primary' | 'secondary' | 'accent' | 'purple' | 'default' {
-  if (percentile >= 90) {
-    return 'purple'
-  }
-  if (percentile >= 75) {
-    return 'primary'
-  }
-  if (percentile >= 50) {
-    return 'secondary'
-  }
-  return 'default'
 }
 
 function ZoneInsightCard({ zone }: { zone: TopExerciseByZone }) {
@@ -46,33 +32,12 @@ function ZoneInsightCard({ zone }: { zone: TopExerciseByZone }) {
           </p>
         </div>
 
-        {zone.strength ? (
-          <div className="text-right">
-            <Pill tone={percentileTone(zone.strength.percentile)}>
-              <Trophy className="size-3" />
-              {zone.strength.percentile}e percentile
-            </Pill>
-            <p className="mt-2 text-xs font-semibold text-brand-accent">
-              {zone.strength.tierLabel}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              1RM est. {zone.strength.oneRmKg} kg
-              {zone.strength.isEstimated ? ' · repère zone' : ''}
-            </p>
-          </div>
-        ) : (
-          <Pill tone="default">Force N/A</Pill>
-        )}
+        {zone.oneRmKg != null ? (
+          <p className="text-xs font-semibold text-foreground tabular-nums">
+            1RM est. {formatStrengthKg(zone.oneRmKg)}&nbsp;kg
+          </p>
+        ) : null}
       </div>
-
-      {zone.strength ? (
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface2">
-          <div
-            className="h-full rounded-full bg-accent-ui transition-all"
-            style={{ width: `${zone.strength.percentile}%` }}
-          />
-        </div>
-      ) : null}
     </>
   )
 

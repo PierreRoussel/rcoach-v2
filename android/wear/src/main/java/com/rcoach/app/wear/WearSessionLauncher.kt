@@ -9,9 +9,9 @@ object WearSessionLauncher {
     private var lastLaunchedSessionId: String? = null
 
     fun handleSnapshot(context: Context, snapshot: JSONObject) {
-        val sessionId = snapshot.optString("sessionId", "")
+        val sessionId = snapshot.optText("sessionId")
 
-        if (sessionId.isBlank()) {
+        if (sessionId == null) {
             lastLaunchedSessionId = null
             return
         }
