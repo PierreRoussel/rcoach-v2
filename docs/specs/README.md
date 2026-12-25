@@ -86,6 +86,7 @@ Vérifié dans le code de `chore/nightly-qol-2026-12-18`. Détail et déploiemen
 | Centre d'aide athlète (`/help/athlete`) | SPEC-ATH-019 | fait |
 | Centre d'aide coach (`/help/coach`) et liens « ? » | SPEC-COACH-009 | fait |
 | Catalogue générique RCoach d'aliments du sportif | SPEC-ATH-020 | fait |
+| Calories d'un repas par photo (ajouté le 22/12/2026) | SPEC-ATH-022 | fait (précision réelle à mesurer) |
 | Bloc « Qui a besoin de vous » (watchlist coach) | SPEC-COACH-011 | partiel (sans alertes envoyées) |
 | Bilan de la semaine sur la fiche client et vue « Bilans de la semaine » multi-clients | SPEC-COACH-010 | partiel (pas de commentaire envoyé à l'athlète) |
 | Section Rétention des statistiques coach | SPEC-COACH-015 | partiel (CA, cohortes) |

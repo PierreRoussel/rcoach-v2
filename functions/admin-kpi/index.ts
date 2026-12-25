@@ -5,6 +5,9 @@ import {
 } from '../_billing/auth.ts'
 import { handleFunctionCorsPreflight, applyFunctionCors } from '../_shared/cors.ts'
 import { graphqlAdminRequest, graphqlUserRequest } from '../_exercise/hasura.ts'
+import { photoMonthlyBudgetMicroUsd } from '../_meal-photo/cost.ts'
+import { readPhotoMonthSummary } from '../_meal-photo/usage.ts'
+import { startOfUtcMonth } from '../_session-import/request.ts'
 
 type FunctionRequest = {
   method: string
@@ -36,6 +39,7 @@ type AdminKpiAction =
       action: 'support_requests'
       limit?: number
     }
+  | { action: 'meal_photo_usage' }
 
 class AdminKpiError extends Error {
   constructor(
@@ -99,6 +103,8 @@ function parseAction(body: unknown): AdminKpiAction {
         action: 'support_requests',
         limit: typeof payload.limit === 'number' ? payload.limit : 50,
       }
+    case 'meal_photo_usage':
+      return { action: 'meal_photo_usage' }
     default:
       throw new AdminKpiError(400, 'Action admin inconnue.')
   }
@@ -154,6 +160,8 @@ async function handleAction(action: AdminKpiAction): Promise<unknown> {
 
       return data.admin_support_requests.value
     }
+    case 'meal_photo_usage':
+      return readPhotoMonthSummary(startOfUtcMonth(), photoMonthlyBudgetMicroUsd())
   }
 }
 

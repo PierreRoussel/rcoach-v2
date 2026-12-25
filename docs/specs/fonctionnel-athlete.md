@@ -302,6 +302,22 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
 - **Description** : la suppression passe par la function `account-delete` (résiliation Stripe, suppression du compte, fichiers personnels). Si la function n'est pas encore déployée, l'application retombe sur la mutation `delete_my_account`. Un abonnement Google Play actif déclenche un avertissement avec le lien « Gérer mes abonnements Google Play », car RCoach ne peut pas le résilier.
 - **Critères d'acceptation** : voir SPEC-RGPD-005 (effacement) et SPEC-STORE-005 (page publique). e2e : `e2e/athlete/account-deletion-billing.spec.ts`, `e2e/public/account-deletion.spec.ts`.
 
+### SPEC-ATH-022 — Calories d'un repas par photo
+
+- **Priorité** : P1 | **Statut** : fait, précision réelle non mesurée
+  - Fonction : `functions/analyze-meal-photo`, logique `functions/_meal-photo/`, prompt commun au texte `functions/_meal-analysis/prompt.ts`
+  - Référentiel commun et calcul : `src/lib/nutrition/ai-entry/food-reference.ts`, `src/lib/nutrition/ai-entry/match-items.ts` (`resolveItemGrams`)
+  - Interface : `/app/diet/add?aiPhoto=true`, `src/components/nutrition/ai-entry/`
+  - Migration additive : `1766240000000_ai_meal_photo`
+- **Description** : l'IA identifie les aliments et estime les quantités, le catalogue calcule les kcal. Texte et photo passent par le même référentiel : à aliment et poids égaux, les kcal sont identiques.
+- **Limites** (constantes dans `src/lib/nutrition/ai-entry/contract.ts`) : 3 photos à vie en gratuit, 60 par mois en Premium, 10 et 120 essais par mois ; plafond de 10 $ par mois pour toute l'app (secret `AI_PHOTO_MONTHLY_BUDGET_USD`) ; coupure manuelle `AI_MEAL_PHOTO_ENABLED=false`.
+- **Critères d'acceptation** :
+  - [x] Même aliment et même poids par texte et par photo : mêmes kcal (`match-items.test.ts`).
+  - [x] Aucun appel IA sans réservation de quota et de budget (`functions/_meal-photo/handler.test.ts`).
+  - [x] Une photo sans aliment ou en échec n'est pas décomptée du quota.
+  - [x] La photo et la note restent affichées après un échec (e2e `e2e/nutrition/ai-meal-photo.spec.ts`).
+  - [ ] Précision mesurée sur au moins 30 repas pesés (`scripts/eval-meal-analysis.ts`, demande `ANTHROPIC_API_KEY`).
+
 ### SPEC-ATH-023 — Niveau de force à partager
 
 - **Priorité** : P1 | **Statut** : fait, sauf le contrôle sur un appareil Android réel

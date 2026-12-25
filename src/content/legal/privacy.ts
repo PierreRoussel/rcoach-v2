@@ -23,7 +23,7 @@ export const privacyPolicyDocument: LegalDocument = {
         `Social : code ami, invitations, messages de motivation entre amis.`,
         `Abonnement Premium : statut d’abonnement, période d’essai, identifiants de facturation (Google Play ou Stripe).`,
         `Santé (optionnel, Android) : si vous activez Health Connect, RCoach y écrit vos séances terminées et y lit la fréquence cardiaque mesurée pendant chaque séance. Ces données ne sont ni vendues ni utilisées à des fins publicitaires. Le détail figure sur la page « Données Health Connect ».`,
-        `Fonctions IA (optionnelles) : texte, photos ou tableurs que vous soumettez pour importer une séance, et texte libre décrivant un repas pour la saisie IA.`,
+        `Fonctions IA (optionnelles) : texte, photos ou tableurs que vous soumettez pour importer une séance, et texte libre ou photo d’un repas pour la saisie IA.`,
         // À valider DPO : visibilité coach décrite d'après les permissions Hasura (opt-in share_body_metrics / share_nutrition).
         `Coaching (optionnel) : si vous acceptez l’invitation d’un coach, celui-ci consulte, tant que la relation est active, vos séances (exercices, séries, charges, notes), la fréquence cardiaque de vos séances, votre profil et vos programmes. Il ne voit vos mesures corporelles (poids, tour de taille, mensurations) que si vous activez le partage des mesures, et votre journal alimentaire et vos objectifs nutritionnels que si vous activez le partage de la nutrition. Vous pouvez désactiver ces partages à tout moment ; ils sont désactivés quand la relation prend fin.`,
         // À valider DPO : données de la fiche client tenue par le coach (coach_clients, coach_client_charges).
@@ -42,7 +42,7 @@ export const privacyPolicyDocument: LegalDocument = {
         `Abonnement Premium (exécution du contrat) : essai, facturation, gestion de l’abonnement.`,
         `Amélioration et sécurité (intérêt légitime) : prévention des abus, support, fiabilité.`,
         `Consentement : connexion Google, Health Connect, notifications si vous les activez.`,
-        `Fonctions IA (exécution du contrat, à votre initiative) : extraire une séance d’un texte, d’une photo ou d’un tableur, et estimer les valeurs nutritionnelles d’un repas décrit en texte libre.`,
+        `Fonctions IA (exécution du contrat, à votre initiative) : extraire une séance d’un texte, d’une photo ou d’un tableur, et estimer les valeurs nutritionnelles d’un repas décrit en texte libre ou pris en photo.`,
         `Obligations légales : conservation des données de facturation le cas échéant.`,
       ],
     },
@@ -60,7 +60,7 @@ export const privacyPolicyDocument: LegalDocument = {
         `Gravatar (Automattic Inc., États-Unis) — image de profil par défaut des comptes créés par email : le service d’authentification associe au compte une adresse d’image Gravatar calculée à partir d’une empreinte (hachage MD5) de l’adresse email. Votre appareil, et celui des personnes qui voient votre profil (amis, coach), télécharge cette image depuis Gravatar.`,
         // À valider DPO : sous-traitant d'envoi d'emails (functions/_coach/invite-email.ts).
         `Resend (envoi des emails transactionnels, États-Unis) — invitations envoyées par un coach et notifications au coach (acceptation d’une invitation, fin d’un suivi). Données transmises : adresse email du destinataire et contenu du message, qui contient le nom affiché du coach ou de l’athlète concerné.`,
-        `Anthropic PBC (modèles d’IA Claude, États-Unis) — uniquement lorsque vous utilisez l’import de séance par IA ou la saisie de repas par IA. Données transmises : le contenu que vous soumettez (texte, photos, contenu du tableur) ; ni votre email ni votre nom ne sont envoyés. Finalité : extraire la séance ou estimer le repas, résultat renvoyé immédiatement. Selon les conditions commerciales d’Anthropic, ces données ne servent pas à entraîner ses modèles et ne sont conservées que pour une durée limitée à des fins de sécurité. Transfert hors UE encadré par les clauses contractuelles types de la Commission européenne. RCoach ne conserve pas les photos soumises ; seuls la séance ou le repas que vous validez et un compteur d’usage (date, type, modèle) sont enregistrés.`,
+        `Anthropic PBC (modèles d’IA Claude, États-Unis) — uniquement lorsque vous utilisez l’import de séance par IA ou la saisie de repas par IA (texte ou photo). Données transmises : le contenu que vous soumettez (texte, photos de séance ou de repas sans leurs métadonnées de localisation, contenu du tableur) ; ni votre email ni votre nom ne sont envoyés. Finalité : extraire la séance ou estimer le repas, résultat renvoyé immédiatement. Selon les conditions commerciales d’Anthropic, ces données ne servent pas à entraîner ses modèles et ne sont conservées que pour une durée limitée à des fins de sécurité. Transfert hors UE encadré par les clauses contractuelles types de la Commission européenne. RCoach ne conserve pas les photos soumises ; seuls la séance ou le repas que vous validez et un compteur d’usage (date, type, modèle, volume et coût de l’analyse) sont enregistrés.`,
       ],
     },
     {

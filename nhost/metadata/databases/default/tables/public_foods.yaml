@@ -55,6 +55,8 @@ select_permissions:
         - source
         - off_product_id
         - ciqual_code
+        # Lecture seule : aliments du référentiel IA (GetAiReferenceFoods).
+        - catalog_slug
         - search_text
         - created_at
         - updated_at

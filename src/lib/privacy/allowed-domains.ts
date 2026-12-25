@@ -134,7 +134,7 @@ export const ALLOWED_DOMAINS: readonly AllowedDomain[] = [
     pattern: 'api.anthropic.com',
     usage: 'data',
     processor: 'Anthropic PBC',
-    purpose: 'Fonctions IA : import de séance, saisie de repas en texte libre (SDK @anthropic-ai/sdk)',
+    purpose: 'Fonctions IA : import de séance, saisie de repas en texte libre ou photo (SDK @anthropic-ai/sdk)',
     surfaces: ['functions'],
     privacyPolicyName: 'Anthropic',
     inPrivacyPolicy: true,

@@ -1,0 +1,677 @@
+[
+  {
+    "key": "riz_blanc",
+    "name": "Riz blanc, cuit, sans sel ajouté",
+    "kcal100": 155.0
+  },
+  {
+    "key": "riz_complet",
+    "name": "Riz complet, cuit, sans sel ajouté",
+    "kcal100": 187.0
+  },
+  {
+    "key": "pates",
+    "name": "Pâtes sèches, standard, cuites, sans sel ajouté",
+    "kcal100": 167.0
+  },
+  {
+    "key": "pates_completes",
+    "name": "Pâtes sèches, au blé complet, cuites, sans sel ajouté",
+    "kcal100": 179.0
+  },
+  {
+    "key": "quinoa",
+    "name": "Quinoa, bouilli/cuit à l'eau, sans sel ajouté",
+    "kcal100": 149.0
+  },
+  {
+    "key": "semoule",
+    "name": "Semoule ou graine de couscous, cuite, sans sel ajouté",
+    "kcal100": 164.0
+  },
+  {
+    "key": "nouilles_sautees",
+    "name": "Nouilles asiatiques cuisinées (boeuf, poulet, légumes…) non instantanées",
+    "kcal100": 140.0
+  },
+  {
+    "key": "pomme_de_terre",
+    "name": "Pomme de terre, cuite (aliment moyen)",
+    "kcal100": 94.9
+  },
+  {
+    "key": "puree",
+    "name": "Purée de pomme de terre (aliment moyen)",
+    "kcal100": 96.8
+  },
+  {
+    "key": "frites",
+    "name": "Frites de pommes de terre, surgelées, cuites en friteuse",
+    "kcal100": 258.0
+  },
+  {
+    "key": "pommes_de_terre_sautees",
+    "name": "Pomme de terre poêlée, avec matière grasse",
+    "kcal100": 137.0
+  },
+  {
+    "key": "patate_douce",
+    "name": "Patate douce, cuite",
+    "kcal100": 79.1
+  },
+  {
+    "key": "gnocchi",
+    "name": "Gnocchi à la pomme de terre, cuit",
+    "kcal100": 178.0
+  },
+  {
+    "key": "lentilles",
+    "name": "Lentille, bouillie/cuite à l'eau (aliment moyen)",
+    "kcal100": 125.0
+  },
+  {
+    "key": "pois_chiches",
+    "name": "Pois chiche, appertisé, égoutté",
+    "kcal100": 122.0
+  },
+  {
+    "key": "haricots_rouges",
+    "name": "Haricot rouge, appertisé, égoutté",
+    "kcal100": 108.0
+  },
+  {
+    "key": "mais",
+    "name": "Maïs doux, appertisé, égoutté",
+    "kcal100": 105.0
+  },
+  {
+    "key": "pain",
+    "name": "Pain (aliment moyen)",
+    "kcal100": 276.0
+  },
+  {
+    "key": "baguette",
+    "name": "Baguette, pain courant français",
+    "kcal100": 280.0
+  },
+  {
+    "key": "pain_complet",
+    "name": "Pain complet ou intégral (à la farine T150)",
+    "kcal100": 234.0
+  },
+  {
+    "key": "pain_de_mie",
+    "name": "Pain de mie blanc, préemballé",
+    "kcal100": 279.0
+  },
+  {
+    "key": "pain_burger",
+    "name": "Pain pour burger ou hot dog (bun), préemballé",
+    "kcal100": 283.0
+  },
+  {
+    "key": "flocons_avoine",
+    "name": "Flocons d'avoine",
+    "kcal100": 369.0
+  },
+  {
+    "key": "porridge",
+    "name": "Flocons d'avoine bouillis/cuits à l'eau",
+    "kcal100": 69.1
+  },
+  {
+    "key": "muesli",
+    "name": "Muesli (aliment moyen)",
+    "kcal100": 433.0
+  },
+  {
+    "key": "croissant",
+    "name": "Croissant ordinaire, artisanal",
+    "kcal100": 412.0
+  },
+  {
+    "key": "pain_au_chocolat",
+    "name": "Pain au chocolat, artisanal",
+    "kcal100": 423.0
+  },
+  {
+    "key": "crepe",
+    "name": "Crêpe, nature, préemballée, rayon frais",
+    "kcal100": 257.0
+  },
+  {
+    "key": "poulet_blanc",
+    "name": "Poulet, filet sans peau grillé/poêlé",
+    "kcal100": 141.0
+  },
+  {
+    "key": "poulet_cuisse",
+    "name": "Poulet, cuisse, viande rôtie/cuite au four",
+    "kcal100": 171.0
+  },
+  {
+    "key": "dinde",
+    "name": "Dinde, escalope grillée/poêlée",
+    "kcal100": 124.0
+  },
+  {
+    "key": "steak_hache",
+    "name": "Boeuf, steak haché 15% MG cuit",
+    "kcal100": 239.0
+  },
+  {
+    "key": "steak_hache_5",
+    "name": "Boeuf, steak haché 5% MG cuit",
+    "kcal100": 155.0
+  },
+  {
+    "key": "boeuf_steak",
+    "name": "Boeuf, steak ou bifteck grillé/poêlé",
+    "kcal100": 128.0
+  },
+  {
+    "key": "porc",
+    "name": "Porc, rôti cuit",
+    "kcal100": 163.0
+  },
+  {
+    "key": "veau",
+    "name": "Veau, escalope cuite",
+    "kcal100": 147.0
+  },
+  {
+    "key": "saucisse",
+    "name": "Chipolata cuite",
+    "kcal100": 283.0
+  },
+  {
+    "key": "jambon_blanc",
+    "name": "Jambon cuit, supérieur",
+    "kcal100": 113.0
+  },
+  {
+    "key": "jambon_cru",
+    "name": "Jambon cru",
+    "kcal100": 239.0
+  },
+  {
+    "key": "blanc_de_dinde_tranche",
+    "name": "Jambon de dinde ou blanc de dinde en tranche",
+    "kcal100": 99.3
+  },
+  {
+    "key": "bacon_lardons",
+    "name": "Lardon fumé, cuit",
+    "kcal100": 277.0
+  },
+  {
+    "key": "nuggets",
+    "name": "Nuggets ou croquette panée de poulet, préemballé",
+    "kcal100": 250.0
+  },
+  {
+    "key": "saumon",
+    "name": "Saumon, cuit, sans précision (aliment moyen)",
+    "kcal100": 205.0
+  },
+  {
+    "key": "saumon_fume",
+    "name": "Saumon fumé",
+    "kcal100": 184.0
+  },
+  {
+    "key": "thon_naturel",
+    "name": "Thon, au naturel, appertisé, égoutté",
+    "kcal100": 143.0
+  },
+  {
+    "key": "poisson_blanc",
+    "name": "Poisson blanc, cuit (aliment moyen)",
+    "kcal100": 114.0
+  },
+  {
+    "key": "crevettes",
+    "name": "Crevette, élevage, cuite (aliment moyen)",
+    "kcal100": 100.0
+  },
+  {
+    "key": "oeuf_dur",
+    "name": "Oeuf dur",
+    "kcal100": 134.0
+  },
+  {
+    "key": "oeuf_au_plat",
+    "name": "Oeuf au plat, sans matière grasse",
+    "kcal100": 157.0
+  },
+  {
+    "key": "oeufs_brouilles",
+    "name": "Oeuf brouillé, avec matière grasse",
+    "kcal100": 167.0
+  },
+  {
+    "key": "omelette",
+    "name": "Omelette nature, faite maison",
+    "kcal100": 196.0
+  },
+  {
+    "key": "tofu",
+    "name": "Tofu nature, préemballé",
+    "kcal100": 147.0
+  },
+  {
+    "key": "falafel",
+    "name": "Falafel ou boulette de pois-chiche et/ou fève, préemballé",
+    "kcal100": 211.0
+  },
+  {
+    "key": "emmental",
+    "name": "Emmental ou emmenthal, râpé",
+    "kcal100": 368.0
+  },
+  {
+    "key": "comte",
+    "name": "Comté",
+    "kcal100": 415.0
+  },
+  {
+    "key": "mozzarella",
+    "name": "Mozzarella au lait de vache",
+    "kcal100": 227.0
+  },
+  {
+    "key": "feta",
+    "name": "Feta, au lait de brebis 70% minimum et lait de chèvre 30% maximum",
+    "kcal100": 284.0
+  },
+  {
+    "key": "parmesan",
+    "name": "Parmesan",
+    "kcal100": 411.0
+  },
+  {
+    "key": "camembert",
+    "name": "Camembert au lait pasteurisé",
+    "kcal100": 275.0
+  },
+  {
+    "key": "fromage_chevre",
+    "name": "Fromage de chèvre frais, type palet, crottin ou bûchette",
+    "kcal100": 194.0
+  },
+  {
+    "key": "fromage_blanc",
+    "name": "Fromage blanc, nature, 2-3% MG",
+    "kcal100": 75.7
+  },
+  {
+    "key": "yaourt_nature",
+    "name": "Yaourt ou lait fermenté, nature",
+    "kcal100": 50.1
+  },
+  {
+    "key": "yaourt_grec",
+    "name": "Yaourt à la grecque nature",
+    "kcal100": 103.0
+  },
+  {
+    "key": "skyr",
+    "name": "Skyr nature, 0 % MG",
+    "kcal100": 62.0
+  },
+  {
+    "key": "lait_demi_ecreme",
+    "name": "Lait demi-écrémé, UHT",
+    "kcal100": 47.7
+  },
+  {
+    "key": "salade_verte",
+    "name": "Laitue, crue",
+    "kcal100": 14.7
+  },
+  {
+    "key": "tomate",
+    "name": "Tomate ronde, crue",
+    "kcal100": 17.5
+  },
+  {
+    "key": "concombre",
+    "name": "Concombre, chair et peau, cru",
+    "kcal100": 16.8
+  },
+  {
+    "key": "carottes_crues",
+    "name": "Carotte, crue",
+    "kcal100": 30.2
+  },
+  {
+    "key": "carottes_cuites",
+    "name": "Carotte, cuite (aliment moyen)",
+    "kcal100": 33.0
+  },
+  {
+    "key": "haricots_verts",
+    "name": "Haricot vert, cuit",
+    "kcal100": 29.4
+  },
+  {
+    "key": "brocoli",
+    "name": "Brocoli, cuit (aliment moyen)",
+    "kcal100": 30.0
+  },
+  {
+    "key": "courgette",
+    "name": "Courgette, chair et peau, cuite",
+    "kcal100": 15.5
+  },
+  {
+    "key": "aubergine",
+    "name": "Aubergine, cuite",
+    "kcal100": 27.1
+  },
+  {
+    "key": "poivron",
+    "name": "Poivron, vert, jaune ou rouge, cuit (aliment moyen)",
+    "kcal100": 33.0
+  },
+  {
+    "key": "epinards",
+    "name": "Épinard, cuit",
+    "kcal100": 19.6
+  },
+  {
+    "key": "petits_pois",
+    "name": "Petits pois, cuits",
+    "kcal100": 61.4
+  },
+  {
+    "key": "champignons",
+    "name": "Champignon, cuit, sans matière grasse",
+    "kcal100": 28.0
+  },
+  {
+    "key": "oignon",
+    "name": "Oignon, cuit",
+    "kcal100": 34.6
+  },
+  {
+    "key": "ratatouille",
+    "name": "Ratatouille cuisinée, préemballée",
+    "kcal100": 57.1
+  },
+  {
+    "key": "banane",
+    "name": "Banane, chair sans peau, crue",
+    "kcal100": 87.6
+  },
+  {
+    "key": "pomme",
+    "name": "Pomme, chair et peau, crue",
+    "kcal100": 54.0
+  },
+  {
+    "key": "poire",
+    "name": "Poire, chair et peau, crue",
+    "kcal100": 56.6
+  },
+  {
+    "key": "orange",
+    "name": "Orange, pulpe, crue",
+    "kcal100": 46.0
+  },
+  {
+    "key": "fraises",
+    "name": "Fraise, crue",
+    "kcal100": 35.1
+  },
+  {
+    "key": "myrtilles",
+    "name": "Myrtille, crue",
+    "kcal100": 57.7
+  },
+  {
+    "key": "raisin",
+    "name": "Raisin cru (aliment moyen)",
+    "kcal100": 71.0
+  },
+  {
+    "key": "ananas",
+    "name": "Ananas, chair sans peau, cru",
+    "kcal100": 51.6
+  },
+  {
+    "key": "avocat",
+    "name": "Avocat, pulpe, cru",
+    "kcal100": 205.0
+  },
+  {
+    "key": "huile",
+    "name": "Huile d'olive",
+    "kcal100": 900.0
+  },
+  {
+    "key": "beurre",
+    "name": "Beurre à 80% MG minimum, doux",
+    "kcal100": 753.0
+  },
+  {
+    "key": "creme",
+    "name": "Crème 30% MG, épaisse, rayon frais",
+    "kcal100": 285.0
+  },
+  {
+    "key": "mayonnaise",
+    "name": "Mayonnaise (70% MG min.), préemballée",
+    "kcal100": 692.0
+  },
+  {
+    "key": "vinaigrette",
+    "name": "Sauce vinaigrette (50 à 75% d'huile), préemballée",
+    "kcal100": 475.0
+  },
+  {
+    "key": "pesto",
+    "name": "Sauce pesto, préemballée",
+    "kcal100": 370.0
+  },
+  {
+    "key": "ketchup",
+    "name": "Ketchup, préemballé",
+    "kcal100": 108.0
+  },
+  {
+    "key": "sauce_soja",
+    "name": "Sauce soja, préemballée",
+    "kcal100": 39.9
+  },
+  {
+    "key": "houmous",
+    "name": "Houmous, préemballé",
+    "kcal100": 258.0
+  },
+  {
+    "key": "guacamole",
+    "name": "Guacamole, préemballé",
+    "kcal100": 191.0
+  },
+  {
+    "key": "amandes",
+    "name": "Amande, grillée, salée",
+    "kcal100": 647.0
+  },
+  {
+    "key": "noix",
+    "name": "Noix, cerneau, séchée",
+    "kcal100": 709.0
+  },
+  {
+    "key": "cacahuetes",
+    "name": "Cacahuète, grillée, sans sel ajouté",
+    "kcal100": 644.0
+  },
+  {
+    "key": "beurre_de_cacahuete",
+    "name": "Beurre de cacahuète ou pâte d'arachide",
+    "kcal100": 643.0
+  },
+  {
+    "key": "chocolat_noir",
+    "name": "Chocolat noir 70 % de cacao environ, de dégustation, tablette",
+    "kcal100": 591.0
+  },
+  {
+    "key": "chips",
+    "name": "Chips de pommes de terre nature ou aromatisées",
+    "kcal100": 532.0
+  },
+  {
+    "key": "miel",
+    "name": "Miel",
+    "kcal100": 331.0
+  },
+  {
+    "key": "confiture",
+    "name": "Confiture de fraise (extra ou classique)",
+    "kcal100": 248.0
+  },
+  {
+    "key": "pates_bolognaise",
+    "name": "Pâtes à la bolognaise (spaghetti, tagliatelles…), préemballées",
+    "kcal100": 116.0
+  },
+  {
+    "key": "pates_carbonara",
+    "name": "Pâtes à la carbonara (spaghetti, tagliatelles…), préemballées",
+    "kcal100": 161.0
+  },
+  {
+    "key": "lasagnes",
+    "name": "Lasagnes ou canellonis à la viande (bolognaise), préemballés",
+    "kcal100": 134.0
+  },
+  {
+    "key": "hachis_parmentier",
+    "name": "Hachis parmentier à la viande, préemballé",
+    "kcal100": 138.0
+  },
+  {
+    "key": "pizza_margherita",
+    "name": "Pizza au fromage ou pizza margherita, préemballée",
+    "kcal100": 224.0
+  },
+  {
+    "key": "pizza",
+    "name": "Pizza (aliment moyen)",
+    "kcal100": 234.0
+  },
+  {
+    "key": "burger",
+    "name": "Hamburger, de restauration rapide",
+    "kcal100": 251.0
+  },
+  {
+    "key": "cheeseburger",
+    "name": "Cheeseburger, de restauration rapide",
+    "kcal100": 290.0
+  },
+  {
+    "key": "kebab",
+    "name": "Sandwich grec ou kebab, pita, crudités",
+    "kcal100": 232.0
+  },
+  {
+    "key": "wrap_poulet",
+    "name": "Wrap poulet crudités",
+    "kcal100": 222.0
+  },
+  {
+    "key": "sandwich_jambon_beurre",
+    "name": "Sandwich baguette, jambon beurre, fait maison",
+    "kcal100": 285.0
+  },
+  {
+    "key": "sandwich_poulet_crudites",
+    "name": "Sandwich baguette, poulet crudités mayonnaise, fait maison",
+    "kcal100": 263.0
+  },
+  {
+    "key": "croque_monsieur",
+    "name": "Croque-monsieur, préemballé",
+    "kcal100": 253.0
+  },
+  {
+    "key": "quiche_lorraine",
+    "name": "Quiche lorraine, préemballée",
+    "kcal100": 269.0
+  },
+  {
+    "key": "salade_cesar",
+    "name": "Salade César au poulet (salade verte, fromage, croûtons, sauce), préemballée",
+    "kcal100": 151.0
+  },
+  {
+    "key": "couscous_viande",
+    "name": "Couscous à la viande, préemballé",
+    "kcal100": 128.0
+  },
+  {
+    "key": "chili_con_carne",
+    "name": "Chili con carne, préemballé",
+    "kcal100": 118.0
+  },
+  {
+    "key": "poulet_curry",
+    "name": "Poulet au curry et au lait de coco, préemballé",
+    "kcal100": 125.0
+  },
+  {
+    "key": "riz_cantonais",
+    "name": "Riz cantonais, préemballé",
+    "kcal100": 164.0
+  },
+  {
+    "key": "risotto",
+    "name": "Risotto, aux légumes, préemballé",
+    "kcal100": 120.0
+  },
+  {
+    "key": "sushi",
+    "name": "Sushi ou maki aux produits de la mer",
+    "kcal100": 171.0
+  },
+  {
+    "key": "gratin_dauphinois",
+    "name": "Gratin dauphinois, préemballé",
+    "kcal100": 113.0
+  },
+  {
+    "key": "tartiflette",
+    "name": "Tartiflette (pommes de terre, reblochon, lardons…), préemballée",
+    "kcal100": 161.0
+  },
+  {
+    "key": "soupe",
+    "name": "Soupe (aliment moyen)",
+    "kcal100": 39.5
+  },
+  {
+    "key": "jus_orange",
+    "name": "Jus d'orange, pur jus",
+    "kcal100": 45.4
+  },
+  {
+    "key": "cola",
+    "name": "Cola, sucré",
+    "kcal100": 40.1
+  },
+  {
+    "key": "biere",
+    "name": "Bière \"coeur de marché\" (4-5° alcool)",
+    "kcal100": 39.0
+  },
+  {
+    "key": "vin_rouge",
+    "name": "Vin rouge",
+    "kcal100": 75.7
+  }
+]

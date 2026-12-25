@@ -5,15 +5,16 @@
 import {
   AI_MEAL_TEXT_DAILY_QUOTA,
   AI_MEAL_TEXT_MAX_LENGTH,
-  aiMealAnalysisSchema,
   remainingAiMealAnalyses,
   startOfParisDay,
-  type AiMealAnalysis,
 } from '../../src/lib/nutrition/ai-entry/contract.ts'
+import { parseMealAnalysis } from '../_meal-analysis/output.ts'
 
-const MEAL_TYPES = ['breakfast', 'lunch', 'snack', 'dinner'] as const
+export const MEAL_TYPES = ['breakfast', 'lunch', 'snack', 'dinner'] as const
 
-export type MealTextRequest = { text: string; mealType: (typeof MEAL_TYPES)[number] | null }
+export type MealType = (typeof MEAL_TYPES)[number]
+
+export type MealTextRequest = { text: string; mealType: MealType | null }
 
 export class MealTextError extends Error {
   readonly statusCode: number
@@ -50,13 +51,6 @@ function safeJson(value: string): unknown {
   } catch {
     return null
   }
-}
-
-/** Valide la sortie du modèle (schéma strict, 20 aliments max). Null si illisible. */
-export function parseModelOutput(raw: string): AiMealAnalysis | null {
-  const json = safeJson(raw)
-  const parsed = aiMealAnalysisSchema.safeParse(json)
-  return parsed.success ? parsed.data : null
 }
 
 export type MealTextDeps = {
@@ -111,7 +105,7 @@ export async function handleMealText(
     return { status: 503, body: { error: UNAVAILABLE_MESSAGE } }
   }
 
-  const analysis = parseModelOutput(raw)
+  const analysis = parseMealAnalysis(raw, { photo: false, hasText: true })
   if (!analysis) {
     await release()
     return { status: 502, body: { error: UNAVAILABLE_MESSAGE } }

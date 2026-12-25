@@ -16,14 +16,18 @@ export function fitWithin(width: number, height: number, maxSide = IMAGE_MAX_SID
 }
 
 /** rotation en degrés, multiple de 90 (choisie par l'utilisateur avant envoi). */
-export async function prepareImage(file: Blob, rotation = 0): Promise<PreparedImage> {
+export async function prepareImage(
+  file: Blob,
+  rotation = 0,
+  maxSide = IMAGE_MAX_SIDE,
+): Promise<PreparedImage> {
   if (!file.type.startsWith('image/')) {
     throw new Error('Ce fichier n’est pas une image.')
   }
 
   // imageOrientation: 'from-image' applique la rotation EXIF.
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
-  const fitted = fitWithin(bitmap.width, bitmap.height)
+  const fitted = fitWithin(bitmap.width, bitmap.height, maxSide)
   const quarter = ((((rotation / 90) % 4) + 4) % 4) as 0 | 1 | 2 | 3
   const swap = quarter % 2 === 1
 

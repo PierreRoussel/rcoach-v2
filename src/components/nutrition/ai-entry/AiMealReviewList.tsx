@@ -39,6 +39,8 @@ export function AiMealReviewList({
     <ul className="space-y-3" aria-label="Aliments reconnus">
       {matches.map((match) => {
         const matched = Boolean(match.food) || match.quickEntry
+        // Saisie rapide : grammes modifiables seulement si l'IA a donné une densité calorique.
+        const hasGrams = Boolean(match.food) || (match.quickEntry && match.item.kcal100Estimate != null)
         return (
           <li
             key={match.key}
@@ -74,7 +76,7 @@ export function AiMealReviewList({
               ) : null}
             </div>
 
-            {match.food ? (
+            {hasGrams ? (
               <div className="mt-3 flex items-center gap-3">
                 <UnitInput
                   inputMode="decimal"
@@ -85,7 +87,9 @@ export function AiMealReviewList({
                   wrapperClassName={cn('h-11 max-w-[140px]', match.needsReview && 'border-accent-ui')}
                   className="tabular-nums"
                 />
-                {match.needsReview ? <Pill tone="accent">À vérifier</Pill> : null}
+                {match.needsReview ? (
+                  <Pill tone="accent">{match.unusualPortion ? 'Portion inhabituelle, à vérifier' : 'À vérifier'}</Pill>
+                ) : null}
               </div>
             ) : null}
 
