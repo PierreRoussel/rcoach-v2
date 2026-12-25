@@ -169,6 +169,12 @@ test.describe('séance active réelle (RS-P2-03)', () => {
     await expect(dialog).toContainText('2 séries')
     await dialog.getByRole('button', { name: 'Terminer' }).click()
 
+    // Première séance de la semaine : une célébration passe avant le récap.
+    await page.addLocatorHandler(
+      page.getByRole('dialog', { name: 'Semaine lancée !' }).getByRole('button', { name: 'Continuer' }),
+      (button) => button.click(),
+    )
+
     // Mise en file confirmée par le récap avant de rétablir le réseau : sans cette
     // attente, la navigation suivante pouvait interrompre l'enregistrement local
     // (séance jamais rejouée sous charge).
