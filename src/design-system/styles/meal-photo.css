@@ -1,0 +1,25 @@
+/* Analyse d'une photo de repas : trait qui parcourt la photo (figé et masqué si mouvement réduit). */
+.ai-meal-scan {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 3px;
+  background: var(--accent-fill);
+  pointer-events: none;
+  animation: ai-meal-scan 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes ai-meal-scan {
+  from {
+    top: 0;
+  }
+  to {
+    top: calc(100% - 1.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-meal-scan {
+    display: none;
+  }
+}

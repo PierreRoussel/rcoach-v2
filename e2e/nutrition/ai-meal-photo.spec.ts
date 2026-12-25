@@ -164,7 +164,8 @@ test.describe('nutrition — calories par photo', () => {
   test('photo, revue, correction, huile puis ajout au repas', async () => {
     await expect(page.getByTestId('ai-meal-photo-remaining')).toHaveText('3 photos offertes restantes')
     await expect(page.getByText('Elle n’est pas conservée par RCoach.', { exact: false })).toBeVisible()
-    await expect(page.getByTestId('ai-meal-analyze')).toBeDisabled()
+    await expect(page.getByTestId('ai-meal-analyze')).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Choisir une image' })).toBeVisible()
     await prepareStablePage(page)
     await expect(dialog()).toHaveScreenshot('ai-meal-photo-input.png')
 
@@ -189,6 +190,19 @@ test.describe('nutrition — calories par photo', () => {
     await expect(page.getByTestId('ai-meal-add')).toHaveText('Ajouter (2 aliments · 448 kcal)')
     await expect(page.getByTestId('estimate-notice')).toBeVisible()
     await expect(dialog()).toHaveScreenshot('ai-meal-photo-review.png')
+
+    // La photo entière s'ouvre d'un appui ; « Retour » ne ferme qu'elle.
+    await page.getByRole('button', { name: 'Agrandir la photo' }).click()
+    await expect(page.getByRole('heading', { name: 'Ta photo' })).toBeVisible()
+    await expect(dialog().last()).toHaveScreenshot('ai-meal-photo-enlarged.png')
+    await page.getByRole('button', { name: 'Retour' }).last().click()
+    await expect(page.getByRole('heading', { name: 'Ta photo' })).toBeHidden()
+
+    // Une bande de la photo reste visible pendant la correction des aliments du bas.
+    await page.getByTestId('estimate-notice').scrollIntoViewIfNeeded()
+    await expect(page.getByTestId('ai-meal-photo-hero')).toBeInViewport()
+    await expect(page.getByRole('button', { name: 'Fermer' })).toBeInViewport()
+    await expect(dialog()).toHaveScreenshot('ai-meal-photo-review-scrolled.png')
 
     await lines.nth(0).getByLabel('Grammes de riz').fill('200')
     await expect(lines.nth(0).getByText('310 kcal')).toBeVisible()
@@ -234,6 +248,9 @@ test.describe('nutrition — calories par photo', () => {
     await page.reload()
     await expect(page.getByText('Tes 3 photos offertes sont utilisées.', { exact: false })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Voir l’offre Premium' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Ouvrir l’appareil photo' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Prendre une photo' })).toBeHidden()
+    await expect(dialog().getByRole('button', { name: 'Décrire mon repas' })).toHaveCount(1)
     await pickPhoto()
     await expect(page.getByTestId('ai-meal-analyze')).toBeDisabled()
     await dialog().getByRole('button', { name: 'Décrire mon repas' }).click()
@@ -261,6 +278,22 @@ test.describe('nutrition — calories par photo', () => {
 
     state.analysis = { status: 200, body: ANALYSIS }
     await page.getByTestId('ai-meal-analyze').click()
+    await expect(page.getByTestId('ai-meal-line')).toHaveCount(2)
+  })
+
+  test('analyse en cours : la photo reste à l’écran, sans commande', async () => {
+    let release = () => {}
+    const waiting = new Promise<void>((resolve) => (release = resolve))
+    await pickPhoto()
+    await page.route((url) => url.pathname.endsWith('/v1/analyze-meal-photo'), async (route) => {
+      await waiting
+      await route.fallback()
+    })
+    await page.getByTestId('ai-meal-analyze').click()
+    await expect(page.getByText('Analyse du repas…')).toBeVisible()
+    await expect(page.getByTestId('ai-meal-photo-hero')).toBeInViewport()
+    await expect(page.getByRole('button', { name: 'Reprendre' })).toBeHidden()
+    release()
     await expect(page.getByTestId('ai-meal-line')).toHaveCount(2)
   })
 

@@ -1,10 +1,13 @@
 import { Link } from '@tanstack/react-router'
-import { useEffect, useRef, useState } from 'react'
+import { Camera, Images } from 'lucide-react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 
 import { AiMealAddedFatQuestion } from '@/components/nutrition/ai-entry/AiMealAddedFatQuestion'
 import { AiMealFoodSearchSheet } from '@/components/nutrition/ai-entry/AiMealFoodSearchSheet'
-import { AiMealPhotoInput, type MealPhoto } from '@/components/nutrition/ai-entry/AiMealPhotoInput'
+import { AiMealPhotoHero } from '@/components/nutrition/ai-entry/AiMealPhotoHero'
 import { AiMealReviewList } from '@/components/nutrition/ai-entry/AiMealReviewList'
+import { AiMealViewfinder } from '@/components/nutrition/ai-entry/AiMealViewfinder'
+import { MealPhotoImage, type MealPhoto } from '@/components/nutrition/ai-entry/MealPhotoImage'
 import { Button } from '@/components/ui/button'
 import { FeedbackMessage } from '@/components/ui/feedback-message'
 import { FullPageDialog } from '@/components/ui/full-page-dialog'
@@ -32,7 +35,7 @@ import {
   AI_MEAL_UNAVAILABLE_MESSAGE,
   AiMealEntryError,
 } from '@/lib/nutrition/ai-entry/analyze-meal-text'
-import { AI_MEAL_TEXT_MAX_LENGTH } from '@/lib/nutrition/ai-entry/contract'
+import { AI_MEAL_PHOTO_NOTE_MAX_LENGTH, AI_MEAL_TEXT_MAX_LENGTH } from '@/lib/nutrition/ai-entry/contract'
 import {
   buildAddedFatMatch,
   setMatchFood,
@@ -93,6 +96,9 @@ export function AiMealEntrySheet({
   const [message, setMessage] = useState<{ text: string; variant: 'error' | 'success' } | null>(null)
   const [searchKey, setSearchKey] = useState<string | null>(null)
   const [isAdding, setIsAdding] = useState(false)
+  const [isEnlarged, setIsEnlarged] = useState(false)
+  const cameraInputRef = useRef<HTMLInputElement>(null)
+  const galleryInputRef = useRef<HTMLInputElement>(null)
 
   const usage = useAiMealUsageToday(open && isOnline && !isPhoto)
   const photoQuota = useMealPhotoQuota(open && isOnline && isPhoto)
@@ -123,6 +129,7 @@ export function AiMealEntrySheet({
   function resetPhoto() {
     setPhoto(null)
     setNote('')
+    setIsEnlarged(false)
   }
 
   function handleOpenChange(next: boolean) {
@@ -137,7 +144,11 @@ export function AiMealEntrySheet({
     onOpenChange(next)
   }
 
-  function pickPhoto(file: File) {
+  function handlePhotoFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    // Vidé pour pouvoir reprendre le même fichier.
+    event.target.value = ''
+    if (!file) return
     setMessage(null)
     setPhoto({ file, url: URL.createObjectURL(file), rotation: 0 })
   }
@@ -261,8 +272,27 @@ export function AiMealEntrySheet({
           reviewing
             ? 'Ajuste les aliments et les quantités avant de les ajouter.'
             : isPhoto
-              ? 'Prends ton assiette en photo pour estimer les calories.'
+              ? photo
+                ? 'Vérifie que toute l’assiette est visible.'
+                : 'Prends ton assiette en photo pour estimer les calories.'
               : 'Écris ou dicte ton repas en une phrase.'
+        }
+        hero={
+          photo ? (
+            <AiMealPhotoHero
+              photo={photo}
+              compact={reviewing}
+              isAnalyzing={isAnalyzing}
+              onEnlarge={() => setIsEnlarged(true)}
+              onRotate={() =>
+                setPhoto((current) => current && { ...current, rotation: (current.rotation + 90) % 360 })
+              }
+              onRetake={() => {
+                setMessage(null)
+                setPhoto(null)
+              }}
+            />
+          ) : undefined
         }
         footer={
           reviewing ? (
@@ -282,6 +312,28 @@ export function AiMealEntrySheet({
                 {isPhoto ? 'Nouvelle analyse (1 photo)' : 'Modifier le texte'}
               </Button>
             </div>
+          ) : isPhoto && !photo ? (
+            quotaReached && onDescribeInstead ? (
+              <Button type="button" variant="pill" onClick={onDescribeInstead}>
+                Décrire mon repas
+              </Button>
+            ) : (
+              <div className="space-y-3">
+                <Button type="button" variant="pill" onClick={() => cameraInputRef.current?.click()}>
+                  <Camera className="size-5" aria-hidden />
+                  Prendre une photo
+                </Button>
+                <Button
+                  type="button"
+                  variant="soft"
+                  className="min-h-12 w-full"
+                  onClick={() => galleryInputRef.current?.click()}
+                >
+                  <Images className="size-[18px]" aria-hidden />
+                  Choisir une image
+                </Button>
+              </div>
+            )
           ) : (
             <Button
               type="button"
@@ -300,16 +352,6 @@ export function AiMealEntrySheet({
 
           {reviewing ? (
             <>
-              {photo ? (
-                <div className="size-20 overflow-hidden rounded-xl bg-surface">
-                  <img
-                    src={photo.url}
-                    alt="Ton repas"
-                    className="size-full object-cover"
-                    style={{ transform: `rotate(${photo.rotation}deg)` }}
-                  />
-                </div>
-              ) : null}
               <AiMealReviewList
                 matches={matches}
                 date={date}
@@ -328,19 +370,46 @@ export function AiMealEntrySheet({
           ) : isPhoto ? (
             <>
               {photoBlock ? <FeedbackMessage variant="error">{photoBlock}</FeedbackMessage> : null}
-              <AiMealPhotoInput
-                photo={photo}
-                note={note}
-                disabled={isAnalyzing}
-                onPick={pickPhoto}
-                onRotate={() =>
-                  setPhoto((current) => current && { ...current, rotation: (current.rotation + 90) % 360 })
-                }
-                onRetake={() => {
-                  setMessage(null)
-                  setPhoto(null)
-                }}
-                onNoteChange={setNote}
+              {photo ? (
+                <div className="space-y-2">
+                  <label htmlFor="ai-meal-photo-note" className="block text-[13px] font-semibold text-foreground">
+                    Précision (facultatif)
+                  </label>
+                  <Textarea
+                    id="ai-meal-photo-note"
+                    value={note}
+                    maxLength={AI_MEAL_PHOTO_NOTE_MAX_LENGTH}
+                    disabled={isAnalyzing}
+                    onChange={(event) => setNote(event.target.value)}
+                    placeholder="Ex. 200 g de riz, 1 cuillère d’huile"
+                    rows={1}
+                    className="min-h-14 rounded-2xl border-line-strong bg-surface p-4 text-base md:text-base"
+                  />
+                </div>
+              ) : (
+                <AiMealViewfinder
+                  disabled={quotaReached}
+                  onOpenCamera={() => cameraInputRef.current?.click()}
+                />
+              )}
+              <input
+                ref={cameraInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                onChange={handlePhotoFile}
+                aria-label="Appareil photo"
+                data-testid="ai-meal-photo-camera"
+              />
+              <input
+                ref={galleryInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handlePhotoFile}
+                aria-label="Galerie"
+                data-testid="ai-meal-photo-gallery"
               />
               <p aria-live="polite" className="sr-only">
                 {isAnalyzing ? 'Analyse de la photo en cours.' : ''}
@@ -355,9 +424,12 @@ export function AiMealEntrySheet({
               ) : null}
               {(photoBlock || message) && onDescribeInstead ? (
                 <div className="space-y-3">
-                  <Button type="button" variant="tonal" className="min-h-12 w-full" onClick={onDescribeInstead}>
-                    Décrire mon repas
-                  </Button>
+                  {/* Sans photo et quota atteint, cette action est déjà le bouton principal. */}
+                  {photo || !quotaReached ? (
+                    <Button type="button" variant="tonal" className="min-h-12 w-full" onClick={onDescribeInstead}>
+                      Décrire mon repas
+                    </Button>
+                  ) : null}
                   {quotaReached && quota && !quota.isPremium ? (
                     <Button variant="soft" className="min-h-12 w-full" asChild>
                       <Link to="/app/premium">Voir l’offre Premium</Link>
@@ -398,6 +470,19 @@ export function AiMealEntrySheet({
             </>
           )}
         </div>
+      </FullPageDialog>
+
+      <FullPageDialog
+        open={isEnlarged && photo !== null}
+        onOpenChange={setIsEnlarged}
+        title="Ta photo"
+        closeLabel="Retour"
+      >
+        {photo ? (
+          <div className="h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-7rem)]">
+            <MealPhotoImage photo={photo} fit="contain" />
+          </div>
+        ) : null}
       </FullPageDialog>
 
       <AiMealFoodSearchSheet
