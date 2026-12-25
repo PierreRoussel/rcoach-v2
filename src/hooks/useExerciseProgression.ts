@@ -1,67 +1,61 @@
 import { useMemo } from 'react'
 
+import { useWeightEntries } from '@/hooks/useWeightEntries'
+import type { WorkoutSummary } from '@/lib/graphql/operations'
 import {
-  buildExerciseSessionRows,
-  buildExerciseTimeline,
-  compareBestLoadProgression,
-  compareHighRpePerformance,
-  findExerciseInCatalog,
-  getBestPerformanceInPeriod,
+  collectRepEvidence,
+  effortQuestionSet,
+  estimateRepCapacity,
+  exerciseRepCapacity,
+} from '@/lib/stats/bodyweight-capacity'
+import { liftsFullBodyweight, metricValue, type ExerciseMetric } from '@/lib/stats/exercise-metric'
+import {
+  buildExerciseProgression,
+  buildExerciseSessions,
   type StatsPeriod,
 } from '@/lib/stats/exercise-progression'
-import { useExerciseCatalogStats } from '@/hooks/useExerciseCatalogStats'
-import type { WorkoutSummary } from '@/lib/graphql/operations'
 
+/** Max de reps estimé à partir des séries d'une seule séance. */
+export type SessionRepEstimate = { date: string; reps: number }
+
+/** Progression et max de reps d'un exercice (mouvement × équipement ; sans équipement : toutes ses lignes). */
 export function useExerciseProgression(
-  workouts: WorkoutSummary[] | undefined,
-  exerciseId: string | undefined,
+  workouts: WorkoutSummary[],
+  exerciseId: string,
   period: StatsPeriod,
-  /** Équipement de l'instance ; absent = toutes les lignes du mouvement. */
-  equipment?: string | null,
+  equipment: string | null | undefined,
+  metric: ExerciseMetric | null,
 ) {
-  const catalog = useExerciseCatalogStats(workouts)
-
-  return useMemo(() => {
-    if (!exerciseId) {
-      return {
-        catalogEntry: undefined,
-        timeline: [],
-        sessions: [],
-        bestPerformance: { label: null, date: null, best1Rm: null },
-        highRpeComparison: {
-          currentOneRm: null,
-          baselineOneRm: null,
-          deltaKg: null,
-          deltaPercent: null,
-          currentSetLabel: null,
-          baselineSetLabel: null,
-          hasEnoughData: false,
-        },
-        loadComparison: {
-          hasEnoughData: false,
-          metric: null,
-          baselineValue: null,
-          currentValue: null,
-          baselineLabel: null,
-          currentLabel: null,
-          baselinePeriodLabel: 'Il y a 3 mois',
-          currentPeriodLabel: "Aujourd'hui",
-          delta: null,
-          deltaPercent: null,
-        },
-      }
-    }
-
-    const list = workouts ?? []
-    const target = { exerciseId, equipment: equipment ?? null }
-
+  const { data: weighIns } = useWeightEntries()
+  const sessions = useMemo(
+    () => buildExerciseSessions(workouts, { exerciseId, equipment }),
+    [equipment, exerciseId, workouts],
+  )
+  const progression = useMemo(
+    () => buildExerciseProgression(sessions, period, metric),
+    [metric, period, sessions],
+  )
+  const bodyweight = useMemo(() => {
+    const now = new Date()
+    const capacity = exerciseRepCapacity(sessions, weighIns ?? [], now)
+    if (!capacity) return null
+    const convertAddedLoad = liftsFullBodyweight(sessions.at(-1)!.line.exercise)
+    const estimates = progression.sessions.flatMap((session): SessionRepEstimate[] => {
+      const result = estimateRepCapacity(
+        collectRepEvidence([session], weighIns ?? []),
+        new Date(session.date),
+        { convertAddedLoad },
+      )
+      return result.status === 'estimated' ? [{ date: session.date, reps: result.reps }] : []
+    })
     return {
-      catalogEntry: findExerciseInCatalog(catalog, exerciseId),
-      timeline: buildExerciseTimeline(list, target, period),
-      sessions: buildExerciseSessionRows(list, target, period),
-      bestPerformance: getBestPerformanceInPeriod(list, target, period),
-      highRpeComparison: compareHighRpePerformance(list, target, period),
-      loadComparison: compareBestLoadProgression(list, target, period),
+      capacity,
+      question: effortQuestionSet(capacity, now, convertAddedLoad),
+      estimates,
+      periodBestReps:
+        metricValue('maxReps', progression.sessions.flatMap((session) => session.sets))?.value ?? null,
     }
-  }, [catalog, equipment, exerciseId, period, workouts])
+  }, [progression.sessions, sessions, weighIns])
+
+  return { ...progression, bodyweight }
 }

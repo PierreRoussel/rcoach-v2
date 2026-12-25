@@ -46,6 +46,12 @@ describe('computeWorkoutBodyIntensities', () => {
             reps: 10,
             completedAt: '2026-01-01T00:00:00.000Z',
           },
+          {
+            setType: 'normal',
+            weightKg: 80,
+            reps: 8,
+            completedAt: '2026-01-01T00:05:00.000Z',
+          },
         ],
       },
       {
@@ -83,4 +89,14 @@ describe('computeWorkoutBodyIntensities', () => {
 
     expect(intensities.abs).toBe(1)
   })
+})
+
+it('séance mixte : les tractions restent visibles face aux tonnes de la presse', () => {
+  const done = { setType: 'normal' as const, completedAt: '2026-01-01T00:00:00.000Z' }
+  const intensities = computeWorkoutBodyIntensities([
+    { muscleGroup: 'legs', sets: Array.from({ length: 4 }, () => ({ ...done, weightKg: 200, reps: 10 })) },
+    { muscleGroup: 'back', sets: Array.from({ length: 3 }, () => ({ ...done, weightKg: null, reps: 10 })) },
+  ])
+  expect(intensities.legs).toBe(1)
+  expect(intensities.back).toBeCloseTo(0.75)
 })

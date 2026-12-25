@@ -1,3 +1,4 @@
+import { isWorkingSet } from '@/lib/stats/exercise-metric'
 import { normalizeMuscleGroup } from '@/lib/stats/muscle-groups'
 import type { MuscleGroup } from '@/lib/workout/exercise-meta'
 import { getWeightedMuscles } from '@/lib/stats/muscle-weights'
@@ -22,30 +23,24 @@ export type WorkoutExerciseForBodyIntensities = {
     setType?: string | null
     weightKg?: number | null
     reps?: number | null
+    durationSeconds?: number | null
+    distanceKm?: number | null
     completedAt?: string | null
   }>
 }
 
+/** Nombre de séries de travail validées : les kg écraseraient le poids du corps (SPEC-ATH-024). */
 function getExerciseWorkScore(exercise: WorkoutExerciseForBodyIntensities): number {
-  let volume = 0
-  let sets = 0
-
-  for (const set of exercise.sets) {
-    if (set.setType === 'warmup') {
-      continue
-    }
-    if (set.reps == null || set.reps <= 0) {
-      continue
-    }
-    if (!set.completedAt) {
-      continue
-    }
-
-    sets += 1
-    volume += (set.weightKg ?? 0) * set.reps
-  }
-
-  return volume > 0 ? volume : sets
+  return exercise.sets.filter(
+    (set) =>
+      set.completedAt &&
+      isWorkingSet({
+        set_type: set.setType ?? 'normal',
+        reps: set.reps ?? null,
+        duration_seconds: set.durationSeconds,
+        distance_km: set.distanceKm,
+      }),
+  ).length
 }
 
 export function computeWorkoutBodyIntensities(

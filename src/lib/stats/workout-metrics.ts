@@ -2,35 +2,22 @@ import { format, isToday, isYesterday } from 'date-fns'
 import { fr } from 'date-fns/locale'
 
 import type { ActiveExerciseDraft } from '@/lib/db/dexie'
-import type { WorkoutSummary } from '@/lib/graphql/operations'
+import type { Exercise, WorkoutSummary } from '@/lib/graphql/operations'
 import { estimateOneRepMax } from '@/lib/stats/strength-benchmarks'
 import type { CircuitExercise } from '@/lib/workout/workout-circuit'
-import {
-  exerciseInstanceKey,
-  normalizeInstanceEquipment,
-} from '@/lib/workout/exercise-instance-key'
+import { exerciseInstanceKey } from '@/lib/workout/exercise-instance-key'
 
 type WorkoutSet = WorkoutSummary['workout_exercises'][number]['sets'][number]
 type WorkoutExercise = WorkoutSummary['workout_exercises'][number]
 
-export type PersonalRecordKind = 'volume' | 'oneRm'
-
-export type PersonalRecordHit = {
-  exerciseId: string
-  /** Équipement de la ligne (normalisé) : un record par instance (Squat barre ≠ haltères). */
-  equipment: string
-  exerciseName: string
-  exerciseNameFr?: string | null
-  weightKg: number
-  reps: number
-  kinds: PersonalRecordKind[]
-}
-
 type DraftExerciseInput = (Pick<
   ActiveExerciseDraft,
   'exerciseId' | 'exerciseName' | 'sets'
-> | CircuitExercise) & { equipment?: string | null }
+> | CircuitExercise) & { equipment?: string | null; trackingMode?: string | null }
 
+type CatalogExercise = Pick<Exercise, 'id' | 'name' | 'is_public' | 'forked_from_id'>
+
+/** Règle figée du décompte des badges : ne pas l'aligner sur `exercise-metric`. */
 function isWorkingSet(set: WorkoutSet) {
   return set.set_type !== 'warmup' && set.reps != null && set.reps > 0
 }
@@ -43,16 +30,6 @@ function getExerciseKey(entry: WorkoutExercise) {
   const exerciseId = entry.exercise?.id ?? entry.id
   const equipment = entry.equipment ?? entry.exercise?.equipment ?? null
   return exerciseInstanceKey(exerciseId, equipment)
-}
-
-function getExerciseMeta(entry: WorkoutExercise) {
-  return {
-    key: getExerciseKey(entry),
-    exerciseId: entry.exercise?.id ?? entry.id,
-    equipment: normalizeInstanceEquipment(entry.equipment ?? entry.exercise?.equipment),
-    exerciseName: entry.exercise?.name ?? 'Exercice supprimé',
-    exerciseNameFr: entry.exercise?.name_fr ?? null,
-  }
 }
 
 export function computeDraftVolume(exercises: DraftExerciseInput[]): number {
@@ -78,7 +55,19 @@ export function draftToWorkoutSummary(
     exercises: DraftExerciseInput[]
   },
   endedAt: string,
+  /** Catalogue : reconnaît la copie modifiée d'un exercice public. */
+  catalog: readonly CatalogExercise[] = [],
 ): WorkoutSummary {
+  const byId = new Map(catalog.map((exercise) => [exercise.id, exercise]))
+  const origin = (exerciseId: string) => {
+    const exercise = byId.get(exerciseId)
+    const source = exercise?.forked_from_id ? byId.get(exercise.forked_from_id) : undefined
+    return {
+      is_public: exercise?.is_public,
+      forked_from: source ? { name: source.name, is_public: source.is_public } : null,
+    }
+  }
+
   return {
     id: '__draft__',
     title: draft.title,
@@ -88,6 +77,7 @@ export function draftToWorkoutSummary(
       id: `draft-exercise-${index}`,
       // Équipement de la ligne conservé : sinon clé `id|other` → faux records.
       equipment: exercise.equipment ?? null,
+      tracking_mode: exercise.trackingMode ?? null,
       exercise: {
         id: exercise.exerciseId,
         name: exercise.exerciseName,
@@ -95,6 +85,7 @@ export function draftToWorkoutSummary(
           'exerciseNameFr' in exercise ? exercise.exerciseNameFr ?? null : null,
         muscle_group: null,
         equipment: null,
+        ...origin(exercise.exerciseId),
       },
       sets: exercise.sets.map((set, setIndex) => ({
         set_index: setIndex,
@@ -102,6 +93,8 @@ export function draftToWorkoutSummary(
         reps: set.reps ?? null,
         set_type: set.setType ?? 'normal',
         rpe: set.rpe ?? null,
+        duration_seconds: set.durationSeconds ?? null,
+        distance_km: set.distanceKm ?? null,
       })),
     })),
   }
@@ -258,30 +251,6 @@ type ExerciseBest = {
   oneRm: number
 }
 
-function getPersonalRecordKinds(
-  set: WorkoutSet,
-  previousBest: ExerciseBest | undefined,
-): PersonalRecordKind[] {
-  if (!isWorkingSet(set) || set.weight_kg == null || set.reps == null) {
-    return []
-  }
-
-  const volume = scoreSet(set.weight_kg, set.reps)
-  const oneRm = estimateOneRepMax(set.weight_kg, set.reps)
-  const best = previousBest ?? { volume: 0, oneRm: 0 }
-  const kinds: PersonalRecordKind[] = []
-
-  if (volume > best.volume) {
-    kinds.push('volume')
-  }
-
-  if (oneRm > best.oneRm) {
-    kinds.push('oneRm')
-  }
-
-  return kinds
-}
-
 function isPersonalRecord(
   set: WorkoutSet,
   previousBest: ExerciseBest | undefined,
@@ -326,94 +295,10 @@ function accumulateWorkoutBests(
   }
 }
 
-function buildHistoricalBests(
-  targetWorkout: WorkoutSummary,
-  allWorkouts: WorkoutSummary[],
-): Map<string, ExerciseBest> {
-  const targetTime = new Date(targetWorkout.started_at).getTime()
-  const historicalBests = new Map<string, ExerciseBest>()
-
-  for (const workout of allWorkouts) {
-    if (workout.id === targetWorkout.id) {
-      continue
-    }
-
-    if (new Date(workout.started_at).getTime() >= targetTime) {
-      continue
-    }
-
-    accumulateWorkoutBests(workout, historicalBests)
-  }
-
-  return historicalBests
-}
-
-export function personalRecordInstanceKey(record: Pick<PersonalRecordHit, 'exerciseId' | 'equipment'>) {
-  return exerciseInstanceKey(record.exerciseId, record.equipment)
-}
-
-/** Un record par instance (mouvement × équipement). */
-function dedupeRecordsByExercise(records: PersonalRecordHit[]): PersonalRecordHit[] {
-  const bestByExercise = new Map<string, PersonalRecordHit>()
-
-  for (const record of records) {
-    const key = personalRecordInstanceKey(record)
-    const existing = bestByExercise.get(key)
-    const recordOneRm = estimateOneRepMax(record.weightKg, record.reps)
-
-    if (!existing) {
-      bestByExercise.set(key, record)
-      continue
-    }
-
-    const existingOneRm = estimateOneRepMax(existing.weightKg, existing.reps)
-    if (recordOneRm > existingOneRm) {
-      bestByExercise.set(key, record)
-      continue
-    }
-
-    if (recordOneRm === existingOneRm) {
-      const mergedKinds = [...new Set([...existing.kinds, ...record.kinds])]
-      bestByExercise.set(key, { ...existing, kinds: mergedKinds })
-    }
-  }
-
-  return [...bestByExercise.values()]
-}
-
-export function detectWorkoutPersonalRecords(
-  targetWorkout: WorkoutSummary,
-  allWorkouts: WorkoutSummary[],
-): PersonalRecordHit[] {
-  const runningBests = buildHistoricalBests(targetWorkout, allWorkouts)
-  const hits: PersonalRecordHit[] = []
-
-  for (const entry of targetWorkout.workout_exercises) {
-    const { key, exerciseId, equipment, exerciseName, exerciseNameFr } = getExerciseMeta(entry)
-
-    for (const set of entry.sets) {
-      const previousBest = runningBests.get(key)
-      const kinds = getPersonalRecordKinds(set, previousBest)
-
-      if (kinds.length > 0 && set.weight_kg != null && set.reps != null) {
-        hits.push({
-          exerciseId,
-          equipment,
-          exerciseName,
-          exerciseNameFr,
-          weightKg: set.weight_kg,
-          reps: set.reps,
-          kinds,
-        })
-      }
-
-      runningBests.set(key, applySetToBest(set, previousBest))
-    }
-  }
-
-  return dedupeRecordsByExercise(hits)
-}
-
+/**
+ * Séries record en charge, pour les **badges seulement** : ce calcul est figé, sinon d'anciennes
+ * séances débloqueraient des badges en masse. Affichage : `personal-records.ts`.
+ */
 export function countWorkoutPersonalRecords(
   targetWorkout: WorkoutSummary,
   allWorkouts: WorkoutSummary[],
