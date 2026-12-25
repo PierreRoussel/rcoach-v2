@@ -12,8 +12,12 @@ import { useStatsWorkouts } from '@/hooks/useStatsWorkouts'
 import { useAllExercises, useExerciseMergeMap } from '@/hooks/useExercises'
 import { buildExerciseMergeMap, resolveMergeRoot } from '@/lib/workout/exercise-merge-map'
 import { useExerciseDisplayName } from '@/hooks/useExerciseDisplayName'
-import { useExerciseProgression } from '@/hooks/useExerciseProgression'
-import { resolveStatsEquipment, type StatsPeriod } from '@/lib/stats/exercise-progression'
+import { useExerciseCatalogStats } from '@/hooks/useExerciseCatalogStats'
+import {
+  findExerciseInCatalog,
+  resolveStatsEquipment,
+  type StatsPeriod,
+} from '@/lib/stats/exercise-progression'
 import { ExerciseEquipmentChips } from '@/components/workout/ExerciseEquipmentChips'
 import { formatEquipmentLabel } from '@/lib/workout/exercise-labels'
 import { exercisePeriodToStatsWorkoutFetchPeriod } from '@/lib/stats/stats-workout-period'
@@ -82,7 +86,11 @@ function ExerciseStatsDetailPage() {
     })
   }, [exerciseId, from, mergeRows, navigate, period, requestedEquipment])
 
-  const { catalogEntry } = useExerciseProgression(workouts, exerciseId, period)
+  const catalog = useExerciseCatalogStats(workouts)
+  const catalogEntry = useMemo(
+    () => findExerciseInCatalog(catalog, exerciseId),
+    [catalog, exerciseId],
+  )
   const equipmentUsage = catalogEntry?.equipmentPerformances ?? []
   const selectedEquipment = resolveStatsEquipment(equipmentUsage, requestedEquipment)
 

@@ -1,11 +1,13 @@
 import { format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 
 import { ExerciseHighRpeCard } from '@/components/stats/ExerciseHighRpeCard'
 import { ExerciseLoadComparisonCard } from '@/components/stats/ExerciseLoadComparisonCard'
+import { ExerciseMetricTabs } from '@/components/stats/ExerciseMetricTabs'
 import { ExercisePeriodSelector } from '@/components/stats/ExercisePeriodSelector'
 import { ExerciseProgressChart } from '@/components/stats/ExerciseProgressChart'
+import { RepCapacityCard } from '@/components/stats/RepCapacityCard'
 import {
   Card,
   CardContent,
@@ -16,9 +18,15 @@ import {
 import { Pill } from '@/design-system'
 import { useStatsWorkouts } from '@/hooks/useStatsWorkouts'
 import { useAllExercises } from '@/hooks/useExercises'
+import { useExerciseCatalogStats } from '@/hooks/useExerciseCatalogStats'
 import { useExerciseProgression } from '@/hooks/useExerciseProgression'
 import { useMyProfile } from '@/hooks/useProfile'
-import type { StatsPeriod } from '@/lib/stats/exercise-progression'
+import {
+  EXERCISE_METRIC_DESCRIPTIONS,
+  formatMetricValue,
+  type ExerciseMetric,
+} from '@/lib/stats/exercise-metric'
+import { findExerciseInCatalog, type StatsPeriod } from '@/lib/stats/exercise-progression'
 import { exercisePeriodToStatsWorkoutFetchPeriod } from '@/lib/stats/stats-workout-period'
 import { MUSCLE_GROUP_LABELS, normalizeMuscleGroup } from '@/lib/stats/muscle-groups'
 import { formatEquipmentLabel } from '@/lib/workout/exercise-labels'
@@ -36,6 +44,8 @@ type ExerciseStatsPanelProps = {
   showSummaryLine?: boolean
   layout?: 'full' | 'drawer'
 }
+
+const RECENT_SESSIONS = 10
 
 export function ExerciseStatsPanel({
   exerciseId,
@@ -56,14 +66,12 @@ export function ExerciseStatsPanel({
   )
   const { data: allExercises = [] } = useAllExercises()
 
-  const {
-    catalogEntry,
-    timeline,
-    sessions,
-    bestPerformance,
-    highRpeComparison,
-    loadComparison,
-  } = useExerciseProgression(workouts, exerciseId, period, equipment)
+  const [requestedMetric, setRequestedMetric] = useState<ExerciseMetric | null>(null)
+  const catalog = useExerciseCatalogStats(workouts)
+  const catalogEntry = findExerciseInCatalog(catalog, exerciseId)
+  const { metrics, metric, timeline, best, comparison, highRpeComparison, bodyweight } =
+    useExerciseProgression(workouts, exerciseId, period, equipment, requestedMetric)
+  const recentSessions = timeline.slice(-RECENT_SESSIONS).reverse()
   const equipmentLabel = equipment ? formatEquipmentLabel(equipment) : null
 
   const exerciseMeta = useMemo(() => {
@@ -151,9 +159,19 @@ export function ExerciseStatsPanel({
         </div>
       ) : (
         <>
+          {bodyweight ? (
+            <RepCapacityCard
+              capacity={bodyweight.capacity}
+              question={bodyweight.question}
+              periodBestReps={bodyweight.periodBestReps}
+            />
+          ) : null}
+
+          <ExerciseMetricTabs metrics={metrics} value={metric} onChange={setRequestedMetric} />
+
           {!isDrawerLayout ? (
             <>
-              <ExerciseLoadComparisonCard comparison={loadComparison} />
+              <ExerciseLoadComparisonCard metric={metric} comparison={comparison} />
 
               <Card>
                 <CardHeader>
@@ -161,42 +179,47 @@ export function ExerciseStatsPanel({
                     Performance actuelle
                   </CardTitle>
                   <CardDescription>
-                    Meilleure série sur la période sélectionnée.
+                    Meilleure valeur sur la période sélectionnée.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-2">
-                  <p className="font-data text-2xl font-bold">
-                    {bestPerformance.label ?? '—'}
-                  </p>
-                  {bestPerformance.date ? (
+                  <p className="font-data text-2xl font-bold">{best?.label ?? '—'}</p>
+                  {best ? (
                     <p className="text-xs text-muted-foreground">
-                      Pic de la période · {bestPerformance.date}
+                      Pic de la période · {format(parseISO(best.date), 'd MMM yyyy', { locale: fr })}
                     </p>
                   ) : null}
-                  {bestPerformance.best1Rm != null ? (
+                  {best && metric === 'oneRm' ? (
                     <Pill tone="solid-accent">
-                      {Math.round(bestPerformance.best1Rm)} kg est. 1RM
+                      1RM estimé : {formatMetricValue(metric, best.value)}
                     </Pill>
                   ) : null}
                 </CardContent>
               </Card>
 
-              <ExerciseHighRpeCard
-                comparison={highRpeComparison}
-                rpeEnabled={rpeEnabled}
-              />
+              {metric && highRpeComparison ? (
+                <ExerciseHighRpeCard
+                  metric={metric}
+                  comparison={highRpeComparison}
+                  rpeEnabled={rpeEnabled}
+                />
+              ) : null}
             </>
           ) : null}
 
           <Card>
             <CardHeader>
               <CardTitle className="font-display font-black">Progression</CardTitle>
-              <CardDescription>
-                Évolution du 1RM estimé par séance.
-              </CardDescription>
+              {metric ? (
+                <CardDescription>{EXERCISE_METRIC_DESCRIPTIONS[metric]}</CardDescription>
+              ) : null}
             </CardHeader>
             <CardContent>
-              <ExerciseProgressChart timeline={timeline} />
+              <ExerciseProgressChart
+                metric={metric}
+                timeline={timeline}
+                estimates={bodyweight?.estimates}
+              />
             </CardContent>
           </Card>
 
@@ -206,11 +229,11 @@ export function ExerciseStatsPanel({
                 Séances récentes
               </CardTitle>
               <CardDescription>
-                Les 10 dernieres occurrences dans la période.
+                Les 10 dernières occurrences dans la période.
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {sessions.length === 0 ? (
+              {recentSessions.length === 0 ? (
                 <p className="text-sm text-muted-foreground" data-testid="exercise-stats-empty">
                   {equipmentLabel
                     ? `Aucune séance avec ${equipmentLabel} sur cette période.`
@@ -218,7 +241,7 @@ export function ExerciseStatsPanel({
                 </p>
               ) : (
                 <ul className="divide-y divide-line overflow-hidden rounded-xl bg-surface2">
-                  {sessions.map((session) => (
+                  {recentSessions.map((session) => (
                     <li
                       key={`${session.workoutId}-${session.date}`}
                       className="flex items-center justify-between gap-3 px-3 py-2.5"
@@ -235,7 +258,7 @@ export function ExerciseStatsPanel({
                       </div>
                       <div className="shrink-0 text-right">
                         <p className="font-data text-xs font-medium">
-                          {session.topSetLabel ?? '—'}
+                          {session.label}
                         </p>
                         {session.maxRpe != null ? (
                           <p className="text-xs text-muted-foreground">

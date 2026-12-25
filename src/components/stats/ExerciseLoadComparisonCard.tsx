@@ -1,54 +1,53 @@
 import { ArrowRight, Minus, TrendingDown, TrendingUp } from 'lucide-react'
 
 import { Pill } from '@/design-system'
-import type { LoadProgressComparison } from '@/lib/stats/exercise-progression'
+import {
+  EXERCISE_METRIC_LABELS,
+  formatMetricDelta,
+  formatMetricValue,
+  type ExerciseMetric,
+} from '@/lib/stats/exercise-metric'
+import type { MetricComparison } from '@/lib/stats/exercise-progression'
 import { cn } from '@/lib/utils'
 
 type ExerciseLoadComparisonCardProps = {
-  comparison: LoadProgressComparison
+  metric: ExerciseMetric | null
+  comparison: MetricComparison
 }
 
-function metricCaption(metric: LoadProgressComparison['metric']) {
-  if (metric === 'reps') {
-    return 'Meilleures reps'
-  }
-
-  return 'Meilleure charge'
-}
-
+/** Meilleure valeur de chaque moitié de la période, dans la mesure du graphique. */
 export function ExerciseLoadComparisonCard({
-  comparison,
+  metric,
+  comparison: { baseline, current, delta, deltaPercent },
 }: ExerciseLoadComparisonCardProps) {
-  if (!comparison.hasEnoughData) {
+  if (!metric || !baseline || !current || delta == null) {
+    const latest = current ?? baseline
     return (
       <div className="rounded-[20px] bg-surface px-5 py-6 text-center">
         <p className="text-sm text-muted-foreground">
-          Pas encore assez de données pour comparer le debut et la fin de cette période.
+          Pas encore assez de données pour comparer le début et la fin de cette période.
         </p>
-        {comparison.currentLabel ? (
-          <p className="mt-2 font-data text-sm text-foreground">
-            Dernier pic : {comparison.currentLabel}
-          </p>
+        {latest ? (
+          <p className="mt-2 font-data text-sm text-foreground">Dernier pic : {latest.label}</p>
         ) : null}
       </div>
     )
   }
 
-  const improved = comparison.delta != null && comparison.delta > 0
-  const declined = comparison.delta != null && comparison.delta < 0
-  const stable = comparison.delta === 0
-  const caption = metricCaption(comparison.metric)
-  const unit = comparison.metric === 'reps' ? 'reps' : 'kg'
+  const improved = delta > 0
+  const declined = delta < 0
+  const stable = delta === 0
+  const caption = EXERCISE_METRIC_LABELS[metric]
 
   return (
-    <div className="rounded-[20px] bg-surface p-5">
+    <div className="rounded-[20px] bg-surface p-5" data-testid="exercise-comparison-card">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
         <div className="space-y-1 text-center">
           <p className="font-data text-xs font-semibold uppercase tracking-[0.12em] text-text2">
-            {comparison.baselinePeriodLabel}
+            Première moitié
           </p>
           <p className="font-display text-3xl font-black leading-none text-foreground/80">
-            {comparison.baselineLabel}
+            {formatMetricValue(metric, baseline.value)}
           </p>
           <p className="text-xs text-muted-foreground">{caption}</p>
         </div>
@@ -71,24 +70,23 @@ export function ExerciseLoadComparisonCard({
             )}
           </div>
           <ArrowRight className="size-4 text-muted-foreground" />
-          {comparison.delta != null ? (
-            <Pill
-              tone={improved ? 'primary' : declined ? 'purple' : 'default'}
-              className="font-data text-[10px]"
-            >
-              {comparison.delta > 0 ? '+' : ''}
-              {comparison.delta} {unit}
-              {comparison.deltaPercent != null ? ` · ${comparison.deltaPercent > 0 ? '+' : ''}${comparison.deltaPercent}%` : ''}
-            </Pill>
-          ) : null}
+          <Pill
+            tone={improved ? 'primary' : declined ? 'purple' : 'default'}
+            className="font-data text-[10px]"
+          >
+            {formatMetricDelta(metric, delta)}
+            {deltaPercent != null
+              ? ` · ${deltaPercent > 0 ? '+' : ''}${deltaPercent.toLocaleString('fr-FR')} %`
+              : ''}
+          </Pill>
         </div>
 
         <div className="space-y-1 text-center">
           <p className="font-data text-xs font-semibold uppercase tracking-[0.12em] text-brand-accent">
-            {comparison.currentPeriodLabel}
+            Seconde moitié
           </p>
           <p className="font-display text-3xl font-black leading-none text-foreground">
-            {comparison.currentLabel}
+            {formatMetricValue(metric, current.value)}
           </p>
           <p className="text-xs font-medium text-text2">{caption}</p>
         </div>

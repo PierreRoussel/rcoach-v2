@@ -121,14 +121,14 @@ export function HumanBodyHeatmap({
         <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-text2">
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block size-3 rounded-full bg-surface2" />
-            {legendVariant === 'stats' ? 'Peu travaille' : 'Peu sollicité'}
+            {legendVariant === 'stats' ? 'Peu travaillé' : 'Peu sollicité'}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span
               className="inline-block size-3 rounded-full"
               style={{ background: regionFill(1) }}
             />
-            {legendVariant === 'stats' ? 'Plus travaille' : 'Zone ciblée'}
+            {legendVariant === 'stats' ? 'Plus travaillé' : 'Zone ciblée'}
           </span>
         </div>
       ) : null}
