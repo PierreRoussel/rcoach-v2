@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   applyOverloadToWorkingSets,
+  classifyExercise,
   isWorkingSet,
   lastWorkingSet,
   suggestProgressiveOverload,
@@ -458,5 +459,48 @@ describe('applyOverloadToWorkingSets', () => {
     })
 
     expect(updated[0]).toMatchObject({ weightKg: 20, reps: 13 })
+  })
+})
+
+describe('classifyExercise', () => {
+  it.each([
+    ['Cable Crunch', 'cable', 'weighted'],
+    ['Trunk Rotation Machine', 'machine', 'weighted'],
+    ['Pull-Ups (Neutral Grip)', 'other', 'bodyweight'],
+    ['Push-Ups | Incline', 'other', 'bodyweight'],
+    ['Assisted chin-ups', 'machine', 'bodyweight'],
+    ['Hindu Pushups', 'other', 'bodyweight'],
+    ['Treadmill Run', 'machine', 'cardio'],
+    ['Running', null, 'cardio'],
+    ['Stationary Bike', 'machine', 'cardio'],
+    ['Vélo', null, 'cardio'],
+    ['Band Pull Apart', 'band', 'band'],
+    ['Banded Squat', 'barbell', 'band'],
+    ['Bench Press', 'barbell', 'weighted'],
+  ])('%s (%s) : %s', (name, equipment, kind) => {
+    expect(classifyExercise({ name, equipment })).toBe(kind)
+  })
+})
+
+describe('surcharge au poids du corps avec lest', () => {
+  const pullUp = { name: 'Pull Up', equipment: 'bodyweight', muscle_group: 'back' }
+  const suggest = (...sets: Array<[reps: number, weightKg: number | null]>) =>
+    suggestProgressiveOverload(
+      pullUp,
+      summarizePerformance(
+        'Dos',
+        '2026-01-01T10:00:00Z',
+        sets.map(([reps, weight_kg], set_index) => ({ set_index, set_type: 'normal', weight_kg, reps })),
+      ),
+    )
+
+  it('compare à lest égal et garde ce lest', () => {
+    const suggestion = suggest([12, null], [5, 20], [5, 20])
+    expect(suggestion).toMatchObject({ suggestedReps: 6, suggestedWeightKg: 20 })
+    expect(suggestion?.message).toContain('2 x 5 reps à +20 kg')
+  })
+
+  it('sans lest à la dernière série, ignore les séries lestées', () => {
+    expect(suggest([5, 20], [12, null])).toMatchObject({ suggestedReps: 13, suggestedWeightKg: null })
   })
 })

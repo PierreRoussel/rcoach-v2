@@ -5,6 +5,7 @@ import { forwardRef } from 'react'
 import {
   formatClock,
   formatKg,
+  formatPerformance,
   formatScore,
   formatSignedPct,
   formatTonnes,
@@ -172,6 +173,7 @@ export const WorkoutStoryData = forwardRef<HTMLDivElement, { model: RecapModel }
     const color = wear ? RC.orange : RC.gold
     const score = wear ? model.effort!.score : model.load.score
     const record = model.bestRecord ?? model.bestSet
+    const performance = record ? formatPerformance(record) : null
     // Une seule ligne (« Plus forte progression ») : à deux, la story 360×640
     // débordait et coupait le pied (séries · durée · rcoach.fr).
     const topProgressions = [...model.progressions]
@@ -271,14 +273,16 @@ export const WorkoutStoryData = forwardRef<HTMLDivElement, { model: RecapModel }
                 {wear ? 'FC max' : model.bestRecord ? 'Record' : 'Meilleure série'}
               </span>
               <div className="rcp-tv" style={{ fontSize: 28 }}>
-                {wear ? model.heart!.maxBpm : record ? formatKg(record.weightKg) : '—'}
-                <small>{wear ? ' bpm' : ' kg'}</small>
+                {wear ? model.heart!.maxBpm : (performance?.value ?? '—')}
+                <small> {wear ? 'bpm' : performance?.unit}</small>
               </div>
               <span className="rcp-tl">
                 {wear
                   ? `${model.heart!.avgBpm} bpm de moyenne`
                   : record
-                    ? `${record.name} · ${record.reps} rép.`
+                    ? [record.name, record.weightKg != null ? `${record.reps} rép.` : null]
+                        .filter(Boolean)
+                        .join(' · ')
                     : ''}
               </span>
             </div>

@@ -37,10 +37,15 @@ export type InsightWorkout = {
   coach_prescription?: { id: string; title: string } | null
   heart_rate?: { avg_bpm: number | null; max_bpm: number | null } | null
   workout_exercises: Array<{
+    equipment?: string | null
+    tracking_mode?: string | null
     exercise?: {
       name: string
       muscle_group: string | null
       secondary_muscle_groups?: string[] | null
+      equipment?: string | null
+      is_public?: boolean
+      forked_from?: { name: string; is_public: boolean } | null
     } | null
     sets: InsightSet[]
   }>

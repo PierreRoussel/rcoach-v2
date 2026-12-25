@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest'
 
 import {
   buildExerciseCatalog,
-  buildExerciseTimeline,
-  compareBestLoadProgression,
-  compareHighRpePerformance,
+  buildExerciseProgression,
+  buildExerciseSessions,
   exerciseEquipmentUsage,
   resolvePeriodRange,
   resolveStatsEquipment,
 } from '@/lib/stats/exercise-progression'
+import type { ExerciseMetric } from '@/lib/stats/exercise-metric'
+import { line, workout as buildWorkout } from '@/lib/stats/workout-fixture'
 import type { WorkoutSummary } from '@/lib/graphql/operations'
 
 function workout(
@@ -70,91 +71,107 @@ describe('buildExerciseCatalog', () => {
   })
 })
 
-describe('buildExerciseTimeline', () => {
-  it('builds chronological points with estimated 1RM', () => {
-    const workouts = [
-      workout('1', '2026-05-01T10:00:00Z', 'ex-a', [
-        { set_index: 0, weight_kg: 50, reps: 5, set_type: 'normal', rpe: 8 },
-      ]),
-      workout('2', '2026-06-01T10:00:00Z', 'ex-a', [
-        { set_index: 0, weight_kg: 54, reps: 5, set_type: 'normal', rpe: 9 },
-      ]),
-    ]
+const bench = (...sets: Parameters<typeof line>[1]) =>
+  line('Bench Press', sets, { equipment: 'barbell', exercise: { equipment: 'barbell' } })
 
-    const timeline = buildExerciseTimeline(workouts, 'ex-a', 'all')
+function progression(
+  workouts: WorkoutSummary[],
+  period: Parameters<typeof buildExerciseProgression>[1],
+  now = '2026-06-15T12:00:00Z',
+  metric: ExerciseMetric | null = null,
+) {
+  const exerciseId = workouts[0]!.workout_exercises[0]!.exercise!.id
+  return buildExerciseProgression(
+    buildExerciseSessions(workouts, exerciseId),
+    period,
+    metric,
+    new Date(now),
+  )
+}
 
-    expect(timeline).toHaveLength(2)
-    expect(timeline[1]?.topSetLabel).toBe('5x54kg @9')
-    expect(timeline[1]?.highRpeBest1Rm).toBeGreaterThan(
-      timeline[0]?.highRpeBest1Rm ?? 0,
+describe('buildExerciseProgression', () => {
+  it('suit le 1RM estimé d’un exercice chargé', () => {
+    const result = progression(
+      [
+        buildWorkout('2026-06-01T10:00:00Z', bench([5, 54])),
+        buildWorkout('2026-05-01T10:00:00Z', bench([5, 50])),
+      ],
+      'all',
     )
+    expect(result.metric).toBe('oneRm')
+    expect(result.timeline.map(({ label }) => label)).toEqual(['5x50kg', '5x54kg'])
+    expect(result.best?.value).toBe(63)
   })
 
-  it('shows reps for bodyweight sessions without load', () => {
-    const workouts = [
-      workout('1', '2026-06-01T10:00:00Z', 'ex-a', [
-        { set_index: 0, weight_kg: null, reps: 12, set_type: 'normal', rpe: 9 },
-        { set_index: 1, weight_kg: null, reps: 10, set_type: 'normal', rpe: 8 },
-      ]),
-    ]
-
-    const timeline = buildExerciseTimeline(workouts, 'ex-a', 'all')
-
-    expect(timeline[0]?.topSetLabel).toBe('12 reps @9')
-    expect(timeline[0]?.best1Rm).toBeNull()
+  it('un exercice au poids du corps a sa courbe en reps', () => {
+    const result = progression(
+      [
+        buildWorkout('2026-05-01T10:00:00Z', line('Pull Up', [12, 10])),
+        buildWorkout('2026-06-01T10:00:00Z', line('Pull Up', [14, 11])),
+      ],
+      'all',
+    )
+    expect(result.metric).toBe('maxReps')
+    expect(result.timeline.map(({ value }) => value)).toEqual([12, 14])
+    expect(result.comparison).toMatchObject({ delta: 2, deltaPercent: 16.7 })
   })
-})
 
-describe('compareHighRpePerformance', () => {
-  it('compares early vs late high-RPE sets within the selected period', () => {
-    const workouts = [
-      workout('1', '2026-03-15T10:00:00Z', 'ex-a', [
-        { set_index: 0, weight_kg: 26, reps: 10, set_type: 'normal', rpe: 8 },
-      ]),
-      workout('2', '2026-06-10T10:00:00Z', 'ex-a', [
-        { set_index: 0, weight_kg: 52, reps: 8, set_type: 'normal', rpe: 10 },
-      ]),
-    ]
+  it('un maintien a sa courbe en durée, sans carte RPE', () => {
+    const result = progression(
+      [buildWorkout('2026-06-01T10:00:00Z', line('Plank', [{ duration_seconds: 70 }]))],
+      'all',
+    )
+    expect(result.metric).toBe('duration')
+    expect(result.timeline[0]?.value).toBe(70)
+    expect(result.highRpeComparison).toBeNull()
+  })
 
-    const comparison = compareHighRpePerformance(
-      workouts,
-      'ex-a',
+  it('un seul point quand l’exercice revient deux fois dans la séance', () => {
+    const result = progression(
+      [buildWorkout('2026-06-01T10:00:00Z', bench([5, 50]), bench([5, 60]))],
+      'all',
+    )
+    expect(result.timeline.map(({ label }) => label)).toEqual(['5x60kg'])
+  })
+
+  it('un onglet sans données retombe sur l’onglet par défaut', () => {
+    const workouts = [buildWorkout('2026-06-01T10:00:00Z', line('Pull Up', [12, 10]))]
+    expect(progression(workouts, 'all', undefined, 'oneRm').metric).toBe('maxReps')
+    expect(progression(workouts, 'all', undefined, 'totalReps').best?.value).toBe(22)
+  })
+
+  it('signale un 1RM tiré d’une série de plus de 12 reps', () => {
+    const roughness = (reps: number) =>
+      progression([buildWorkout('2026-06-01T10:00:00Z', bench([reps, 50]))], 'all').timeline[0]
+        ?.isRough
+    expect(roughness(12)).toBe(false)
+    expect(roughness(13)).toBe(true)
+  })
+
+  it.each([
+    ['year', '2026-03-10T12:00:00Z', '2026-01-10T10:00:00Z', '2026-03-05T10:00:00Z'],
+    ['month', '2026-03-10T12:00:00Z', '2026-03-02T10:00:00Z', '2026-03-09T10:00:00Z'],
+    ['3m', '2026-06-15T12:00:00Z', '2026-03-20T10:00:00Z', '2026-06-10T10:00:00Z'],
+  ] as const)('compare début et fin de période : %s, le %s', (period, now, early, late) => {
+    const { comparison } = progression(
+      [buildWorkout(early, bench([5, 60])), buildWorkout(late, bench([5, 66]))],
+      period,
+      now,
+    )
+    expect(comparison.baseline?.label).toBe('5x60kg')
+    expect(comparison.current?.label).toBe('5x66kg')
+    expect(comparison.delta).toBe(7)
+  })
+
+  it('à RPE élevé, compare des reps et non des kg au poids du corps', () => {
+    const { highRpeComparison } = progression(
+      [
+        buildWorkout('2026-04-01T10:00:00Z', line('Pull Up', [{ reps: 10, rpe: 9 }, 14])),
+        buildWorkout('2026-06-10T10:00:00Z', line('Pull Up', [{ reps: 12, rpe: 8 }])),
+      ],
       '3m',
-      new Date('2026-06-15T12:00:00Z'),
     )
-
-    expect(comparison.baselineOneRm).toBeCloseTo(34.7, 0)
-    expect(comparison.currentOneRm).toBeCloseTo(65.9, 0)
-    expect(comparison.deltaKg).toBeGreaterThan(0)
-    expect(comparison.baselinePeriodLabel).toBe('Il y a 3 mois')
-    expect(comparison.currentPeriodLabel).toBe("Aujourd'hui")
-  })
-})
-
-describe('compareBestLoadProgression', () => {
-  it('compares best load between early and late parts of the selected period', () => {
-    const workouts = [
-      workout('1', '2026-03-15T10:00:00Z', 'ex-a', [
-        { set_index: 0, weight_kg: 52, reps: 5, set_type: 'normal', rpe: 8 },
-      ]),
-      workout('2', '2026-06-10T10:00:00Z', 'ex-a', [
-        { set_index: 0, weight_kg: 60, reps: 5, set_type: 'normal', rpe: 8.5 },
-      ]),
-    ]
-
-    const comparison = compareBestLoadProgression(
-      workouts,
-      'ex-a',
-      '3m',
-      new Date('2026-06-15T12:00:00Z'),
-    )
-
-    expect(comparison.hasEnoughData).toBe(true)
-    expect(comparison.baselineLabel).toBe('52 kg')
-    expect(comparison.currentLabel).toBe('60 kg')
-    expect(comparison.baselinePeriodLabel).toBe('Il y a 3 mois')
-    expect(comparison.currentPeriodLabel).toBe("Aujourd'hui")
-    expect(comparison.delta).toBe(8)
+    expect(highRpeComparison).toMatchObject({ baseline: { value: 10 }, current: { value: 12 }, delta: 2 })
   })
 })
 
@@ -178,7 +195,6 @@ describe('stats par instance (même mouvement, plusieurs équipements)', () => {
     }
   }
 
-  const now = new Date('2026-06-30T12:00:00Z')
   const workouts = [
     squatWorkout('1', '2026-06-01T10:00:00Z', [{ equipment: 'barbell', weight: 100 }]),
     squatWorkout('2', '2026-06-05T10:00:00Z', [{ equipment: 'barbell', weight: 102 }]),
@@ -191,10 +207,10 @@ describe('stats par instance (même mouvement, plusieurs équipements)', () => {
 
   it('filtre la courbe par équipement (3 points barre, 2 haltères)', () => {
     expect(
-      buildExerciseTimeline(workouts, { exerciseId: 'squat', equipment: 'barbell' }, 'all', now),
+      buildExerciseSessions(workouts, { exerciseId: 'squat', equipment: 'barbell' }),
     ).toHaveLength(3)
     expect(
-      buildExerciseTimeline(workouts, { exerciseId: 'squat', equipment: 'dumbbell' }, 'all', now),
+      buildExerciseSessions(workouts, { exerciseId: 'squat', equipment: 'dumbbell' }),
     ).toHaveLength(2)
   })
 
@@ -222,7 +238,7 @@ describe('stats par instance (même mouvement, plusieurs équipements)', () => {
     const legacy = [squatWorkout('9', '2026-06-01T10:00:00Z', [{ equipment: null, weight: 90 }])]
 
     expect(
-      buildExerciseTimeline(legacy, { exerciseId: 'squat', equipment: 'barbell' }, 'all', now),
+      buildExerciseSessions(legacy, { exerciseId: 'squat', equipment: 'barbell' }),
     ).toHaveLength(1)
   })
 })

@@ -12,6 +12,7 @@ import {
   formatClock,
   formatKg,
   formatMinSec,
+  formatPerformance,
   formatScore,
   formatSignedPct,
   formatTonnes,
@@ -31,6 +32,7 @@ import {
   type RecapHistoryWorkout,
   type RecapWorkoutInput,
 } from '@/lib/workout/recap-metrics'
+import { buildFeedPostSnapshot, parseFeedPostSnapshot } from '@/lib/social/feed-post'
 import { buildPreviewRecapModel } from '@/lib/workout/recap-preview-fixture'
 
 const START = '2026-12-15T17:00:00.000Z'
@@ -220,7 +222,7 @@ describe('historique', () => {
     expect(model.tonnageChange?.pct).toBe(67)
     expect(model.tonnageHistory).toEqual([900, 1500])
     expect(model.progressions).toEqual([{ key: 'squat', name: 'Squat', changePct: 11 }])
-    expect(model.bestRecord).toMatchObject({ weightKg: 100, deltaKg: 10 })
+    expect(model.bestRecord).toMatchObject({ weightKg: 100, delta: 10 })
     expect(model.recordSteps.at(-1)).toBe(100)
     expect(model.hasWear).toBe(false)
     expect(model.heart).toBeNull()
@@ -330,7 +332,7 @@ describe('aperçu des maquettes', () => {
     expect(model.setsCount).toBe(22)
     expect(model.repsCount).toBe(181)
     expect(model.records).toHaveLength(2)
-    expect(model.bestRecord).toMatchObject({ name: 'Squat', weightKg: 135, deltaKg: 5 })
+    expect(model.bestRecord).toMatchObject({ name: 'Squat', weightKg: 135, delta: 5 })
   })
 
   it('sans montre : aucune donnée FC', () => {
@@ -382,4 +384,42 @@ describe('résolution de la FC max', () => {
     expect(resolveMaxHeartRate({ birthYear: 2024 }, now).source).toBe('default')
     expect(resolveMaxHeartRate({ birthYear: 1900 }, now).source).toBe('default')
   })
+})
+
+describe('records sans charge', () => {
+  it('traction : record en reps, escalier et écart en reps', () => {
+    const pullUps = (reps: number) => [
+      { key: 'pullup', exerciseId: 'pullup', name: 'Tractions', sets: [{ weightKg: null, reps }] },
+    ]
+    const model = buildRecapModel({
+      workout: workout({ exercises: pullUps(14) }),
+      history: [
+        {
+          id: 'h1',
+          title: 'Dos',
+          startedAt: '2026-12-08T17:00:00.000Z',
+          endedAt: '2026-12-08T17:20:00.000Z',
+          exercises: pullUps(12),
+        },
+      ],
+      records: [{ exerciseId: 'pullup', weightKg: null, reps: 14, previousBest: 12 }],
+      bodyIntensities: {},
+      kcal: 0,
+    })
+    expect(model.bestRecord).toMatchObject({ weightKg: null, reps: 14, delta: 2 })
+    expect(model.recordSteps.at(-1)).toBe(14)
+    expect(model.bestSet).toMatchObject({ name: 'Tractions', reps: 14 })
+
+    const snapshot = buildFeedPostSnapshot(model)
+    // Une ancienne app lit `bestRecord` en kg : il reste vide plutôt que d'afficher « 0 kg ».
+    expect(snapshot.bestRecord).toBeNull()
+    expect(snapshot.unloadedRecord).toEqual({ name: 'Tractions', reps: 14, durationSeconds: null })
+    expect(parseFeedPostSnapshot(JSON.parse(JSON.stringify(snapshot)))).toEqual(snapshot)
+  })
+})
+
+it('un lest garde ses décimales et son « + »', () => {
+  const pullUp = { weightKg: 12.5, reps: 5, durationSeconds: null }
+  expect(formatPerformance({ ...pullUp, isAddedLoad: true })).toEqual({ value: '+12,5', unit: 'kg' })
+  expect(formatPerformance({ ...pullUp, weightKg: 100 })).toEqual({ value: '100', unit: 'kg' })
 })

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { line, workout as buildWorkout } from '@/lib/stats/workout-fixture'
 import {
   buildClientWeeklyReview,
   buildWeeklyReviewText,
@@ -123,7 +124,7 @@ describe('buildClientWeeklyReview', () => {
     })
     expect(review.records).toHaveLength(1)
     expect(review.records[0]).toMatchObject({ exerciseName: 'Squat', weightKg: 110, reps: 5 })
-    expect(review.records[0].oneRmKg).toBeGreaterThan(review.records[0].previousOneRmKg)
+    expect(review.records[0].oneRmKg).toBeCloseTo(128.3, 1)
     expect(buildWeeklyReviewText(review, 'Léa')).toContain('Squat : 110 kg × 5')
   })
 
@@ -298,5 +299,32 @@ describe('weeklyReviewHighlights', () => {
     expect(empty.nutrition.value).toBe('Aucun repas saisi')
     expect(empty.weight.value).toBe('Aucune pesée')
     expect(empty.records).toEqual({ value: 'Aucun', hint: null })
+  })
+})
+
+describe('records au poids du corps', () => {
+  const recordsOf = (old: ReturnType<typeof line>, current: ReturnType<typeof line>) =>
+    build({
+      workouts: [
+        buildWorkout('2026-11-20T18:00:00Z', old),
+        buildWorkout('2026-12-15T18:00:00Z', current),
+      ],
+    })
+
+  it('signale un progrès en reps', () => {
+    const review = recordsOf(line('Pull Up', [12]), line('Pull Up', [14]))
+    expect(review.records).toEqual([
+      { exerciseName: 'Pull Up', weightKg: null, reps: 14, isAddedLoad: false, oneRmKg: null },
+    ])
+    expect(buildWeeklyReviewText(review, 'Léa')).toContain('Pull Up : 14 reps')
+  })
+
+  it('lest : charge ajoutée puis reps, sans 1RM ni max de reps qui révélerait le poids', () => {
+    const review = recordsOf(line('Pull Up', [[5, 20]]), line('Pull Up', [[3, 25]]))
+    expect(review.records).toMatchObject([{ weightKg: 25, reps: 3, oneRmKg: null }])
+    const text = buildWeeklyReviewText(review, 'Léa')
+    expect(text).toContain('Pull Up : 3 × +25 kg')
+    expect(text).not.toContain('1RM')
+    expect(recordsOf(line('Pull Up', [[5, 20]]), line('Pull Up', [[5, 20]])).records).toEqual([])
   })
 })

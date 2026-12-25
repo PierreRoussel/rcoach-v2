@@ -16,7 +16,10 @@ export type FeedPostSnapshot = {
   setsCount: number
   loadScore: number
   recordsCount: number
+  /** En charge seulement : les anciennes apps afficheraient « 0 kg » pour un record en reps. */
   bestRecord: null | { name: string; weightKg: number; reps: number }
+  /** Meilleur record sans charge, en reps ou en durée. */
+  unloadedRecord: null | { name: string; reps: number | null; durationSeconds: number | null }
   avgBpm: number | null
   muscles: Array<{ label: string; pct: number }>
   timeline: FeedTimelinePoint[]
@@ -38,6 +41,7 @@ export function downsampleTimeline<T extends { isRecord: boolean }>(points: T[],
 }
 
 export function buildFeedPostSnapshot(model: RecapModel): FeedPostSnapshot {
+  const record = model.bestRecord
   return {
     title: model.title,
     durationSeconds: Math.round(model.durationSeconds),
@@ -45,13 +49,14 @@ export function buildFeedPostSnapshot(model: RecapModel): FeedPostSnapshot {
     setsCount: model.setsCount,
     loadScore: model.load.score,
     recordsCount: model.records.length,
-    bestRecord: model.bestRecord
-      ? {
-          name: model.bestRecord.name,
-          weightKg: model.bestRecord.weightKg,
-          reps: model.bestRecord.reps,
-        }
-      : null,
+    bestRecord:
+      record?.weightKg != null
+        ? { name: record.name, weightKg: record.weightKg, reps: record.reps ?? 0 }
+        : null,
+    unloadedRecord:
+      record && record.weightKg == null
+        ? { name: record.name, reps: record.reps, durationSeconds: record.durationSeconds }
+        : null,
     avgBpm: model.heart?.avgBpm ?? model.heartSummary?.avgBpm ?? null,
     muscles: model.muscles.slice(0, 3).map(({ label, pct }) => ({ label, pct })),
     timeline: downsampleTimeline(model.tonnageMinutes, FEED_TIMELINE_MAX_POINTS).map(
@@ -76,6 +81,8 @@ function isObject(value: unknown): value is Record<string, unknown> {
 export function parseFeedPostSnapshot(raw: unknown): FeedPostSnapshot {
   const source = isObject(raw) ? raw : {}
   const record = isObject(source.bestRecord) ? source.bestRecord : null
+  const unloaded = isObject(source.unloadedRecord) ? source.unloadedRecord : null
+  const positive = (value: unknown) => toNumber(value) || null
 
   return {
     title: typeof source.title === 'string' && source.title.trim() ? source.title : 'Séance',
@@ -87,6 +94,16 @@ export function parseFeedPostSnapshot(raw: unknown): FeedPostSnapshot {
     bestRecord:
       record && typeof record.name === 'string'
         ? { name: record.name, weightKg: toNumber(record.weightKg), reps: toNumber(record.reps) }
+        : null,
+    unloadedRecord:
+      unloaded &&
+      typeof unloaded.name === 'string' &&
+      (positive(unloaded.reps) ?? positive(unloaded.durationSeconds)) != null
+        ? {
+            name: unloaded.name,
+            reps: positive(unloaded.reps),
+            durationSeconds: positive(unloaded.durationSeconds),
+          }
         : null,
     avgBpm: typeof source.avgBpm === 'number' ? source.avgBpm : null,
     muscles: Array.isArray(source.muscles)

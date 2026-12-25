@@ -22,15 +22,16 @@ import { WorkoutSummaryHeader } from '@/components/workout/WorkoutSummaryHeader'
 import { ListSkeleton, Pill } from '@/design-system'
 import { DisplayExercise } from '@/components/workout/DisplayExerciseName'
 import { useMyProfile } from '@/hooks/useProfile'
+import { useRecordHistory } from '@/hooks/useRecordHistory'
 import { useMyWorkouts, useWorkoutById } from '@/hooks/useWorkouts'
+import { detectWorkoutPersonalRecords } from '@/lib/stats/personal-records'
 import {
   computeWorkoutVolume,
-  detectWorkoutPersonalRecords,
   formatWorkoutDuration,
 } from '@/lib/stats/workout-metrics'
 import { parseRecapSearchFlag } from '@/lib/workout/recap-history'
 import { MISSING_EXERCISE } from '@/lib/workout/translate-exercise-name'
-import { formatSetPerformanceSummary } from '@/lib/workout/format-set-performance'
+import { formatLineSetSummary } from '@/lib/stats/exercise-metric'
 import { countLabel } from '@/lib/i18n/plural'
 import { describeActionError } from '@/lib/ui/query-error'
 
@@ -51,7 +52,9 @@ function WorkoutDetailPage() {
   const navigate = useNavigate()
   const { data: workout, isLoading, error } = useWorkoutById(workoutId)
   const { data: profile } = useMyProfile()
-  const { data: allWorkouts } = useMyWorkouts()
+  const { data: recentWorkouts } = useMyWorkouts()
+  // Repli sur les 100 dernières séances si l'historique complet n'est pas lisible.
+  const allWorkouts = useRecordHistory(workout) ?? recentWorkouts
   const [recordsDrawerOpen, setRecordsDrawerOpen] = useState(false)
   const [statsExercise, setStatsExercise] = useState<ExerciseStatsDrawerTarget | null>(null)
 
@@ -197,7 +200,7 @@ function WorkoutDetailPage() {
                         {set.set_type !== 'normal' ? ` · ${set.set_type}` : ''}
                       </span>
                       <span className="font-medium">
-                        {formatSetPerformanceSummary(set) ?? '—'}
+                        {formatLineSetSummary(set, entry) ?? '—'}
                       </span>
                     </li>
                   ))}

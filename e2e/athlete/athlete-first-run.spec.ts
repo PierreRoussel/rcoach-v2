@@ -76,7 +76,7 @@ test.describe('athlète — premier lancement, compte neuf', () => {
     await expect(firstRun.getByRole('link', { name: 'Importer depuis Hevy ou Strong' })).toBeVisible()
     // Ni compteurs à zéro, ni calendrier ou volume vide, ni aperçu flouté derrière un paywall.
     await expect(page.getByText('Zones actives')).toHaveCount(0)
-    await expect(page.getByText('Volume hebdomadaire')).toHaveCount(0)
+    await expect(page.getByText('Entraînement par semaine')).toHaveCount(0)
     await expect(page.getByText('Statistiques avancées')).toHaveCount(0)
     await capture(page, 'statistiques')
   })

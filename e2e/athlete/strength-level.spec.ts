@@ -258,7 +258,7 @@ test.describe('niveau de force', () => {
     await expect(card(page).getByRole('alert')).toHaveText('Impossible de charger votre niveau de force.', {
       timeout: 20_000,
     })
-    await expect(page.getByRole('heading', { name: 'Volume hebdomadaire' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Entraînement par semaine' })).toBeVisible()
     failing = false
     await card(page).getByRole('button', { name: 'Réessayer' }).click()
     await expect(page.getByTestId('strength-row-squat')).toContainText('Intermédiaire')

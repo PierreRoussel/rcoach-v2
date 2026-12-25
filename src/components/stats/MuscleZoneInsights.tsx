@@ -2,15 +2,31 @@ import { useNavigate } from '@tanstack/react-router'
 
 import { DisplayExerciseName } from '@/components/workout/DisplayExerciseName'
 import type { TopExerciseByZone } from '@/lib/stats/analytics'
+import { formatReps } from '@/lib/stats/exercise-metric'
 import { formatStrengthKg } from '@/lib/strength/strength-level'
 import { cn } from '@/lib/utils'
+import { formatDurationClock } from '@/lib/workout/format-set-performance'
 
 type MuscleZoneInsightsProps = {
   zones: TopExerciseByZone[]
 }
 
+/** Meilleure performance dans l'unité de l'exercice. */
+function bestPerformance(zone: TopExerciseByZone): string | null {
+  if (zone.oneRmKg != null) return `1RM est. ${formatStrengthKg(zone.oneRmKg)}\u00a0kg`
+  if (zone.maxReps != null) return `Max ${formatReps(zone.maxReps)}`
+  if (zone.maxDurationSeconds != null) return `Max ${formatDurationClock(zone.maxDurationSeconds)}`
+  return null
+}
+
+function workTotal(zone: TopExerciseByZone): string | null {
+  if (zone.volume > 0) return `${Math.round(zone.volume).toLocaleString('fr-FR')} kg·reps`
+  return zone.totalReps > 0 ? formatReps(zone.totalReps) : null
+}
+
 function ZoneInsightCard({ zone }: { zone: TopExerciseByZone }) {
   const navigate = useNavigate()
+  const performance = bestPerformance(zone)
   const isClickable = Boolean(zone.exerciseId)
 
   const content = (
@@ -28,14 +44,12 @@ function ZoneInsightCard({ zone }: { zone: TopExerciseByZone }) {
             />
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            {zone.sets} sets · {Math.round(zone.volume).toLocaleString('fr-FR')} kg·reps
+            {[`${zone.sets} série${zone.sets > 1 ? 's' : ''}`, workTotal(zone)].filter(Boolean).join(' · ')}
           </p>
         </div>
 
-        {zone.oneRmKg != null ? (
-          <p className="text-xs font-semibold text-foreground tabular-nums">
-            1RM est. {formatStrengthKg(zone.oneRmKg)}&nbsp;kg
-          </p>
+        {performance ? (
+          <p className="text-xs font-semibold text-foreground tabular-nums">{performance}</p>
         ) : null}
       </div>
     </>

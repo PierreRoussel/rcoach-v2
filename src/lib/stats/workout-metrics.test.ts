@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import type { WorkoutSummary } from '@/lib/graphql/operations'
+import { detectWorkoutPersonalRecords } from '@/lib/stats/personal-records'
 import {
   countWorkoutPersonalRecords,
-  detectWorkoutPersonalRecords,
   draftToWorkoutSummary,
   estimateWorkoutCalories,
   formatWorkoutCalories,

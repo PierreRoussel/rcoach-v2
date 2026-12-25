@@ -7,10 +7,11 @@ import {
   getBodyRegionIntensity,
 } from '@/lib/stats/analytics'
 import type { WorkoutSummary } from '@/lib/graphql/operations'
-import { useWorkoutStats } from '@/hooks/useWorkouts'
+import { computeTrainingTotals, computeWeeklyStats } from '@/lib/stats/weekly-stats'
 
 export function useDetailedStats(workouts: WorkoutSummary[] | undefined) {
-  const weeklyStats = useWorkoutStats(workouts)
+  const weeklyStats = useMemo(() => computeWeeklyStats(workouts ?? []), [workouts])
+  const totals = useMemo(() => computeTrainingTotals(workouts ?? []), [workouts])
 
   const muscleStats = useMemo(
     () => computeMuscleVolumeStats(workouts),
@@ -29,7 +30,6 @@ export function useDetailedStats(workouts: WorkoutSummary[] | undefined) {
     [workouts],
   )
 
-  const totalVolume = weeklyStats.reduce((sum, point) => sum + point.volume, 0)
   const totalSessions = workouts?.length ?? 0
   const activeZones = muscleStats.filter((item) => item.sets > 0).length
 
@@ -39,7 +39,7 @@ export function useDetailedStats(workouts: WorkoutSummary[] | undefined) {
     radarData,
     bodyIntensities,
     topByZone,
-    totalVolume,
+    totals,
     totalSessions,
     activeZones,
   }

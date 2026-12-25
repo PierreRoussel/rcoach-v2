@@ -1,7 +1,6 @@
 import {
   endOfMonth,
   endOfYear,
-  format,
   isAfter,
   isBefore,
   parseISO,
@@ -12,18 +11,18 @@ import {
 } from 'date-fns'
 
 import type { WorkoutSummary } from '@/lib/graphql/operations'
-import { normalizeInstanceEquipment } from '@/lib/workout/exercise-instance-key'
-import { formatSetPerformanceSummary } from '@/lib/workout/format-set-performance'
 import {
-  bestHighRpeOneRm,
-  bestHighRpeSet,
-  bestHighlightSet,
-  buildHighRpeComparison,
+  formatLineSetSummary,
+  formatMetricValue,
+  highlightSet,
   isWorkingSet,
-  setEstimatedOneRm,
-  type HighRpeComparison,
-  type WorkoutSet,
-} from '@/lib/stats/rpe-analytics'
+  liftsFullBodyweight,
+  metricValue,
+  RELIABLE_ONE_RM_MAX_REPS,
+  resolveMetricTabs,
+  type ExerciseMetric,
+} from '@/lib/stats/exercise-metric'
+import { normalizeInstanceEquipment } from '@/lib/workout/exercise-instance-key'
 
 export type StatsPeriod = '3m' | 'month' | 'year' | 'all'
 
@@ -73,6 +72,7 @@ function resolveTarget(target: ExerciseStatsTarget): {
 }
 
 type WorkoutLine = WorkoutSummary['workout_exercises'][number]
+type WorkoutSet = WorkoutLine['sets'][number]
 
 /** Équipement de lecture : ligne, repli catalogue (`other` reste une instance à part). */
 export function workoutLineEquipment(line: {
@@ -82,40 +82,52 @@ export function workoutLineEquipment(line: {
   return normalizeInstanceEquipment(line.equipment ?? line.exercise?.equipment)
 }
 
+/** Séries de travail d'un exercice dans une séance, toutes ses lignes réunies. */
+export type ExerciseSession = {
+  date: string
+  workoutId: string
+  workoutTitle: string
+  /** Première ligne : donne l'exercice et son équipement. */
+  line: WorkoutLine
+  sets: WorkoutSet[]
+}
+
 export type ExerciseTimelinePoint = {
   date: string
   workoutId: string
   workoutTitle: string
-  best1Rm: number | null
-  topSetLabel: string | null
-  avgRpe: number | null
+  value: number
+  /** Série qui donne la valeur, ou total. */
+  label: string
+  /** 1RM tiré d'une série trop longue pour être précis. */
+  isRough: boolean
   maxRpe: number | null
-  sessionVolume: number
-  highRpeBest1Rm: number | null
 }
 
-export type ExerciseSessionRow = {
-  date: string
-  workoutId: string
-  workoutTitle: string
-  topSetLabel: string | null
-  maxRpe: number | null
-  best1Rm: number | null
-}
+type MetricBest = { value: number; label: string }
 
-export type LoadMetric = 'weight' | 'reps'
-
-export type LoadProgressComparison = {
-  hasEnoughData: boolean
-  metric: LoadMetric | null
-  baselineValue: number | null
-  currentValue: number | null
-  baselineLabel: string | null
-  currentLabel: string | null
-  baselinePeriodLabel: string
-  currentPeriodLabel: string
+export type MetricComparison = {
+  baseline: MetricBest | null
+  current: MetricBest | null
+  /** null tant qu'une des deux moitiés est vide. */
   delta: number | null
   deltaPercent: number | null
+}
+
+export const HIGH_RPE_THRESHOLD = 8
+
+export type ExerciseProgression = {
+  /** Séances de la période, dans l'ordre chronologique. */
+  sessions: ExerciseSession[]
+  /** Mesures qui ont des données sur la période. */
+  metrics: ExerciseMetric[]
+  /** Mesure affichée ; null sans série sur la période. */
+  metric: ExerciseMetric | null
+  timeline: ExerciseTimelinePoint[]
+  best: ExerciseTimelinePoint | null
+  comparison: MetricComparison
+  /** Même comparaison, limitée aux séries à RPE élevé ; null pour une durée ou une distance. */
+  highRpeComparison: MetricComparison | null
 }
 
 function parseWorkoutDate(value: string): Date {
@@ -153,120 +165,31 @@ export function isDateInRange(date: Date, range: PeriodRange): boolean {
   return true
 }
 
-function filterWorkoutsByRange(
-  workouts: WorkoutSummary[],
-  range: PeriodRange,
-): WorkoutSummary[] {
-  return workouts.filter((workout) =>
-    isDateInRange(parseWorkoutDate(workout.started_at), range),
-  )
-}
-
-function getExerciseEntries(
+/** Séances contenant l'exercice, de la plus ancienne à la plus récente. */
+export function buildExerciseSessions(
   workouts: WorkoutSummary[],
   target: ExerciseStatsTarget,
-): Array<{
-  workout: WorkoutSummary
-  sets: WorkoutSet[]
-  exerciseName: string
-  muscleGroup: string | null
-  equipment: string | null
-}> {
-  const entries: Array<{
-    workout: WorkoutSummary
-    sets: WorkoutSet[]
-    exerciseName: string
-    muscleGroup: string | null
-    equipment: string | null
-  }> = []
+): ExerciseSession[] {
   const { exerciseId, equipment } = resolveTarget(target)
-
+  const sessions: ExerciseSession[] = []
   for (const workout of workouts) {
-    for (const exercise of workout.workout_exercises) {
-      if (exercise.exercise?.id !== exerciseId) {
-        continue
-      }
-      if (equipment && workoutLineEquipment(exercise) !== equipment) {
-        continue
-      }
-
-      entries.push({
-        workout,
-        sets: exercise.sets,
-        exerciseName: exercise.exercise.name,
-        muscleGroup: exercise.exercise.muscle_group,
-        equipment: workoutLineEquipment(exercise),
-      })
-    }
+    const lines = workout.workout_exercises.filter(
+      (line) =>
+        line.exercise?.id === exerciseId && (!equipment || workoutLineEquipment(line) === equipment),
+    )
+    const [line] = lines
+    if (!line) continue
+    sessions.push({
+      date: workout.started_at,
+      workoutId: workout.id,
+      workoutTitle: workout.title,
+      line,
+      sets: lines.flatMap(({ sets }) =>
+        sets.filter(isWorkingSet).sort((left, right) => left.set_index - right.set_index),
+      ),
+    })
   }
-
-  return entries.sort(
-    (left, right) =>
-      parseWorkoutDate(right.workout.started_at).getTime() -
-      parseWorkoutDate(left.workout.started_at).getTime(),
-  )
-}
-
-function computeSessionVolume(sets: WorkoutSet[]): number {
-  let volume = 0
-
-  for (const set of sets) {
-    if (!isWorkingSet(set)) {
-      continue
-    }
-
-    if (set.weight_kg != null && set.reps != null) {
-      volume += set.weight_kg * set.reps
-    }
-  }
-
-  return volume
-}
-
-function averageRpe(sets: WorkoutSet[]): number | null {
-  const values = sets
-    .map((set) => set.rpe)
-    .filter((value): value is number => value != null)
-
-  if (values.length === 0) {
-    return null
-  }
-
-  return values.reduce((sum, value) => sum + value, 0) / values.length
-}
-
-function maxRpe(sets: WorkoutSet[]): number | null {
-  const values = sets
-    .map((set) => set.rpe)
-    .filter((value): value is number => value != null)
-
-  if (values.length === 0) {
-    return null
-  }
-
-  return Math.max(...values)
-}
-
-function buildTimelinePoint(
-  workout: WorkoutSummary,
-  sets: WorkoutSet[],
-): ExerciseTimelinePoint {
-  const workingSets = sets.filter(isWorkingSet)
-  const bestSet = bestHighlightSet(workingSets)
-
-  return {
-    date: workout.started_at,
-    workoutId: workout.id,
-    workoutTitle: workout.title,
-    best1Rm: bestSet ? setEstimatedOneRm(bestSet) : null,
-    topSetLabel: bestSet
-      ? formatSetPerformanceSummary(bestSet, { includeRpe: true })
-      : null,
-    avgRpe: averageRpe(workingSets),
-    maxRpe: maxRpe(workingSets),
-    sessionVolume: computeSessionVolume(sets),
-    highRpeBest1Rm: bestHighRpeOneRm(workingSets),
-  }
+  return sessions.sort((left, right) => Date.parse(left.date) - Date.parse(right.date))
 }
 
 /** Équipements utilisés pour un mouvement, le plus récent d'abord. */
@@ -303,10 +226,10 @@ type CatalogAccumulator = {
   equipment: string | null
   workoutIds: Set<string>
   lastDate: string
-  lastSets: WorkoutSet[]
+  lastLine: WorkoutLine
   byEquipment: Map<
     string,
-    { workoutIds: Set<string>; lastDate: string; lastSets: WorkoutSet[] }
+    { workoutIds: Set<string>; lastDate: string; lastLine: WorkoutLine }
   >
 }
 
@@ -314,9 +237,9 @@ function isMoreRecent(candidate: string, current: string): boolean {
   return parseWorkoutDate(candidate).getTime() > parseWorkoutDate(current).getTime()
 }
 
-function currentPerformanceOf(sets: WorkoutSet[]): string | null {
-  const bestSet = bestHighlightSet(sets.filter(isWorkingSet))
-  return bestSet ? formatSetPerformanceSummary(bestSet, { includeRpe: true }) : null
+function currentPerformanceOf({ lastLine }: { lastLine: WorkoutLine }): string | null {
+  const best = highlightSet(lastLine.sets, liftsFullBodyweight(lastLine.exercise))
+  return best ? formatLineSetSummary(best, lastLine) : null
 }
 
 /** Liste stats : 1 ligne par mouvement, perfs par équipement. */
@@ -342,13 +265,13 @@ export function buildExerciseCatalog(
           equipment: exercise.exercise.equipment,
           workoutIds: new Set(),
           lastDate: workout.started_at,
-          lastSets: exercise.sets,
+          lastLine: exercise,
           byEquipment: new Map(),
         }
         byExercise.set(id, entry)
       } else if (isMoreRecent(workout.started_at, entry.lastDate)) {
         entry.lastDate = workout.started_at
-        entry.lastSets = exercise.sets
+        entry.lastLine = exercise
       }
       entry.workoutIds.add(workout.id)
 
@@ -357,13 +280,13 @@ export function buildExerciseCatalog(
         entry.byEquipment.set(equipment, {
           workoutIds: new Set([workout.id]),
           lastDate: workout.started_at,
-          lastSets: exercise.sets,
+          lastLine: exercise,
         })
       } else {
         perEquipment.workoutIds.add(workout.id)
         if (isMoreRecent(workout.started_at, perEquipment.lastDate)) {
           perEquipment.lastDate = workout.started_at
-          perEquipment.lastSets = exercise.sets
+          perEquipment.lastLine = exercise
         }
       }
     }
@@ -376,7 +299,7 @@ export function buildExerciseCatalog(
           equipment,
           sessionCount: value.workoutIds.size,
           lastDate: value.lastDate,
-          currentPerformance: currentPerformanceOf(value.lastSets),
+          currentPerformance: currentPerformanceOf(value),
         }))
         .sort(
           (left, right) =>
@@ -392,7 +315,7 @@ export function buildExerciseCatalog(
         equipment: entry.equipment,
         sessionCount: entry.workoutIds.size,
         lastDate: entry.lastDate,
-        currentPerformance: currentPerformanceOf(entry.lastSets),
+        currentPerformance: currentPerformanceOf(entry),
         equipmentPerformances,
       } satisfies ExerciseCatalogEntry
     })
@@ -405,153 +328,6 @@ export function buildExerciseCatalog(
     })
 }
 
-export function buildExerciseTimeline(
-  workouts: WorkoutSummary[],
-  exerciseId: ExerciseStatsTarget,
-  period: StatsPeriod,
-  now = new Date(),
-): ExerciseTimelinePoint[] {
-  const range = resolvePeriodRange(period, now)
-  const filtered = filterWorkoutsByRange(workouts, range)
-  const entries = getExerciseEntries(filtered, exerciseId)
-
-  return entries
-    .map((entry) => buildTimelinePoint(entry.workout, entry.sets))
-    .sort((left, right) => left.date.localeCompare(right.date))
-}
-
-export function buildExerciseSessionRows(
-  workouts: WorkoutSummary[],
-  exerciseId: ExerciseStatsTarget,
-  period: StatsPeriod,
-  limit = 10,
-  now = new Date(),
-): ExerciseSessionRow[] {
-  const timeline = buildExerciseTimeline(workouts, exerciseId, period, now)
-
-  return timeline
-    .slice(-limit)
-    .reverse()
-    .map((point) => ({
-      date: point.date,
-      workoutId: point.workoutId,
-      workoutTitle: point.workoutTitle,
-      topSetLabel: point.topSetLabel,
-      maxRpe: point.maxRpe,
-      best1Rm: point.best1Rm,
-    }))
-}
-
-export function getBestPerformanceInPeriod(
-  workouts: WorkoutSummary[],
-  exerciseId: ExerciseStatsTarget,
-  period: StatsPeriod,
-  now = new Date(),
-): { label: string | null; date: string | null; best1Rm: number | null } {
-  const timeline = buildExerciseTimeline(workouts, exerciseId, period, now)
-  let best: ExerciseTimelinePoint | null = null
-
-  for (const point of timeline) {
-    if (point.best1Rm == null) {
-      continue
-    }
-
-    if (!best || (best.best1Rm ?? 0) < point.best1Rm) {
-      best = point
-    }
-  }
-
-  if (!best) {
-    const latest = timeline.at(-1)
-    return {
-      label: latest?.topSetLabel ?? null,
-      date: latest ? format(parseISO(latest.date), 'd MMM yyyy') : null,
-      best1Rm: latest?.best1Rm ?? null,
-    }
-  }
-
-  return {
-    label: best.topSetLabel,
-    date: format(parseISO(best.date), 'd MMM yyyy'),
-    best1Rm: best.best1Rm,
-  }
-}
-
-export function compareHighRpePerformance(
-  workouts: WorkoutSummary[],
-  exerciseId: ExerciseStatsTarget,
-  period: StatsPeriod,
-  now = new Date(),
-): HighRpeComparison {
-  const labels = getLoadComparisonPeriodLabels(period)
-  const range = resolvePeriodRange(period, now)
-  const entries = getExerciseEntries(
-    filterWorkoutsByRange(workouts, range),
-    exerciseId,
-  ).sort(
-    (left, right) =>
-      parseWorkoutDate(left.workout.started_at).getTime() -
-      parseWorkoutDate(right.workout.started_at).getTime(),
-  )
-
-  if (entries.length === 0) {
-    return {
-      ...buildHighRpeComparison(null, null),
-      baselinePeriodLabel: labels.baseline,
-      currentPeriodLabel: labels.current,
-    }
-  }
-
-  const baselineSets: WorkoutSet[] = []
-  const currentSets: WorkoutSet[] = []
-
-  if (range.start) {
-    const midpointMs =
-      range.start.getTime() + (range.end.getTime() - range.start.getTime()) / 2
-
-    for (const entry of entries) {
-      const dateMs = parseWorkoutDate(entry.workout.started_at).getTime()
-      const workingSets = entry.sets.filter(isWorkingSet)
-
-      if (dateMs <= midpointMs) {
-        baselineSets.push(...workingSets)
-      } else {
-        currentSets.push(...workingSets)
-      }
-    }
-  } else {
-    const splitIndex = Math.max(1, Math.ceil(entries.length / 2))
-
-    for (const [index, entry] of entries.entries()) {
-      const workingSets = entry.sets.filter(isWorkingSet)
-
-      if (index < splitIndex) {
-        baselineSets.push(...workingSets)
-      } else {
-        currentSets.push(...workingSets)
-      }
-    }
-  }
-
-  const currentBest = bestHighRpeSet(currentSets)
-  const baselineBest = bestHighRpeSet(baselineSets)
-
-  return {
-    ...buildHighRpeComparison(
-      currentBest ? setEstimatedOneRm(currentBest) : null,
-      baselineBest ? setEstimatedOneRm(baselineBest) : null,
-      currentBest
-        ? formatSetPerformanceSummary(currentBest, { includeRpe: true })
-        : null,
-      baselineBest
-        ? formatSetPerformanceSummary(baselineBest, { includeRpe: true })
-        : null,
-    ),
-    baselinePeriodLabel: labels.baseline,
-    currentPeriodLabel: labels.current,
-  }
-}
-
 export function findExerciseInCatalog(
   catalog: ExerciseCatalogEntry[],
   exerciseId: string,
@@ -559,156 +335,119 @@ export function findExerciseInCatalog(
   return catalog.find((entry) => entry.exerciseId === exerciseId)
 }
 
-function getLoadComparisonPeriodLabels(period: StatsPeriod): {
-  baseline: string
-  current: string
-} {
-  switch (period) {
-    case '3m':
-      return { baseline: 'Il y a 3 mois', current: "Aujourd'hui" }
-    case 'month':
-      return { baseline: 'Début du mois', current: "Aujourd'hui" }
-    case 'year':
-      return { baseline: "Début d'année", current: "Aujourd'hui" }
-    case 'all':
-    default:
-      return { baseline: 'Au debut', current: 'Maintenant' }
+/** Meilleure valeur d'un groupe de séances ; un total se compare séance par séance. */
+function bestOfSessions(
+  metric: ExerciseMetric,
+  sessions: readonly ExerciseSession[],
+  keep: (set: WorkoutSet) => boolean = () => true,
+): MetricBest | null {
+  let best: MetricBest | null = null
+  for (const session of sessions) {
+    const result = metricValue(metric, session.sets.filter(keep))
+    if (result && (!best || result.value > best.value)) {
+      best = {
+        value: result.value,
+        label:
+          (result.set && formatLineSetSummary(result.set, session.line)) ??
+          formatMetricValue(metric, result.value),
+      }
+    }
   }
+  return best
 }
 
-function bestLoadFromSets(
-  sets: WorkoutSet[],
-): { metric: LoadMetric; value: number; label: string } | null {
-  const working = sets.filter(isWorkingSet)
-  let bestWeight = 0
-  let bestReps = 0
-
-  for (const set of working) {
-    const weight = set.weight_kg ?? 0
-    const reps = set.reps ?? 0
-
-    if (weight > bestWeight) {
-      bestWeight = weight
-    }
-
-    if (weight <= 0 && reps > bestReps) {
-      bestReps = reps
-    }
+/** Coupe la période en deux, entre son début et aujourd'hui (jamais la fin du mois ou de l'année). */
+function splitPeriod(
+  sessions: ExerciseSession[],
+  range: PeriodRange,
+  now: Date,
+): [ExerciseSession[], ExerciseSession[]] {
+  if (!range.start) {
+    const middle = Math.max(1, Math.ceil(sessions.length / 2))
+    return [sessions.slice(0, middle), sessions.slice(middle)]
   }
-
-  if (bestWeight > 0) {
-    return {
-      metric: 'weight',
-      value: bestWeight,
-      label: `${bestWeight} kg`,
-    }
-  }
-
-  if (bestReps > 0) {
-    return {
-      metric: 'reps',
-      value: bestReps,
-      label: `${bestReps} reps`,
-    }
-  }
-
-  return null
+  const midpoint = (range.start.getTime() + now.getTime()) / 2
+  return [
+    sessions.filter((session) => Date.parse(session.date) <= midpoint),
+    sessions.filter((session) => Date.parse(session.date) > midpoint),
+  ]
 }
 
-function emptyLoadComparison(period: StatsPeriod): LoadProgressComparison {
-  const labels = getLoadComparisonPeriodLabels(period)
-
-  return {
-    hasEnoughData: false,
-    metric: null,
-    baselineValue: null,
-    currentValue: null,
-    baselineLabel: null,
-    currentLabel: null,
-    baselinePeriodLabel: labels.baseline,
-    currentPeriodLabel: labels.current,
-    delta: null,
-    deltaPercent: null,
+function compare(baseline: MetricBest | null, current: MetricBest | null): MetricComparison {
+  if (!baseline || !current) {
+    return { baseline, current, delta: null, deltaPercent: null }
   }
+  const delta = Math.round((current.value - baseline.value) * 100) / 100
+  return { baseline, current, delta, deltaPercent: Math.round((delta / baseline.value) * 1000) / 10 }
 }
 
-export function compareBestLoadProgression(
-  workouts: WorkoutSummary[],
-  exerciseId: ExerciseStatsTarget,
+/** Progression d'un exercice sur une période, dans la mesure demandée si elle a des données. */
+export function buildExerciseProgression(
+  sessions: ExerciseSession[],
   period: StatsPeriod,
+  requestedMetric: ExerciseMetric | null = null,
   now = new Date(),
-): LoadProgressComparison {
-  const labels = getLoadComparisonPeriodLabels(period)
+): ExerciseProgression {
   const range = resolvePeriodRange(period, now)
-  const entries = getExerciseEntries(
-    filterWorkoutsByRange(workouts, range),
-    exerciseId,
-  ).sort(
-    (left, right) =>
-      parseWorkoutDate(left.workout.started_at).getTime() -
-      parseWorkoutDate(right.workout.started_at).getTime(),
+  const inPeriod = sessions.filter((session) => isDateInRange(parseWorkoutDate(session.date), range))
+  const { metrics, defaultMetric } = resolveMetricTabs(
+    inPeriod.map((session) => session.sets),
+    sessions.some((session) => liftsFullBodyweight(session.line.exercise)),
+  )
+  const metric =
+    requestedMetric && metrics.includes(requestedMetric) ? requestedMetric : defaultMetric
+  if (!metric) {
+    return {
+      sessions: inPeriod,
+      metrics,
+      metric,
+      timeline: [],
+      best: null,
+      comparison: compare(null, null),
+      highRpeComparison: null,
+    }
+  }
+
+  const timeline = inPeriod.flatMap((session): ExerciseTimelinePoint[] => {
+    const result = metricValue(metric, session.sets)
+    if (!result) return []
+    const efforts = session.sets.flatMap((set) => set.rpe ?? [])
+    return [
+      {
+        date: session.date,
+        workoutId: session.workoutId,
+        workoutTitle: session.workoutTitle,
+        value: result.value,
+        label:
+          (result.set && formatLineSetSummary(result.set, session.line)) ??
+          formatMetricValue(metric, result.value),
+        isRough: metric === 'oneRm' && (result.set?.reps ?? 0) > RELIABLE_ONE_RM_MAX_REPS,
+        maxRpe: efforts.length > 0 ? Math.max(...efforts) : null,
+      },
+    ]
+  })
+  const best = timeline.reduce<ExerciseTimelinePoint | null>(
+    (current, point) => (!current || point.value > current.value ? point : current),
+    null,
   )
 
-  if (entries.length === 0) {
-    return emptyLoadComparison(period)
-  }
-
-  const baselineSets: WorkoutSet[] = []
-  const currentSets: WorkoutSet[] = []
-
-  if (range.start) {
-    const midpointMs =
-      range.start.getTime() + (range.end.getTime() - range.start.getTime()) / 2
-
-    for (const entry of entries) {
-      const dateMs = parseWorkoutDate(entry.workout.started_at).getTime()
-      if (dateMs <= midpointMs) {
-        baselineSets.push(...entry.sets)
-      } else {
-        currentSets.push(...entry.sets)
-      }
-    }
-  } else {
-    const splitIndex = Math.max(1, Math.ceil(entries.length / 2))
-    for (const [index, entry] of entries.entries()) {
-      if (index < splitIndex) {
-        baselineSets.push(...entry.sets)
-      } else {
-        currentSets.push(...entry.sets)
-      }
-    }
-  }
-
-  const baselineLoad = bestLoadFromSets(baselineSets)
-  const currentLoad = bestLoadFromSets(currentSets)
-
-  if (!baselineLoad || !currentLoad || baselineLoad.metric !== currentLoad.metric) {
-    return {
-      ...emptyLoadComparison(period),
-      baselineLabel: baselineLoad?.label ?? null,
-      currentLabel: currentLoad?.label ?? null,
-      baselineValue: baselineLoad?.value ?? null,
-      currentValue: currentLoad?.value ?? null,
-      metric: baselineLoad?.metric ?? currentLoad?.metric ?? null,
-    }
-  }
-
-  const delta = currentLoad.value - baselineLoad.value
-  const deltaPercent =
-    baselineLoad.value > 0
-      ? Math.round((delta / baselineLoad.value) * 1000) / 10
-      : null
+  const [firstHalf, secondHalf] = splitPeriod(inPeriod, range, now)
+  const effortMetric = metric === 'totalReps' ? 'maxReps' : metric
+  const isHighRpe = (set: WorkoutSet) => (set.rpe ?? 0) >= HIGH_RPE_THRESHOLD
 
   return {
-    hasEnoughData: true,
-    metric: baselineLoad.metric,
-    baselineValue: baselineLoad.value,
-    currentValue: currentLoad.value,
-    baselineLabel: baselineLoad.label,
-    currentLabel: currentLoad.label,
-    baselinePeriodLabel: labels.baseline,
-    currentPeriodLabel: labels.current,
-    delta,
-    deltaPercent,
+    sessions: inPeriod,
+    metrics,
+    metric,
+    timeline,
+    best,
+    comparison: compare(bestOfSessions(metric, firstHalf), bestOfSessions(metric, secondHalf)),
+    highRpeComparison:
+      metric === 'duration' || metric === 'distance'
+        ? null
+        : compare(
+            bestOfSessions(effortMetric, firstHalf, isHighRpe),
+            bestOfSessions(effortMetric, secondHalf, isHighRpe),
+          ),
   }
 }

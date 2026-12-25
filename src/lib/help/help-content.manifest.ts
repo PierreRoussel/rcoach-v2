@@ -108,7 +108,7 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
     ]
   },
   "athlete/historique-records": {
-    "readingMinutes": 6,
+    "readingMinutes": 9,
     "headings": [
       {
         "id": "retrouver-une-seance-passee",
@@ -129,6 +129,10 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
       {
         "id": "la-progression-par-exercice",
         "title": "La progression par exercice"
+      },
+      {
+        "id": "votre-max-de-reps",
+        "title": "Votre max de reps"
       },
       {
         "id": "importer-un-historique-hevy-ou-strong",

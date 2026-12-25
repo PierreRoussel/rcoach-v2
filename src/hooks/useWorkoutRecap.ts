@@ -19,10 +19,12 @@ import { fetchSharedWorkoutExtrasRow } from '@/lib/workout/shared-workout-reques
 import { graphqlRequest } from '@/lib/graphql/request'
 import { computeWorkoutBodyIntensities } from '@/lib/stats/exercise-body-intensities'
 import {
-  computeWorkoutVolume,
   detectWorkoutPersonalRecords,
-  estimateWorkoutCalories,
   type PersonalRecordHit,
+} from '@/lib/stats/personal-records'
+import {
+  computeWorkoutVolume,
+  estimateWorkoutCalories,
 } from '@/lib/stats/workout-metrics'
 import {
   historyToRecapInputs,
@@ -163,6 +165,8 @@ export function buildRecapFromStoredWorkout(input: {
           setType: set.set_type,
           weightKg: set.weight_kg,
           reps: set.reps,
+          durationSeconds: set.duration_seconds,
+          distanceKm: set.distance_km,
           completedAt: 'stored',
         })),
       })),

@@ -10,6 +10,7 @@ import {
   buildClientWeeklyReview,
   buildWeeklyReviewText,
   formatVolumeKg,
+  formatWeeklyRecordSet,
   isWeeklyReviewEmpty,
   nutritionSummary,
   sessionsSummary,
@@ -149,18 +150,18 @@ export function ClientWeeklyReviewTile({
           <WeeklyReviewStat
             className="sm:col-span-2 xl:col-span-4"
             label="Records"
-            hint="Meilleure série (1RM estimé) au-dessus des 4 derniers mois de séances."
+            hint="Meilleure série (1RM estimé, lest ou reps) au-dessus des 4 derniers mois de séances."
           >
               {review.records.length === 0 ? (
                 'Aucun record cette semaine'
               ) : (
                 <ul className="m-0 flex list-none flex-col gap-1 p-0" data-testid="weekly-review-records">
                   {review.records.map((record) => (
-                    <li key={record.exerciseName} className="flex items-center gap-2">
+                    <li key={`${record.exerciseName}-${record.weightKg}`} className="flex items-center gap-2">
                       <Trophy className="size-4 shrink-0" style={{ color: RC.gold }} aria-hidden />
                       <span className="min-w-0 truncate">{record.exerciseName}</span>
                       <span className="shrink-0 font-semibold text-text2">
-                        {record.weightKg.toLocaleString('fr-FR')} kg × {record.reps}
+                        {formatWeeklyRecordSet(record)}
                       </span>
                     </li>
                   ))}

@@ -6,6 +6,8 @@ import { formatWorkoutFatEquivalent } from '@/lib/stats/workout-metrics'
 import {
   formatKg,
   formatMinSec,
+  formatPerformance,
+  formatRecordDelta,
   formatScore,
   formatSignedPct,
   goldOpacity,
@@ -216,7 +218,8 @@ export function RecordTile({
   const record = model.bestRecord
   const best = record ?? model.bestSet
   const clickable = model.records.length > 1 && onOpenRecords
-  const repsLabel = (reps: number) => `${reps} rép.`
+  const performance = best ? formatPerformance(best) : null
+  const recordDelta = record ? formatRecordDelta(record) : null
 
   return (
     <BentoTile
@@ -246,20 +249,21 @@ export function RecordTile({
       </div>
       {record ? (
         <span role="status" className="sr-only">
-          {`Nouveau record : ${formatKg(record.weightKg)} kg × ${record.reps}, ${record.name}`}
+          {`Nouveau record : ${performance!.value} ${performance!.unit}${
+            record.weightKg != null ? ` × ${record.reps}` : ''
+          }, ${record.name}`}
         </span>
       ) : null}
-      {best ? (
+      {best && performance ? (
         <>
           <div className="rcp-tv">
-            {formatKg(best.weightKg)}
-            <small> kg</small>
+            {performance.value}
+            <small> {performance.unit}</small>
           </div>
           <span className="rcp-tl">
-            {best.name} · {repsLabel(best.reps)}
-            {record?.deltaKg != null && record.deltaKg > 0
-              ? ` · +${formatKg(record.deltaKg)} kg`
-              : ''}
+            {[best.name, best.weightKg != null ? `${best.reps} rép.` : null, recordDelta]
+              .filter(Boolean)
+              .join(' · ')}
           </span>
           {model.recordSteps.length > 1 ? <StepSparkline values={model.recordSteps} /> : null}
         </>

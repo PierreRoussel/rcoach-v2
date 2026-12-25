@@ -6,7 +6,7 @@ import {
   RADAR_MUSCLE_GROUPS,
 } from '@/lib/stats/muscle-groups'
 import { getWeightedMuscles, readExerciseMuscles } from '@/lib/stats/muscle-weights'
-import { bestSetByOneRm, setEstimatedOneRm } from '@/lib/stats/rpe-analytics'
+import { isWorkingSet, liftsFullBodyweight, metricValue } from '@/lib/stats/exercise-metric'
 import {
   exerciseInstanceKey,
   normalizeInstanceEquipment,
@@ -38,8 +38,12 @@ export type TopExerciseByZone = {
   exerciseNameFr?: string | null
   sets: number
   volume: number
-  /** Meilleur 1RM estimé ; null sans série chargée. */
+  totalReps: number
+  /** Meilleur 1RM estimé ; null sans série chargée, et pour les tractions et dips. */
   oneRmKg: number | null
+  /** Meilleure série sans charge. */
+  maxReps: number | null
+  maxDurationSeconds: number | null
 }
 
 type ExerciseAccumulator = {
@@ -49,11 +53,10 @@ type ExerciseAccumulator = {
   nameFr: string | null
   sets: number
   volume: number
+  totalReps: number
   oneRmKg: number | null
-}
-
-function isWorkingSet(set: { set_type: string; weight_kg: number | null; reps: number | null }) {
-  return set.set_type !== 'warmup' && set.reps != null && set.reps > 0
+  maxReps: number | null
+  maxDurationSeconds: number | null
 }
 
 function scoreSet(weightKg: number | null, reps: number | null) {
@@ -92,10 +95,8 @@ export function computeMuscleVolumeStats(
     }
   }
 
-  const maxVolume = Math.max(
-    ...[...totals.values()].map((item) => item.volume),
-    1,
-  )
+  // En séries et non en kg : une traction sollicite autant qu'un tirage à la poulie.
+  const maxSets = Math.max(...[...totals.values()].map((item) => item.sets), 0)
 
   return RADAR_MUSCLE_GROUPS.map((muscle) => {
     const data = totals.get(muscle) ?? { volume: 0, sets: 0, sessions: new Set() }
@@ -106,7 +107,7 @@ export function computeMuscleVolumeStats(
       volume: data.volume,
       sets: data.sets,
       sessions: data.sessions.size,
-      intensity: data.volume / maxVolume,
+      intensity: maxSets > 0 ? data.sets / maxSets : 0,
     }
   })
 }
@@ -147,7 +148,10 @@ export function computeTopExerciseByZone(
         nameFr: exercise.name_fr ?? null,
         sets: 0,
         volume: 0,
+        totalReps: 0,
         oneRmKg: null,
+        maxReps: null,
+        maxDurationSeconds: null,
       }
 
       for (const set of entry.sets) {
@@ -157,13 +161,16 @@ export function computeTopExerciseByZone(
 
         current.sets += 1
         current.volume += scoreSet(set.weight_kg, set.reps)
+        current.totalReps += set.reps ?? 0
       }
 
-      const bestSet = bestSetByOneRm(entry.sets)
-      const oneRmKg = bestSet ? setEstimatedOneRm(bestSet) : null
-      if (oneRmKg != null && oneRmKg > (current.oneRmKg ?? 0)) {
-        current.oneRmKg = oneRmKg
+      const best = (metric: 'oneRm' | 'maxReps' | 'duration', previous: number | null) =>
+        Math.max(previous ?? 0, metricValue(metric, entry.sets)?.value ?? 0) || null
+      if (!liftsFullBodyweight(exercise)) {
+        current.oneRmKg = best('oneRm', current.oneRmKg)
       }
+      current.maxReps = best('maxReps', current.maxReps)
+      current.maxDurationSeconds = best('duration', current.maxDurationSeconds)
 
       exerciseMap.set(instanceKey, current)
       byMuscle.set(muscle, exerciseMap)
@@ -187,7 +194,10 @@ export function computeTopExerciseByZone(
         exerciseName: '—',
         sets: 0,
         volume: 0,
+        totalReps: 0,
         oneRmKg: null,
+        maxReps: null,
+        maxDurationSeconds: null,
       }
     }
 
@@ -200,7 +210,10 @@ export function computeTopExerciseByZone(
       exerciseNameFr: top.nameFr,
       sets: top.sets,
       volume: top.volume,
+      totalReps: top.totalReps,
       oneRmKg: top.oneRmKg,
+      maxReps: top.maxReps,
+      maxDurationSeconds: top.maxDurationSeconds,
     }
   }).filter((item) => item.sets > 0)
 }

@@ -10,6 +10,8 @@ import {
 
 type SetQuickAdjustProps = {
   kind: ExerciseKind
+  /** La colonne « + kg » (lest) est affichée. */
+  addedLoad?: boolean
   setNumber: number
   values: { weightKg?: number | null; reps?: number | null }
   onChange: (patch: Partial<Record<QuickAdjustField, number>>) => void
@@ -27,12 +29,13 @@ const FIELD_NOUN: Record<QuickAdjustField, string> = {
  */
 export function SetQuickAdjust({
   kind,
+  addedLoad = false,
   setNumber,
   values,
   onChange,
   className,
 }: SetQuickAdjustProps) {
-  const fields = quickAdjustFields(kind)
+  const fields = quickAdjustFields(kind, addedLoad)
   if (fields.length === 0) {
     return null
   }
@@ -60,7 +63,7 @@ export function SetQuickAdjust({
               size="sm"
               className="min-w-0 px-1 font-data text-[13px] tabular-nums whitespace-nowrap"
               disabled={next == null}
-              aria-label={`${direction > 0 ? 'Ajouter' : 'Retirer'} ${step} (${FIELD_NOUN[field]}), série ${setNumber}`}
+              aria-label={`${direction > 0 ? 'Ajouter' : 'Retirer'} ${step} (${field === 'weightKg' && addedLoad ? 'lest' : FIELD_NOUN[field]}), série ${setNumber}`}
               onClick={() => {
                 if (next != null) {
                   onChange({ [field]: next })

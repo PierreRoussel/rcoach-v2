@@ -333,3 +333,21 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
   - [x] L'image ne montre ni poids, ni sexe, ni âge, et jamais charge et classement ensemble (`strength-story.test.ts`).
   - [x] Aucun percentile sans source ne reste dans l'app.
   - [ ] Sur un téléphone Android, l'image arrive bien dans WhatsApp ou Instagram, pour cette carte et pour les stories de séance (contrôle manuel).
+
+### SPEC-ATH-024 — Stats au poids du corps et max de reps
+
+- **Priorité** : P1 | **Statut** : fait
+  - Calcul : `src/lib/stats/exercise-metric.ts` (mesure suivie, d'après les séries enregistrées), `bodyweight-capacity.ts` (max de reps), `personal-records.ts`, `weekly-stats.ts`
+  - Écrans : `ExerciseStatsPanel`, `RepCapacityCard`, `StatsDashboard`, récapitulatif de séance, bilan de la semaine du coach
+  - Lest : `src/hooks/useAddedLoadColumn.ts`, colonne « + kg » en séance et dans l'éditeur de modèle ; `weight_kg` est toujours une charge ajoutée
+- **Description** : les exercices au poids du corps ont leurs courbes, records et comparaisons en reps, en lest ou en durée. L'app estime le max de reps en une série, sans jamais donner de chiffre estimé quand l'effort est inconnu. Aucune migration : l'estimation est calculée sur l'appareil et n'est pas enregistrée.
+- **Limites connues** :
+  - Tractions et dips lestés : sur les données ouvertes de l'étude `yf5xvycdn2` (Mendeley Data, 66 personnes avec un lest d'au plus 60 % du poids), la conversion se trompe de 2,5 reps en moyenne, toujours vers le bas, et la fourchette contient la vraie valeur dans 61 % des cas.
+  - `countWorkoutPersonalRecords` et `computeWorkoutVolume` alimentent les badges : leur calcul reste en charge seule.
+- **Critères d'acceptation** :
+  - [x] Un exercice sans charge a une courbe, une performance actuelle et une comparaison (`exercise-progression.test.ts`).
+  - [x] Tractions et dips n'affichent aucun 1RM calculé sur le lest seul (`exercise-metric.test.ts`).
+  - [x] « Réalisé », « ≈ » et « Au moins » ne sont jamais confondus (`bodyweight-capacity.test.ts`).
+  - [x] La réponse sur les reps restantes enregistre le RPE de la série et met l'estimation à jour (`e2e/athlete/bodyweight-stats.spec.ts`).
+  - [x] Un record de reps, de lest ou de durée apparaît au récapitulatif ; les badges ne changent pas (`personal-records.test.ts`).
+  - [x] Le coach voit les records de reps, jamais l'estimation tirée du lest (`client-weekly-review.test.ts`).

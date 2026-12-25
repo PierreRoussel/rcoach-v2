@@ -4,7 +4,7 @@ import type { ManifestCatalogSessionTemplate } from '@/lib/catalog/session-templ
 import type { CatalogSessionTemplateDetail } from '@/lib/graphql/operations'
 import { MUSCLE_GROUP_LABELS, normalizeMuscleGroup } from '@/lib/stats/muscle-groups'
 import { formatEquipmentLabel } from '@/lib/workout/exercise-labels'
-import { formatSetPerformanceSummary } from '@/lib/workout/format-set-performance'
+import { formatLineSetSummary } from '@/lib/stats/exercise-metric'
 import { formatEmomTemplateMeta, isEmomSessionMode } from '@/lib/workout/template-session-label'
 
 type DetailTemplateExercise =
@@ -80,7 +80,7 @@ function formatSetsSummary(line: DetailTemplateExercise): string {
 
   if (sets.length > 0) {
     const summaries = sets.map(
-      (set) => formatSetPerformanceSummary(set, { includeRpe: false }) ?? 'libre',
+      (set) => formatLineSetSummary(set, line, { includeRpe: false }) ?? 'libre',
     )
     const distinct = [...new Set(summaries)]
     const count = `${sets.length} série${sets.length > 1 ? 's' : ''}`
@@ -88,8 +88,9 @@ function formatSetsSummary(line: DetailTemplateExercise): string {
     return `${count}${warmupLabel} · ${distinct.join(', ')}`
   }
 
-  const target = formatSetPerformanceSummary(
-    { reps: line.target_reps, weight_kg: line.target_weight_kg },
+  const target = formatLineSetSummary(
+    { reps: line.target_reps ?? null, weight_kg: line.target_weight_kg ?? null },
+    line,
     { includeRpe: false },
   )
   return target ? `Objectif : ${target}` : 'Séries libres'

@@ -11,6 +11,8 @@ export type CircuitSet = {
   reps?: number | null
   setType?: 'normal' | 'warmup' | 'failure'
   rpe?: number | null
+  durationSeconds?: number | null
+  distanceKm?: number | null
 }
 
 export type CircuitExercise = {

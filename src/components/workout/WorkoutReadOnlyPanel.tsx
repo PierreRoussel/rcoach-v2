@@ -11,12 +11,12 @@ import { WorkoutSummaryHeader } from '@/components/workout/WorkoutSummaryHeader'
 import { DisplayExercise } from '@/components/workout/DisplayExerciseName'
 import { Pill } from '@/design-system'
 import type { Profile, WorkoutSummary } from '@/lib/graphql/operations'
+import { countWorkoutRecordSets } from '@/lib/stats/personal-records'
 import {
   computeWorkoutVolume,
-  countWorkoutPersonalRecords,
   formatWorkoutDuration,
 } from '@/lib/stats/workout-metrics'
-import { formatSetPerformanceSummary } from '@/lib/workout/format-set-performance'
+import { formatLineSetSummary } from '@/lib/stats/exercise-metric'
 import { countLabel } from '@/lib/i18n/plural'
 
 type WorkoutReadOnlyPanelProps = {
@@ -33,7 +33,7 @@ export function WorkoutReadOnlyPanel({
   const displayName = profile?.display_name ?? 'Athlète'
   const duration = formatWorkoutDuration(workout.started_at, workout.ended_at)
   const volumeKg = computeWorkoutVolume(workout)
-  const recordsCount = countWorkoutPersonalRecords(workout, allWorkouts)
+  const recordsCount = countWorkoutRecordSets(workout, allWorkouts)
 
   return (
     <div className="space-y-4">
@@ -94,7 +94,7 @@ export function WorkoutReadOnlyPanel({
                         {set.set_type !== 'normal' ? ` · ${set.set_type}` : ''}
                       </span>
                       <span className="font-medium">
-                        {formatSetPerformanceSummary(set) ?? '—'}
+                        {formatLineSetSummary(set, entry) ?? '—'}
                       </span>
                     </li>
                   ))}

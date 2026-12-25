@@ -19,6 +19,8 @@ export type SetPerformanceValues = {
 
 type SetPerformanceInputsProps = {
   kind: ExerciseKind
+  /** Affiche le champ « + kg » (lest) d'un exercice au poids du corps. */
+  addedLoad?: boolean
   values: SetPerformanceValues
   disabled?: boolean
   variant?: 'default' | 'inline'
@@ -64,6 +66,7 @@ function FieldError({ message, testId }: { message: string | null; testId: strin
 
 export function SetPerformanceInputs({
   kind,
+  addedLoad = false,
   values,
   disabled = false,
   variant = 'default',
@@ -134,7 +137,7 @@ export function SetPerformanceInputs({
     return durationInput
   }
 
-  if (kind === 'bodyweight' || kind === 'band') {
+  if ((kind === 'bodyweight' && !addedLoad) || kind === 'band') {
     return withHint(
       <RepsSelect
         value={values.reps}
@@ -154,7 +157,7 @@ export function SetPerformanceInputs({
       <Input
         inputMode="decimal"
         enterKeyHint="done"
-        aria-label={`Charge (kg)${setSuffix}`}
+        aria-label={`${kind === 'bodyweight' ? 'Lest' : 'Charge'} (kg)${setSuffix}`}
         placeholder={isInline ? '—' : 'kg'}
         value={weightDraft ?? values.weightKg ?? ''}
         disabled={disabled}

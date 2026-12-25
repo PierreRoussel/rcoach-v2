@@ -4,8 +4,10 @@
  * Tout est exprimé en secondes depuis le début de la séance. Aucune dépendance UI :
  * le module est testé en Vitest (`recap-metrics.test.ts`).
  */
+import type { PersonalRecordHit } from '@/lib/stats/personal-records'
 import { estimateOneRepMax } from '@/lib/stats/strength-benchmarks'
 import { exerciseInstanceKey } from '@/lib/workout/exercise-instance-key'
+import { formatDurationClock } from '@/lib/workout/format-set-performance'
 
 // ---------------------------------------------------------------------------
 // Types d'entrée
@@ -630,11 +632,24 @@ export function exerciseProgressions(
   return result
 }
 
-/** Max du poids soulevé par mois glissant sur 6 mois (escalier), séance incluse. */
+/** Unité dans laquelle se lit une performance : charge, reps sans charge ou durée. */
+export type PerformanceUnit = 'kg' | 'reps' | 'seconds'
+
+function performanceIn(unit: PerformanceUnit, set: RecapSetInput): number {
+  if (!isWorkSet(set)) return 0
+  const isLoaded = (set.weightKg ?? 0) > 0
+  if (unit === 'kg') return isLoaded ? set.weightKg! : 0
+  if (isLoaded) return 0
+  if (unit === 'reps') return set.reps ?? 0
+  return (set.reps ?? 0) > 0 ? 0 : (set.durationSeconds ?? 0)
+}
+
+/** Meilleure performance par mois glissant sur 6 mois (escalier), séance incluse. */
 export function monthlyMaxSteps(
   exerciseKey: string,
   workout: RecapWorkoutInput,
   history: RecapHistoryWorkout[],
+  unit: PerformanceUnit = 'kg',
   months = 6,
 ) {
   const end = toMs(workout.startedAt)
@@ -653,9 +668,7 @@ export function monthlyMaxSteps(
         continue
       }
       for (const set of exercise.sets) {
-        if (isWorkSet(set) && set.weightKg) {
-          buckets[bucket] = Math.max(buckets[bucket], set.weightKg)
-        }
+        buckets[bucket] = Math.max(buckets[bucket], performanceIn(unit, set))
       }
     }
   }
@@ -675,13 +688,27 @@ export function monthlyMaxSteps(
 // Modèle complet
 // ---------------------------------------------------------------------------
 
-export type RecapRecord = {
-  exerciseKey: string
+export type RecapPerformance = {
   name: string
-  weightKg: number
-  reps: number
-  /** Écart avec l'ancien meilleur poids (kg), null si première fois. */
-  deltaKg: number | null
+  /** null pour une série sans charge. */
+  weightKg: number | null
+  reps: number | null
+  durationSeconds: number | null
+  /** La charge est un lest ajouté au poids du corps. */
+  isAddedLoad?: boolean
+}
+
+export type RecapRecord = RecapPerformance & {
+  exerciseKey: string
+  /** Écart avec l'ancien meilleur, dans l'unité du record ; null si première fois. */
+  delta: number | null
+}
+
+export function performanceUnit(
+  performance: Pick<RecapPerformance, 'weightKg' | 'reps'>,
+): PerformanceUnit {
+  if (performance.weightKg != null) return 'kg'
+  return performance.reps != null ? 'reps' : 'seconds'
 }
 
 export type RecapModel = {
@@ -723,7 +750,7 @@ export type RecapModel = {
   }
   records: RecapRecord[]
   bestRecord: RecapRecord | null
-  bestSet: null | { name: string; weightKg: number; reps: number }
+  bestSet: null | RecapPerformance
   recordSteps: number[]
   progressions: ExerciseProgression[]
   muscles: Array<{ key: string; label: string; pct: number }>
@@ -746,7 +773,10 @@ export type BuildRecapModelInput = {
   workout: RecapWorkoutInput
   history: RecapHistoryWorkout[]
   /** Records détectés (même source que l'ancien récap). */
-  records: Array<{ exerciseId: string; equipment?: string | null; weightKg: number; reps: number }>
+  records: Array<
+    Pick<PersonalRecordHit, 'exerciseId' | 'weightKg' | 'reps'> &
+      Partial<Pick<PersonalRecordHit, 'equipment' | 'durationSeconds' | 'previousBest' | 'isAddedLoad'>>
+  >
   bodyIntensities: Record<string, number>
   kcal: number
   heartRate?: null | {
@@ -796,45 +826,53 @@ export function buildRecapModel(input: BuildRecapModelInput): RecapModel {
       continue
     }
     const exercise = workout.exercises[exerciseIndex]
+    const unit = performanceUnit(hit)
+    const value = hit.weightKg ?? hit.reps ?? hit.durationSeconds ?? 0
     const setIndex = exercise.sets.findIndex(
-      (set) => set.weightKg === hit.weightKg && set.reps === hit.reps,
+      (set) =>
+        performanceIn(unit, set) === value && (unit !== 'kg' || set.reps === hit.reps),
     )
     if (setIndex !== -1) {
       recordSetKeys.add(`${exerciseIndex}:${setIndex}`)
     }
-    let previousBest = 0
-    for (const entry of history) {
-      if (entry.id === workout.id || toMs(entry.startedAt) >= toMs(workout.startedAt)) {
-        continue
-      }
-      for (const candidate of entry.exercises) {
-        if (candidate.key !== exercise.key) {
-          continue
-        }
-        for (const set of candidate.sets) {
-          if (isWorkSet(set) && set.weightKg) {
-            previousBest = Math.max(previousBest, set.weightKg)
-          }
-        }
-      }
-    }
+    // L'historique complet, lu avec les records, prime sur les séances en cache.
+    const previousBest =
+      hit.previousBest !== undefined
+        ? (hit.previousBest ?? 0)
+        : Math.max(
+            0,
+            ...history
+              .filter(
+                (entry) =>
+                  entry.id !== workout.id && toMs(entry.startedAt) < toMs(workout.startedAt),
+              )
+              .flatMap((entry) => entry.exercises)
+              .filter((candidate) => candidate.key === exercise.key)
+              .flatMap((candidate) => candidate.sets.map((set) => performanceIn(unit, set))),
+          )
     records.push({
       exerciseKey: exercise.key,
       name: exercise.name,
       weightKg: hit.weightKg,
       reps: hit.reps,
-      deltaKg: previousBest > 0 ? Math.round((hit.weightKg - previousBest) * 10) / 10 : null,
+      durationSeconds: hit.durationSeconds ?? null,
+      isAddedLoad: hit.isAddedLoad ?? false,
+      delta: previousBest > 0 ? Math.round((value - previousBest) * 10) / 10 : null,
     })
   }
 
+  // Les records en charge d'abord : des kg et des reps ne se comparent pas.
+  const loadedRecords = records.filter((record) => record.weightKg != null)
+  const relativeGain = (record: RecapRecord) =>
+    (record.delta ?? 0) / (record.reps ?? record.durationSeconds ?? 1)
   const bestRecord =
-    records.length === 0
-      ? null
-      : [...records].sort(
-          (a, b) =>
-            (b.deltaKg ?? 0) - (a.deltaKg ?? 0) ||
-            estimateOneRepMax(b.weightKg, b.reps) - estimateOneRepMax(a.weightKg, a.reps),
-        )[0]
+    [...loadedRecords].sort(
+      (a, b) =>
+        (b.delta ?? 0) - (a.delta ?? 0) ||
+        estimateOneRepMax(b.weightKg!, b.reps ?? 0) - estimateOneRepMax(a.weightKg!, a.reps ?? 0),
+    )[0] ??
+    [...records].sort((a, b) => relativeGain(b) - relativeGain(a))[0] ??
+    null
 
   const timeline = buildSetTimeline(workout, { historicalMaxes, recordSetKeys })
   const durationSeconds = timeline.durationSeconds
@@ -941,28 +979,41 @@ export function buildRecapModel(input: BuildRecapModelInput): RecapModel {
     })
     .filter((row) => row.sets > 0)
 
-  // Meilleure série (sans record)
-  let bestSet: RecapModel['bestSet'] = null
-  let bestSetKey: string | null = null
-  for (const exercise of workout.exercises) {
-    for (const set of exercise.sets) {
-      if (!isWorkSet(set) || !set.weightKg || !set.reps) {
-        continue
+  // Meilleure série (sans record) : en charge, sinon en reps, sinon en durée.
+  const performances = workout.exercises.flatMap((exercise) =>
+    exercise.sets.filter(isWorkSet).map((set) => {
+      const weightKg = performanceIn('kg', set) || null
+      const reps = set.reps || null
+      return {
+        key: exercise.key,
+        name: exercise.name,
+        weightKg,
+        reps,
+        durationSeconds: reps ? null : (set.durationSeconds ?? null),
+        score: weightKg && reps ? estimateOneRepMax(weightKg, reps) : null,
       }
-      if (
-        !bestSet ||
-        estimateOneRepMax(set.weightKg, set.reps) > estimateOneRepMax(bestSet.weightKg, bestSet.reps)
-      ) {
-        bestSet = { name: exercise.name, weightKg: set.weightKg, reps: set.reps }
-        bestSetKey = exercise.key
-      }
-    }
-  }
+    }),
+  )
+  const highest = <T,>(items: T[], score: (item: T) => number): T | undefined =>
+    items.reduce<T | undefined>(
+      (best, item) => (best === undefined || score(item) > score(best) ? item : best),
+      undefined,
+    )
+  const unloaded = performances.filter((item) => item.weightKg == null)
+  const top =
+    highest(performances.filter((item) => item.score != null), (item) => item.score!) ??
+    highest(unloaded.filter((item) => item.reps != null), (item) => item.reps!) ??
+    highest(unloaded, (item) => item.durationSeconds ?? 0)
+  const bestSet: RecapModel['bestSet'] = top
+    ? { name: top.name, weightKg: top.weightKg, reps: top.reps, durationSeconds: top.durationSeconds }
+    : null
 
-  const stepKey =
-    bestRecord?.exerciseKey ??
-    bestSetKey
-  const recordSteps = stepKey ? monthlyMaxSteps(stepKey, workout, history) : []
+  const stepSource = bestRecord ?? top
+  const stepKey = bestRecord?.exerciseKey ?? top?.key
+  const recordSteps =
+    stepSource && stepKey
+      ? monthlyMaxSteps(stepKey, workout, history, performanceUnit(stepSource))
+      : []
 
   const muscles = Object.entries(input.bodyIntensities)
     .filter(([, value]) => value > 0)
@@ -1028,6 +1079,36 @@ export function formatKg(value: number) {
   return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
     .format(Math.round(value))
     .replace(/[\u202f\u00a0]/g, ' ')
+}
+
+const formatLoad = (kg: number) => kg.toLocaleString('fr-FR', { maximumFractionDigits: 2 })
+
+/** Valeur et unité d'une performance : « 100 » ou « +12,5 » + « kg », « 15 » + « reps », « 1:10 » + « ». */
+export function formatPerformance(
+  performance: Omit<RecapPerformance, 'name'>,
+): { value: string; unit: string } {
+  if (performance.weightKg != null) {
+    const sign = performance.isAddedLoad ? '+' : ''
+    return { value: `${sign}${formatLoad(performance.weightKg)}`, unit: 'kg' }
+  }
+  if (performance.reps != null) {
+    return { value: String(performance.reps), unit: performance.reps > 1 ? 'reps' : 'rep' }
+  }
+  const [value = '', unit = ''] = formatDurationClock(performance.durationSeconds ?? 0).split(' ')
+  return { value, unit }
+}
+
+/** « +5 kg », « +2 reps », « +15 s » ; null sans progrès mesurable. */
+export function formatRecordDelta(record: RecapRecord): string | null {
+  if (record.delta == null || record.delta <= 0) return null
+  switch (performanceUnit(record)) {
+    case 'kg':
+      return `+${formatLoad(record.delta)} kg`
+    case 'reps':
+      return `+${record.delta} ${record.delta > 1 ? 'reps' : 'rep'}`
+    case 'seconds':
+      return `+${formatDurationClock(record.delta)}`
+  }
 }
 
 /** 8420 → « 8,4 t » ; < 1000 → « 850 kg » */

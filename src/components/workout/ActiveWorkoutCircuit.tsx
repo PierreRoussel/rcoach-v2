@@ -47,6 +47,7 @@ import { scrollElementIntoViewWhenReady } from '@/lib/stats/scroll-to-featured'
 import { formatActiveExerciseCollapsedSummary } from '@/lib/workout/format-exercise-collapsed-summary'
 import type { RpeValue } from '@/lib/workout/rpe-values'
 import { exerciseInstanceKey } from '@/lib/workout/exercise-instance-key'
+import { useAddedLoadColumn } from '@/hooks/useAddedLoadColumn'
 import { lineKeyOf } from '@/lib/workout/line-key'
 import { isPlateCalculatorEligible } from '@/lib/workout/plate-calculator'
 import { isWarmupGeneratorEligible } from '@/lib/workout/warmup-sets'
@@ -167,6 +168,7 @@ export function ActiveWorkoutCircuit({
 }: ActiveWorkoutCircuitProps) {
   const steps = buildCircuitSteps(exercises)
   const historyKeys = historyLineKeys(exercises)
+  const addedLoadColumn = useAddedLoadColumn(exercises)
   const nextPendingStepIndex = findNextStepIndexAfter(steps, exercises, lastCompletedStep)
   const targetStep =
     nextPendingStepIndex != null ? steps[nextPendingStepIndex] ?? null : null
@@ -233,6 +235,19 @@ export function ActiveWorkoutCircuit({
       },
     )
   }, [exercises.length, targetStepKey])
+
+  function handleToggleAddedLoad(exerciseIndex: number, visible: boolean) {
+    addedLoadColumn.setOpened(exerciseIndex, visible)
+    if (visible) {
+      return
+    }
+    // Une série validée garde son lest.
+    for (const set of exercises[exerciseIndex]?.sets ?? []) {
+      if (!set.completedAt && set.weightKg != null) {
+        onUpdateSet(exerciseIndex, set.setIndex, { weightKg: null })
+      }
+    }
+  }
 
   function handleAddWarmupSet(exerciseIndex: number) {
     const nextSetIndex = exercises[exerciseIndex]?.sets.length
@@ -331,13 +346,14 @@ export function ActiveWorkoutCircuit({
       equipment: exercise.equipment ?? null,
       tracking_mode: exercise.trackingMode,
     })
+    const showAddedLoad = addedLoadColumn.isVisible(exerciseIndex)
     const isHoldCapable = isHoldCapableExercise({
       name: exercise.exerciseName,
       equipment: exercise.equipment ?? null,
       tracking_mode: exercise.trackingMode,
     })
     const fieldCount =
-      getSetPerformanceColumnLabels(trackingKind).length + (rpeEnabled ? 1 : 0)
+      getSetPerformanceColumnLabels(trackingKind, showAddedLoad).length + (rpeEnabled ? 1 : 0)
     const validateLabel = isHoldCapable
       ? `Démarrer le maintien, série ${setIndex + 1} — ${exercise.exerciseName}`
       : `Valider la série ${setIndex + 1} — ${exercise.exerciseName}`
@@ -396,6 +412,7 @@ export function ActiveWorkoutCircuit({
 
         <SetPerformanceInputs
           kind={trackingKind}
+          addedLoad={showAddedLoad}
           variant="inline"
           rowState={rowState}
           setNumber={setIndex + 1}
@@ -461,6 +478,7 @@ export function ActiveWorkoutCircuit({
         <SetQuickAdjust
           key={`${exerciseIndex}-${setIndex}-quick-adjust`}
           kind={trackingKind}
+          addedLoad={showAddedLoad}
           setNumber={setIndex + 1}
           values={{ weightKg: set.weightKg, reps: set.reps }}
           onChange={(patch) => onUpdateSet(exerciseIndex, setIndex, patch)}
@@ -508,6 +526,8 @@ export function ActiveWorkoutCircuit({
 
           setDetailExercise(exercise)
         }}
+        addedLoadAction={addedLoadColumn.actionFor}
+        onToggleAddedLoad={handleToggleAddedLoad}
         onAddSet={onAddPlannedSet}
         showSetCount={false}
         dragEnabled={false}
@@ -575,7 +595,10 @@ export function ActiveWorkoutCircuit({
             equipment: exercise.equipment ?? null,
             tracking_mode: exercise.trackingMode,
           })
-          const columnLabels = getSetPerformanceColumnLabels(trackingKind)
+          const columnLabels = getSetPerformanceColumnLabels(
+            trackingKind,
+            addedLoadColumn.isVisible(index),
+          )
           const performanceColumnCount = columnLabels.length
           const plateSetIndex = plateCalculatorSetIndex(index)
           const canGenerateWarmup =

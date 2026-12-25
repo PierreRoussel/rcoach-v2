@@ -120,7 +120,7 @@ export const MARKETING_FEATURES_CATALOG: CatalogFeature[] = [
     title: 'Records personnels',
     description: 'Détection automatique de vos nouveaux PR et célébration des progrès.',
     longDescription:
-      'Chaque record sur un exercice est repéré et mis en avant. Les médailles de volume et de PR complètent cette vue progression.',
+      'Chaque record sur un exercice, en charge, en reps ou en durée, est repéré et mis en avant. Les médailles de volume et de PR complètent cette vue progression.',
     tier: 'free',
     category: 'musculation',
     bullets: ['PR par exercice', 'Médailles de records', 'Volume cumulé suivi'],
@@ -155,6 +155,16 @@ export const MARKETING_FEATURES_CATALOG: CatalogFeature[] = [
     tier: 'premium',
     category: 'musculation',
     bullets: ['Courbes par exercice', 'Volume et fréquence', 'Comparaisons sur la durée'],
+  },
+  {
+    id: 'bodyweight-stats',
+    title: 'Stats au poids du corps',
+    description: 'Tractions, pompes, gainage : votre progression en reps et en durée.',
+    longDescription:
+      'Chaque exercice a la courbe qui lui convient : reps, lest ou durée. Une estimation de votre max de reps en une série complète la courbe, avec sa fourchette et la série qui la justifie.',
+    tier: 'premium',
+    category: 'musculation',
+    bullets: ['Courbes en reps, lest et durée', 'Max de reps estimé', 'Séries lestées'],
   },
   {
     id: 'overload-unlimited',

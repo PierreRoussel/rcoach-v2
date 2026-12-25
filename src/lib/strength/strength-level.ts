@@ -219,7 +219,7 @@ export function collectStrengthSets(lines: readonly StrengthLine[], now: Date): 
   return collected
 }
 
-type WeighIn = { weight_kg: number; logged_at: string }
+export type WeighIn = { weight_kg: number; logged_at: string }
 
 /** Pesée la plus proche de la date, avant ou après ; l'ordre de la liste est indifférent. */
 export function nearestWeighIn(entries: readonly WeighIn[], date: string) {

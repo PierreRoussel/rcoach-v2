@@ -1,29 +1,33 @@
 import { TrendingUp } from 'lucide-react'
 
 import { Pill } from '@/design-system'
-import type { HighRpeComparison } from '@/lib/stats/rpe-analytics'
 import {
-  formatHighRpeComparison,
-  HIGH_RPE_THRESHOLD,
-} from '@/lib/stats/rpe-analytics'
+  EXERCISE_METRIC_LABELS,
+  formatMetricDelta,
+  formatMetricValue,
+  type ExerciseMetric,
+} from '@/lib/stats/exercise-metric'
+import { HIGH_RPE_THRESHOLD, type MetricComparison } from '@/lib/stats/exercise-progression'
 
 type ExerciseHighRpeCardProps = {
-  comparison: HighRpeComparison
+  metric: ExerciseMetric
+  comparison: MetricComparison
   rpeEnabled: boolean
 }
 
-export function ExerciseHighRpeCard({
-  comparison,
-  rpeEnabled,
-}: ExerciseHighRpeCardProps) {
-  const message = formatHighRpeComparison(comparison)
+/** Même mesure que le graphique, limitée aux séries proches de l'échec. */
+export function ExerciseHighRpeCard({ metric, comparison, rpeEnabled }: ExerciseHighRpeCardProps) {
+  const { baseline, current, delta } = comparison
+  const latest = current ?? baseline
+  // « Reps totales » n'a pas de sens série par série : on suit la meilleure série.
+  const setMetric = metric === 'totalReps' ? 'maxReps' : metric
 
   return (
-    <div className="space-y-3 rounded-[20px] bg-surface p-5">
+    <div className="space-y-3 rounded-[20px] bg-surface p-5" data-testid="exercise-high-rpe-card">
       <div className="flex items-center gap-2">
         <TrendingUp className="size-4 text-brand-accent" />
         <p className="font-display text-sm font-black">
-          Performance RPE eleve (≥ {HIGH_RPE_THRESHOLD})
+          Performance RPE élevé (≥ {HIGH_RPE_THRESHOLD})
         </p>
       </div>
 
@@ -33,29 +37,36 @@ export function ExerciseHighRpeCard({
         </p>
       ) : null}
 
-      {comparison.currentSetLabel ? (
-        <p className="font-data text-sm text-foreground">{comparison.currentSetLabel}</p>
-      ) : null}
+      {latest ? (
+        <p className="font-data text-sm text-foreground">{latest.label}</p>
+      ) : (
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          Pas encore de série à RPE ≥ {HIGH_RPE_THRESHOLD} sur cette période. Notez votre effort pour
+          suivre la progression.
+        </p>
+      )}
 
-      <p className="text-sm leading-relaxed text-muted-foreground">{message}</p>
-
-      {comparison.currentOneRm != null && comparison.baselineOneRm != null ? (
-        <div className="flex flex-wrap gap-2">
-          <Pill tone="primary">
-            {comparison.currentPeriodLabel ?? 'Recent'} :{' '}
-            {Math.round(comparison.currentOneRm)} kg est.
-          </Pill>
-          <Pill tone="secondary">
-            {comparison.baselinePeriodLabel ?? 'Début'} :{' '}
-            {Math.round(comparison.baselineOneRm)} kg est.
-          </Pill>
-          {comparison.deltaKg != null ? (
-            <Pill tone={comparison.deltaKg >= 0 ? 'solid-accent' : 'purple'}>
-              {comparison.deltaKg >= 0 ? '+' : ''}
-              {comparison.deltaKg.toFixed(1)} kg
-            </Pill>
-          ) : null}
-        </div>
+      {latest ? (
+        <>
+          <p className="text-sm text-muted-foreground">{EXERCISE_METRIC_LABELS[setMetric]}</p>
+          <div className="flex flex-wrap gap-2">
+            {baseline ? (
+              <Pill tone="secondary">
+                Première moitié : {formatMetricValue(setMetric, baseline.value)}
+              </Pill>
+            ) : null}
+            {current ? (
+              <Pill tone="primary">
+                Seconde moitié : {formatMetricValue(setMetric, current.value)}
+              </Pill>
+            ) : null}
+            {delta != null ? (
+              <Pill tone={delta >= 0 ? 'solid-accent' : 'purple'}>
+                {formatMetricDelta(setMetric, delta)}
+              </Pill>
+            ) : null}
+          </div>
+        </>
       ) : null}
     </div>
   )

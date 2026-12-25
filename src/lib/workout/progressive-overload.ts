@@ -79,8 +79,13 @@ export function isWarmUpExerciseName(name: string): boolean {
   )
 }
 
+/** Mots entiers : « crunch » et « trunk » contiennent « run ». */
+const CARDIO_NAME_PATTERN = /\b(?:run|runs|running|rower|rowers|bike|bikes|v[eé]los?)(?![\p{L}\d])/u
+const BODYWEIGHT_NAME_PATTERN = /\b(?:(?:pull|chin|push) ?ups?|dips?)\b/
+
 export function classifyExercise(exercise: Pick<Exercise, 'name' | 'equipment'>): ExerciseKind {
   const name = exercise.name.toLowerCase()
+  const spacedName = name.replaceAll('-', ' ')
   const equipment = exercise.equipment?.toLowerCase() ?? ''
 
   // Carry / farmer before generic hold (ex. « farmer hold » → loaded_timed)
@@ -110,10 +115,7 @@ export function classifyExercise(exercise: Pick<Exercise, 'name' | 'equipment'>)
 
   if (
     equipment === 'bodyweight' ||
-    name.includes('pull up') ||
-    name.includes('chin up') ||
-    name.includes('push up') ||
-    name.includes('dip')
+    BODYWEIGHT_NAME_PATTERN.test(spacedName)
   ) {
     return 'bodyweight'
   }
@@ -122,14 +124,7 @@ export function classifyExercise(exercise: Pick<Exercise, 'name' | 'equipment'>)
     return 'band'
   }
 
-  if (
-    name.includes('run') ||
-    name.includes('rower') ||
-    name.includes('bike') ||
-    name.includes('vélo') ||
-    name.includes('velo') ||
-    equipment === 'cardio'
-  ) {
+  if (CARDIO_NAME_PATTERN.test(spacedName) || equipment === 'cardio') {
     return 'cardio'
   }
 
@@ -208,7 +203,16 @@ function formatRpeSuffix(rpe: number | null | undefined): string {
   return ` @ ${value}`
 }
 
-export function formatLastSessionReference(best: SetSnapshot): string {
+/** Lest d'une série au poids du corps : « à +20 kg », vide sans lest. */
+function formatAddedLoad(weightKg: number | null | undefined): string {
+  return weightKg ? ` à +${String(weightKg).replace('.', ',')} kg` : ''
+}
+
+export function formatLastSessionReference(best: SetSnapshot, kind?: ExerciseKind): string {
+  if (kind === 'bodyweight' && best.reps != null) {
+    return `${best.reps} reps${formatAddedLoad(best.weight_kg)}${formatRpeSuffix(best.rpe)}`
+  }
+
   if (
     best.weight_kg != null &&
     best.duration_seconds != null &&
@@ -321,7 +325,7 @@ function buildMissingRpeSuggestion(
   kind: ExerciseKind,
   referenceSet: SetSnapshot,
 ): OverloadSuggestion {
-  const lastSession = formatLastSessionReference(referenceSet)
+  const lastSession = formatLastSessionReference(referenceSet, kind)
 
   return {
     kind,
@@ -367,20 +371,23 @@ function suggestBodyweightOverload(
     return rpeGate
   }
 
-  const stats = bodyweightRepStats(last.allSets)
+  // Reps comparables à lest égal seulement : celui de la dernière série.
+  const addedLoad = referenceSet.weight_kg || null
+  const sameLoadSets = last.allSets.filter((set) => (set.weight_kg || null) === addedLoad)
+  const stats = bodyweightRepStats(sameLoadSets)
   if (!stats) {
     return null
   }
 
   const { best, min } = stats
-  const lastSession = formatBodyweightSessionReference(last.allSets)
+  const lastSession = `${formatBodyweightSessionReference(sameLoadSets)}${formatAddedLoad(addedLoad)}`
   const kind = 'bodyweight' as const
 
   if (min < best) {
     return {
       kind,
       message: `Dernière séance : ${lastSession}. Viser ${best} reps sur chaque série.`,
-      suggestedWeightKg: referenceSet.weight_kg ?? null,
+      suggestedWeightKg: addedLoad,
       suggestedReps: best,
       suggestedDurationSeconds: null,
       suggestedDistanceKm: null,
@@ -397,7 +404,7 @@ function suggestBodyweightOverload(
     message: conservative
       ? `Dernière séance : ${lastSession}. Viser ${targetReps} rep${targetReps > 1 ? 's' : ''} si toutes les séries restent propres.`
       : `Dernière séance : ${lastSession}. Viser ${targetReps} rep${targetReps > 1 ? 's' : ''}.`,
-    suggestedWeightKg: referenceSet.weight_kg ?? null,
+    suggestedWeightKg: addedLoad,
     suggestedReps: targetReps,
     suggestedDurationSeconds: null,
     suggestedDistanceKm: null,
@@ -487,7 +494,7 @@ export function suggestProgressiveOverload(
         kind,
         message: reps
           ? `Dernière séance : ${lastSession}. Ajouter 1-2 reps ou une tension supérieure.`
-          : 'Augmenter legerement la tension ou les reps.',
+          : 'Augmenter légèrement la tension ou les reps.',
         suggestedWeightKg: null,
         suggestedReps: reps ? reps + 1 : null,
         suggestedDurationSeconds: null,

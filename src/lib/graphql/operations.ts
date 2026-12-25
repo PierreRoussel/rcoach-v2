@@ -83,8 +83,12 @@ export type WorkoutSummary = {
       muscle_group: string | null
       secondary_muscle_groups?: string[] | null
       equipment: string | null
+      is_public?: boolean
+      forked_from?: { name: string; is_public: boolean } | null
     } | null
     sets: Array<{
+      /** Seulement dans les requêtes de statistiques. */
+      id?: string
       set_index: number
       weight_kg: number | null
       reps: number | null
@@ -176,8 +180,12 @@ export type WorkoutDetail = Omit<WorkoutSummary, 'workout_exercises'> & {
       muscle_group: string | null
       secondary_muscle_groups?: string[] | null
       equipment: string | null
+      is_public?: boolean
+      forked_from?: { name: string; is_public: boolean } | null
     } | null
     sets: Array<{
+      /** Seulement dans les requêtes de statistiques. */
+      id?: string
       set_index: number
       weight_kg: number | null
       reps: number | null
@@ -409,6 +417,11 @@ export const LIST_MY_WORKOUTS = `
           muscle_group
           secondary_muscle_groups
           equipment
+          is_public
+          forked_from {
+            name
+            is_public
+          }
         }
         sets {
           set_index
@@ -416,6 +429,8 @@ export const LIST_MY_WORKOUTS = `
           reps
           set_type
           rpe
+          duration_seconds
+          distance_km
         }
       }
     }
@@ -449,6 +464,11 @@ export const GET_MY_LAST_COMPLETED_WORKOUT = `
           muscle_group
           secondary_muscle_groups
           equipment
+          is_public
+          forked_from {
+            name
+            is_public
+          }
         }
         sets {
           set_index
@@ -456,8 +476,64 @@ export const GET_MY_LAST_COMPLETED_WORKOUT = `
           reps
           set_type
           rpe
+          duration_seconds
+          distance_km
         }
       }
+    }
+  }
+`
+
+/** Séances antérieures contenant ces exercices, sans limite : base des records (SPEC-ATH-024). */
+export const LIST_EXERCISE_RECORD_HISTORY = `
+  query ExerciseRecordHistory($userId: uuid!, $exerciseIds: [uuid!]!, $before: timestamptz!) {
+    workouts(
+      where: {
+        user_id: { _eq: $userId }
+        started_at: { _lt: $before }
+        workout_exercises: { exercise_id: { _in: $exerciseIds } }
+      }
+      order_by: { started_at: desc }
+    ) {
+      id
+      title
+      started_at
+      ended_at
+      workout_exercises(where: { exercise_id: { _in: $exerciseIds } }) {
+        id
+        equipment
+        tracking_mode
+        exercise {
+          id
+          name
+          muscle_group
+          equipment
+          is_public
+          forked_from {
+            name
+            is_public
+          }
+        }
+        sets {
+          set_index
+          weight_kg
+          reps
+          set_type
+          rpe
+          duration_seconds
+          distance_km
+        }
+      }
+    }
+  }
+`
+
+/** Effort d'une série déjà enregistrée, donné après coup depuis les statistiques. */
+export const UPDATE_SET_RPE = `
+  mutation UpdateSetRpe($id: uuid!, $rpe: numeric!) {
+    update_sets_by_pk(pk_columns: { id: $id }, _set: { rpe: $rpe }) {
+      id
+      rpe
     }
   }
 `
@@ -529,6 +605,11 @@ export const LIST_MY_WORKOUTS_PAGE = `
           muscle_group
           secondary_muscle_groups
           equipment
+          is_public
+          forked_from {
+            name
+            is_public
+          }
         }
         sets {
           set_index
@@ -536,6 +617,8 @@ export const LIST_MY_WORKOUTS_PAGE = `
           reps
           set_type
           rpe
+          duration_seconds
+          distance_km
         }
       }
     }
@@ -577,13 +660,21 @@ export const LIST_MY_WORKOUTS_STATS_PAGE = `
           muscle_group
           secondary_muscle_groups
           equipment
+          is_public
+          forked_from {
+            name
+            is_public
+          }
         }
         sets {
+          id
           set_index
           weight_kg
           reps
           set_type
           rpe
+          duration_seconds
+          distance_km
         }
       }
     }
@@ -618,13 +709,21 @@ export const LIST_MY_WORKOUTS_STATS_ALL_PAGE = `
           muscle_group
           secondary_muscle_groups
           equipment
+          is_public
+          forked_from {
+            name
+            is_public
+          }
         }
         sets {
+          id
           set_index
           weight_kg
           reps
           set_type
           rpe
+          duration_seconds
+          distance_km
         }
       }
     }
@@ -949,8 +1048,10 @@ export const GET_LAST_TEMPLATE_WORKOUT = `
       workout_exercises(order_by: { sort_order: asc }) {
         exercise_id
         equipment
+        tracking_mode
         exercise {
           id
+          name
           equipment
         }
         sets(order_by: { set_index: asc }) {
@@ -1723,6 +1824,11 @@ const GET_WORKOUT_BY_ID_FIELDS = `
           muscle_group
           secondary_muscle_groups
           equipment
+          is_public
+          forked_from {
+            name
+            is_public
+          }
         }
         sets(order_by: { set_index: asc }) {
           set_index
@@ -4396,10 +4502,18 @@ const COACH_INSIGHT_WORKOUT_FIELDS = `
         max_bpm
       }
       workout_exercises {
+        equipment
+        tracking_mode
         exercise {
           name
           muscle_group
           secondary_muscle_groups
+          equipment
+          is_public
+          forked_from {
+            name
+            is_public
+          }
         }
         sets {
           weight_kg

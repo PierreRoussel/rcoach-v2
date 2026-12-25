@@ -9,6 +9,7 @@ import { launchExercisePickerPage } from '@/lib/workout/exercise-picker-session'
 import { ExerciseReorderDrawer } from '@/components/workout/ExerciseReorderDrawer'
 import { SortableExerciseList } from '@/components/workout/SortableExerciseList'
 import { Pill } from '@/design-system'
+import { clearAddedLoad, useAddedLoadColumn } from '@/hooks/useAddedLoadColumn'
 import { useExercisePickerConsumer } from '@/hooks/useExercisePickerConsumer'
 import {
   ExerciseStatsDrawer,
@@ -198,6 +199,7 @@ export const TemplateEditorForm = forwardRef<
     onExercisesChange?.(exercises)
   }, [exercises, onExercisesChange])
 
+  const addedLoadColumn = useAddedLoadColumn(exercises)
   const historyKeys = useMemo(() => historyLineKeys(exercises), [exercises])
 
   const activeEntries: ActiveExerciseEntry[] = useMemo(
@@ -422,6 +424,14 @@ export const TemplateEditorForm = forwardRef<
     setExercises((current) =>
       current.map((item, itemIndex) => (itemIndex === index ? exercise : item)),
     )
+  }
+
+  function handleToggleAddedLoad(index: number, visible: boolean) {
+    addedLoadColumn.setOpened(index, visible)
+    const exercise = exercises[index]
+    if (!visible && exercise) {
+      handleUpdateExercise(index, { ...exercise, sets: clearAddedLoad(exercise.sets) })
+    }
   }
 
   function handleUpdateTargetReps(index: number, rawValue: string) {
@@ -664,6 +674,8 @@ export const TemplateEditorForm = forwardRef<
           appearance="workout"
           onOpenReorder={() => setReorderOpen(true)}
           onAddSet={isEmom ? undefined : handleAddSet}
+          addedLoadAction={addedLoadColumn.actionFor}
+          onToggleAddedLoad={isEmom ? undefined : handleToggleAddedLoad}
           pickerContext="template"
           pickerReturnTo={
             pickerReturnTo ?? {
@@ -750,6 +762,7 @@ export const TemplateEditorForm = forwardRef<
                     historyKey={historyKeys[index]}
                     templateId={templateId}
                     includeRpeInHistory={rpeEnabled || templateHasTargetRpe}
+                    showAddedLoad={addedLoadColumn.isVisible(index)}
                     onChange={(exercise) => handleUpdateExercise(index, exercise)}
                   />
                 )

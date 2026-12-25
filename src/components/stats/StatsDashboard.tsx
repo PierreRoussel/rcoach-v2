@@ -1,7 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { Activity, Dumbbell, FileUp, Play, Search, TrendingUp } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { AthleteEmptyState } from '@/components/app/AthleteEmptyState'
 import { WorkoutCalendarPanel } from '@/components/schedule/CalendarDayDetail'
@@ -9,6 +8,7 @@ import { BodyHeatmap } from '@/components/stats/BodyHeatmap'
 import { ExerciseSearchDrawer } from '@/components/stats/ExerciseSearchDrawer'
 import { MuscleRadarChart } from '@/components/stats/MuscleRadarChart'
 import { MuscleZoneInsights } from '@/components/stats/MuscleZoneInsights'
+import { WeeklyStatsCard } from '@/components/stats/WeeklyStatsCard'
 import { StrengthLevelCard } from '@/components/strength/StrengthLevelCard'
 import { StatsPeriodSelector } from '@/components/stats/StatsPeriodSelector'
 import { Button } from '@/components/ui/button'
@@ -27,13 +27,11 @@ import { useExerciseCatalogStats } from '@/hooks/useExerciseCatalogStats'
 import { useStatsWorkouts } from '@/hooks/useStatsWorkouts'
 import { useMyLastCompletedWorkout } from '@/hooks/useWorkouts'
 import { STATS_FIRST_RUN_COPY, hasNeverTrained } from '@/lib/app/athlete-first-run'
-import { ChartFigure } from '@/design-system'
 import type { StatsWorkoutPeriod } from '@/lib/stats/stats-workout-period'
 import {
   consumeStatsScrollToFeatured,
   scrollElementIntoViewWhenReady,
 } from '@/lib/stats/scroll-to-featured'
-import { summarizeTrend } from '@/lib/ui/chart-summary'
 import { cn } from '@/lib/utils'
 import { useTabPanelActive } from '@/components/sessions/tab-panel-active-context'
 import { describeActionError } from '@/lib/ui/query-error'
@@ -60,12 +58,13 @@ export function StatsDashboard({ className }: StatsDashboardProps) {
     radarData,
     bodyIntensities,
     topByZone,
-    totalVolume,
+    totals,
     totalSessions,
     activeZones,
   } = useDetailedStats(workouts)
 
   const hasData = workouts.length > 0
+  const showsReps = totals.volume === 0 && totals.reps > 0
   const lastWorkout = useMyLastCompletedWorkout()
   // Aucune séance jamais terminée : un état vide au lieu de compteurs à 0 et de graphiques vides.
   const neverTrained =
@@ -149,9 +148,9 @@ export function StatsDashboard({ className }: StatsDashboardProps) {
             />
             <StatsSummaryCard
               icon={<TrendingUp className="size-4 stroke-[2.25]" />}
-              value={Math.round(totalVolume).toLocaleString('fr-FR')}
-              label="Volume"
-              sub="kg x reps"
+              value={Math.round(showsReps ? totals.reps : totals.volume).toLocaleString('fr-FR')}
+              label={showsReps ? 'Reps' : 'Volume'}
+              sub={showsReps ? 'total hors échauffement' : 'kg × reps, charge externe'}
               tone="secondary"
             />
           </div>
@@ -190,57 +189,7 @@ export function StatsDashboard({ className }: StatsDashboardProps) {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-display font-black">
-                Volume hebdomadaire
-              </CardTitle>
-              <CardDescription>
-                Répartition du volume d&apos;entrainement par semaine.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {weeklyStats.length > 0 ? (
-                <ChartFigure summary={summarizeTrend({
-                    title: 'Volume hebdomadaire',
-                    unit: 'kg',
-                    points: weeklyStats.map((row) => ({ label: row.week, value: row.volume })),
-                  })}>
-                  <div className="h-64 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={weeklyStats}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
-                        <XAxis
-                          dataKey="week"
-                          tick={{ fontSize: 11, fill: 'var(--text2)' }}
-                        />
-                        <YAxis tick={{ fontSize: 11, fill: 'var(--text2)' }} />
-                        <Tooltip
-                          contentStyle={{
-                            background: 'var(--surface2)',
-                            border: '1px solid var(--line-strong)',
-                            borderRadius: 12,
-                            fontSize: 12,
-                          }}
-                        />
-                        <Bar dataKey="volume" fill="var(--chart-1)" radius={[8, 8, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                </ChartFigure>
-              ) : (
-                <div className="space-y-4" data-testid="stats-empty">
-                  <p className="text-sm text-muted-foreground">
-                    Aucune séance enregistrée pour le moment. Vos volumes et records
-                    apparaîtront ici après votre première séance.
-                  </p>
-                  <Button variant="pill" asChild>
-                    <Link to="/app/workout/active">Démarrer une séance</Link>
-                  </Button>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          <WeeklyStatsCard weeks={weeklyStats} totals={totals} />
 
           {hasData ? (
             <>
@@ -250,8 +199,8 @@ export function StatsDashboard({ className }: StatsDashboardProps) {
                     Carte musculaire
                   </CardTitle>
                   <CardDescription>
-                    Zones les plus sollicitees (volume relatif) — plus fonce = plus
-                    travaille.
+                    Zones les plus sollicitées, en nombre de séries. Plus foncé = plus
+                    travaillé.
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -262,10 +211,10 @@ export function StatsDashboard({ className }: StatsDashboardProps) {
               <Card>
                 <CardHeader>
                   <CardTitle className="font-display font-black">
-                    Profil en etoile
+                    Profil en étoile
                   </CardTitle>
                   <CardDescription>
-                    Comparaison relative des zones musculaires les plus entrainees.
+                    Comparaison relative des zones musculaires les plus entraînées.
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -285,7 +234,7 @@ export function StatsDashboard({ className }: StatsDashboardProps) {
                         Exercice phare par zone
                       </CardTitle>
                       <CardDescription>
-                        L&apos;exo le plus utilisé par muscle, avec son 1RM estimé.
+                        L&apos;exo le plus utilisé par muscle, avec sa meilleure performance.
                       </CardDescription>
                     </div>
                     <Button

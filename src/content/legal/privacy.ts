@@ -39,6 +39,8 @@ export const privacyPolicyDocument: LegalDocument = {
         `Fourniture du service (exécution du contrat) : compte, suivi sportif, nutrition, social.`,
         // À valider DPO : usage ajouté par SPEC-ATH-023, à couvrir par le consentement de SPEC-RGPD-002.
         `Niveau de force (exécution du contrat) : votre sexe, votre poids, votre âge et vos séries servent à situer vos charges par rapport à des repères publics. Le calcul se fait sur votre appareil et son résultat n’est pas enregistré sur nos serveurs. L’image que vous choisissez de partager ne contient ni votre poids, ni votre sexe, ni votre âge.`,
+        // À valider DPO, comme ci-dessus : usage ajouté par SPEC-ATH-024.
+        `Estimation du max de reps (exécution du contrat) : pour les tractions et les dips lestés, votre poids et vos séries servent à estimer combien de répétitions vous feriez sans lest. Le calcul se fait sur votre appareil, son résultat n’est pas enregistré sur nos serveurs et votre coach ne le voit pas.`,
         `Abonnement Premium (exécution du contrat) : essai, facturation, gestion de l’abonnement.`,
         `Amélioration et sécurité (intérêt légitime) : prévention des abus, support, fiabilité.`,
         `Consentement : connexion Google, Health Connect, notifications si vous les activez.`,

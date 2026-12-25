@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { WorkoutRecordsDrawer } from '@/components/workout/WorkoutRecordsDrawer'
-import type { PersonalRecordHit } from '@/lib/stats/workout-metrics'
+import type { PersonalRecordHit } from '@/lib/stats/personal-records'
 import {
   formatMinutesPrime,
   formatScore,
