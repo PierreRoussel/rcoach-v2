@@ -108,7 +108,9 @@ export function formatActiveExerciseCollapsedSummary(
     const repValue = reps[0]
 
     if (hasUniformWeight && weights[0] != null && weights[0] > 0) {
-      return `${count} × ${repValue} @ ${weights[0]}kg`
+      return trackingKind === 'bodyweight'
+        ? `${count} × ${repValue} à +${String(weights[0]).replace('.', ',')} kg`
+        : `${count} × ${repValue} @ ${weights[0]}kg`
     }
 
     return `${count} × ${repValue}`

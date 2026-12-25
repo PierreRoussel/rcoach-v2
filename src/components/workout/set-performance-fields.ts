@@ -1,8 +1,9 @@
 import type { ExerciseKind } from '@/lib/workout/progressive-overload'
 
-export function getSetPerformanceColumnLabels(kind: ExerciseKind): string[] {
+export function getSetPerformanceColumnLabels(kind: ExerciseKind, addedLoad = false): string[] {
   switch (kind) {
     case 'bodyweight':
+      return addedLoad ? ['+ kg', 'reps'] : ['reps']
     case 'band':
       return ['reps']
     case 'timed':

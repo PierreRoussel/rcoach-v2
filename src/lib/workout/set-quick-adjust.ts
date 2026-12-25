@@ -10,9 +10,10 @@ export const REPS_STEP = 1
 export type QuickAdjustField = 'weightKg' | 'reps'
 
 /** Champs ajustables d'un geste selon le suivi de l'exercice (rien pour la durée). */
-export function quickAdjustFields(kind: ExerciseKind): QuickAdjustField[] {
+export function quickAdjustFields(kind: ExerciseKind, addedLoad = false): QuickAdjustField[] {
   switch (kind) {
     case 'bodyweight':
+      return addedLoad ? ['weightKg', 'reps'] : ['reps']
     case 'band':
       return ['reps']
     case 'timed':

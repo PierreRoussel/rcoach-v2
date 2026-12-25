@@ -36,7 +36,10 @@ describe('set-quick-adjust', () => {
   it('champs proposés selon le suivi de l’exercice', () => {
     expect(quickAdjustFields('weighted')).toEqual(['weightKg', 'reps'])
     expect(quickAdjustFields('bodyweight')).toEqual(['reps'])
+    expect(quickAdjustFields('bodyweight', true)).toEqual(['weightKg', 'reps'])
     expect(quickAdjustFields('loaded_timed')).toEqual(['weightKg'])
     expect(quickAdjustFields('timed')).toEqual([])
   })
 })
+
+

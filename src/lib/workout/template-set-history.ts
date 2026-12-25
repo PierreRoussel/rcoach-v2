@@ -2,7 +2,7 @@ import {
   exerciseInstanceKey,
   normalizeInstanceEquipment,
 } from '@/lib/workout/exercise-instance-key'
-import { formatSetPerformanceSummary } from '@/lib/workout/format-set-performance'
+import { formatLineSetSummary } from '@/lib/stats/exercise-metric'
 
 export type HistoricalSet = {
   set_index: number
@@ -18,7 +18,8 @@ export type HistoricalWorkoutExercise = {
   exercise_id: string
   /** Équipement de la ligne (absent si le repli de schéma l'a retiré). */
   equipment?: string | null
-  exercise?: { id: string; equipment?: string | null } | null
+  tracking_mode?: string | null
+  exercise?: { id: string; name?: string; equipment?: string | null } | null
   sets: HistoricalSet[]
 }
 
@@ -126,12 +127,13 @@ export function pickLastMatchingWorkout(
 }
 
 function summarizeSets(
-  sets: HistoricalSet[],
+  line: Pick<HistoricalWorkoutExercise, 'equipment' | 'tracking_mode' | 'exercise' | 'sets'>,
   options?: { includeRpe?: boolean },
 ): Map<number, string> {
   const setsByIndex = new Map<number, string>()
-  for (const set of sets) {
-    const summary = formatSetPerformanceSummary(set, options)
+  const exercise = line.exercise ? { ...line.exercise, name: line.exercise.name ?? '' } : null
+  for (const set of line.sets) {
+    const summary = formatLineSetSummary(set, { ...line, exercise }, options)
     if (summary) {
       setsByIndex.set(set.set_index, summary)
     }
@@ -151,7 +153,7 @@ export function buildTemplateSetHistory(
 
   const keys = historyLineKeys(workoutHistoryLines(workout))
   workout.workout_exercises.forEach((exercise, index) => {
-    const setsByIndex = summarizeSets(exercise.sets, options)
+    const setsByIndex = summarizeSets(exercise, options)
     const key = keys[index]
     if (key && setsByIndex.size > 0) {
       history.set(key, setsByIndex)
@@ -168,7 +170,8 @@ export function buildExerciseSetHistoryFromWorkouts(
     started_at: string
     workout_exercises: ReadonlyArray<{
       equipment?: string | null
-      exercise: { id: string; equipment?: string | null } | null
+      tracking_mode?: string | null
+      exercise: { id: string; name?: string; equipment?: string | null } | null
       sets: HistoricalSet[]
     }>
   }>,
@@ -201,7 +204,7 @@ export function buildExerciseSetHistoryFromWorkouts(
       if (!key || !pending.has(key)) {
         return
       }
-      const setsByIndex = summarizeSets(entry.sets, options)
+      const setsByIndex = summarizeSets(entry, options)
       if (setsByIndex.size > 0) {
         history.set(key, setsByIndex)
         pending.delete(key)

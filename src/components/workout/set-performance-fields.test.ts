@@ -18,3 +18,9 @@ describe('getSetPerformanceColumnLabels', () => {
     expect(getSetPerformanceColumnLabels('weighted')).toEqual(['kg', 'reps'])
   })
 })
+
+it('ajoute « + kg » au poids du corps seulement quand le lest est affiché', () => {
+  expect(getSetPerformanceColumnLabels('bodyweight')).toEqual(['reps'])
+  expect(getSetPerformanceColumnLabels('bodyweight', true)).toEqual(['+ kg', 'reps'])
+  expect(getSetPerformanceColumnLabels('band', true)).toEqual(['reps'])
+})

@@ -30,6 +30,8 @@ type TemplateExerciseSetsEditorProps = {
   historyKey?: string
   templateId?: string
   includeRpeInHistory?: boolean
+  /** Affiche la colonne « + kg » (lest) d'un exercice au poids du corps. */
+  showAddedLoad?: boolean
   onChange: (exercise: TemplateExerciseDraft) => void
 }
 
@@ -63,6 +65,7 @@ export function TemplateExerciseSetsEditor({
   historyKey,
   templateId,
   includeRpeInHistory = true,
+  showAddedLoad = false,
   onChange,
 }: TemplateExerciseSetsEditorProps) {
   const [propagatePrompt, setPropagatePrompt] = useState<PropagatePrompt | null>(
@@ -212,7 +215,7 @@ export function TemplateExerciseSetsEditor({
     equipment: exercise.equipment,
     tracking_mode: exercise.trackingMode,
   })
-  const columnLabels = getSetPerformanceColumnLabels(trackingKind)
+  const columnLabels = getSetPerformanceColumnLabels(trackingKind, showAddedLoad)
   // En-tête et lignes partagent la même grille : les cibles (« 8–12 », « 72,5 % 1RM »)
   // tombent pile sous leur colonne.
   const setGridTemplate = [
@@ -373,6 +376,7 @@ export function TemplateExerciseSetsEditor({
                 ) : null}
                 <SetPerformanceInputs
                   kind={trackingKind}
+                  addedLoad={showAddedLoad}
                   values={{
                     weightKg: set.weightKg,
                     reps: set.reps,

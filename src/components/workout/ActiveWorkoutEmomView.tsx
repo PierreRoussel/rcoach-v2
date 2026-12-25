@@ -15,7 +15,7 @@ import {
   getSlotForMinute,
   isEmomComplete,
 } from '@/lib/workout/emom-circuit'
-import { formatSetPerformanceSummary } from '@/lib/workout/format-set-performance'
+import { formatLineSetSummary } from '@/lib/stats/exercise-metric'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 import { cn } from '@/lib/utils'
 import { WORKOUT_EXERCISE_SELECTOR_ATTR } from '@/lib/workout/scroll-to-exercise'
@@ -115,10 +115,15 @@ export function ActiveWorkoutEmomView() {
                     return null
                   }
 
-                  const targetSummary = formatSetPerformanceSummary(
+                  const targetSummary = formatLineSetSummary(
                     {
-                      reps: exercise.targetReps,
-                      weightKg: exercise.targetWeightKg,
+                      reps: exercise.targetReps ?? null,
+                      weight_kg: exercise.targetWeightKg ?? null,
+                    },
+                    {
+                      equipment: exercise.equipment,
+                      tracking_mode: exercise.trackingMode,
+                      exercise: { name: exercise.exerciseName },
                     },
                     { includeRpe: false },
                   )

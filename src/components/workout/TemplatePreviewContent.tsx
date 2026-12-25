@@ -7,7 +7,7 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import type { WorkoutTemplate } from '@/lib/graphql/operations'
-import { formatSetPerformanceSummary } from '@/lib/workout/format-set-performance'
+import { formatLineSetSummary } from '@/lib/stats/exercise-metric'
 import { isEmomSessionMode } from '@/lib/workout/template-session-label'
 import { countLabel } from '@/lib/i18n/plural'
 
@@ -32,11 +32,12 @@ export function TemplatePreviewContent({ template }: TemplatePreviewContentProps
             </CardTitle>
             <CardDescription>
               {isEmom
-                ? formatSetPerformanceSummary(
+                ? formatLineSetSummary(
                     {
-                      reps: entry.target_reps,
-                      weightKg: entry.target_weight_kg,
+                      reps: entry.target_reps ?? null,
+                      weight_kg: entry.target_weight_kg ?? null,
                     },
+                    entry,
                     { includeRpe: false },
                   ) ?? 'EMOM · objectif libre'
                 : countLabel(entry.workout_template_sets.length, 'série')}
@@ -47,11 +48,7 @@ export function TemplatePreviewContent({ template }: TemplatePreviewContentProps
               {entry.workout_template_sets.map((set) => (
                 <p key={set.set_index} className="text-sm text-muted-foreground">
                   Série {set.set_index + 1} ·{' '}
-                  {formatSetPerformanceSummary({
-                    weightKg: set.weight_kg,
-                    reps: set.reps,
-                    durationSeconds: set.duration_seconds ?? null,
-                  })}
+                  {formatLineSetSummary(set, entry)}
                 </p>
               ))}
             </CardContent>

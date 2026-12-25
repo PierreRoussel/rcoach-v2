@@ -401,7 +401,7 @@ export function ExerciseOverloadHint({
           </p>
         </div>
         <p className="font-data text-xs text-muted-foreground">
-          {formatLastSessionReference(referenceSet)}
+          {formatLastSessionReference(referenceSet, suggestion.kind)}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Pill tone={isInfoOnly ? 'secondary' : 'accent'}>{suggestion.message}</Pill>

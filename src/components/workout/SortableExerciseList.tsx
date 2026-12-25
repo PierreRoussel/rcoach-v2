@@ -6,7 +6,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { BarChart2, ChevronDown, GripVertical, Info, Link2, ListOrdered, MoreVertical, Plus, Replace, Trash2, Unlink } from 'lucide-react'
+import { BarChart2, ChevronDown, GripVertical, Info, Link2, ListOrdered, MoreVertical, Plus, Replace, Trash2, Unlink, Weight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 
@@ -117,6 +117,9 @@ type SortableExerciseListProps = {
   onEditInstance?: (index: number) => void
   onViewStats?: (index: number) => void
   onViewDetails?: (index: number) => void
+  /** Lest d'un exercice au poids du corps : action à proposer, null si aucune. */
+  addedLoadAction?: (index: number) => 'add' | 'remove' | null
+  onToggleAddedLoad?: (index: number, visible: boolean) => void
   renderBelowTitle?: (index: number) => ReactNode
   renderCollapsedSummary?: (index: number) => string | null
   pickerContext?: ExercisePickerContext
@@ -140,6 +143,8 @@ function ExerciseActionsMenu({
   onReplaceRequest,
   onViewStats,
   onViewDetails,
+  addedLoadAction,
+  onToggleAddedLoad,
   workout = false,
 }: {
   workout?: boolean
@@ -154,12 +159,15 @@ function ExerciseActionsMenu({
   onReplaceRequest?: (index: number) => void
   onViewStats?: (index: number) => void
   onViewDetails?: (index: number) => void
+  addedLoadAction?: (index: number) => 'add' | 'remove' | null
+  onToggleAddedLoad?: (index: number, visible: boolean) => void
 }) {
   const exercise = exercises[index]
   const hasSupersetActions = onOpenSupersetDrawer && onRemoveFromSuperset
   const canConfigureSuperset = hasSupersetActions && exercises.length > 1
   const hasEmomActions = onOpenEmomGroupDrawer && onRemoveFromEmomGroup
   const canConfigureEmomGroup = hasEmomActions && exercises.length > 1
+  const loadAction = onToggleAddedLoad ? (addedLoadAction?.(index) ?? null) : null
 
   if (
     !hasSupersetActions &&
@@ -168,7 +176,8 @@ function ExerciseActionsMenu({
     !onRemove &&
     !onReplaceRequest &&
     !onViewStats &&
-    !onViewDetails
+    !onViewDetails &&
+    !loadAction
   ) {
     return null
   }
@@ -212,6 +221,12 @@ function ExerciseActionsMenu({
           <DropdownMenuItem onClick={() => onViewStats(index)}>
             <BarChart2 className="size-4" />
             Statistiques
+          </DropdownMenuItem>
+        ) : null}
+        {loadAction ? (
+          <DropdownMenuItem onClick={() => onToggleAddedLoad?.(index, loadAction === 'add')}>
+            <Weight className="size-4" />
+            {loadAction === 'add' ? 'Ajouter du lest' : 'Retirer le lest'}
           </DropdownMenuItem>
         ) : null}
         {hasSupersetActions &&
@@ -292,6 +307,8 @@ function SortableExerciseItem({
   onReplaceRequest,
   onViewStats,
   onViewDetails,
+  addedLoadAction,
+  onToggleAddedLoad,
   renderSetsContent,
   renderBelowTitle,
   renderCollapsedSummary,
@@ -328,6 +345,8 @@ function SortableExerciseItem({
   onReplaceRequest?: (index: number) => void
   onViewStats?: (index: number) => void
   onViewDetails?: (index: number) => void
+  addedLoadAction?: (index: number) => 'add' | 'remove' | null
+  onToggleAddedLoad?: (index: number, visible: boolean) => void
   renderSetsContent?: (index: number) => ReactNode
   renderBelowTitle?: (index: number) => ReactNode
   renderCollapsedSummary?: (index: number) => string | null
@@ -475,6 +494,8 @@ function SortableExerciseItem({
           onReplaceRequest={onReplaceRequest}
           onViewStats={onViewStats}
           onViewDetails={onViewDetails}
+          addedLoadAction={addedLoadAction}
+          onToggleAddedLoad={onToggleAddedLoad}
         />
       </div>
     </div>
@@ -650,6 +671,8 @@ function SortableExerciseItem({
               onReplaceRequest={onReplaceRequest}
               onViewStats={onViewStats}
               onViewDetails={onViewDetails}
+              addedLoadAction={addedLoadAction}
+              onToggleAddedLoad={onToggleAddedLoad}
             />
           </div>
           {showDeleteButton ? (
@@ -788,6 +811,8 @@ export function SortableExerciseList({
   onEditInstance,
   onViewStats,
   onViewDetails,
+  addedLoadAction,
+  onToggleAddedLoad,
   renderBelowTitle,
   renderCollapsedSummary,
   pickerContext = 'active',
@@ -879,6 +904,8 @@ export function SortableExerciseList({
         onReplaceRequest={onReplace ? handleReplaceRequest : undefined}
         onViewStats={onViewStats}
         onViewDetails={onViewDetails}
+        addedLoadAction={addedLoadAction}
+        onToggleAddedLoad={onToggleAddedLoad}
         renderSetsContent={renderSetsContent}
         renderBelowTitle={renderBelowTitle}
         renderCollapsedSummary={renderCollapsedSummary}
