@@ -216,6 +216,15 @@ export const ALLOWED_DOMAINS: readonly AllowedDomain[] = [
     inPrivacyPolicy: false,
   },
   {
+    pattern: 'data.mendeley.com',
+    usage: 'navigation',
+    processor: 'Mendeley Data',
+    purpose: 'Étude citée dans l’aide pour mesurer l’erreur du max de reps estimé',
+    surfaces: ['web'],
+    privacyPolicyName: null,
+    inPrivacyPolicy: false,
+  },
+  {
     pattern: 'play.google.com',
     usage: 'navigation',
     processor: 'Google',

@@ -1,7 +1,7 @@
 export const meta = {
   title: 'Historique, records personnels et statistiques',
-  description: 'Retrouver ses séances passées, comprendre les records, le 1RM estimé et le niveau de force, et suivre sa progression par exercice dans RCoach.',
-  updatedAt: '2026-12-22',
+  description: 'Retrouver ses séances passées, comprendre les records, le 1RM estimé, le max de reps et le niveau de force, et suivre sa progression par exercice dans RCoach.',
+  updatedAt: '2026-12-25',
   section: 'entrainement',
   order: 5,
   screens: [
@@ -14,11 +14,12 @@ export const meta = {
     steps: [
       { name: 'Ouvrir les statistiques', text: 'Dans l’onglet Séances, touchez Stats.' },
       { name: 'Choisir la période', text: 'Sélectionnez 3 mois, 6 mois ou Toujours.' },
-      { name: 'Ouvrir un exercice', text: 'Touchez un exercice pour voir sa meilleure charge, son 1RM estimé et la courbe de progression.' },
+      { name: 'Ouvrir un exercice', text: 'Touchez un exercice pour voir sa performance actuelle et sa courbe : 1RM estimé, lest, reps, durée ou distance.' },
     ],
   },
   faq: [
     { question: 'Comment RCoach calcule-t-il le 1RM estimé ?', answer: 'Avec la formule d’Epley : charge × (1 + répétitions ÷ 30), à partir de vos séries de travail. Les séries d’échauffement ne comptent pas.' },
+    { question: 'Comment RCoach estime-t-il mon max de reps ?', answer: 'À partir de vos séries au poids du corps des 42 derniers jours dont l’effort est connu : une série à l’échec, ou un RPE de 7 à 10. Douze reps à RPE 8 donnent environ 14 reps. Sans effort connu, RCoach affiche seulement « Au moins » avec vos reps réelles.' },
     { question: 'Mon poids apparaît-il quand je partage mon niveau de force ?', answer: 'Non. L’image montre vos niveaux et, au choix, vos charges ou votre classement. Votre poids, votre sexe, votre âge et votre nom n’y figurent jamais. Elle est créée sur votre appareil, sans lien public.' },
     { question: 'Pourquoi je ne vois que mes dernières semaines ?', answer: 'Sans abonnement Premium, l’historique affiche les quatre dernières semaines. Premium débloque l’historique illimité et les statistiques avancées.' },
     { question: 'Puis-je récupérer mes séances Hevy ou Strong ?', answer: 'Oui. Exportez votre historique en CSV depuis Hevy ou Strong, puis ouvrez Profil → Paramètres → Importer mon historique. RCoach rapproche chaque exercice du catalogue, y compris les noms anglais, et vous montre ce qu’il n’a pas reconnu : vous choisissez, créez un exercice perso ou ignorez, rien n’est écarté sans vous.' },
@@ -40,10 +41,15 @@ Chaque séance terminée rejoint votre historique. RCoach y détecte vos records
 
 ## Les records personnels
 
-RCoach suit deux records par exercice, calculés sur vos séries de travail :
+RCoach suit vos records par exercice, sur vos séries de travail :
 
 - **Record volume** : la meilleure série en charge × répétitions ;
-- **Record 1RM** : le meilleur 1RM estimé (charge maximale théorique sur une répétition).
+- **Record 1RM** : le meilleur 1RM estimé (charge maximale théorique sur une répétition) ;
+- **Record lest** : le lest le plus lourd aux tractions et aux dips, ou plus de reps avec ce même lest ;
+- **Record reps** : votre meilleure série sans charge, au poids du corps ;
+- **Record durée** : votre plus long maintien, par exemple au gainage.
+
+Pour les reps et la durée, il faut déjà avoir fait l’exercice : une première fois n’est pas un record.
 
 Un nouveau record est mis en avant dans le récapitulatif de fin de séance.
 
@@ -83,9 +89,11 @@ Touchez **Partager mon niveau**, puis choisissez **Charges** ou **Classement**. 
 
 L’onglet **Stats** de **Séances** présente, sur **3 mois**, **6 mois** ou **Toujours** :
 
-- le nombre de **Séances** et le **Volume** (kg × répétitions) ;
-- les **Zones actives**, un **Calendrier** de vos séances et le **Volume hebdomadaire** ;
-- une **Carte musculaire** et l’exercice phare par zone, avec son 1RM estimé.
+- le nombre de **Séances** et le **Volume** (kg × répétitions), ou vos **Reps** si la plupart de vos séries sont sans charge ;
+- les **Zones actives**, un **Calendrier** de vos séances et l’**Entraînement par semaine**, en séries ou en volume ;
+- une **Carte musculaire** et l’exercice phare par zone. La carte compte vos séries : le poids du corps y pèse autant que la barre.
+
+Le volume compte seulement la charge ajoutée, jamais votre poids.
 
 Ces statistiques avancées font partie de l’abonnement Premium.
 
@@ -93,12 +101,43 @@ Ces statistiques avancées font partie de l’abonnement Premium.
 
 Touchez un exercice dans les statistiques (ou **Statistiques** dans le menu d’un exercice pendant une séance) :
 
-- **Meilleure charge** et **Meilleures reps** sur la période choisie ;
-- **Performance actuelle**, avec votre 1RM estimé ;
-- la courbe **Progression** du 1RM estimé séance après séance ;
+- la courbe **Progression**, séance après séance ;
+- la comparaison entre la première et la seconde moitié de la période ;
 - vos **Séances récentes** sur cet exercice.
 
+La courbe s’adapte à vos séries. Selon ce que vous avez enregistré, vous choisissez entre **1RM estimé**, **Lest max**, **Max de reps**, **Reps totales**, **Durée max** et **Distance**. Un point creux signale une estimation : un 1RM calculé sur plus de 12 reps, ou un max de reps estimé.
+
+Aux tractions et aux dips, RCoach affiche le lest et jamais de 1RM : vous soulevez aussi votre corps, un calcul sur le lest seul serait faux.
+
 Si vous faites un exercice avec plusieurs équipements (barre, haltères…), des pastilles permettent de les comparer séparément.
+
+### Ajouter du lest
+
+Dans le menu d’un exercice au poids du corps, touchez **Ajouter du lest**, en séance ou dans un modèle. Une colonne **+ kg** apparaît : notez-y la charge ajoutée, ou laissez vide sans lest.
+
+## Votre max de reps
+
+Pour un exercice au poids du corps, le bloc **Max de reps** indique combien vous pouvez en faire en une série, sans pause. Il s’appuie sur vos 42 derniers jours, quelle que soit la période affichée. Il y a trois réponses possibles :
+
+- **14 reps** : vous les avez faites, à l’échec ou à RPE 10 ;
+- **≈ 14 reps** : c’est une estimation, avec sa fourchette et la série utilisée ;
+- **Au moins 12 reps** : vous les avez faites, mais RCoach ne sait pas s’il vous en restait.
+
+### Le calcul
+
+- RCoach ajoute à vos reps celles qu’il vous restait : 12 reps à RPE 8, soit 2 en réserve, donnent environ 14.
+- Un RPE de 6 ou moins ne donne pas d’estimation : trop loin de l’échec, le chiffre ne serait pas fiable.
+- Si le RPE manque, RCoach vous demande combien de reps il vous restait. Votre réponse est enregistrée comme le RPE de la série.
+- Aux tractions et aux dips, sans série au poids du corps proche de l’échec, RCoach part d’une série lestée et de votre pesée la plus proche, à 90 jours au plus.
+
+### Les limites
+
+- La fourchette est plus large vers le haut, car on sous-estime souvent les reps qu’il nous reste.
+- Partir du lest est moins précis. Comparé à [84 pratiquants testés](https://data.mendeley.com/datasets/yf5xvycdn2/1), ce calcul donne en moyenne 2 à 3 reps de moins que la réalité.
+- Les 42 jours, les largeurs de fourchette et la limite de lest à 60 % de votre poids sont des conventions de RCoach.
+- Les exercices assistés n’ont pas d’estimation, car l’aide reçue n’est pas enregistrée.
+
+C’est un repère d’entraînement, pas un avis médical. Rien ne vous oblige à le vérifier en allant à l’échec.
 
 Pour progresser, l’essentiel est de noter chaque série pendant la [séance active](/help/athlete/seance-active).
 
