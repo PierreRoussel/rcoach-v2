@@ -22,16 +22,23 @@ import {
 } from '@/lib/coach/client-insights'
 import { NOT_SHARED_HINT, type CoachDataAccess } from '@/lib/coach/data-sharing'
 import { countLabel, pluralWord } from '@/lib/i18n/plural'
+import {
+  hasAddedLoad,
+  isBodyweightRepsLine,
+  liftsFullBodyweight,
+  setKindOf,
+} from '@/lib/stats/exercise-metric'
 import { estimateOneRepMax } from '@/lib/stats/strength-benchmarks'
 
 export type WeeklyRecord = {
   exerciseName: string
-  weightKg: number
+  /** null pour un record de reps sans charge. */
+  weightKg: number | null
   reps: number
-  /** 1RM estimé (Epley) de la meilleure série de la semaine. */
-  oneRmKg: number
-  /** Meilleur 1RM estimé avant la semaine, sur l'historique chargé. */
-  previousOneRmKg: number
+  /** La charge est un lest ajouté au poids du corps. */
+  isAddedLoad: boolean
+  /** 1RM estimé (Epley) de la série ; null sans charge, et pour les tractions et dips. */
+  oneRmKg: number | null
 }
 
 export type WeeklyNutrition =
@@ -131,48 +138,92 @@ function average(values: number[]): number | null {
   return values.reduce((sum, value) => sum + value, 0) / values.length
 }
 
-/** Meilleure série (1RM estimé) par exercice, séries de travail chargées uniquement. */
+type BestSets = {
+  name: string
+  /** Meilleure série chargée ; pour les tractions et dips, le lest le plus lourd. */
+  loaded: { weightKg: number; reps: number; score: number } | null
+  /** Meilleure série sans charge d'un exercice au poids du corps. */
+  reps: number
+  isAddedLoad: boolean
+  fullBodyweight: boolean
+}
+
+/** Meilleures séries par exercice, séries de travail uniquement. */
 function bestSetsByExercise(workouts: InsightWorkout[]) {
-  const best = new Map<string, { name: string; weightKg: number; reps: number; oneRmKg: number }>()
+  const best = new Map<string, BestSets>()
   for (const workout of workouts) {
     for (const entry of workout.workout_exercises) {
       const name = entry.exercise?.name
       if (!name) continue
       const key = name.trim().toLowerCase()
+      const current: BestSets = best.get(key) ?? {
+        name,
+        loaded: null,
+        reps: 0,
+        isAddedLoad: hasAddedLoad(entry),
+        fullBodyweight: liftsFullBodyweight(entry.exercise),
+      }
       for (const set of entry.sets) {
-        if (set.set_type === 'warmup' || !set.weight_kg || !set.reps || set.weight_kg <= 0 || set.reps <= 0) continue
-        const oneRmKg = estimateOneRepMax(set.weight_kg, set.reps)
-        const current = best.get(key)
-        if (!current || oneRmKg > current.oneRmKg) {
-          best.set(key, { name, weightKg: set.weight_kg, reps: set.reps, oneRmKg })
+        const kind = setKindOf(set)
+        if (kind === 'reps' && isBodyweightRepsLine(entry)) {
+          current.reps = Math.max(current.reps, set.reps!)
+        } else if (kind === 'load') {
+          const weightKg = set.weight_kg!
+          const reps = set.reps!
+          // Lest d'abord, reps ensuite : un 1RM sur le lest seul serait faux.
+          const score = current.fullBodyweight
+            ? weightKg + reps / 1000
+            : estimateOneRepMax(weightKg, reps)
+          if (!current.loaded || score > current.loaded.score) {
+            current.loaded = { weightKg, reps, score }
+          }
         }
       }
+      best.set(key, current)
     }
   }
   return best
 }
 
 /**
- * Records de la semaine : 1RM estimé supérieur au meilleur des séances antérieures chargées.
+ * Records de la semaine face aux séances antérieures chargées : 1RM estimé, lest ou reps.
  * Un exercice sans historique avant la semaine n'est pas un record (première fois).
+ * Aucune estimation tirée du lest : elle révélerait le poids d'un client qui ne le partage pas.
  */
 export function weeklyRecords(workouts: InsightWorkout[], weekStartKey: string, weekEndKey: string): WeeklyRecord[] {
   const before = workouts.filter((workout) => dateKey(new Date(workout.started_at)) < weekStartKey)
   const during = workoutsBetween(workouts, weekStartKey, weekEndKey)
   const previous = bestSetsByExercise(before)
-  const records: WeeklyRecord[] = []
+  const records: Array<{ record: WeeklyRecord; gain: number }> = []
   for (const [key, best] of bestSetsByExercise(during)) {
     const prior = previous.get(key)
-    if (!prior || best.oneRmKg <= prior.oneRmKg) continue
-    records.push({
-      exerciseName: best.name,
-      weightKg: best.weightKg,
-      reps: best.reps,
-      oneRmKg: best.oneRmKg,
-      previousOneRmKg: prior.oneRmKg,
-    })
+    if (prior?.loaded && best.loaded && best.loaded.score > prior.loaded.score) {
+      records.push({
+        record: {
+          exerciseName: best.name,
+          weightKg: best.loaded.weightKg,
+          reps: best.loaded.reps,
+          isAddedLoad: best.isAddedLoad,
+          oneRmKg: best.fullBodyweight ? null : best.loaded.score,
+        },
+        gain: best.loaded.score / prior.loaded.score,
+      })
+    }
+    if (prior && prior.reps > 0 && best.reps > prior.reps) {
+      records.push({
+        record: { exerciseName: best.name, weightKg: null, reps: best.reps, isAddedLoad: false, oneRmKg: null },
+        gain: best.reps / prior.reps,
+      })
+    }
   }
-  return records.sort((a, b) => b.oneRmKg - b.previousOneRmKg - (a.oneRmKg - a.previousOneRmKg))
+  return records.sort((a, b) => b.gain - a.gain).map(({ record }) => record)
+}
+
+/** « 110 kg × 5 », « 5 × +20 kg », « 14 reps ». */
+export function formatWeeklyRecordSet({ weightKg, reps, isAddedLoad }: WeeklyRecord): string {
+  if (weightKg == null) return countLabel(reps, 'rep')
+  const load = `${fmt(weightKg, 2)} kg`
+  return isAddedLoad ? `${reps} × +${load}` : `${load} × ${reps}`
 }
 
 function buildNutrition(input: WeeklyReviewInput, keys: Set<string>): WeeklyNutrition {
@@ -362,7 +413,7 @@ export function buildWeeklyReviewText(review: ClientWeeklyReview, clientName: st
     lines.push(`• Records : ${review.records.length}`)
     for (const record of review.records) {
       lines.push(
-        `   – ${record.exerciseName} : ${fmt(record.weightKg, 1)} kg × ${record.reps} (1RM estimé ${fmt(record.oneRmKg, 1)} kg)`,
+        `   – ${record.exerciseName} : ${formatWeeklyRecordSet(record)}${record.oneRmKg == null ? '' : ` (1RM estimé ${fmt(record.oneRmKg, 1)} kg)`}`,
       )
     }
   } else {

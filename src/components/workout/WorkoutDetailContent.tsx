@@ -14,7 +14,7 @@ import { DisplayExercise } from '@/components/workout/DisplayExerciseName'
 import type { WorkoutDetail } from '@/lib/graphql/operations'
 import { MISSING_EXERCISE } from '@/lib/workout/translate-exercise-name'
 import { ambiguousExerciseIds } from '@/lib/workout/exercise-labels'
-import { formatSetPerformanceSummary } from '@/lib/workout/format-set-performance'
+import { formatLineSetSummary } from '@/lib/stats/exercise-metric'
 import { countLabel } from '@/lib/i18n/plural'
 
 type WorkoutDetailContentProps = {
@@ -107,7 +107,7 @@ export function WorkoutDetailContent({
                         {set.set_type !== 'normal' ? ` · ${set.set_type}` : ''}
                       </span>
                       <span className="font-medium">
-                        {formatSetPerformanceSummary(set) ?? '—'}
+                        {formatLineSetSummary(set, entry) ?? '—'}
                       </span>
                     </li>
                   ))}

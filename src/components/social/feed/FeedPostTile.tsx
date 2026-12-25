@@ -6,6 +6,7 @@ import type { FeedPostFormat, FeedPostSnapshot } from '@/lib/social/feed-post'
 import {
   formatKg,
   formatMinutesPrime,
+  formatPerformance,
   formatScore,
   formatTonnes,
 } from '@/lib/workout/recap-metrics'
@@ -42,7 +43,13 @@ function FeedStats({ snapshot }: { snapshot: FeedPostSnapshot }) {
 }
 
 function FeedChips({ snapshot }: { snapshot: FeedPostSnapshot }) {
-  const record = snapshot.bestRecord
+  const { bestRecord, unloadedRecord } = snapshot
+  const unloaded = unloadedRecord ? formatPerformance({ ...unloadedRecord, weightKg: null }) : null
+  const record = bestRecord
+    ? `${bestRecord.name} · ${formatKg(bestRecord.weightKg)} kg × ${bestRecord.reps}`
+    : unloadedRecord && unloaded
+      ? `${unloadedRecord.name} · ${unloaded.value} ${unloaded.unit}`.trim()
+      : null
   if (!record && snapshot.muscles.length === 0) {
     return null
   }
@@ -52,7 +59,7 @@ function FeedChips({ snapshot }: { snapshot: FeedPostSnapshot }) {
       {record ? (
         <span className="rcp-feed-chip" data-tone="gold" data-testid="feed-post-record">
           <TrophyIcon />
-          {record.name} · {formatKg(record.weightKg)} kg × {record.reps}
+          {record}
         </span>
       ) : null}
       {snapshot.muscles.map((muscle) => (

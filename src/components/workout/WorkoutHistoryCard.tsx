@@ -4,9 +4,9 @@ import { Dumbbell } from 'lucide-react'
 import { WorkoutDetailMenu } from '@/components/workout/WorkoutDetailMenu'
 import { WorkoutSummaryHeader } from '@/components/workout/WorkoutSummaryHeader'
 import type { Profile, WorkoutSummary } from '@/lib/graphql/operations'
+import { countWorkoutRecordSets } from '@/lib/stats/personal-records'
 import {
   computeWorkoutVolume,
-  countWorkoutPersonalRecords,
   formatWorkoutDuration,
 } from '@/lib/stats/workout-metrics'
 import { countWorkoutSets } from '@/hooks/useWorkouts'
@@ -54,7 +54,7 @@ export function WorkoutHistoryCard({
 }: WorkoutHistoryCardProps) {
   const displayName = profile?.display_name ?? 'Athlète'
   const volumeKg = computeWorkoutVolume(workout)
-  const recordsCount = countWorkoutPersonalRecords(workout, allWorkouts)
+  const recordsCount = countWorkoutRecordSets(workout, allWorkouts)
   const duration = formatWorkoutDuration(workout.started_at, workout.ended_at)
   const visibleExercises = workout.workout_exercises.slice(0, VISIBLE_EXERCISES)
   const hiddenCount = workout.workout_exercises.length - visibleExercises.length

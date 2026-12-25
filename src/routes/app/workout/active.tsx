@@ -31,7 +31,11 @@ import { WorkoutShareDialog } from '@/components/workout/WorkoutShareDialog'
 import { FeedPublishDrawer } from '@/components/social/feed/FeedPublishDrawer'
 import { useMyFeedPostId } from '@/hooks/useFeed'
 import { fetchRecentWorkoutHeartRates, saveWorkoutHeartRate } from '@/hooks/useWorkoutRecap'
-import type { PersonalRecordHit } from '@/lib/stats/workout-metrics'
+import {
+  detectWorkoutPersonalRecords,
+  type PersonalRecordHit,
+} from '@/lib/stats/personal-records'
+import { fetchRecordHistory } from '@/lib/workout/record-history'
 import type { WorkoutSummary } from '@/lib/graphql/operations'
 import { draftToRecapInput, historyToRecapInputs } from '@/lib/workout/recap-input'
 import { buildRecapModel, type RecapModel } from '@/lib/workout/recap-metrics'
@@ -89,7 +93,6 @@ import { readHeartRateSummary } from '@/lib/health/read-heart-rate-summary'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import {
   computeDraftVolume,
-  detectWorkoutPersonalRecords,
   draftToWorkoutSummary,
   estimateWorkoutCalories,
 } from '@/lib/stats/workout-metrics'
@@ -653,9 +656,18 @@ function ActiveWorkoutPage() {
           exercises: validatedExercises,
         },
         endedAt,
+        exerciseCatalog,
       )
 
-      const records = detectWorkoutPersonalRecords(workoutSummary, allWorkouts ?? [])
+      // Historique complet des exercices ; hors ligne ou en échec, les 100 séances en cache.
+      const recordHistory =
+        savedWorkoutId && user
+          ? await fetchRecordHistory(nhost, user.id, workoutSummary).catch(() => null)
+          : null
+      const records = detectWorkoutPersonalRecords(
+        workoutSummary,
+        recordHistory ?? allWorkouts ?? [],
+      )
       const estimatedCaloriesKcal = estimateWorkoutCalories({
         startedAt: draft.startedAt,
         endedAt,

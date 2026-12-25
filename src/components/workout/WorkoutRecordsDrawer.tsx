@@ -6,7 +6,7 @@ import {
   DrawerTitle,
 } from '@/components/ui/drawer'
 import { WorkoutPersonalRecordsList } from '@/components/workout/WorkoutPersonalRecordsList'
-import type { PersonalRecordHit } from '@/lib/stats/workout-metrics'
+import type { PersonalRecordHit } from '@/lib/stats/personal-records'
 
 type WorkoutRecordsDrawerProps = {
   open: boolean
