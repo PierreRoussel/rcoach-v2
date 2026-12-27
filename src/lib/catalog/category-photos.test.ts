@@ -11,6 +11,10 @@ describe('getCatalogCategoryPhoto', () => {
     expect(getCatalogCategoryPhoto('musculation', undefined, available)).toBe('/m.webp')
   })
 
+  it.each(['hiit', 'musculation', 'hybride', 'poids-du-corps', 'mobilite', 'cardio'])('%s a sa photo', (slug) => {
+    expect(getCatalogCategoryPhoto(slug)).toBeTruthy()
+  })
+
   it('laisse la figure prendre le relais sans photo', () => {
     expect(getCatalogCategoryPhoto('cardio', [], available)).toBeNull()
     expect(getCatalogCategoryPhoto(null, [], available)).toBeNull()

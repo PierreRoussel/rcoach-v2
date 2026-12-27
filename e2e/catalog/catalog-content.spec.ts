@@ -67,7 +67,15 @@ test.describe('contenu du catalogue', () => {
         page.getByRole('button', { name: new RegExp(`^${category.title_fr} ${count} séances`) }),
       ).toBeVisible()
     }
-    await expect(page.getByTestId('catalog-cover-figure').first()).toBeVisible()
+    // Chaque tuile montre sa photo, réellement chargée, sous le voile de couleur.
+    for (const category of categories) {
+      const tile = page.getByRole('button', { name: new RegExp(`^${category.title_fr} \\d+ séances`) })
+      await tile.scrollIntoViewIfNeeded()
+      await expect(tile.getByTestId('catalog-cover-veil')).toBeVisible()
+      await expect
+        .poll(() => tile.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
+        .toBeGreaterThan(0)
+    }
     // Lot entier publié le même jour : le badge n'apporterait rien.
     await expect(page.getByText('Nouveau', { exact: true })).toHaveCount(0)
 
@@ -75,6 +83,8 @@ test.describe('contenu du catalogue', () => {
     await page.getByRole('button', { name: 'Aucun matériel', exact: true }).click()
     const free = rows.filter((row) => row.equipment.includes('aucun')).length
     await expect(page.getByRole('button', { name: `Voir ${free} séances` })).toBeVisible()
+    await page.getByRole('button', { name: `Voir ${free} séances` }).click()
+    await expect(page.getByTestId('catalog-cover-figure').first()).toBeVisible()
   })
 
   test('fiche : fourchettes et consignes, puis consigne visible en séance', async ({ page }, testInfo) => {
