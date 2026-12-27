@@ -27,6 +27,8 @@ export const TOOL_REQUIRED_SCOPES: Record<string, AgentScope[]> = {
   find_or_create_exercise: ['write:exercises'],
   create_or_update_template: ['write:templates'],
   create_scheduled_session: ['write:schedule'],
+  list_planned_sessions: ['read:workouts'],
+  set_planned_loads: ['write:schedule'],
 }
 
 export function isAgentScope(value: string): value is AgentScope {

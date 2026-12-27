@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { DoneWorkoutLine } from '@/lib/coach/prescription-diff'
 import type { ProgramProgressWorkout } from '@/lib/coach/program-overview'
 import { toProgramSessionError } from '@/lib/coach/program-session-errors'
-import { buildProgramTemplateSnapshot } from '@/lib/coach/program-snapshot'
+import { buildProgramTemplateSnapshot, type ProgramTemplateSnapshot } from '@/lib/coach/program-snapshot'
 import type { ProgramSessionSlotInput } from '@/lib/coach/program-builder'
 import {
   DELETE_PROGRAM_SESSION,
@@ -180,6 +180,7 @@ export function useAssignProgramSession() {
       workoutTemplateId,
       sortOrder = 0,
       timeLocal = null,
+      templateSnapshot = null,
     }: {
       programId: string
       weekIndex: number
@@ -187,17 +188,21 @@ export function useAssignProgramSession() {
       workoutTemplateId: string
       sortOrder?: number
       timeLocal?: string | null
+      /** Copie déjà figée (séance retirée puis remise) ; sinon lue depuis le modèle. */
+      templateSnapshot?: ProgramTemplateSnapshot | null
     }) => {
-      const templateData = await graphqlRequestWithLineEquipmentFallback<{
-        workout_templates_by_pk: Parameters<typeof buildProgramTemplateSnapshot>[0] | null
-      }>(nhost, GET_WORKOUT_TEMPLATE, { id: workoutTemplateId })
+      let snapshot = templateSnapshot
+      if (!snapshot) {
+        const templateData = await graphqlRequestWithLineEquipmentFallback<{
+          workout_templates_by_pk: Parameters<typeof buildProgramTemplateSnapshot>[0] | null
+        }>(nhost, GET_WORKOUT_TEMPLATE, { id: workoutTemplateId })
 
-      const template = templateData.workout_templates_by_pk
-      if (!template) {
-        throw new Error('Modèle de séance introuvable.')
+        const template = templateData.workout_templates_by_pk
+        if (!template) {
+          throw new Error('Modèle de séance introuvable.')
+        }
+        snapshot = buildProgramTemplateSnapshot(template)
       }
-
-      const snapshot = buildProgramTemplateSnapshot(template)
       const object = stripNullishFields(
         {
           program_id: programId,
@@ -265,7 +270,7 @@ export function useUpdateProgramSession() {
           changes.time_local === undefined ||
           !isGraphqlMissingFieldError(error, 'time_local')
         ) {
-          throw error
+          throw toProgramSessionError(error)
         }
 
         const rest = omitTimeLocal(changes)

@@ -1,6 +1,6 @@
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
-import { FileInput, Plus, Trash2 } from 'lucide-react'
+import { FileInput, Plus, SlidersHorizontal, Trash2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -10,6 +10,7 @@ import {
   PROGRAM_SESSION_DOT_CLASS,
   formatProgramSessionTime,
   sessionColorToken,
+  sessionSnapshotFromRecord,
   sessionTitle,
   toProgramSessionTimeInput,
   type ProgramRecurrenceIntervalWeeks,
@@ -48,6 +49,8 @@ type ProgramDayDetailProps = {
   onAddRecurrenceChange: (value: ProgramRecurrenceIntervalWeeks | null) => void
   onOpenSession: (templateId: string) => void
   onRemove: (sessionId: string) => void
+  /** Charges de cette séance seulement ; le modèle ne change pas. */
+  onAdaptSession: (session: ProgramSessionRecord) => void
   onChangeTime: (sessionId: string, timeLocal: string | null) => void
   onExtendRecurrence: (
     session: ProgramSessionRecord,
@@ -74,6 +77,7 @@ export function ProgramDayDetail({
   onAddRecurrenceChange,
   onOpenSession,
   onRemove,
+  onAdaptSession,
   onChangeTime,
   onExtendRecurrence,
   onAddSession,
@@ -198,6 +202,7 @@ export function ProgramDayDetail({
       <ul className="space-y-3">
         {sessions.map((session) => {
           const token = sessionColorToken(session.workout_template_id)
+          const snapshot = sessionSnapshotFromRecord(session)
           const timeValue = toProgramSessionTimeInput(session.time_local)
 
           return (
@@ -217,6 +222,7 @@ export function ProgramDayDetail({
                       ? `${format(sessionDates.get(session.id)!, 'EEE d MMM', { locale: fr })} · `
                       : ''}
                     {formatProgramSessionTime(session.time_local) ?? 'Sans heure'}
+                    {snapshot?.adjusted ? ' · Charges adaptées' : ''}
                   </span>
                 </button>
                 <Button
@@ -229,6 +235,18 @@ export function ProgramDayDetail({
                   <Trash2 className="size-4" />
                 </Button>
               </div>
+              {snapshot && snapshot.sessionMode !== 'emom' ? (
+                <Button
+                  type="button"
+                  variant="soft"
+                  size="sm"
+                  className="min-h-11 w-full bg-surface"
+                  onClick={() => onAdaptSession(session)}
+                >
+                  <SlidersHorizontal className="size-4" />
+                  Adapter cette séance
+                </Button>
+              ) : null}
               <div className="space-y-1">
                 <Label htmlFor={`session-time-${session.id}`}>Heure</Label>
                 <Input

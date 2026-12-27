@@ -36,6 +36,7 @@ import { useWorkoutTemplates } from '@/hooks/useWorkoutTemplates'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import type { ScheduledSessionRecord } from '@/lib/graphql/operations'
 import { resolveDisplayName } from '@/lib/profile/resolve-display-name'
+import { movedPlannedLoads } from '@/lib/schedule/planned-loads'
 import type { PlanningSearchParams } from '@/lib/schedule/planning-navigation'
 import { resolveScheduleTitle } from '@/lib/schedule/resolve-schedule-title'
 import { requestConfirm } from '@/lib/ui/confirm-store'
@@ -188,7 +189,13 @@ function PlanningPage() {
     }
 
     if (editing) {
-      await updateSession.mutateAsync({ id: editing.id, changes: payload })
+      await updateSession.mutateAsync({
+        id: editing.id,
+        changes: {
+          ...payload,
+          ...movedPlannedLoads(editing, payload),
+        },
+      })
       closeForm()
       return
     }

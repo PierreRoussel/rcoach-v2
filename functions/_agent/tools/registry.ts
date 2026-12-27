@@ -9,6 +9,7 @@ import { runSetWeightGoalDeadline } from './write-goal.ts'
 import { runFindOrCreateExercise } from './write-exercise.ts'
 import { runCreateOrUpdateTemplate } from './write-template.ts'
 import { runCreateScheduledSession } from './write-schedule.ts'
+import { runListPlannedSessions, runSetPlannedLoads } from './planned-loads.ts'
 
 export type ToolContext = {
   userId: string
@@ -190,7 +191,7 @@ export const AGENT_TOOLS: ToolDefinition[] = [
   {
     name: 'create_scheduled_session',
     description:
-      'Planifie une séance. dry_run=true (défaut) renvoie une preview sans persist.',
+      'Planifie une séance à partir d’un modèle. Pour fixer ses séries, répétitions et charges à cette date, enchaîner avec set_planned_loads. dry_run=true (défaut) renvoie une preview sans persist.',
     requiredScopes: TOOL_REQUIRED_SCOPES.create_scheduled_session,
     inputSchema: {
       type: 'object',
@@ -205,6 +206,74 @@ export const AGENT_TOOLS: ToolDefinition[] = [
       },
     },
     handler: runCreateScheduledSession,
+  },
+  {
+    name: 'list_planned_sessions',
+    description:
+      'Séances à venir avec leurs exercices et leurs séries prévues (répétitions, charge en kg) : planning du compte, programmes reçus d’un coach et, pour un coach, programmes de ses clients. adjusted=true : charges fixées pour cette date. editable=false : lecture seule.',
+    requiredScopes: TOOL_REQUIRED_SCOPES.list_planned_sessions,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        from: { type: 'string', description: 'YYYY-MM-DD (défaut : aujourd’hui UTC)' },
+        to: { type: 'string', description: 'YYYY-MM-DD (défaut : from + 14 jours, 62 jours max)' },
+      },
+    },
+    handler: runListPlannedSessions,
+  },
+  {
+    name: 'set_planned_loads',
+    description:
+      'Fixe séries, répétitions et charges d’une séance à une seule date (ex. 5×8 à 60 kg le 8 janvier), sans changer le modèle ni les autres dates. Prendre les identifiants dans list_planned_sessions : scheduled_session_id + date pour le planning du compte, ou program_session_id pour une séance d’un programme coach. Les exercices non cités ne changent pas. dry_run=true (défaut) renvoie une preview sans persist.',
+    requiredScopes: TOOL_REQUIRED_SCOPES.set_planned_loads,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        scheduled_session_id: { type: 'string', format: 'uuid' },
+        date: { type: 'string', description: 'YYYY-MM-DD, requis avec scheduled_session_id' },
+        program_session_id: { type: 'string', format: 'uuid' },
+        exercises: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['position', 'sets'],
+            properties: {
+              position: {
+                type: 'integer',
+                minimum: 0,
+                description: 'Position de l’exercice renvoyée par list_planned_sessions',
+              },
+              sets: {
+                type: 'array',
+                minItems: 1,
+                maxItems: 20,
+                description:
+                  'Toutes les séries de l’exercice, dans l’ordre. Un champ absent garde la valeur actuelle.',
+                items: {
+                  type: 'object',
+                  properties: {
+                    set_type: { type: 'string', enum: ['normal', 'warmup', 'failure'] },
+                    reps: { type: 'integer' },
+                    weight_kg: { type: 'number' },
+                    rest_seconds: { type: 'integer' },
+                    duration_seconds: { type: 'integer' },
+                    target_rpe: { type: 'number' },
+                  },
+                },
+              },
+            },
+          },
+        },
+        reset: {
+          type: 'boolean',
+          default: false,
+          description: 'Avec scheduled_session_id : revenir aux charges du modèle pour cette date.',
+        },
+        dry_run: { type: 'boolean', default: true },
+        client_request_id: { type: 'string' },
+      },
+    },
+    handler: runSetPlannedLoads,
   },
 ]
 

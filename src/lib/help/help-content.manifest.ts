@@ -604,6 +604,10 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
         "title": "Poser les séances"
       },
       {
+        "id": "prevoir-les-charges-d-une-date",
+        "title": "Prévoir les charges d’une date"
+      },
+      {
         "id": "repeter-une-seance-a-l-ajout",
         "title": "Répéter une séance à l’ajout"
       },

@@ -7,6 +7,7 @@ import {
 import { format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { useMemo, useState } from 'react'
+import { toast } from 'sonner'
 
 import { ProgramBuilderSheet } from '@/components/coach/ProgramBuilderSheet'
 import { ProgramCreateTemplateDialog } from '@/components/coach/ProgramCreateTemplateDialog'
@@ -15,6 +16,12 @@ import {
   type ProgramRecurrenceBounds,
 } from '@/components/coach/ProgramDayDetail'
 import { ProgramRangeCalendar } from '@/components/coach/ProgramRangeCalendar'
+import { PlannedLoadsDialog } from '@/components/workout/PlannedLoadsDialog'
+import {
+  adjustProgramSnapshot,
+  snapshotToPlannedLines,
+  type ProgramTemplateSnapshot,
+} from '@/lib/coach/program-snapshot'
 import { ProgramSessionEditorPanel } from '@/components/coach/ProgramSessionEditorPanel'
 import { ProgramTemplateLibrary } from '@/components/coach/ProgramTemplateLibrary'
 import { BREAKPOINT_QUERIES, useMediaQuery } from '@/hooks/useMediaQuery'
@@ -31,6 +38,7 @@ import {
   parseProgramBuilderDragId,
   parseProgramDayDropId,
   scheduledDateForSession,
+  sessionSnapshotFromRecord,
   sessionSlotFromDate,
   sessionsOnDate,
   type ProgramLibraryFilter,
@@ -66,6 +74,8 @@ export type ProgramBuilderWorkspaceProps = {
     templateId: string,
   ) => void | Promise<unknown>
   onRemove: (sessionId: string) => void
+  /** Nouvelle copie de la séance (séries / charges adaptées pour cette date). */
+  onAdaptSession: (sessionId: string, snapshot: ProgramTemplateSnapshot) => Promise<unknown>
   onChangeTime: (
     sessionId: string,
     timeLocal: string | null,
@@ -111,6 +121,7 @@ export function ProgramBuilderWorkspace({
   catalogBusySlug = null,
   onAssign,
   onRemove,
+  onAdaptSession,
   onChangeTime,
   onImportCatalog,
   onTemplateDeleted,
@@ -134,6 +145,11 @@ export function ProgramBuilderWorkspace({
     initialEditTemplateId ?? null,
   )
   const [createOpen, setCreateOpen] = useState(false)
+  const [adapting, setAdapting] = useState<ProgramSessionRecord | null>(null)
+  const adaptingSnapshot = adapting ? sessionSnapshotFromRecord(adapting) : null
+  const adaptingDate = adapting
+    ? scheduledDateForSession(startDate, adapting.week_index, adapting.day_of_week)
+    : null
   const [addRecurrence, setAddRecurrence] =
     useState<ProgramRecurrenceIntervalWeeks | null>(null)
   const [activeDragLabel, setActiveDragLabel] = useState<string | null>(null)
@@ -439,6 +455,7 @@ export function ProgramBuilderWorkspace({
             onAddRecurrenceChange={setAddRecurrence}
             onOpenSession={openEditor}
             onRemove={onRemove}
+            onAdaptSession={setAdapting}
             onChangeTime={(sessionId, timeLocal) => {
               void onChangeTime(sessionId, timeLocal)
             }}
@@ -482,6 +499,23 @@ export function ProgramBuilderWorkspace({
           </ProgramBuilderSheet>
         </>
       )}
+
+      {adapting && adaptingSnapshot ? (
+        <PlannedLoadsDialog
+          title={
+            adaptingDate
+              ? `Séance du ${format(adaptingDate, 'd MMMM', { locale: fr })}`
+              : 'Adapter la séance'
+          }
+          description={`${adaptingSnapshot.name} : ces valeurs ne valent que pour cette date, votre modèle ne change pas.`}
+          lines={snapshotToPlannedLines(adaptingSnapshot)}
+          onSave={async (lines) => {
+            await onAdaptSession(adapting.id, adjustProgramSnapshot(adaptingSnapshot, lines))
+            toast.success('Charges enregistrées pour cette date')
+          }}
+          onClose={() => setAdapting(null)}
+        />
+      ) : null}
 
       <ProgramCreateTemplateDialog
         open={createOpen}

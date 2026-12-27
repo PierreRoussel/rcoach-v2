@@ -199,6 +199,13 @@ function CoachProgramWizardPage() {
           initialEditTemplateId: editTemplate,
           catalogBusySlug,
           onAssign: handleAssign,
+          onAdaptSession: async (sessionId, snapshot) => {
+            setLocalSessions((current) =>
+              current.map((session) =>
+                session.id === sessionId ? { ...session, template_snapshot: snapshot } : session,
+              ),
+            )
+          },
           onRemove: (sessionId) => {
             const removed = localSessions.find((session) => session.id === sessionId)
             setLocalSessions((current) => current.filter((session) => session.id !== sessionId))

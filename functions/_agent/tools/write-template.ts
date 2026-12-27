@@ -98,7 +98,7 @@ function text(value: unknown, max: number, label: string) {
   return trimmed || undefined
 }
 
-function parseSet(raw: unknown, label: string): TemplateSetInput {
+export function parseSet(raw: unknown, label: string): TemplateSetInput {
   const s = (raw ?? {}) as Record<string, unknown>
   const tempo = text(s.tempo, 4, `${label} tempo`)
   if (tempo && !/^[0-9X]{4}$/.test(tempo)) throw new BoundsError(400, `${label} tempo invalide.`)

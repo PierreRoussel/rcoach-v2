@@ -4,6 +4,7 @@ import type {
   TemplateExerciseDraft,
   TemplateSetType,
 } from '@/hooks/useWorkoutTemplates'
+import { toPlannedSet, type PlannedLine } from '@/lib/schedule/planned-loads'
 import { normalizeSessionMode } from '@/lib/workout/session-mode'
 import {
   getCurrentExerciseMergeMap,
@@ -26,6 +27,8 @@ export type ProgramTemplateSnapshot = {
   emomIntervalSeconds: number | null
   emomTotalMinutes: number | null
   capturedAt: string
+  /** Charges fixées pour cette date : au démarrage, elles priment sur les dernières charges réelles. */
+  adjusted?: boolean
   exercises: Array<{
     exerciseId: string
     exerciseName: string
@@ -114,6 +117,29 @@ export function parseProgramTemplateSnapshot(
     exercises: remapped.exercises.map((line) => ({
       ...line,
       trackingMode: typeof line.trackingMode === 'string' ? line.trackingMode : null,
+    })),
+  }
+}
+
+export function snapshotToPlannedLines(snapshot: ProgramTemplateSnapshot): PlannedLine[] {
+  return snapshot.exercises.map((line) => ({
+    exerciseId: line.exerciseId,
+    exerciseName: line.exerciseName,
+    sets: line.sets.map(toPlannedSet),
+  }))
+}
+
+/** Copie de la séance avec de nouvelles séries, pour cette date seulement (lignes dans le même ordre). */
+export function adjustProgramSnapshot(
+  snapshot: ProgramTemplateSnapshot,
+  lines: PlannedLine[],
+): ProgramTemplateSnapshot {
+  return {
+    ...snapshot,
+    adjusted: true,
+    exercises: snapshot.exercises.map((line, index) => ({
+      ...line,
+      sets: lines[index]?.sets ?? line.sets,
     })),
   }
 }

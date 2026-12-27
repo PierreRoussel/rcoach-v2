@@ -61,7 +61,8 @@ export function useStartPrescribedSession() {
           prescribedSummary: summarizePrescribedSets(snapshot.exercises[index]?.sets ?? []) || null,
         }),
       )
-      const lastLoads = await loadLastLoads(snapshot.templateId)
+      // Séance adaptée pour cette date : la charge prévue n'est jamais remplacée par la dernière réelle.
+      const lastLoads = snapshot.adjusted ? [] : await loadLastLoads(snapshot.templateId)
 
       await startWorkoutFromTemplate(
         title,
