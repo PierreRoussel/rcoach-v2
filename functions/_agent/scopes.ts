@@ -19,6 +19,7 @@ export const DEFAULT_PAT_SCOPES: AgentScope[] = [
 
 export const TOOL_REQUIRED_SCOPES: Record<string, AgentScope[]> = {
   list_recent_workouts: ['read:workouts'],
+  get_workout_details: ['read:workouts'],
   get_weight_series: ['read:weight'],
   get_daily_nutrition: ['read:nutrition'],
   set_calorie_target: ['write:nutrition_targets'],
