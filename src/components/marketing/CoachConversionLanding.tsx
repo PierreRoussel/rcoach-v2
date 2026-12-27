@@ -14,6 +14,7 @@ import {
 import { useState } from 'react'
 
 import { CoachBrowserShot, CoachFeatureShowcase } from '@/components/marketing/CoachFeatureShowcase'
+import { CoachProCheckoutCta } from '@/components/marketing/CoachProCheckoutCta'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Pill, useTheme } from '@/design-system'
@@ -39,6 +40,7 @@ import {
   COACH_WELCOME_PATH,
   coachActivationRole,
 } from '@/lib/coach/coach-access'
+import { isCoachProCheckoutEnabled } from '@/lib/billing/coach-pro'
 import { isCoachProfile } from '@/lib/profile/roles'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { cn } from '@/lib/utils'
@@ -620,13 +622,17 @@ function PlanCard({
         ))}
       </ul>
 
-      <ActivationCta
-        activation={activation}
-        label={plan.cta}
-        variant={plan.highlighted ? 'tonal' : 'pill'}
-        className={cn('mt-8 h-14 w-full', plan.highlighted && 'bg-cta-fg text-cta')}
-        withArrow={false}
-      />
+      {plan.id === 'pro' && activation.mode === 'open' && isCoachProCheckoutEnabled() ? (
+        <CoachProCheckoutCta period={period} className="mt-8 h-14 w-full bg-cta-fg text-cta" />
+      ) : (
+        <ActivationCta
+          activation={activation}
+          label={plan.cta}
+          variant={plan.highlighted ? 'tonal' : 'pill'}
+          className={cn('mt-8 h-14 w-full', plan.highlighted && 'bg-cta-fg text-cta')}
+          withArrow={false}
+        />
+      )}
     </div>
   )
 }

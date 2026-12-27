@@ -35,6 +35,8 @@ export async function createCheckoutSession(input: {
   priceId: string
   successUrl: string
   cancelUrl: string
+  /** Produit hors Premium athlète, relu par le webhook (`coach_pro`). */
+  product?: string
 }): Promise<{ id: string; url: string | null }> {
   const params: Record<string, string> = {
     mode: 'subscription',
@@ -46,6 +48,11 @@ export async function createCheckoutSession(input: {
     'subscription_data[metadata][userId]': input.userId,
     'metadata[userId]': input.userId,
     allow_promotion_codes: 'true',
+  }
+
+  if (input.product) {
+    params['metadata[product]'] = input.product
+    params['subscription_data[metadata][product]'] = input.product
   }
 
   // Subscription mode always creates/attaches a Customer — `customer_creation`

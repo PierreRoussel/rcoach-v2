@@ -3842,6 +3842,16 @@ export const GET_MY_SUBSCRIPTION = `
   }
 `
 
+export const GET_MY_COACH_SUBSCRIPTION = `
+  query GetMyCoachSubscription($userId: uuid!) {
+    coach_subscriptions_by_pk(user_id: $userId) {
+      status
+      billing_period
+      current_period_end
+    }
+  }
+`
+
 export const INSERT_CANCELLATION_FEEDBACK = `
   mutation InsertCancellationFeedback($object: subscription_cancellation_feedback_insert_input!) {
     insert_subscription_cancellation_feedback_one(object: $object) {

@@ -1,0 +1,14 @@
+table:
+  name: coach_subscriptions
+  schema: public
+select_permissions:
+  - role: user
+    permission:
+      columns:
+        - user_id
+        - status
+        - billing_period
+        - current_period_end
+      filter:
+        user_id:
+          _eq: X-Hasura-User-Id
