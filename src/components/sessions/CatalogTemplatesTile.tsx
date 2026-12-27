@@ -91,6 +91,8 @@ export function CatalogTemplatesTile() {
                   color={category?.color}
                   width={320}
                   scrim
+                  photo={{ categorySlug: entry.categorySlug, equipment: entry.equipment }}
+                  art={{ exercises: entry.coverExercises, categorySlug: entry.categorySlug }}
                   className={`absolute h-24 w-[150px] rounded-[14px] shadow-[0_8px_20px_rgba(0,0,0,0.25)] ${STACK_POSITIONS[index + STACK_POSITIONS.length - stack.length]}`}
                 >
                   <div className="absolute inset-0 flex flex-col justify-between p-2.5 text-white">

@@ -184,3 +184,34 @@ describe('buildCatalogTemplateDetailFromManifest', () => {
     ])
   })
 })
+
+describe('prescription enrichie', () => {
+  const set = { weight_kg: null, rest_seconds: 90, set_type: 'normal' as const }
+
+  it('affiche la fourchette de reps et la consigne', () => {
+    const model = buildCatalogTemplateDetailModel(
+      makeDetail([
+        makeLine({
+          notes: ' Dos plat. ',
+          workout_template_sets: [0, 1, 2].map((set_index) => ({ ...set, set_index, reps: 8, reps_max: 12 })),
+        }),
+      ]),
+    )
+    expect(model.exercises[0].setsSummary).toBe('3 séries · 8–12 reps')
+    expect(model.exercises[0].notes).toBe('Dos plat.')
+  })
+
+  it('exclut la ligne « Échauffement » du résumé musculaire', () => {
+    const warmUp = makeLine({
+      id: 'te-0',
+      exercise: { id: 'ex-0', name: 'Warm Up', muscle_group: 'full_body' } as WorkoutTemplateExercise['exercise'],
+    })
+    const model = buildCatalogTemplateDetailModel(makeDetail([warmUp, makeLine({ sort_order: 1 })]))
+    expect(model.meta).toBe('Intermédiaire · 40 min · Épaules')
+  })
+
+  it("n'annonce pas de repos en EMOM", () => {
+    const model = buildCatalogTemplateDetailModel(makeDetail([makeLine()], { session_mode: 'emom' }))
+    expect(model.defaultRestLabel).toBeNull()
+  })
+})

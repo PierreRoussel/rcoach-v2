@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { CatalogCover } from '@/components/catalog/CatalogCover'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { formatSessionCount } from '@/lib/catalog/catalog-browse'
+import type { CatalogSessionTemplateView } from '@/lib/catalog/session-templates'
 import type { CatalogCollectionRow } from '@/lib/graphql/operations'
 
 const AUTO_ADVANCE_MS = 6000
@@ -12,10 +13,13 @@ const AUTO_ADVANCE_MS = 6000
 export function CatalogBannerCarousel({
   collections,
   countBySlug,
+  coverBySlug,
   onOpen,
 }: {
   collections: CatalogCollectionRow[]
   countBySlug: Map<string, number>
+  /** Séance dont la figure illustre la bannière. */
+  coverBySlug: Map<string, CatalogSessionTemplateView | undefined>
   onOpen: (collection: CatalogCollectionRow) => void
 }) {
   const [index, setIndex] = useState(0)
@@ -32,6 +36,7 @@ export function CatalogBannerCarousel({
 
   if (!current) return null
 
+  const cover = coverBySlug.get(current.slug)
   const go = (offset: number) => setIndex((value) => (value + offset + count) % count)
 
   return (
@@ -55,6 +60,8 @@ export function CatalogBannerCarousel({
           color={current.color}
           width={1600}
           scrim
+          photo={cover ? { categorySlug: cover.categorySlug } : undefined}
+          art={cover ? { exercises: cover.coverExercises, categorySlug: cover.categorySlug } : undefined}
           className="h-[190px] rounded-[20px] md:h-[260px]"
         >
           <div className="flex h-full flex-col justify-end p-[18px] text-white md:p-7">
@@ -64,7 +71,7 @@ export function CatalogBannerCarousel({
             <p className="m-0 mt-1 max-w-[80%] text-2xl leading-tight font-extrabold md:text-4xl">
               {current.title_fr}
             </p>
-            <p className="m-0 mt-1 text-[13px] opacity-90 md:text-sm">
+            <p className="m-0 mt-1 max-w-[62%] text-[13px] opacity-90 md:text-sm">
               {current.subtitle_fr ?? formatSessionCount(countBySlug.get(current.slug) ?? 0)}
             </p>
             <span className="absolute right-4 bottom-4 rounded-[12px] bg-primary px-3.5 py-2 text-sm font-bold text-primary-foreground md:right-7 md:bottom-7">

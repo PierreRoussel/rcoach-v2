@@ -12,6 +12,8 @@ export const CATALOG_GOAL_LABELS: Record<string, string> = {
   seche: 'Sèche',
   force: 'Force',
   cardio: 'Cardio',
+  mobilite: 'Mobilité',
+  gainage: 'Gainage',
 }
 
 export function formatCatalogGoalTags(tags: string[]): string {

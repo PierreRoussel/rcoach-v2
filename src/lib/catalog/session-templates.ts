@@ -9,6 +9,9 @@ import {
   listManifestCatalogSessionTemplates,
 } from '@/lib/catalog/session-templates-manifest'
 
+/** Exercice utilisé pour illustrer la carte (nom anglais du catalogue + matériel de la ligne). */
+export type CatalogCoverExercise = { name: string; equipment: string | null }
+
 export type CatalogSessionTemplateView = {
   slug: string
   title: string
@@ -29,6 +32,7 @@ export type CatalogSessionTemplateView = {
   publishedAt: string | null
   exerciseCount: number
   exerciseNames: string[]
+  coverExercises: CatalogCoverExercise[]
 }
 
 const EMPTY_V2_FIELDS = {
@@ -55,6 +59,7 @@ function manifestToView(entry: ManifestCatalogSessionTemplate): CatalogSessionTe
     ...EMPTY_V2_FIELDS,
     exerciseCount: entry.exercises.length,
     exerciseNames: entry.exercises.map((exercise) => exercise.name_fr),
+    coverExercises: [],
   }
 }
 
@@ -73,6 +78,7 @@ type RemoteCatalogRow = Omit<CatalogSessionTemplate, 'source_workout_template'> 
   Partial<CatalogSessionTemplateV2Fields> & {
     source_workout_template?: {
       workout_template_exercises?: Array<{
+        equipment?: string | null
         exercise?: {
           muscle_group?: string | null
           name?: string | null
@@ -106,6 +112,9 @@ export function catalogRemoteRowToView(row: RemoteCatalogRow): CatalogSessionTem
     exerciseNames: exercises
       .map((line) => line.exercise?.name_fr || line.exercise?.name || '')
       .filter(Boolean),
+    coverExercises: exercises.flatMap((line) =>
+      line.exercise?.name ? [{ name: line.exercise.name, equipment: line.equipment ?? null }] : [],
+    ),
   }
 }
 

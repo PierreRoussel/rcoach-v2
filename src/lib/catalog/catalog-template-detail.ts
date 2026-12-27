@@ -24,6 +24,8 @@ export type CatalogTemplateDetailExercise = {
   setsSummary: string
   /** Repos propre à l'exercice, seulement s'il diffère du repos par défaut. */
   restLabel: string | null
+  /** Consigne d'exécution ou d'intensité. */
+  notes: string | null
 }
 
 export type CatalogTemplateDetailModel = {
@@ -74,13 +76,22 @@ export function formatCatalogSessionMode(
   return hasGroups ? 'Circuit' : 'Classique'
 }
 
+/** « 8–12 reps » pour une fourchette sans charge prescrite. */
+function formatRepRange(set: DetailTemplateExercise['workout_template_sets'][number]): string | null {
+  if (set.reps == null || set.reps_max == null || set.reps_max <= set.reps || set.weight_kg) {
+    return null
+  }
+  return `${set.reps}–${set.reps_max} reps`
+}
+
 function formatSetsSummary(line: DetailTemplateExercise): string {
   const sets = (line.workout_template_sets ?? []).filter((set) => set.set_type !== 'warmup')
   const warmups = (line.workout_template_sets ?? []).length - sets.length
 
   if (sets.length > 0) {
     const summaries = sets.map(
-      (set) => formatLineSetSummary(set, line, { includeRpe: false }) ?? 'libre',
+      (set) =>
+        formatRepRange(set) ?? formatLineSetSummary(set, line, { includeRpe: false }) ?? 'libre',
     )
     const distinct = [...new Set(summaries)]
     const count = `${sets.length} série${sets.length > 1 ? 's' : ''}`
@@ -127,7 +138,8 @@ export function buildCatalogTemplateDetailModel(
     }),
     goalLabel: formatCatalogGoalTags(detail.goal_tags ?? []),
     sessionModeLabel: formatCatalogSessionMode({ ...template, workout_template_exercises: exercises }),
-    defaultRestLabel: formatRestDuration(defaultRest),
+    // En EMOM, le repos est ce qui reste de la minute.
+    defaultRestLabel: isEmomSessionMode(template.session_mode) ? null : formatRestDuration(defaultRest),
     exercises: exercises.map((line) => {
       const letter = line.superset_id != null ? letters.get(line.superset_id) : undefined
       const ownRest = line.default_rest_seconds ?? null
@@ -143,6 +155,7 @@ export function buildCatalogTemplateDetailModel(
         setsSummary: formatSetsSummary(line),
         restLabel:
           ownRest != null && ownRest !== defaultRest ? formatRestDuration(ownRest) : null,
+        notes: line.notes?.trim() || null,
       }
     }),
     source: 'remote',
@@ -175,6 +188,7 @@ export function buildCatalogTemplateDetailFromManifest(
       equipmentLabel: null,
       setsSummary: '',
       restLabel: null,
+      notes: null,
     })),
     source: 'manifest',
   }

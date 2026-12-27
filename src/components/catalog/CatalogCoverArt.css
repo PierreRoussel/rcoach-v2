@@ -1,0 +1,24 @@
+/* Figure sur un visuel du catalogue : tons dérivés de la couleur de catégorie (`--cover-color`). */
+.catalog-cover-art {
+  --ex-line: color-mix(in srgb, var(--cover-color) 45%, #000);
+  --ex-body: color-mix(in srgb, var(--cover-color) 35%, #fff);
+  --ex-muscle: #fff;
+  --ex-gear: color-mix(in srgb, var(--cover-color) 60%, #fff);
+  --ex-gear-dark: color-mix(in srgb, var(--cover-color) 55%, #000);
+
+  position: absolute;
+  inset: 8% 6% 8% auto;
+  width: 46%;
+  pointer-events: none;
+}
+
+/* Fiche séance : figure au-dessus du titre et des chiffres clés. */
+.catalog-cover-art--hero {
+  inset: 16% 8% 40% auto;
+}
+
+.catalog-cover-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

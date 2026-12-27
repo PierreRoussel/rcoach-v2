@@ -454,7 +454,7 @@ const PROFILE_MOVEMENTS = {
   boxSquat: (gear: HeldGear): ProfileMovement => ({
     muscles: ['quads', 'glutes'],
     gear: {
-      ...held(gear === 'none' ? 'barbell' : gear),
+      ...held(gear),
       props: [{ under: 'hips', w: 170, dx: -20 }],
     },
     steps: [
@@ -465,7 +465,12 @@ const PROFILE_MOVEMENTS = {
           chest: 26,
           head: -18,
           leg: { thigh: 86, shank: -8 },
-          arm: gear === 'dumbbell' ? HANG : BAR_ON_TRAPS,
+          arm:
+            gear === 'dumbbell'
+              ? HANG
+              : gear === 'none'
+                ? { upper: 86, fore: 90, grip: 'open' }
+                : BAR_ON_TRAPS,
         },
       },
     ],
