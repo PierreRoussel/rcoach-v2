@@ -1,4 +1,4 @@
-import { graphqlUserRequest } from '../../_exercise/hasura.ts'
+import { graphqlAsUser } from '../../_exercise/hasura.ts'
 import type { ToolContext } from './registry.ts'
 
 export async function runListRecentWorkouts(
@@ -10,7 +10,7 @@ export async function runListRecentWorkouts(
       ? Math.min(50, Math.max(1, Math.round(args.limit)))
       : 10
 
-  const data = await graphqlUserRequest<{
+  const data = await graphqlAsUser<{
     workouts: Array<{
       id: string
       title: string | null
@@ -30,7 +30,7 @@ export async function runListRecentWorkouts(
         ended_at
       }
     }`,
-    ctx.accessToken,
+    ctx.userId,
     { userId: ctx.userId, limit },
   )
 

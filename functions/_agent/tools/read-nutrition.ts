@@ -1,4 +1,4 @@
-import { graphqlUserRequest } from '../../_exercise/hasura.ts'
+import { graphqlAsUser } from '../../_exercise/hasura.ts'
 import type { ToolContext } from './registry.ts'
 
 function todayUtcDate(): string {
@@ -14,7 +14,7 @@ export async function runGetDailyNutrition(
       ? args.date
       : todayUtcDate()
 
-  const data = await graphqlUserRequest<{
+  const data = await graphqlAsUser<{
     nutrition_settings_by_pk: { daily_calorie_target: number | null } | null
     meal_log_entries: Array<{ calories: number | null }>
   }>(
@@ -28,7 +28,7 @@ export async function runGetDailyNutrition(
         calories
       }
     }`,
-    ctx.accessToken,
+    ctx.userId,
     { userId: ctx.userId, date },
   )
 

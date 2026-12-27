@@ -1,4 +1,4 @@
-import { graphqlUserRequest } from '../../_exercise/hasura.ts'
+import { graphqlAsUser } from '../../_exercise/hasura.ts'
 import { assertCalorieTarget } from '../bounds.ts'
 import type { ToolContext } from './registry.ts'
 
@@ -7,9 +7,8 @@ export async function runSetCalorieTarget(
   args: Record<string, unknown>,
 ): Promise<unknown> {
   const daily_calorie_target = assertCalorieTarget(args.daily_calorie_target)
-  const now = new Date().toISOString()
 
-  const data = await graphqlUserRequest<{
+  const data = await graphqlAsUser<{
     insert_nutrition_settings_one: {
       user_id: string
       daily_calorie_target: number | null
@@ -20,19 +19,18 @@ export async function runSetCalorieTarget(
         object: $object
         on_conflict: {
           constraint: nutrition_settings_pkey
-          update_columns: [daily_calorie_target, updated_at]
+          update_columns: [daily_calorie_target]
         }
       ) {
         user_id
         daily_calorie_target
       }
     }`,
-    ctx.accessToken,
+    ctx.userId,
     {
+      // user_id (preset Hasura) et updated_at (trigger) ne sont pas acceptés en entrée pour le rôle user.
       object: {
-        user_id: ctx.userId,
         daily_calorie_target,
-        updated_at: now,
       },
     },
   )

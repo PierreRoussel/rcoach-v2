@@ -14,7 +14,6 @@ import {
 } from '../_agent/auth.ts'
 import { BoundsError } from '../_agent/bounds.ts'
 import { getIdempotentResponse, saveIdempotentResponse } from '../_agent/idempotency.ts'
-import { mintUserJwt } from '../_agent/jwt.ts'
 import { consumePersistentRateLimit } from '../_agent/rate-limit.ts'
 import {
   DEFAULT_PAT_SCOPES,
@@ -174,12 +173,11 @@ async function handleToolCall(agentBearer: string, body: Record<string, unknown>
     }
   }
 
-  const userJwt = mintUserJwt(token.user_id)
   await touchTokenLastUsed(token.id)
 
   try {
     const result = await tool.handler(
-      { userId: token.user_id, accessToken: userJwt, scopes },
+      { userId: token.user_id, scopes },
       args,
     )
     await writeAuditLog({

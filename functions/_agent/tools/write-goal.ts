@@ -1,4 +1,4 @@
-import { graphqlUserRequest } from '../../_exercise/hasura.ts'
+import { graphqlAsUser } from '../../_exercise/hasura.ts'
 import { assertDeadlineIso, BoundsError } from '../bounds.ts'
 import type { ToolContext } from './registry.ts'
 
@@ -8,13 +8,13 @@ export async function runSetWeightGoalDeadline(
 ): Promise<unknown> {
   const projected_completion_at = assertDeadlineIso(args.projected_completion_at)
 
-  const existing = await graphqlUserRequest<{
+  const existing = await graphqlAsUser<{
     weight_goals_by_pk: { user_id: string } | null
   }>(
     `query AgentGetWeightGoal($userId: uuid!) {
       weight_goals_by_pk(user_id: $userId) { user_id }
     }`,
-    ctx.accessToken,
+    ctx.userId,
     { userId: ctx.userId },
   )
 
@@ -22,7 +22,7 @@ export async function runSetWeightGoalDeadline(
     throw new BoundsError(400, 'Créer un objectif poids d’abord.')
   }
 
-  const data = await graphqlUserRequest<{
+  const data = await graphqlAsUser<{
     update_weight_goals_by_pk: {
       user_id: string
       projected_completion_at: string | null
@@ -40,7 +40,7 @@ export async function runSetWeightGoalDeadline(
         projected_completion_at
       }
     }`,
-    ctx.accessToken,
+    ctx.userId,
     {
       userId: ctx.userId,
       changes: {

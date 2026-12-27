@@ -1,6 +1,7 @@
-import { graphqlUserRequest } from '../../_exercise/hasura.ts'
+import { graphqlAsUser } from '../../_exercise/hasura.ts'
 import { BoundsError } from '../bounds.ts'
 import type { ToolContext } from './registry.ts'
+import { TEMPLATE_TRACKING_MODES } from './write-template.ts'
 
 function normalizeName(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, ' ')
@@ -20,7 +21,7 @@ export async function runFindOrCreateExercise(
       : name
   const needle = normalizeName(name_fr)
 
-  const data = await graphqlUserRequest<{
+  const data = await graphqlAsUser<{
     exercises: Array<{
       id: string
       name: string
@@ -46,7 +47,7 @@ export async function runFindOrCreateExercise(
         equipment
       }
     }`,
-    ctx.accessToken,
+    ctx.userId,
     { q: `%${name_fr.replace(/[%_]/g, '')}%` },
   )
 
@@ -80,7 +81,7 @@ export async function runFindOrCreateExercise(
     return { exercise: fuzzy[0], created: false }
   }
 
-  const created = await graphqlUserRequest<{
+  const created = await graphqlAsUser<{
     insert_exercises_one: {
       id: string
       name: string
@@ -98,7 +99,7 @@ export async function runFindOrCreateExercise(
         equipment
       }
     }`,
-    ctx.accessToken,
+    ctx.userId,
     {
       object: {
         name,
@@ -106,10 +107,9 @@ export async function runFindOrCreateExercise(
         muscle_group: typeof args.muscle_group === 'string' ? args.muscle_group : null,
         equipment: typeof args.equipment === 'string' ? args.equipment : null,
         tracking_mode:
-          typeof args.tracking_mode === 'string' ? args.tracking_mode : 'reps_weight',
+          TEMPLATE_TRACKING_MODES.find((mode) => mode === args.tracking_mode) ?? 'auto',
         is_public: false,
-        content_status: 'draft',
-        content_source: 'manual',
+        content_status: 'partial',
       },
     },
   )

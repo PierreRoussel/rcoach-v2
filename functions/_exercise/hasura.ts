@@ -81,6 +81,48 @@ export async function graphqlUserRequest<T>(
   return payload.data
 }
 
+const UUID_PATTERN = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+
+/**
+ * Requête exécutée avec les permissions Hasura du rôle `user`, au nom de `userId`.
+ * Pour les appels sans session Nhost (jetons agent / MCP) : Nhost signe ses JWT en RS256
+ * avec une clé privée que les functions n'ont pas, on ne peut donc pas en fabriquer un.
+ * Le secret admin authentifie l'appel ; `x-hasura-role` fait appliquer les permissions `user`.
+ */
+export async function graphqlAsUser<T>(
+  query: string,
+  userId: string,
+  variables?: Record<string, unknown>,
+): Promise<T> {
+  if (!UUID_PATTERN.test(userId)) {
+    throw new Error('Identifiant utilisateur invalide.')
+  }
+  const { graphqlUrl, adminSecret } = resolveNhostEndpoints()
+
+  const response = await fetch(graphqlUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-hasura-admin-secret': adminSecret,
+      'x-hasura-role': 'user',
+      'x-hasura-user-id': userId,
+      'x-hasura-user-is-anonymous': 'false',
+    },
+    body: JSON.stringify({ query, variables }),
+  })
+
+  const payload = (await response.json()) as GraphqlResponse<T>
+  if (payload.errors?.length) {
+    throw new Error(payload.errors.map((entry) => entry.message).join(', '))
+  }
+
+  if (!payload.data) {
+    throw new Error('Empty GraphQL response.')
+  }
+
+  return payload.data
+}
+
 export type ExerciseRow = {
   id: string
   name: string

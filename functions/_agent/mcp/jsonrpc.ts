@@ -1,7 +1,6 @@
 import type { AgentScope } from '../scopes.ts'
 import { hasRequiredScopes } from '../scopes.ts'
 import { getTool, listToolDescriptors } from '../tools/registry.ts'
-import { mintUserJwt } from '../jwt.ts'
 import { writeAuditLog } from '../audit.ts'
 import { consumePersistentRateLimit } from '../rate-limit.ts'
 import { BoundsError } from '../bounds.ts'
@@ -28,7 +27,6 @@ export type McpAuthContext = {
 
 type ToolHandlerCtx = {
   userId: string
-  accessToken: string
   scopes: readonly AgentScope[]
 }
 
@@ -169,12 +167,10 @@ async function callTool(
     if (cached !== null) return { idempotent: true, result: cached }
   }
 
-  const userJwt = mintUserJwt(auth.userId)
   await touchTokenLastUsed(auth.tokenId)
 
   const ctx: ToolHandlerCtx = {
     userId: auth.userId,
-    accessToken: userJwt,
     scopes: auth.scopes,
   }
 
