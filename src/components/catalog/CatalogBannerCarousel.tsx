@@ -60,6 +60,7 @@ export function CatalogBannerCarousel({
           color={current.color}
           width={1600}
           scrim
+          photo={cover ? { categorySlug: cover.categorySlug } : undefined}
           art={cover ? { exercises: cover.coverExercises, categorySlug: cover.categorySlug } : undefined}
           className="h-[190px] rounded-[20px] md:h-[260px]"
         >

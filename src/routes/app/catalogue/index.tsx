@@ -237,7 +237,7 @@ function SectionHero({
   cover: CatalogSessionTemplateView | undefined
 }) {
   return (
-    <CatalogCover fileId={fileId} color={color} width={1600} scrim art={cover ? { exercises: cover.coverExercises, categorySlug: cover.categorySlug } : undefined} className="-mx-5 -mt-5 h-[200px] md:mx-0 md:mt-0 md:rounded-[20px]">
+    <CatalogCover fileId={fileId} color={color} width={1600} scrim photo={cover ? { categorySlug: cover.categorySlug } : undefined} art={cover ? { exercises: cover.coverExercises, categorySlug: cover.categorySlug } : undefined} className="-mx-5 -mt-5 h-[200px] md:mx-0 md:mt-0 md:rounded-[20px]">
       <div className="flex h-full flex-col justify-between p-4 text-white md:p-6">
         <Link
           to="/app/catalogue"
@@ -326,6 +326,7 @@ function CatalogHome({
                   color={item.color}
                   width={480}
                   scrim
+                  photo={{ categorySlug: item.slug }}
                   art={{
                     exercises: catalogCoverEntry(templates.filter((entry) => entry.categorySlug === item.slug))?.coverExercises ?? [],
                     categorySlug: item.slug,

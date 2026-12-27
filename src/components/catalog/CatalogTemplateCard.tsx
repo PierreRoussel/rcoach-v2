@@ -48,7 +48,7 @@ export function CatalogTemplateCard({ entry, category, layout, className, flagNe
   const content =
     layout === 'rail' ? (
       <>
-        <CatalogCover fileId={entry.coverFileId} color={category?.color} width={480} art={art} className="h-[120px]">
+        <CatalogCover fileId={entry.coverFileId} color={category?.color} width={480} photo={{ categorySlug: entry.categorySlug, equipment: entry.equipment }} art={art} className="h-[120px]">
           <div className="flex items-start justify-between p-2.5">
             {category ? (
               <span className="rounded-[8px] bg-surface/90 px-2 py-1 text-[11px] font-bold text-text">

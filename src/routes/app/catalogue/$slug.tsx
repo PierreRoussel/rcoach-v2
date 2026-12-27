@@ -66,7 +66,7 @@ function CatalogTemplatePage() {
 
   return (
     <div className="-mx-5 -mt-5 -mb-[100px] pb-28 md:mx-0 md:mt-0" data-testid="catalog-template-page">
-      <CatalogCover fileId={entry?.coverFileId} color={category?.color} width={1600} scrim art={art} className="h-[330px] md:rounded-[20px]">
+      <CatalogCover fileId={entry?.coverFileId} color={category?.color} width={1600} scrim photo={entry ? { categorySlug: entry.categorySlug, equipment: entry.equipment } : undefined} art={art} className="h-[330px] md:rounded-[20px]">
         <div className="flex h-full flex-col justify-between p-4 pb-12 text-white md:p-6 md:pb-12">
           <div className="flex justify-between">
             <Link
