@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
 import { assertCalorieTarget, assertDeadlineIso, BoundsError } from './bounds'
-import { mintUserJwt } from './jwt'
 import { consumeRateLimit, resetRateLimitForTests } from './rate-limit'
 import {
   AGENT_SCOPES,
@@ -34,29 +33,11 @@ describe('agent bounds', () => {
   })
 })
 
-describe('agent token crypto + jwt', () => {
+describe('agent token crypto', () => {
   it('hashes pat deterministically', () => {
     const generated = generatePatSecret()
     expect(generated.plaintext.startsWith('rca_')).toBe(true)
     expect(hashToken(generated.plaintext)).toBe(generated.tokenHash)
-  })
-
-  it('mints hs256 user jwt', () => {
-    const token = mintUserJwt('11111111-1111-1111-1111-111111111111', {
-      secretKey: 'test-secret-key-for-hs256-unit',
-      ttlSeconds: 60,
-    })
-    const [, payload] = token.split('.')
-    const json = JSON.parse(
-      Buffer.from(payload, 'base64url').toString('utf8'),
-    ) as {
-      sub: string
-      'https://hasura.io/jwt/claims': Record<string, string>
-    }
-    expect(json.sub).toBe('11111111-1111-1111-1111-111111111111')
-    expect(json['https://hasura.io/jwt/claims']['x-hasura-default-role']).toBe(
-      'user',
-    )
   })
 })
 

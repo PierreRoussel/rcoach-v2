@@ -11,7 +11,6 @@ import { runCreateScheduledSession } from './write-schedule.ts'
 
 export type ToolContext = {
   userId: string
-  accessToken: string
   scopes: readonly AgentScope[]
 }
 

@@ -1,4 +1,4 @@
-import { graphqlUserRequest } from '../../_exercise/hasura.ts'
+import { graphqlAsUser } from '../../_exercise/hasura.ts'
 import { BoundsError } from '../bounds.ts'
 import type { ToolContext } from './registry.ts'
 
@@ -27,13 +27,13 @@ export async function runCreateScheduledSession(
   const dryRun = args.dry_run !== false
 
   if (workout_template_id) {
-    const check = await graphqlUserRequest<{
+    const check = await graphqlAsUser<{
       workout_templates_by_pk: { id: string; user_id: string | null } | null
     }>(
       `query AgentTemplateOwned($id: uuid!) {
         workout_templates_by_pk(id: $id) { id user_id }
       }`,
-      ctx.accessToken,
+      ctx.userId,
       { id: workout_template_id },
     )
     // user_id NULL = modèle système du catalogue : à importer avant de planifier.
@@ -54,7 +54,7 @@ export async function runCreateScheduledSession(
     return { preview, persisted: false }
   }
 
-  const data = await graphqlUserRequest<{
+  const data = await graphqlAsUser<{
     insert_scheduled_sessions_one: {
       id: string
       title: string
@@ -70,11 +70,12 @@ export async function runCreateScheduledSession(
         workout_template_id
       }
     }`,
-    ctx.accessToken,
+    ctx.userId,
     {
       object: {
         title,
         scheduled_date,
+        start_date: scheduled_date,
         time_local,
         workout_template_id,
         recurrence_type: 'once',

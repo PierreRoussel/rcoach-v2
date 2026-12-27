@@ -5,7 +5,7 @@
  * (type, durée, distance, RPE, fourchette, tempo, %1RM, AMRAP).
  * Insertion en une seule mutation imbriquée : pas de modèle partiel en cas d'erreur.
  */
-import { graphqlUserRequest } from '../../_exercise/hasura.ts'
+import { graphqlAsUser } from '../../_exercise/hasura.ts'
 import {
   BoundsError,
   TEMPLATE_MAX_EXERCISES,
@@ -223,7 +223,7 @@ export async function runCreateOrUpdateTemplate(
   }
 
   // Équipement par ligne : celui demandé, sinon celui du catalogue.
-  const catalog = await graphqlUserRequest<{
+  const catalog = await graphqlAsUser<{
     exercises: Array<{ id: string; equipment: string | null; equipment_options: string[] | null }>
   }>(
     `query AgentTemplateExerciseEquipment($ids: [uuid!]!) {
@@ -233,7 +233,7 @@ export async function runCreateOrUpdateTemplate(
         equipment_options
       }
     }`,
-    ctx.accessToken,
+    ctx.userId,
     { ids: [...new Set(input.exercises.map((ex) => ex.exercise_id))] },
   )
   const catalogById = new Map(catalog.exercises.map((exercise) => [exercise.id, exercise]))
@@ -248,7 +248,7 @@ export async function runCreateOrUpdateTemplate(
   }
 
   // Modèle + lignes en une seule mutation imbriquée : pas de modèle vide si les lignes échouent.
-  const template = await graphqlUserRequest<{
+  const template = await graphqlAsUser<{
     insert_workout_templates_one: { id: string; name: string }
   }>(
     `mutation AgentInsertTemplate($object: workout_templates_insert_input!) {
@@ -257,7 +257,7 @@ export async function runCreateOrUpdateTemplate(
         name
       }
     }`,
-    ctx.accessToken,
+    ctx.userId,
     {
       object: {
         ...object,

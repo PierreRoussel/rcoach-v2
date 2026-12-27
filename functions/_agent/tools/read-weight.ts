@@ -1,4 +1,4 @@
-import { graphqlUserRequest } from '../../_exercise/hasura.ts'
+import { graphqlAsUser } from '../../_exercise/hasura.ts'
 import type { ToolContext } from './registry.ts'
 
 export async function runGetWeightSeries(
@@ -10,7 +10,7 @@ export async function runGetWeightSeries(
       ? Math.min(365, Math.max(1, Math.round(args.limit)))
       : 90
 
-  const data = await graphqlUserRequest<{
+  const data = await graphqlAsUser<{
     weight_entries: Array<{ id: string; weight_kg: number; logged_at: string }>
   }>(
     `query AgentWeightEntries($userId: uuid!, $limit: Int!) {
@@ -24,7 +24,7 @@ export async function runGetWeightSeries(
         logged_at
       }
     }`,
-    ctx.accessToken,
+    ctx.userId,
     { userId: ctx.userId, limit },
   )
 
