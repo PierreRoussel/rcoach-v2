@@ -3,14 +3,17 @@ import { startOfDay } from 'date-fns'
 import { useMemo } from 'react'
 
 import {
+  CLEAR_SCHEDULED_SESSION_PLANNED_LOADS,
   DELETE_SCHEDULED_SESSION,
   INSERT_SCHEDULED_SESSION,
   LIST_ALL_MY_SCHEDULED_SESSIONS,
   LIST_MY_SCHEDULED_SESSIONS,
+  SET_SCHEDULED_SESSION_PLANNED_LOADS,
   UPDATE_SCHEDULED_SESSION,
   type ScheduledSessionInput,
   type ScheduledSessionRecord,
 } from '@/lib/graphql/operations'
+import { graphqlRequestWithPlannedLoads } from '@/lib/graphql/planned-loads-request'
 import { graphqlRequest } from '@/lib/graphql/request'
 import {
   isGraphqlScheduleMissingError,
@@ -19,6 +22,7 @@ import {
 } from '@/lib/graphql/schema-errors'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { useCoachPlanOccurrences } from '@/hooks/useCoachPlanOccurrences'
+import type { PlannedLoads } from '@/lib/schedule/planned-loads'
 import { getTodayReminders } from '@/lib/schedule/today-reminders'
 import { useMyLastCompletedWorkout } from '@/hooks/useWorkouts'
 
@@ -46,7 +50,7 @@ export function useScheduledSessions(options?: { includeInactive?: boolean }) {
         const query = includeInactive
           ? LIST_ALL_MY_SCHEDULED_SESSIONS
           : LIST_MY_SCHEDULED_SESSIONS
-        const data = await graphqlRequest<{
+        const data = await graphqlRequestWithPlannedLoads<{
           scheduled_sessions: ScheduledSessionRecord[]
         }>(nhost, query)
 
@@ -126,6 +130,34 @@ export function useUpdateScheduledSession() {
       } catch (error) {
         throw toScheduleDeployError(error)
       }
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['scheduled-sessions'] })
+      await queryClient.invalidateQueries({ queryKey: ['calendar'] })
+    },
+  })
+}
+
+/** Fixe (ou efface avec `null`) les charges prévues d'une seule date. */
+export function useSetPlannedLoads() {
+  const { nhost } = useAuth()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (input: { sessionId: string; date: string; loads: PlannedLoads | null }) => {
+      const now = new Date().toISOString()
+      const data = await (input.loads
+        ? graphqlRequest<{ update_scheduled_sessions_by_pk: { id: string } | null }>(
+            nhost,
+            SET_SCHEDULED_SESSION_PLANNED_LOADS,
+            { id: input.sessionId, loads: { [input.date]: input.loads }, now },
+          )
+        : graphqlRequest<{ update_scheduled_sessions_by_pk: { id: string } | null }>(
+            nhost,
+            CLEAR_SCHEDULED_SESSION_PLANNED_LOADS,
+            { id: input.sessionId, date: input.date, now },
+          ))
+      if (!data.update_scheduled_sessions_by_pk) throw new Error('Séance planifiée introuvable.')
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['scheduled-sessions'] })

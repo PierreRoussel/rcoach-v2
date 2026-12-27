@@ -8,10 +8,13 @@ import {
 import { GET_WORKOUT_TEMPLATE } from '@/lib/graphql/operations'
 import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import type { ScheduleOccurrence } from '@/lib/schedule/expand-occurrences'
+import { applyPlannedLoads, matchPlannedLines } from '@/lib/schedule/planned-loads'
+import { remapPlannedLoads } from '@/lib/schedule/planned-loads-remap'
 import { useStartPrescribedSession } from '@/hooks/useStartPrescribedSession'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 import { confirmReplaceActiveWorkout } from '@/lib/workout/replace-active-workout'
+import { summarizePrescribedSets } from '@/lib/workout/prescription-deviation'
 import { templateExercisesToActive } from '@/lib/workout/template-mapper'
 import { DEFAULT_EMOM_COUNTDOWN_SECONDS } from '@/lib/workout/emom-store'
 
@@ -61,12 +64,22 @@ export function useStartPlannedSession() {
       }
 
       const draft = templateToDraft(template)
+      // Charges fixées pour cette date (EMOM : pas de séries, rien à appliquer).
+      const plannedLoads =
+        draft.sessionMode === 'emom' ? null : remapPlannedLoads(occurrence.plannedLoads)
+      const plannedLines = matchPlannedLines(draft.exercises, plannedLoads)
+      const exercises = applyPlannedLoads(draft.exercises, plannedLoads)
       await startWorkoutFromTemplate(
         occurrence.title ||
           occurrence.workoutTemplateName ||
           template.name ||
           'Séance planifiée',
-        templateExercisesToActive(draft.exercises, draft.sessionMode),
+        templateExercisesToActive(exercises, draft.sessionMode).map((line, index) => {
+          const planned = plannedLines[index]
+          return planned
+            ? { ...line, prescribedSummary: summarizePrescribedSets(planned.sets) || null }
+            : line
+        }),
         DEFAULT_GLOBAL_REST_SECONDS,
         occurrence.workoutTemplateId,
         {

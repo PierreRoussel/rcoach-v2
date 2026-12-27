@@ -1,3 +1,5 @@
+import type { PlannedLoadsByDate } from '@/lib/schedule/planned-loads'
+
 export type ProfileRole = 'athlete' | 'coach' | 'both' | 'admin'
 
 export type Profile = {
@@ -2275,6 +2277,8 @@ export type ScheduledSessionRecord = {
   recurrence_type: 'once' | 'weekly' | 'aba'
   weekdays: number[] | null
   scheduled_date: string | null
+  /** Charges prévues par date ; absent avant migration. */
+  planned_loads?: unknown
   time_local: string | null
   start_date: string
   end_date: string | null
@@ -2295,6 +2299,7 @@ export type ScheduledSessionInput = {
   time_local?: string | null
   start_date: string
   end_date?: string | null
+  planned_loads?: PlannedLoadsByDate
   is_active?: boolean
 }
 
@@ -2315,6 +2320,7 @@ export const LIST_MY_SCHEDULED_SESSIONS = `
       start_date
       end_date
       is_active
+      planned_loads
       created_at
       updated_at
       workout_template {
@@ -2343,6 +2349,7 @@ export const LIST_ALL_MY_SCHEDULED_SESSIONS = `
       start_date
       end_date
       is_active
+      planned_loads
       created_at
       updated_at
       workout_template {
@@ -2409,6 +2416,31 @@ export const UPDATE_SCHEDULED_SESSION = `
         id
         name
       }
+    }
+  }
+`
+
+/** Fusion atomique côté base : deux dates modifiées en parallèle ne s'écrasent pas. */
+export const SET_SCHEDULED_SESSION_PLANNED_LOADS = `
+  mutation SetScheduledSessionPlannedLoads($id: uuid!, $loads: jsonb!, $now: timestamptz!) {
+    update_scheduled_sessions_by_pk(
+      pk_columns: { id: $id }
+      _append: { planned_loads: $loads }
+      _set: { updated_at: $now }
+    ) {
+      id
+    }
+  }
+`
+
+export const CLEAR_SCHEDULED_SESSION_PLANNED_LOADS = `
+  mutation ClearScheduledSessionPlannedLoads($id: uuid!, $date: String!, $now: timestamptz!) {
+    update_scheduled_sessions_by_pk(
+      pk_columns: { id: $id }
+      _delete_key: { planned_loads: $date }
+      _set: { updated_at: $now }
+    ) {
+      id
     }
   }
 `
@@ -5611,6 +5643,7 @@ export const EXPORT_MY_SCHEDULED_SESSIONS = `
       start_date
       end_date
       is_active
+      planned_loads
       created_at
     }
   }

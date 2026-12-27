@@ -11,6 +11,8 @@ import {
 } from 'date-fns'
 
 import type { Program, ProgramSession } from '@/lib/graphql/operations'
+// Chemin relatif : ce module est aussi chargé par les functions Nhost (sans alias « @/ »).
+import { plannedLoadsForDate, type PlannedLoads } from './planned-loads.ts'
 
 export type ScheduleRecurrenceType = 'once' | 'weekly' | 'aba'
 
@@ -26,6 +28,8 @@ export type ScheduledSession = {
   start_date: string
   end_date: string | null
   is_active: boolean
+  /** Charges prévues par date (`PlannedLoadsByDate`), absent avant migration. */
+  planned_loads?: unknown
   workout_template?: { id: string; name: string } | null
   workout_template_b?: { id: string; name: string } | null
 }
@@ -37,6 +41,8 @@ export type ScheduleOccurrence = {
   workoutTemplateId: string | null
   workoutTemplateName: string | null
   timeLocal: string | null
+  /** Séries / charges fixées pour cette date (planning perso). */
+  plannedLoads?: PlannedLoads | null
   /** Séance issue du plan coach (audit P1-04) : démarrée depuis son snapshot. */
   coachProgram?: {
     program: Pick<Program, 'id' | 'name'>
@@ -148,14 +154,17 @@ function expandRecurringOccurrences(
     const occurrenceIndex = countSessionOccurrencesUpTo(session, day)
     const { templateId, templateName } = resolveTemplate(session, occurrenceIndex)
     const fallbackTitle = session.title || 'Séance planifiée'
+    const date = format(day, 'yyyy-MM-dd')
+    const plannedLoads = plannedLoadsForDate(session.planned_loads, date, templateId)
 
     occurrences.push({
-      date: format(day, 'yyyy-MM-dd'),
+      date,
       sessionId: session.id,
       title: templateName || fallbackTitle,
       workoutTemplateId: templateId,
       workoutTemplateName: templateName,
       timeLocal: session.time_local,
+      ...(plannedLoads ? { plannedLoads } : {}),
     })
   }
 
@@ -181,13 +190,20 @@ export function expandSessionOccurrences(
       !isAfter(date, startOfDay(rangeEnd)) &&
       isWithinRuleBounds(date, session)
     ) {
+      const dateKey = format(date, 'yyyy-MM-dd')
+      const plannedLoads = plannedLoadsForDate(
+        session.planned_loads,
+        dateKey,
+        session.workout_template_id,
+      )
       occurrences.push({
-        date: format(date, 'yyyy-MM-dd'),
+        date: dateKey,
         sessionId: session.id,
         title: session.title || templateName || 'Séance planifiée',
         workoutTemplateId: session.workout_template_id,
         workoutTemplateName: templateName,
         timeLocal: session.time_local,
+        ...(plannedLoads ? { plannedLoads } : {}),
       })
     }
 

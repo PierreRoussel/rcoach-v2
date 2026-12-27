@@ -18,6 +18,7 @@ import {
   GET_MY_HEART_RATE_SETTINGS,
 } from '@/lib/graphql/operations'
 import { fetchMyProfile } from '@/lib/graphql/profile-request'
+import { graphqlRequestWithPlannedLoads } from '@/lib/graphql/planned-loads-request'
 import { graphqlRequest } from '@/lib/graphql/request'
 import { readLocalHealthDataConsentAt } from '@/lib/health/health-data-consent'
 import type { ExportAccount, RawExportData } from '@/lib/legal/data-export/export-types'
@@ -144,7 +145,7 @@ export async function fetchMyExportData(
   for (const step of LIST_STEPS) {
     report(step.label)
     const rows = await fetchAllPages(async (limit, offset) => {
-      const data = await graphqlRequest<{ rows: unknown[] }>(nhost, step.query, {
+      const data = await graphqlRequestWithPlannedLoads<{ rows: unknown[] }>(nhost, step.query, {
         userId,
         limit,
         offset,

@@ -27,6 +27,7 @@ select_permissions:
         - start_date
         - end_date
         - is_active
+        - planned_loads
         - created_at
         - updated_at
       filter:
@@ -72,6 +73,7 @@ update_permissions:
         - start_date
         - end_date
         - is_active
+        - planned_loads
         - updated_at
       filter:
         user_id:

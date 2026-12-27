@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Dumbbell,
   History,
+  SlidersHorizontal,
   Play,
   Plus,
   UtensilsCrossed,
@@ -18,6 +19,7 @@ import { Input } from '@/components/ui/input'
 import { useCalendarData } from '@/hooks/useCalendarData'
 import { useCreateSimpleWorkout } from '@/hooks/useWorkouts'
 import { useNutritionSettings } from '@/hooks/useNutritionSettings'
+import { OccurrenceLoadsDialog } from '@/components/schedule/OccurrenceLoadsDialog'
 import {
   WorkoutCalendar,
   type WorkoutCalendarProps,
@@ -43,6 +45,7 @@ import {
 import type { CalendarWorkoutSummary } from '@/lib/graphql/operations'
 import type { ScheduleOccurrence } from '@/lib/schedule/expand-occurrences'
 import { cn } from '@/lib/utils'
+import { summarizePrescribedSets } from '@/lib/workout/prescription-deviation'
 import { describeActionError } from '@/lib/ui/query-error'
 
 type CalendarDayDetailProps = {
@@ -144,6 +147,7 @@ export function CalendarDayDetail({
   isStarting = false,
 }: CalendarDayDetailProps) {
   const marker = getDayMarker(markers, date)
+  const [loadsOccurrence, setLoadsOccurrence] = useState<ScheduleOccurrence | null>(null)
   const fulfillmentWorkouts = useMemo(
     () => allWorkoutsFromMarkers(markers),
     [markers],
@@ -265,6 +269,9 @@ export function CalendarDayDetail({
                 occurrence,
               )
               const isMissed = isPastDay && !isFulfilled
+              // Planning perso avec modèle : charges ajustables tant que la séance est à venir.
+              const canPlanLoads =
+                !isPastDay && !isFulfilled && !occurrence.coachProgram && Boolean(occurrence.workoutTemplateId)
 
               const occurrenceContent = (
                 <>
@@ -321,6 +328,29 @@ export function CalendarDayDetail({
                   ) : (
                     <div className={rowClassName}>{occurrenceContent}</div>
                   )}
+                  {occurrence.plannedLoads ? (
+                    <ul className="mt-1 space-y-0.5 px-3 text-[13px] text-text2" data-testid="planned-loads-summary">
+                      {occurrence.plannedLoads.exercises.map((line, index) => (
+                        <li key={index}>
+                          <span className="font-semibold text-foreground">{line.exerciseName ?? 'Exercice'}</span>
+                          {' : '}
+                          {summarizePrescribedSets(line.sets)}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {canPlanLoads ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="mt-1 min-h-11 w-full"
+                      onClick={() => setLoadsOccurrence(occurrence)}
+                    >
+                      <SlidersHorizontal className="size-4" />
+                      {occurrence.plannedLoads ? 'Modifier les charges prévues' : 'Prévoir les charges'}
+                    </Button>
+                  ) : null}
                 </li>
               )
             })}
@@ -418,6 +448,10 @@ export function CalendarDayDetail({
           <CalendarClock className="size-4" />
           Planifier une séance
         </Button>
+      ) : null}
+
+      {loadsOccurrence ? (
+        <OccurrenceLoadsDialog occurrence={loadsOccurrence} onClose={() => setLoadsOccurrence(null)} />
       ) : null}
     </div>
   )

@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { useProgram } from '@/hooks/useCoach'
 import { localTodayIso } from '@/lib/coach/program-builder'
 import { buildProgramDuplicateInput } from '@/lib/coach/program-editor-form'
+import { parseProgramTemplateSnapshot } from '@/lib/coach/program-snapshot'
 import {
   parseProgramDayIso,
   programDayIsoToDate,
@@ -225,6 +226,8 @@ function ProgramDetailPage() {
                           workoutTemplateId: removed.workout_template_id,
                           sortOrder: removed.sort_order,
                           timeLocal: removed.time_local,
+                          // Remettre la copie d'origine : une séance adaptée garde ses charges.
+                          templateSnapshot: parseProgramTemplateSnapshot(removed.template_snapshot),
                         })
                         .catch((restoreError: unknown) =>
                           setSaveError(
@@ -241,6 +244,12 @@ function ProgramDetailPage() {
                 ),
               )
           },
+          onAdaptSession: (sessionId, snapshot) =>
+            updateProgramSession.mutateAsync({
+              programId: program.id,
+              sessionId,
+              changes: { template_snapshot: snapshot },
+            }),
           onChangeTime: (sessionId, timeLocal) =>
             updateProgramSession.mutateAsync({
               programId: program.id,
