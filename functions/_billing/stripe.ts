@@ -70,10 +70,16 @@ export async function createBillingPortalSession(input: {
 export type StripeSubscription = {
   id: string
   status: string
-  current_period_end: number
+  /** Absent depuis l'API basil : lire via `readStripePeriodEnd`. */
+  current_period_end?: number
   customer?: string
   metadata?: Record<string, string>
-  items?: { data?: Array<{ price?: { recurring?: { interval?: string } } }> }
+  items?: {
+    data?: Array<{
+      current_period_end?: number
+      price?: { recurring?: { interval?: string } }
+    }>
+  }
 }
 
 export async function retrieveSubscription(
