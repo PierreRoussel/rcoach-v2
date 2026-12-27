@@ -1,6 +1,7 @@
 import type { AgentScope } from '../scopes.ts'
 import { TOOL_REQUIRED_SCOPES } from '../scopes.ts'
 import { runListRecentWorkouts } from './read-workouts.ts'
+import { runGetWorkoutDetails } from './read-workout-details.ts'
 import { runGetWeightSeries } from './read-weight.ts'
 import { runGetDailyNutrition } from './read-nutrition.ts'
 import { runSetCalorieTarget } from './write-calorie.ts'
@@ -25,7 +26,8 @@ export type ToolDefinition = {
 export const AGENT_TOOLS: ToolDefinition[] = [
   {
     name: 'list_recent_workouts',
-    description: 'Liste les dernières séances d’entraînement terminées.',
+    description:
+      'Liste les dernières séances d’entraînement terminées (titre et horaires). Détail via get_workout_details.',
     requiredScopes: TOOL_REQUIRED_SCOPES.list_recent_workouts,
     inputSchema: {
       type: 'object',
@@ -34,6 +36,23 @@ export const AGENT_TOOLS: ToolDefinition[] = [
       },
     },
     handler: runListRecentWorkouts,
+  },
+  {
+    name: 'get_workout_details',
+    description:
+      'Détail d’une séance terminée : exercices et séries (charge en kg, répétitions, RPE, type, durée, distance). rpe null = non saisi. Au poids du corps, weight_kg est le lest ajouté. Sans workout_id : la dernière séance.',
+    requiredScopes: TOOL_REQUIRED_SCOPES.get_workout_details,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        workout_id: {
+          type: 'string',
+          format: 'uuid',
+          description: 'id renvoyé par list_recent_workouts',
+        },
+      },
+    },
+    handler: runGetWorkoutDetails,
   },
   {
     name: 'get_weight_series',

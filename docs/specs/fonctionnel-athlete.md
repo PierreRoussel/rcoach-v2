@@ -177,7 +177,7 @@ La partie A récapitule l'existant de façon synthétique : une exigence par dom
   - Écran : `src/routes/app/profile/agents.tsx`
   - Serveur : `functions/mcp`, `functions/agent-oauth`
   - Scopes : `src/lib/agent/scopes.ts`
-- **Description** : l'utilisateur peut connecter un assistant IA externe, par OAuth PKCE ou par jeton personnel. Les droits sont limités par scopes : lecture des séances, de la nutrition et du poids ; écriture de l'objectif calorique, des objectifs, du planning, des modèles et des exercices.
+- **Description** : l'utilisateur peut connecter un assistant IA externe, par OAuth PKCE ou par jeton personnel. Les droits sont limités par scopes : lecture des séances, de la nutrition et du poids ; écriture de l'objectif calorique, des objectifs, du planning, des modèles et des exercices. La lecture des séances donne aussi le détail d'une séance (exercices, séries, charges, répétitions, RPE), sans fréquence cardiaque.
 - **Critères d'acceptation** : voir SPEC-STORE-008.
 
 ## B. À venir (forte valeur)
