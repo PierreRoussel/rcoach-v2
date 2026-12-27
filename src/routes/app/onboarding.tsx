@@ -19,6 +19,11 @@ import {
   profileOnboardingFormFromStoredBodyData,
   type ProfileOnboardingFormData,
 } from '@/lib/onboarding/profile-form'
+import {
+  clearResolutionLead,
+  prefillOnboardingFromLead,
+  readResolutionLead,
+} from '@/lib/marketing/resolution-lead'
 import { resolveOnboardingProfileId } from '@/lib/onboarding/resolve-profile-id'
 import { resolveDisplayName } from '@/lib/profile/resolve-display-name'
 import { useAuth } from '@/lib/nhost/AuthProvider'
@@ -89,6 +94,7 @@ function OnboardingPage() {
     const profileId = await resolveOnboardingProfileId(nhost, user?.id, profile?.id)
 
     await completeAppOnboarding(nhost, profileId, pendingForm)
+    clearResolutionLead()
 
     await queryClient.invalidateQueries({ queryKey: ['profile', 'me'] })
     await queryClient.invalidateQueries({ queryKey: ['user-measurements'] })
@@ -141,9 +147,9 @@ function OnboardingPage() {
         <CoachInvitationsBanner />
       </div>
       <ProfileOnboardingSteps
-        initialForm={profileOnboardingFormFromStoredBodyData(
-          userMeasurements,
-          currentWeightKg,
+        initialForm={prefillOnboardingFromLead(
+          profileOnboardingFormFromStoredBodyData(userMeasurements, currentWeightKg),
+          readResolutionLead(),
         )}
         onComplete={async (data) => {
           beginSetup(data)

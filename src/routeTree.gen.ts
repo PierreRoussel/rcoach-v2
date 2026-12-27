@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as SuppressionCompteRouteImport } from './routes/suppression-compte'
 import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
 import { Route as CguRouteImport } from './routes/cgu'
+import { Route as ObjectifRouteRouteImport } from './routes/objectif/route'
 import { Route as HelpRouteRouteImport } from './routes/help/route'
 import { Route as CoachRouteRouteImport } from './routes/coach/route'
 import { Route as AppRouteRouteImport } from './routes/app/route'
@@ -20,6 +21,9 @@ import { Route as HelpIndexRouteImport } from './routes/help/index'
 import { Route as CoachIndexRouteImport } from './routes/coach/index'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as MarketingIndexRouteImport } from './routes/_marketing/index'
+import { Route as ObjectifRepriseRouteImport } from './routes/objectif/reprise'
+import { Route as ObjectifPerteDePoidsRouteImport } from './routes/objectif/perte-de-poids'
+import { Route as ObjectifForceRouteImport } from './routes/objectif/force'
 import { Route as LegalTermsRouteImport } from './routes/legal/terms'
 import { Route as LegalSuppressionCompteRouteImport } from './routes/legal/suppression-compte'
 import { Route as LegalPrivacyRouteImport } from './routes/legal/privacy'
@@ -120,6 +124,11 @@ const CguRoute = CguRouteImport.update({
   path: '/cgu',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ObjectifRouteRoute = ObjectifRouteRouteImport.update({
+  id: '/objectif',
+  path: '/objectif',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HelpRouteRoute = HelpRouteRouteImport.update({
   id: '/help',
   path: '/help',
@@ -158,6 +167,21 @@ const MarketingIndexRoute = MarketingIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => MarketingRouteRoute,
+} as any)
+const ObjectifRepriseRoute = ObjectifRepriseRouteImport.update({
+  id: '/reprise',
+  path: '/reprise',
+  getParentRoute: () => ObjectifRouteRoute,
+} as any)
+const ObjectifPerteDePoidsRoute = ObjectifPerteDePoidsRouteImport.update({
+  id: '/perte-de-poids',
+  path: '/perte-de-poids',
+  getParentRoute: () => ObjectifRouteRoute,
+} as any)
+const ObjectifForceRoute = ObjectifForceRouteImport.update({
+  id: '/force',
+  path: '/force',
+  getParentRoute: () => ObjectifRouteRoute,
 } as any)
 const LegalTermsRoute = LegalTermsRouteImport.update({
   id: '/legal/terms',
@@ -600,6 +624,7 @@ export interface FileRoutesByFullPath {
   '/app': typeof AppRouteRouteWithChildren
   '/coach': typeof CoachRouteRouteWithChildren
   '/help': typeof HelpRouteRouteWithChildren
+  '/objectif': typeof ObjectifRouteRouteWithChildren
   '/cgu': typeof CguRoute
   '/confidentialite': typeof ConfidentialiteRoute
   '/suppression-compte': typeof SuppressionCompteRoute
@@ -628,6 +653,9 @@ export interface FileRoutesByFullPath {
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/suppression-compte': typeof LegalSuppressionCompteRoute
   '/legal/terms': typeof LegalTermsRoute
+  '/objectif/force': typeof ObjectifForceRoute
+  '/objectif/perte-de-poids': typeof ObjectifPerteDePoidsRoute
+  '/objectif/reprise': typeof ObjectifRepriseRoute
   '/app/': typeof AppIndexRoute
   '/coach/': typeof CoachIndexRoute
   '/help/': typeof HelpIndexRoute
@@ -692,6 +720,7 @@ export interface FileRoutesByFullPath {
   '/coach/clients/$athleteId/workouts/$workoutId': typeof CoachClientsAthleteIdWorkoutsWorkoutIdRoute
 }
 export interface FileRoutesByTo {
+  '/objectif': typeof ObjectifRouteRouteWithChildren
   '/cgu': typeof CguRoute
   '/confidentialite': typeof ConfidentialiteRoute
   '/suppression-compte': typeof SuppressionCompteRoute
@@ -718,6 +747,9 @@ export interface FileRoutesByTo {
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/suppression-compte': typeof LegalSuppressionCompteRoute
   '/legal/terms': typeof LegalTermsRoute
+  '/objectif/force': typeof ObjectifForceRoute
+  '/objectif/perte-de-poids': typeof ObjectifPerteDePoidsRoute
+  '/objectif/reprise': typeof ObjectifRepriseRoute
   '/': typeof MarketingIndexRoute
   '/app': typeof AppIndexRoute
   '/coach': typeof CoachIndexRoute
@@ -788,6 +820,7 @@ export interface FileRoutesById {
   '/app': typeof AppRouteRouteWithChildren
   '/coach': typeof CoachRouteRouteWithChildren
   '/help': typeof HelpRouteRouteWithChildren
+  '/objectif': typeof ObjectifRouteRouteWithChildren
   '/cgu': typeof CguRoute
   '/confidentialite': typeof ConfidentialiteRoute
   '/suppression-compte': typeof SuppressionCompteRoute
@@ -816,6 +849,9 @@ export interface FileRoutesById {
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/suppression-compte': typeof LegalSuppressionCompteRoute
   '/legal/terms': typeof LegalTermsRoute
+  '/objectif/force': typeof ObjectifForceRoute
+  '/objectif/perte-de-poids': typeof ObjectifPerteDePoidsRoute
+  '/objectif/reprise': typeof ObjectifRepriseRoute
   '/_marketing/': typeof MarketingIndexRoute
   '/app/': typeof AppIndexRoute
   '/coach/': typeof CoachIndexRoute
@@ -887,6 +923,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/coach'
     | '/help'
+    | '/objectif'
     | '/cgu'
     | '/confidentialite'
     | '/suppression-compte'
@@ -915,6 +952,9 @@ export interface FileRouteTypes {
     | '/legal/privacy'
     | '/legal/suppression-compte'
     | '/legal/terms'
+    | '/objectif/force'
+    | '/objectif/perte-de-poids'
+    | '/objectif/reprise'
     | '/app/'
     | '/coach/'
     | '/help/'
@@ -979,6 +1019,7 @@ export interface FileRouteTypes {
     | '/coach/clients/$athleteId/workouts/$workoutId'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/objectif'
     | '/cgu'
     | '/confidentialite'
     | '/suppression-compte'
@@ -1005,6 +1046,9 @@ export interface FileRouteTypes {
     | '/legal/privacy'
     | '/legal/suppression-compte'
     | '/legal/terms'
+    | '/objectif/force'
+    | '/objectif/perte-de-poids'
+    | '/objectif/reprise'
     | '/'
     | '/app'
     | '/coach'
@@ -1074,6 +1118,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/coach'
     | '/help'
+    | '/objectif'
     | '/cgu'
     | '/confidentialite'
     | '/suppression-compte'
@@ -1102,6 +1147,9 @@ export interface FileRouteTypes {
     | '/legal/privacy'
     | '/legal/suppression-compte'
     | '/legal/terms'
+    | '/objectif/force'
+    | '/objectif/perte-de-poids'
+    | '/objectif/reprise'
     | '/_marketing/'
     | '/app/'
     | '/coach/'
@@ -1172,6 +1220,7 @@ export interface RootRouteChildren {
   AppRouteRoute: typeof AppRouteRouteWithChildren
   CoachRouteRoute: typeof CoachRouteRouteWithChildren
   HelpRouteRoute: typeof HelpRouteRouteWithChildren
+  ObjectifRouteRoute: typeof ObjectifRouteRouteWithChildren
   CguRoute: typeof CguRoute
   ConfidentialiteRoute: typeof ConfidentialiteRoute
   SuppressionCompteRoute: typeof SuppressionCompteRoute
@@ -1213,6 +1262,13 @@ declare module '@tanstack/react-router' {
       path: '/cgu'
       fullPath: '/cgu'
       preLoaderRoute: typeof CguRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/objectif': {
+      id: '/objectif'
+      path: '/objectif'
+      fullPath: '/objectif'
+      preLoaderRoute: typeof ObjectifRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/help': {
@@ -1270,6 +1326,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof MarketingIndexRouteImport
       parentRoute: typeof MarketingRouteRoute
+    }
+    '/objectif/reprise': {
+      id: '/objectif/reprise'
+      path: '/reprise'
+      fullPath: '/objectif/reprise'
+      preLoaderRoute: typeof ObjectifRepriseRouteImport
+      parentRoute: typeof ObjectifRouteRoute
+    }
+    '/objectif/perte-de-poids': {
+      id: '/objectif/perte-de-poids'
+      path: '/perte-de-poids'
+      fullPath: '/objectif/perte-de-poids'
+      preLoaderRoute: typeof ObjectifPerteDePoidsRouteImport
+      parentRoute: typeof ObjectifRouteRoute
+    }
+    '/objectif/force': {
+      id: '/objectif/force'
+      path: '/force'
+      fullPath: '/objectif/force'
+      preLoaderRoute: typeof ObjectifForceRouteImport
+      parentRoute: typeof ObjectifRouteRoute
     }
     '/legal/terms': {
       id: '/legal/terms'
@@ -2079,11 +2156,28 @@ const HelpRouteRouteWithChildren = HelpRouteRoute._addFileChildren(
   HelpRouteRouteChildren,
 )
 
+interface ObjectifRouteRouteChildren {
+  ObjectifForceRoute: typeof ObjectifForceRoute
+  ObjectifPerteDePoidsRoute: typeof ObjectifPerteDePoidsRoute
+  ObjectifRepriseRoute: typeof ObjectifRepriseRoute
+}
+
+const ObjectifRouteRouteChildren: ObjectifRouteRouteChildren = {
+  ObjectifForceRoute: ObjectifForceRoute,
+  ObjectifPerteDePoidsRoute: ObjectifPerteDePoidsRoute,
+  ObjectifRepriseRoute: ObjectifRepriseRoute,
+}
+
+const ObjectifRouteRouteWithChildren = ObjectifRouteRoute._addFileChildren(
+  ObjectifRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   MarketingRouteRoute: MarketingRouteRouteWithChildren,
   AppRouteRoute: AppRouteRouteWithChildren,
   CoachRouteRoute: CoachRouteRouteWithChildren,
   HelpRouteRoute: HelpRouteRouteWithChildren,
+  ObjectifRouteRoute: ObjectifRouteRouteWithChildren,
   CguRoute: CguRoute,
   ConfidentialiteRoute: ConfidentialiteRoute,
   SuppressionCompteRoute: SuppressionCompteRoute,

@@ -43,6 +43,12 @@ type GoogleSignInButtonProps = {
   showDivider?: boolean
   /** Intention de retour, restituée par `/auth/verify` après l'aller-retour Google. */
   returnTo?: string
+  /** `primary` : CTA plein (landing campagne) ; défaut tonal (écrans auth). */
+  emphasis?: 'tonal' | 'primary'
+  label?: string
+  /** Lu au clic : métadonnées du compte créé (attribution campagne). */
+  getMetadata?: () => Record<string, unknown> | undefined
+  testId?: string
 }
 
 export function GoogleSignInButton({
@@ -50,6 +56,10 @@ export function GoogleSignInButton({
   disabled = false,
   showDivider = true,
   returnTo,
+  emphasis = 'tonal',
+  label = 'Continuer avec Google',
+  getMetadata,
+  testId,
 }: GoogleSignInButtonProps) {
   const { nhost } = useAuth()
   const [error, setError] = useState<string | null>(null)
@@ -61,7 +71,7 @@ export function GoogleSignInButton({
 
     try {
       rememberPendingReturnTo(returnTo)
-      await redirectToGoogleSignIn(nhost)
+      await redirectToGoogleSignIn(nhost, { metadata: getMetadata?.() })
     } catch (caught) {
       const fallback = 'Connexion Google impossible. Réessayez plus tard.'
       const message =
@@ -80,13 +90,26 @@ export function GoogleSignInButton({
     <div className={cn('space-y-4', className)}>
       <Button
         type="button"
-        variant="tonal"
-        className="min-h-[52px] w-full rounded-[26px] text-[15px] font-semibold"
+        variant={emphasis === 'primary' ? 'pill' : 'tonal'}
+        className={cn(
+          'w-full',
+          emphasis === 'primary'
+            ? 'text-base font-bold'
+            : 'min-h-[52px] rounded-[26px] text-[15px] font-semibold',
+        )}
         disabled={isSubmitting || disabled}
         onClick={() => void handleClick()}
+        data-testid={testId}
       >
-        <GoogleIcon />
-        {isSubmitting ? 'Redirection…' : 'Continuer avec Google'}
+        <span
+          className={cn(
+            'grid place-items-center',
+            emphasis === 'primary' && 'size-8 rounded-full bg-background',
+          )}
+        >
+          <GoogleIcon />
+        </span>
+        {isSubmitting ? 'Redirection…' : label}
       </Button>
       {error ? <FormMessage>{error}</FormMessage> : null}
 

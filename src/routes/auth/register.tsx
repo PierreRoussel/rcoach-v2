@@ -22,6 +22,11 @@ import {
 import { validateNewPassword } from '@/lib/auth/password-policy'
 import { detectUserLocale, storePreferredUserLocale } from '@/lib/i18n/user-locale'
 import { recordLegalConsent } from '@/lib/legal/record-legal-consent'
+import {
+  buildResolutionOAuthMetadata,
+  buildResolutionSignupMetadata,
+  readResolutionLead,
+} from '@/lib/marketing/resolution-lead'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 
 export const Route = createFileRoute('/auth/register')({
@@ -77,6 +82,8 @@ function RegisterPage() {
         options: {
           displayName: displayName || email.split('@')[0],
           locale: signupLocale,
+          // Attribution des campagnes /objectif/* (simulation + UTM), si l'inscription en vient.
+          metadata: buildResolutionSignupMetadata(readResolutionLead()),
           redirectTo: buildEmailVerificationRedirectUrl('signup', search.returnTo),
         },
       })
@@ -153,7 +160,10 @@ function RegisterPage() {
         </p>
       }
     >
-      <GoogleSignInButton returnTo={search.returnTo} />
+      <GoogleSignInButton
+        returnTo={search.returnTo}
+        getMetadata={() => buildResolutionOAuthMetadata(readResolutionLead())}
+      />
       <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
         <FormField>
           <Label htmlFor="displayName" className="text-[13px] font-semibold">

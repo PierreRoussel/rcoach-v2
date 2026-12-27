@@ -1,0 +1,83 @@
+/* Simulateurs « bonnes résolutions » (/objectif/*) — calcul, révélation de la date,
+   courbe dessinée. easing spec : cubic-bezier(0.22, 1, 0.36, 1) ; reduced-motion = statique. */
+
+.rs-calc-bar > i {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  animation: rs-fill var(--rs-calc-ms, 2100ms) cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.rs-calc-line {
+  animation: rs-rise 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.rs-reveal {
+  animation: rs-reveal 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.rs-rise {
+  animation: rs-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.rs-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: rs-draw 1100ms cubic-bezier(0.65, 0, 0.35, 1) 250ms forwards;
+}
+.rs-area {
+  animation: rs-fade 600ms ease-out 900ms both;
+}
+.rs-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rs-dot 360ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.rs-target-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rs-pulse 1600ms ease-out 1400ms infinite;
+}
+
+@keyframes rs-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes rs-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rs-reveal {
+  0% { opacity: 0; transform: scale(0.86); filter: blur(6px); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+@keyframes rs-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes rs-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes rs-dot {
+  from { opacity: 0; transform: scale(0); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes rs-pulse {
+  0% { opacity: 0.5; transform: scale(1); }
+  100% { opacity: 0; transform: scale(2.6); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rs-calc-bar > i,
+  .rs-calc-line,
+  .rs-reveal,
+  .rs-rise,
+  .rs-area,
+  .rs-dot {
+    animation: none;
+  }
+  .rs-line {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .rs-target-pulse {
+    animation: none;
+    opacity: 0;
+  }
+}

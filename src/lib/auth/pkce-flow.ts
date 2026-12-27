@@ -52,17 +52,23 @@ export function buildOAuthRedirectUrl() {
   return `${resolveOAuthRedirectOrigin()}/auth/verify`
 }
 
-export async function startGoogleSignIn(nhost: NhostClient) {
+export type GoogleSignInOptions = {
+  /** Métadonnées enregistrées si le compte est créé à cette connexion (attribution campagne). */
+  metadata?: Record<string, unknown>
+}
+
+export async function startGoogleSignIn(nhost: NhostClient, options: GoogleSignInOptions = {}) {
   const codeChallenge = await storePkceChallenge()
   return nhost.auth.signInProviderURL('google', {
     redirectTo: buildOAuthRedirectUrl(),
     codeChallenge,
+    ...(options.metadata ? { metadata: options.metadata } : {}),
   })
 }
 
-export async function redirectToGoogleSignIn(nhost: NhostClient) {
+export async function redirectToGoogleSignIn(nhost: NhostClient, options: GoogleSignInOptions = {}) {
   const redirectTo = buildOAuthRedirectUrl()
-  const url = await startGoogleSignIn(nhost)
+  const url = await startGoogleSignIn(nhost, options)
 
   if (!url.startsWith('http')) {
     throw new Error(
