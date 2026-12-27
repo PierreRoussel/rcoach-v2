@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { heldGearOf, normalizeCatalogName, resolveCatalogMovement } from './catalog'
+import { MOVEMENTS } from './movements'
 
 const idOf = (name: string, equipment?: string) => resolveCatalogMovement(name, equipment)?.id
 
@@ -87,4 +88,9 @@ describe('normalizeCatalogName', () => {
   it('minuscules, sans accents ni espaces superflus', () => {
     expect(normalizeCatalogName('  Jalón  al Pecho ')).toBe('jalon al pecho')
   })
+})
+
+it('illustre un box squat au poids du corps sans barre', () => {
+  expect(MOVEMENTS.boxSquat('none').gear).not.toHaveProperty('barbell')
+  expect(MOVEMENTS.boxSquat('barbell').gear).toHaveProperty('barbell', true)
 })

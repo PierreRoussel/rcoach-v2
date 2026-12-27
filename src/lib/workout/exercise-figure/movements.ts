@@ -122,7 +122,7 @@ const PROFILE_MOVEMENTS = {
   }),
   skullCrusher: (gear: HeldGear): ProfileMovement => ({
     muscles: ['triceps'],
-    gear: { ...held(gear), bench: 'flat' },
+    gear: { ...held(gear === 'none' ? 'barbell' : gear), bench: 'flat' },
     steps: two(
       { ...SUPINE, leg: ON_BENCH, arm: { upper: 170, fore: -82 } },
       { ...SUPINE, leg: ON_BENCH, arm: { upper: 176, fore: 180 } },
@@ -454,7 +454,7 @@ const PROFILE_MOVEMENTS = {
   boxSquat: (gear: HeldGear): ProfileMovement => ({
     muscles: ['quads', 'glutes'],
     gear: {
-      ...held(gear === 'none' ? 'barbell' : gear),
+      ...held(gear),
       props: [{ under: 'hips', w: 170, dx: -20 }],
     },
     steps: [
