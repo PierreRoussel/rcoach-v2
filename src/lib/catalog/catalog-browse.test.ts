@@ -5,6 +5,7 @@ import {
   activeCatalogCollections,
   pickCatalogStackEntries,
   buildCatalogRails,
+  catalogCoverEntry,
   catalogGradient,
   collectionTemplates,
   countActiveCatalogFacets,
@@ -12,6 +13,7 @@ import {
   filterCatalogTemplates,
   isCatalogEntryNew,
   normalizeCatalogSearch,
+  shouldFlagNewCatalogEntries,
 } from '@/lib/catalog/catalog-browse'
 import type { CatalogSessionTemplateView } from '@/lib/catalog/session-templates'
 import type { CatalogCollectionRow } from '@/lib/graphql/operations'
@@ -36,6 +38,7 @@ function entry(overrides: Partial<CatalogSessionTemplateView>): CatalogSessionTe
     publishedAt: null,
     exerciseCount: 0,
     exerciseNames: [],
+    coverExercises: [],
     ...overrides,
   }
 }
@@ -189,5 +192,30 @@ describe('pickCatalogStackEntries', () => {
   it('complète avec la même catégorie si besoin', () => {
     const entries = [e('a', 'hiit'), e('b', 'hiit')]
     expect(pickCatalogStackEntries(entries).map((x) => x.slug)).toEqual(['a', 'b'])
+  })
+})
+
+describe('mise en avant', () => {
+  const now = new Date('2026-12-27T12:00:00Z')
+
+  it('ne montre « Nouveau » que si les séances récentes sont minoritaires', () => {
+    const recent = entry({ slug: 'a', publishedAt: '2026-12-26T00:00:00Z' })
+    const old = entry({ slug: 'b', publishedAt: '2026-01-01T00:00:00Z' })
+    expect(shouldFlagNewCatalogEntries([recent, recent, old], now)).toBe(false)
+    expect(shouldFlagNewCatalogEntries([recent, old, old], now)).toBe(true)
+  })
+
+  it('illustre une collection avec la séance à la une, sinon la première', () => {
+    const first = entry({ slug: 'a' })
+    const featured = entry({ slug: 'b', isFeatured: true })
+    expect(catalogCoverEntry([first, featured])?.slug).toBe('b')
+    expect(catalogCoverEntry([first])?.slug).toBe('a')
+    expect(catalogCoverEntry([])).toBeUndefined()
+  })
+
+  it('ouvre le rail débutant sur des séances pas encore vues', () => {
+    const entries = ['a', 'b', 'c', 'd', 'e'].map((slug, index) => entry({ slug, isFeatured: index < 3 }))
+    const beginner = buildCatalogRails(entries).find((rail) => rail.id === 'beginner')
+    expect(beginner?.entries.map((item) => item.slug)).toEqual(['d', 'e', 'a', 'b', 'c'])
   })
 })

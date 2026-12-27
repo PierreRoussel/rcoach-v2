@@ -9,6 +9,7 @@ export const CATALOG_EQUIPMENT_LABELS: Record<string, string> = {
   barre: 'Barre / rack',
   machines: 'Machines',
   elastiques: 'Élastiques',
+  traction: 'Barre de traction',
   salle: 'Salle complète',
 }
 
@@ -175,6 +176,8 @@ export type CatalogRail = {
 }
 
 const RAIL_SIZE = 10
+/** Cartes vues avant de faire défiler un rail. */
+const RAIL_VISIBLE = 3
 const MIN_RAIL_SIZE = 2
 
 /** Rails éditoriaux de l'accueil ; un rail de moins de 2 séances est masqué. */
@@ -199,7 +202,21 @@ export function buildCatalogRails(
     },
   ]
 
-  return rails
+  // Sans cela, les rails non datés commenceraient tous par les mêmes cartes.
+  const visible = new Set<string>()
+  const varied = rails.map((rail) => {
+    const reorderable = rail.id === 'beginner' || rail.id === 'no-equipment'
+    const ordered = reorderable
+      ? [
+          ...rail.entries.filter((entry) => !visible.has(entry.slug)),
+          ...rail.entries.filter((entry) => visible.has(entry.slug)),
+        ]
+      : rail.entries
+    for (const entry of ordered.slice(0, RAIL_VISIBLE)) visible.add(entry.slug)
+    return { ...rail, entries: ordered }
+  })
+
+  return varied
     .map((rail) => ({ ...rail, entries: rail.entries.slice(0, RAIL_SIZE) }))
     .filter((rail) => rail.entries.length >= (rail.id === 'favorites' ? 1 : MIN_RAIL_SIZE))
 }
@@ -209,6 +226,17 @@ export function isCatalogEntryNew(entry: Pick<CatalogSessionTemplateView, 'publi
   if (!entry.publishedAt) return false
   const age = now.getTime() - new Date(entry.publishedAt).getTime()
   return age >= 0 && age < 21 * 24 * 60 * 60 * 1000
+}
+
+/**
+ * Badge « Nouveau » utile seulement s'il distingue une minorité de séances :
+ * au lancement d'un lot entier, il s'afficherait partout.
+ */
+export function shouldFlagNewCatalogEntries(
+  entries: Pick<CatalogSessionTemplateView, 'publishedAt'>[],
+  now = new Date(),
+): boolean {
+  return entries.filter((entry) => isCatalogEntryNew(entry, now)).length * 2 <= entries.length
 }
 
 export function countTemplatesByCategory(entries: CatalogSessionTemplateView[]): Map<string, number> {
@@ -223,6 +251,11 @@ export function countTemplatesByCategory(entries: CatalogSessionTemplateView[]):
 
 export function formatSessionCount(count: number): string {
   return `${count} séance${count > 1 ? 's' : ''}`
+}
+
+/** Séance qui illustre une catégorie ou une collection : à la une d'abord, sinon la première. */
+export function catalogCoverEntry<T extends Pick<CatalogSessionTemplateView, 'isFeatured'>>(entries: T[]): T | undefined {
+  return entries.find((entry) => entry.isFeatured) ?? entries[0]
 }
 
 /** Dégradé de secours (et overlay de lisibilité) dérivé de la couleur de catégorie. */

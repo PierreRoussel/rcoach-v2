@@ -15,6 +15,7 @@ import { useCatalogBrowse } from '@/hooks/useCatalogBrowse'
 import { useCatalogSessionTemplateDetail } from '@/hooks/useCatalogSessionTemplates'
 import { CATALOG_EQUIPMENT_LABELS, muscleShares } from '@/lib/catalog/catalog-browse'
 import { buildCatalogTemplateDetailModel } from '@/lib/catalog/catalog-template-detail'
+import { withoutWarmUpLines } from '@/lib/catalog/session-template-muscle-summary'
 import { CATALOG_LEVEL_LABELS } from '@/lib/catalog/session-template-labels'
 import type { CatalogSessionLevel } from '@/lib/catalog/session-template-types'
 import { MUSCLE_GROUP_LABELS, normalizeMuscleGroup } from '@/lib/stats/muscle-groups'
@@ -37,7 +38,7 @@ function CatalogTemplatePage() {
   const shares = useMemo(
     () =>
       muscleShares(
-        (detail?.source_workout_template?.workout_template_exercises ?? []).map((line) => line.exercise?.muscle_group),
+        withoutWarmUpLines(detail?.source_workout_template?.workout_template_exercises ?? []).map((line) => line.exercise?.muscle_group),
         (group) => MUSCLE_GROUP_LABELS[normalizeMuscleGroup(group)],
       ),
     [detail],
@@ -47,6 +48,10 @@ function CatalogTemplatePage() {
   const source = detail?.source_workout_template
   const level = entry ? (CATALOG_LEVEL_LABELS[entry.level as CatalogSessionLevel] ?? entry.level) : null
   const pills = [category?.title_fr, ...(entry?.equipment ?? []).map((v) => CATALOG_EQUIPMENT_LABELS[v] ?? v)].filter(Boolean)
+
+  const art = entry
+    ? { exercises: entry.coverExercises, categorySlug: entry.categorySlug, className: 'catalog-cover-art--hero' }
+    : undefined
 
   const premiumLocked = Boolean(entry?.isPremium) && !actions.isPremium
 
@@ -61,7 +66,7 @@ function CatalogTemplatePage() {
 
   return (
     <div className="-mx-5 -mt-5 -mb-[100px] pb-28 md:mx-0 md:mt-0" data-testid="catalog-template-page">
-      <CatalogCover fileId={entry?.coverFileId} color={category?.color} width={1600} scrim className="h-[330px] md:rounded-[20px]">
+      <CatalogCover fileId={entry?.coverFileId} color={category?.color} width={1600} scrim art={art} className="h-[330px] md:rounded-[20px]">
         <div className="flex h-full flex-col justify-between p-4 pb-12 text-white md:p-6 md:pb-12">
           <div className="flex justify-between">
             <Link
@@ -104,7 +109,7 @@ function CatalogTemplatePage() {
           ))}
         </dl>
 
-        {entry?.tagline && model?.description ? <p className="m-0 pt-1 text-sm text-text2">{model.description}</p> : null}
+        {entry?.tagline && model?.description ? <p className="pt-1 text-sm leading-relaxed text-text2">{model.description}</p> : null}
         {actions.error ? (
           <p role="alert" className="text-sm text-destructive">
             {actions.error}
@@ -162,7 +167,7 @@ function CatalogTemplatePage() {
             </div>
             <ol className="m-0 flex list-none flex-col gap-2 p-0">
               {model.exercises.map((exercise, index) => (
-                <li key={exercise.key} className="flex items-center gap-3 rounded-[14px] bg-surface p-2.5">
+                <li key={exercise.key} className="flex items-start gap-3 rounded-[14px] bg-surface p-2.5">
                   <CatalogCover fileId={null} color={category?.color} className="grid size-11 shrink-0 place-items-center rounded-[10px]">
                     <span className="grid size-11 place-items-center font-extrabold text-white">{index + 1}</span>
                   </CatalogCover>
@@ -172,8 +177,13 @@ function CatalogTemplatePage() {
                       <DisplayExerciseName name={exercise.name} nameFr={exercise.nameFr} exerciseId={exercise.exerciseId} />
                     </p>
                     <p className="m-0 mt-0.5 text-xs text-text2 tabular-nums">
-                      {[exercise.setsSummary, exercise.restLabel ? `repos ${exercise.restLabel}` : null].filter(Boolean).join(' · ')}
+                      {[exercise.equipmentLabel, exercise.setsSummary, exercise.restLabel ? `repos ${exercise.restLabel}` : null].filter(Boolean).join(' · ')}
                     </p>
+                    {exercise.notes ? (
+                      <p className="m-0 mt-1 text-xs leading-snug text-text3" data-testid="catalog-exercise-note">
+                        {exercise.notes}
+                      </p>
+                    ) : null}
                   </div>
                 </li>
               ))}

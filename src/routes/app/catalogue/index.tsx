@@ -13,12 +13,14 @@ import {
   EMPTY_CATALOG_FILTERS,
   activeCatalogCollections,
   buildCatalogRails,
+  catalogCoverEntry,
   collectionTemplates,
   countActiveCatalogFacets,
   countTemplatesByCategory,
   filterCatalogTemplates,
   formatSessionCount,
   hasActiveCatalogFilters,
+  shouldFlagNewCatalogEntries,
   type CatalogFilters,
 } from '@/lib/catalog/catalog-browse'
 import type { CatalogSessionTemplateView } from '@/lib/catalog/session-templates'
@@ -65,6 +67,10 @@ function CatalogPage() {
     categories,
   )
 
+  const heroEntries = collection
+    ? collectionTemplates(collection, templates)
+    : templates.filter((entry) => entry.categorySlug === filters.category)
+  const flagNew = shouldFlagNewCatalogEntries(templates)
   const browsing = !collection && !hasActiveCatalogFilters(filters)
   const setCategory = (slug: string | null) => {
     setFacets((current) => ({ ...current, category: null }))
@@ -88,6 +94,7 @@ function CatalogPage() {
           count={results.length}
           color={collection?.color ?? category?.color}
           fileId={collection?.banner_file_id ?? category?.banner_file_id}
+          cover={catalogCoverEntry(heroEntries)}
         />
       ) : (
         <div className="flex items-start justify-between gap-3">
@@ -191,10 +198,10 @@ function CatalogPage() {
               </Button>
             </div>
           ) : (
-            <ul className="m-0 grid list-none gap-3 p-0 md:grid-cols-2 xl:grid-cols-3">
+            <ul className="m-0 grid list-none gap-3 p-0">
               {results.map((entry) => (
                 <li key={entry.slug}>
-                  <CatalogTemplateCard entry={entry} category={categoryBySlug.get(entry.categorySlug ?? '')} layout="list" />
+                  <CatalogTemplateCard entry={entry} category={categoryBySlug.get(entry.categorySlug ?? '')} layout="list" flagNew={flagNew} />
                 </li>
               ))}
             </ul>
@@ -220,15 +227,17 @@ function SectionHero({
   count,
   color,
   fileId,
+  cover,
 }: {
   title: string
   subtitle: string | null
   count: number
   color: string | undefined
   fileId: string | null | undefined
+  cover: CatalogSessionTemplateView | undefined
 }) {
   return (
-    <CatalogCover fileId={fileId} color={color} width={1600} scrim className="-mx-5 -mt-5 h-[200px] md:mx-0 md:mt-0 md:rounded-[20px]">
+    <CatalogCover fileId={fileId} color={color} width={1600} scrim art={cover ? { exercises: cover.coverExercises, categorySlug: cover.categorySlug } : undefined} className="-mx-5 -mt-5 h-[200px] md:mx-0 md:mt-0 md:rounded-[20px]">
       <div className="flex h-full flex-col justify-between p-4 text-white md:p-6">
         <Link
           to="/app/catalogue"
@@ -269,6 +278,10 @@ function CatalogHome({
   const rails = buildCatalogRails(templates, { favoriteSlugs })
   const counts = countTemplatesByCategory(templates)
   const collectionCounts = new Map(collections.map((item) => [item.slug, collectionTemplates(item, templates).length]))
+  const collectionCovers = new Map(
+    collections.map((item) => [item.slug, catalogCoverEntry(collectionTemplates(item, templates))]),
+  )
+  const flagNew = shouldFlagNewCatalogEntries(templates)
   const visibleCategories = categories.filter((item) => (counts.get(item.slug) ?? 0) > 0)
 
   return (
@@ -277,6 +290,7 @@ function CatalogHome({
         <CatalogBannerCarousel
           collections={collections}
           countBySlug={collectionCounts}
+          coverBySlug={collectionCovers}
           onOpen={(item) => onOpenCollection(item.slug)}
         />
       ) : null}
@@ -288,7 +302,7 @@ function CatalogHome({
           </h2>
           <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
             {rail.entries.map((entry) => (
-              <CatalogTemplateCard key={entry.slug} entry={entry} category={categoryBySlug.get(entry.categorySlug ?? '')} layout="rail" />
+              <CatalogTemplateCard key={entry.slug} entry={entry} category={categoryBySlug.get(entry.categorySlug ?? '')} layout="rail" flagNew={flagNew} />
             ))}
           </div>
         </section>
@@ -299,7 +313,7 @@ function CatalogHome({
           <h2 id="catalog-categories" className="m-0 mb-2.5 text-lg font-extrabold">
             Catégories
           </h2>
-          <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-6">
+          <div className="grid grid-cols-2 gap-2.5">
             {visibleCategories.map((item) => (
               <button
                 key={item.slug}
@@ -307,7 +321,17 @@ function CatalogHome({
                 onClick={() => onOpenCategory(item.slug)}
                 className="overflow-hidden rounded-[16px] text-left outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
-                <CatalogCover fileId={item.banner_file_id} color={item.color} width={480} scrim className="h-[88px]">
+                <CatalogCover
+                  fileId={item.banner_file_id}
+                  color={item.color}
+                  width={480}
+                  scrim
+                  art={{
+                    exercises: catalogCoverEntry(templates.filter((entry) => entry.categorySlug === item.slug))?.coverExercises ?? [],
+                    categorySlug: item.slug,
+                  }}
+                  className="h-[88px]"
+                >
                   <div className="p-3 text-white">
                     <p className="m-0 text-base font-extrabold">{item.title_fr}</p>
                     <p className="m-0 text-xs opacity-90">{formatSessionCount(counts.get(item.slug) ?? 0)}</p>
@@ -320,7 +344,7 @@ function CatalogHome({
       ) : null}
 
       {rails.length === 0 && visibleCategories.length === 0 ? (
-        <ul className="m-0 grid list-none gap-3 p-0 md:grid-cols-2">
+        <ul className="m-0 grid list-none gap-3 p-0">
           {templates.map((entry) => (
             <li key={entry.slug}>
               <CatalogTemplateCard entry={entry} category={undefined} layout="list" />

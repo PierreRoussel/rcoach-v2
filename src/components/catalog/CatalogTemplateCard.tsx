@@ -16,6 +16,8 @@ type CardProps = {
   category: CatalogCategoryRow | undefined
   layout: 'rail' | 'list'
   className?: string
+  /** Affiche le badge « Nouveau » quand la séance est récente. */
+  flagNew?: boolean
 }
 
 function levelLabel(level: string) {
@@ -36,8 +38,9 @@ export function CatalogPremiumBadge({ className }: { className?: string }) {
 }
 
 /** Carte séance : vignette + titre + méta ; `rail` (vertical) ou `list` (horizontal). */
-export function CatalogTemplateCard({ entry, category, layout, className }: CardProps) {
-  const isNew = isCatalogEntryNew(entry)
+export function CatalogTemplateCard({ entry, category, layout, className, flagNew = true }: CardProps) {
+  const isNew = flagNew && isCatalogEntryNew(entry)
+  const art = { exercises: entry.coverExercises, categorySlug: entry.categorySlug }
   const meta = [entry.durationMinutes ? `${entry.durationMinutes} min` : null, levelLabel(entry.level)]
     .filter(Boolean)
     .join(' · ')
@@ -45,7 +48,7 @@ export function CatalogTemplateCard({ entry, category, layout, className }: Card
   const content =
     layout === 'rail' ? (
       <>
-        <CatalogCover fileId={entry.coverFileId} color={category?.color} width={480} className="h-[120px]">
+        <CatalogCover fileId={entry.coverFileId} color={category?.color} width={480} art={art} className="h-[120px]">
           <div className="flex items-start justify-between p-2.5">
             {category ? (
               <span className="rounded-[8px] bg-surface/90 px-2 py-1 text-[11px] font-bold text-text">
@@ -76,6 +79,7 @@ export function CatalogTemplateCard({ entry, category, layout, className }: Card
           fileId={entry.coverFileId}
           color={category?.color}
           width={320}
+          art={art}
           className="min-h-[108px] w-[116px] shrink-0"
         />
         <div className="min-w-0 flex-1 p-3">

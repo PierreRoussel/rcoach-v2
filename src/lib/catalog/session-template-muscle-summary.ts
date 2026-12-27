@@ -1,8 +1,15 @@
 import { MUSCLE_GROUP_LABELS, normalizeMuscleGroup } from '@/lib/stats/muscle-groups'
+import { isWarmUpExerciseName } from '@/lib/workout/progressive-overload'
 
 export type MuscleSummaryInput = {
   muscle_group?: string | null
-  exercise?: { muscle_group?: string | null } | null
+  exercise?: { muscle_group?: string | null; name?: string | null } | null
+}
+
+/** Lignes de travail : la ligne « Échauffement » ne compte pas dans les muscles sollicités. */
+export function withoutWarmUpLines<T extends MuscleSummaryInput>(lines: T[]): T[] {
+  const working = lines.filter((line) => !isWarmUpExerciseName(line.exercise?.name ?? ''))
+  return working.length > 0 ? working : lines
 }
 
 function readMuscleGroup(entry: MuscleSummaryInput): string | null {
@@ -17,7 +24,7 @@ function readMuscleGroup(entry: MuscleSummaryInput): string | null {
 export function summarizeTemplateMuscleGroups(lines: MuscleSummaryInput[]): string {
   const labels = new Set<string>()
 
-  for (const line of lines) {
+  for (const line of withoutWarmUpLines(lines)) {
     const group = readMuscleGroup(line)
     const normalized = normalizeMuscleGroup(group)
     labels.add(MUSCLE_GROUP_LABELS[normalized])

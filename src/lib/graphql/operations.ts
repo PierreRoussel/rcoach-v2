@@ -4167,6 +4167,7 @@ export const LIST_PUBLISHED_CATALOG_SESSION_TEMPLATES = `
       source_workout_template {
         workout_template_exercises(order_by: { sort_order: asc }) {
           exercise {
+            name
             muscle_group
             secondary_muscle_groups
           }
@@ -4209,6 +4210,7 @@ export const GET_CATALOG_SESSION_TEMPLATE_BY_SLUG = `
           emom_group_id
           equipment
           tracking_mode
+          notes
           exercise {
             id
             name
@@ -4224,6 +4226,8 @@ export const GET_CATALOG_SESSION_TEMPLATE_BY_SLUG = `
             rest_seconds
             set_type
             duration_seconds
+            target_rpe
+            reps_max
           }
         }
       }
@@ -5004,6 +5008,7 @@ export const LIST_CATALOG_BROWSE = `
       is_premium
       source_workout_template {
         workout_template_exercises(order_by: { sort_order: asc }) {
+          equipment
           exercise {
             muscle_group
             name
