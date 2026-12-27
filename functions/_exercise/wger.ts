@@ -243,6 +243,30 @@ function tokenOverlapScore(a: string, b: string): number {
   return overlap / Math.max(tokensA.size, tokensB.size)
 }
 
+/** L'équipement ne change pas le mouvement (« Good morning barre » = « Good morning »). */
+const EQUIPMENT_TOKENS = new Set([
+  'barbell', 'barre', 'dumbbell', 'dumbbells', 'haltere', 'halteres', 'cable', 'poulie',
+  'machine', 'kettlebell', 'band', 'elastique', 'bodyweight',
+])
+
+function movementKey(name: string): string {
+  const plain = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  return normalizeExerciseSearchName(plain)
+    .split(' ')
+    .filter((token) => token && !EQUIPMENT_TOKENS.has(token))
+    .sort()
+    .join(' ')
+}
+
+/**
+ * Même mouvement, à l'équipement et à l'ordre des mots près. Le score de
+ * `findBestWgerMatch` ne suffit pas : « Hip extension » y vaut « Neck extension ».
+ */
+export function isSameMovementName(a: string, b: string): boolean {
+  const key = movementKey(a)
+  return key !== '' && key === movementKey(b)
+}
+
 function buildSearchTerms(exerciseName: string): string[] {
   const normalized = normalizeExerciseSearchName(exerciseName)
   const tokens = normalized.split(' ').filter(Boolean)

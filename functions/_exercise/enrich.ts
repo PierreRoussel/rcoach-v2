@@ -14,6 +14,7 @@ import {
   coachingCuesFromWgerDescription,
   downloadWgerVideo,
   findBestWgerMatch,
+  isSameMovementName,
   pickWgerVideo,
 } from './wger.ts'
 
@@ -80,7 +81,12 @@ export async function enrichExerciseContent(exerciseId: string): Promise<{
 
   const manualMap = await loadManualWgerMap()
   const manualWgerId = exercise.wger_exercise_id ?? manualMap[exercise.name] ?? undefined
-  const wgerMatch = await findBestWgerMatch(exercise.name, manualWgerId ?? undefined)
+  const wgerCandidate = await findBestWgerMatch(exercise.name, manualWgerId ?? undefined)
+  // Exercice perso : une correspondance approchée décrirait un autre mouvement.
+  const wgerMatch =
+    wgerCandidate && (exercise.is_public || isSameMovementName(exercise.name, wgerCandidate.info.name))
+      ? wgerCandidate
+      : null
 
   if (!wgerMatch) {
     const template = buildTemplateCoachingCues({
@@ -140,12 +146,15 @@ export async function enrichExerciseContent(exerciseId: string): Promise<{
   }
 
   await updateExerciseContent(exerciseId, {
-    name_fr:
-      exercise.name_fr ??
-      resolveExerciseNameFr({
-        name: exercise.name,
-        wgerNameFr: info.name,
-      }),
+    // Le nom choisi par l'utilisateur reste affiché partout, historique compris :
+    // seul le catalogue public reçoit un nom français de wger.
+    ...(exercise.is_public
+      ? {
+          name_fr:
+            exercise.name_fr ??
+            resolveExerciseNameFr({ name: exercise.name, wgerNameFr: info.name }),
+        }
+      : {}),
     description_fr: coaching_cues.summary ?? null,
     description_en: info.description || null,
     coaching_cues,
