@@ -10,6 +10,7 @@ import { fetchMyProfile, updateMyProfile } from '@/lib/graphql/profile-request'
 import { graphqlRequest } from '@/lib/graphql/request'
 import { isGraphqlMissingFieldError } from '@/lib/graphql/schema-errors'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+import { rpePreferenceMutation } from '@/lib/profile/rpe-preference'
 
 export function useMyProfile() {
   const { nhost, isAuthenticated, user } = useAuth()
@@ -39,6 +40,20 @@ export function useUpdateProfile() {
       void queryClient.invalidateQueries({ queryKey: ['profile', 'me'] })
     },
   })
+}
+
+/** Active ou masque le suivi du RPE, d'où que vienne le geste (profil, séance, stats). */
+export function useSetRpeEnabled() {
+  const { nhost, user } = useAuth()
+  const queryClient = useQueryClient()
+  const { data: profile } = useMyProfile()
+
+  return useMutation(
+    rpePreferenceMutation(queryClient, user?.id ?? '', async (enabled) => {
+      if (!profile) throw new Error('Profil indisponible.')
+      return updateMyProfile(nhost, profile.id, { rpe_enabled: enabled })
+    }),
+  )
 }
 
 export function usePublicExercises() {

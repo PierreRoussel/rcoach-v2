@@ -1,6 +1,9 @@
 import { TrendingUp } from 'lucide-react'
+import { toast } from 'sonner'
 
+import { Button } from '@/components/ui/button'
 import { Pill } from '@/design-system'
+import { useSetRpeEnabled } from '@/hooks/useProfile'
 import {
   EXERCISE_METRIC_LABELS,
   formatMetricDelta,
@@ -8,6 +11,7 @@ import {
   type ExerciseMetric,
 } from '@/lib/stats/exercise-metric'
 import { HIGH_RPE_THRESHOLD, type MetricComparison } from '@/lib/stats/exercise-progression'
+import { describeActionError } from '@/lib/ui/query-error'
 
 type ExerciseHighRpeCardProps = {
   metric: ExerciseMetric
@@ -17,6 +21,7 @@ type ExerciseHighRpeCardProps = {
 
 /** Même mesure que le graphique, limitée aux séries proches de l'échec. */
 export function ExerciseHighRpeCard({ metric, comparison, rpeEnabled }: ExerciseHighRpeCardProps) {
+  const setRpeEnabled = useSetRpeEnabled()
   const { baseline, current, delta } = comparison
   const latest = current ?? baseline
   // « Reps totales » n'a pas de sens série par série : on suit la meilleure série.
@@ -32,9 +37,25 @@ export function ExerciseHighRpeCard({ metric, comparison, rpeEnabled }: Exercise
       </div>
 
       {!rpeEnabled ? (
-        <p className="text-xs text-muted-foreground">
-          Activez le RPE dans votre profil pour enrichir l&apos;analyse.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="min-w-0 flex-1 text-xs text-muted-foreground">
+            Notez l&apos;effort de vos séries en séance pour enrichir l&apos;analyse.
+          </p>
+          <Button
+            type="button"
+            variant="soft"
+            size="sm"
+            onClick={() =>
+              setRpeEnabled.mutate(true, {
+                onSuccess: () => toast.success('Suivi du RPE activé pour vos séances.'),
+                onError: (error) =>
+                  toast.error(describeActionError(error, "Impossible d'activer le RPE.")),
+              })
+            }
+          >
+            Activer le RPE
+          </Button>
+        </div>
       ) : null}
 
       {latest ? (

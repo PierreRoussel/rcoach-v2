@@ -694,7 +694,11 @@ export function ActiveWorkoutCircuit({
                     <button
                       key={label}
                       type="button"
-                      className="mx-auto inline-flex items-center gap-1 rounded-full bg-surface2 px-2 py-0.5 text-text2 outline-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
+                      className={cn(
+                        'mx-auto inline-flex items-center rounded-full bg-surface2 py-0.5 text-text2 outline-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus',
+                        // Avec la colonne RPE, la place manque sur les petits écrans.
+                        rpeEnabled ? 'gap-0.5 px-1' : 'gap-1 px-2',
+                      )}
                       aria-label="kg : calculateur de disques"
                       data-testid="plate-calculator-open"
                       onClick={() => setPlateTarget({ exerciseIndex: index, setIndex: plateSetIndex })}

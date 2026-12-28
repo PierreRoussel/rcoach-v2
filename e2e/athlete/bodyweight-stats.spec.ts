@@ -211,6 +211,21 @@ test.describe('stats au poids du corps', () => {
     await expect(page.getByText(/1RM/)).toHaveCount(0)
   })
 
+  test('le RPE s’active depuis la carte RPE de l’exercice', async ({ page }) => {
+    await page.route(NHOST_GRAPHQL_URL, async (route) => {
+      const query = (route.request().postDataJSON() as { query?: string } | null)?.query ?? ''
+      if (/^\s*mutation\b/.test(query) || !query.includes('rpe_enabled')) return route.fallback()
+      const response = await route.fetch()
+      const body = (await response.text()).replace(/"rpe_enabled"\s*:\s*true/g, '"rpe_enabled":false')
+      return route.fulfill({ response, body })
+    })
+    const mutations = await openExercise(page, PULL_UP_ID, structuredClone(UNKNOWN_EFFORT))
+    await page.getByRole('button', { name: 'Activer le RPE' }).click()
+    await expect(page.getByText('Suivi du RPE activé pour vos séances.')).toBeVisible()
+    expect(mutations.some(({ variables }) => JSON.stringify(variables).includes('"rpe_enabled":true'))).toBe(true)
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+  })
+
   test('gainage : courbe et comparaison en durée, ni max de reps ni carte RPE', async ({ page }) => {
     await openExercise(page, PLANK_ID, [workout(70, planks('a', 45)), workout(5, planks('b', 75))])
     await expect(chart(page)).toHaveAttribute('data-metric', 'duration')

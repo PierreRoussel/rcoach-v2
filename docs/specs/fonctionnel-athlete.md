@@ -32,7 +32,7 @@ La partie A récapitule l'existant de façon synthétique : une exigence par dom
   - des types de série : normale, échauffement, échec ;
   - les modes superset, circuit et EMOM ;
   - un minuteur de repos avec son et vibration ;
-  - un calculateur de disques et le RPE ;
+  - un calculateur de disques et le RPE, activable depuis la carte Circuit de la séance, le profil ou les stats d'un exercice (`src/hooks/useProfile.ts`, e2e `e2e/athlete/rpe-setting.spec.ts`) ;
   - le rappel de la séance précédente ;
   - des suggestions de surcharge progressive (avec un quota pour les comptes gratuits) ;
   - l'écran maintenu allumé pendant la séance (repris après une requête ratée) et une vibration courte à la validation d'une série ;
