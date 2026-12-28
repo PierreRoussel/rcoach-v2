@@ -152,6 +152,18 @@ export const ALLOWED_DOMAINS: readonly AllowedDomain[] = [
     note: 'Appel serveur avec l’identifiant wger de l’exercice : aucune donnée personnelle transmise.',
   },
   {
+    pattern: 'cdn.jsdelivr.net',
+    usage: 'data',
+    processor: 'jsDelivr (Volentio JSD Limited)',
+    purpose:
+      'Lecture d’une étiquette nutritionnelle en photo : moteur Tesseract et données de langue, téléchargés à la première utilisation',
+    surfaces: ['web', 'android'],
+    privacyPolicyName: 'jsDelivr',
+    inPrivacyPolicy: true,
+    csp: ['script-src', 'connect-src'],
+    note: 'Adresses écrites dans tesseract.js, absentes du code source. La photo est analysée sur l’appareil et n’est pas envoyée.',
+  },
+  {
     pattern: 'fonts.googleapis.com',
     usage: 'data',
     processor: 'Google',

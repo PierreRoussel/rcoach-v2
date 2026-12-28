@@ -65,7 +65,7 @@ Retour arrière : la metadata de phase 1 se réapplique sans risque. Les migrati
 ### Cloudflare
 
 - **Purge du cache** des URL `feed-photos` après la phase 2, si un cache CDN se trouve devant le stockage Nhost. Contrôler aussi les accès anonymes à ces fichiers dans les logs du stockage.
-- **CSP** : `public/_headers` l'envoie en `Content-Security-Policy-Report-Only`, sans `report-uri`, donc sans effet visible. Ajouter un point de collecte (`report-to`), observer une à deux semaines (web et APK), puis passer en `Content-Security-Policy`.
+- **CSP** : la politique ne bloque plus rien d'utile (vérifiée en mode bloquant le 28/12/2026 sur un build local : pages publiques, connexion, espace athlète, scanner, lecture d'étiquette). Elle reste en `Content-Security-Policy-Report-Only` pour une seule raison : Cloudflare injecte dans chaque page un script inline au contenu variable (**JavaScript Detections**, réglages anti-bots). Pour passer en mode bloquant : désactiver cette option dans Cloudflare, vérifier que le HTML servi ne contient plus `challenge-platform`, puis renommer l'en-tête en `Content-Security-Policy`.
 - **Robots IA** : le réglage Cloudflare « Block AI bots » / AI Crawl Control renvoie 403 à PerplexityBot, GPTBot, ClaudeBot et CCBot, alors que `robots.txt` les autorise. Autoriser au moins PerplexityBot (indexation, pas entraînement) dans le tableau de bord Cloudflare.
 
 ## Points résiduels acceptés

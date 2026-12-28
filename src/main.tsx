@@ -1,3 +1,6 @@
+// En tête : règle Zod avant le premier `parse` (CSP sans unsafe-eval).
+import '@/lib/security/zod-jitless'
+
 import { QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider, createRouter } from '@tanstack/react-router'
 import { StrictMode } from 'react'

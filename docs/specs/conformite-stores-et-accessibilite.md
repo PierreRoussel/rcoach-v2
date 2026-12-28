@@ -277,7 +277,7 @@ Module Wear (`android/wear/src/main/AndroidManifest.xml`) : `WAKE_LOCK`, `VIBRAT
 
 - **Priorité** : P1 | **Statut** : partiel — `public/_headers`
 - **Critères d'acceptation** :
-  - [ ] `Content-Security-Policy` avec liste explicite (**présente en Report-Only**, sans `report-to` : elle n'a aucun effet visible ; ajouter un point de collecte, observer une à deux semaines sur le web et l'APK, puis passer en mode bloquant) :
+  - [ ] `Content-Security-Policy` avec liste explicite (**présente en Report-Only**, sans violation propre à l'app ; mode bloquant possible après désactivation de JavaScript Detections dans Cloudflare, voir `docs/deploiement-securite-2026-12.md`) :
     - `script-src 'self'` ;
     - `connect-src` limité à Nhost, Stripe, Open Food Facts et aux domaines des fonctions ;
     - `img-src` incluant le stockage Nhost ;
