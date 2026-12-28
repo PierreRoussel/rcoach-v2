@@ -33,7 +33,7 @@ test.describe('admin catalogue : catégories et collections', () => {
         await route.fulfill({ json: { data: { insert_catalog_categories_one: { slug: 'yoga', title_fr: 'Yoga' } } } })
         return
       }
-      await route.continue()
+      await route.fallback()
     })
 
     await loginWithLocalAccount(page, account!)

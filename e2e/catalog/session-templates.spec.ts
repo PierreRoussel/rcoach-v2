@@ -77,8 +77,17 @@ const fixtureRow = {
   source_workout_template_id: 'e2e-tpl-1',
 }
 
+/** Fiche des pages publiques : un slug réel du catalogue. */
+const publicRow = {
+  ...fixtureRow,
+  slug: 'full-body-debutant-30',
+  title_fr: 'Full body débutant — 30 min',
+  level: 'debutant',
+  duration_minutes: 30,
+}
+
 /** Catalogue figé côté GraphQL : contenu déterministe et aucun modèle créé sur le compte de test. */
-async function mockCatalogGraphql(page: Page) {
+async function mockCatalogGraphql(page: Page, row = fixtureRow) {
   await page.route(/graphql/, async (route) => {
     const body = route.request().postData() ?? ''
     if (body.includes('ListPublishedCatalogSessionTemplates')) {
@@ -87,7 +96,7 @@ async function mockCatalogGraphql(page: Page) {
           data: {
             catalog_session_templates: [
               {
-                ...fixtureRow,
+                ...row,
                 source_workout_template: {
                   workout_template_exercises: fixtureExercises.map((line) => ({
                     exercise: { muscle_group: line.exercise.muscle_group },
@@ -106,7 +115,7 @@ async function mockCatalogGraphql(page: Page) {
           data: {
             catalog_session_templates: [
               {
-                ...fixtureRow,
+                ...row,
                 source_workout_template: {
                   id: 'e2e-tpl-1',
                   name: FIXTURE_TITLE,
@@ -129,12 +138,13 @@ async function mockCatalogGraphql(page: Page) {
       })
       return
     }
-    await route.continue()
+    await route.fallback()
   })
 }
 
 test.describe('catalogue modèles de séance', () => {
   test('index public modeles-seance', async ({ page }) => {
+    await mockCatalogGraphql(page, publicRow)
     await page.goto('/modeles-seance')
     await prepareStablePage(page)
 
@@ -145,6 +155,7 @@ test.describe('catalogue modèles de séance', () => {
   })
 
   test('fiche SEO détail par slug', async ({ page }) => {
+    await mockCatalogGraphql(page, publicRow)
     await page.goto('/modeles-seance/full-body-debutant-30')
     await prepareStablePage(page)
 

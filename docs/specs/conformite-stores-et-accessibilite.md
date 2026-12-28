@@ -119,7 +119,7 @@ Module Wear (`android/wear/src/main/AndroidManifest.xml`) : `WAKE_LOCK`, `VIBRAT
 - **Description** : sur Android, l'achat Premium passe uniquement par Google Play Billing. L'état de l'abonnement reste synchronisé avec Google : renouvellement, annulation, remboursement, suspension, période de grâce.
 - **Critères d'acceptation** :
   - [ ] Aucun lien ni bouton vers le paiement Stripe n'apparaît dans l'application Android (`Capacitor.isNativePlatform()`). Test unitaire sur le composant de choix de paiement.
-  - [ ] Les Real-time Developer Notifications (Pub/Sub) sont reçues par une fonction qui appelle `apply_billing_subscription` pour gérer `SUBSCRIPTION_CANCELED`, `EXPIRED`, `REVOKED`, `ON_HOLD`, `IN_GRACE_PERIOD` et `RECOVERED`. Elles sont **absentes** aujourd'hui : un remboursement ou un impayé laisse Premium actif jusqu'à `current_period_end`, voire au-delà.
+  - [ ] Les Real-time Developer Notifications (Pub/Sub) sont reçues par une fonction qui appelle `apply_billing_subscription` pour gérer `SUBSCRIPTION_CANCELED`, `EXPIRED`, `REVOKED`, `ON_HOLD`, `IN_GRACE_PERIOD` et `RECOVERED`. Elles sont **absentes** aujourd'hui. À la place, le cron `play_sync_subscriptions` (toutes les 15 min, `functions/play-sync-subscriptions`) revérifie auprès de Google les abonnements proches de l'échéance ou expirés : renouvellement, impayé, pause et reprise sont couverts. Un remboursement en cours de période n'est vu qu'à l'approche de `current_period_end`.
   - [ ] L'écran d'offre affiche, avant l'achat : le prix TTC, la périodicité, la durée de l'essai, la date du premier prélèvement, le renouvellement automatique et la manière d'annuler.
   - [ ] Profil → Abonnement propose un lien profond vers la gestion de l'abonnement Play (`https://play.google.com/store/account/subscriptions?sku=…&package=com.rcoach.app`).
   - [ ] Test unitaire du handler RTDN sur chaque type de notification.
@@ -277,7 +277,7 @@ Module Wear (`android/wear/src/main/AndroidManifest.xml`) : `WAKE_LOCK`, `VIBRAT
 
 - **Priorité** : P1 | **Statut** : partiel — `public/_headers`
 - **Critères d'acceptation** :
-  - [ ] `Content-Security-Policy` avec liste explicite (**présente en Report-Only**, sans `report-to` : elle n'a aucun effet visible ; ajouter un point de collecte, observer une à deux semaines sur le web et l'APK, puis passer en mode bloquant) :
+  - [ ] `Content-Security-Policy` avec liste explicite (**présente en Report-Only**, sans violation propre à l'app ; mode bloquant possible après désactivation de JavaScript Detections dans Cloudflare, voir `docs/deploiement-securite-2026-12.md`) :
     - `script-src 'self'` ;
     - `connect-src` limité à Nhost, Stripe, Open Food Facts et aux domaines des fonctions ;
     - `img-src` incluant le stockage Nhost ;
@@ -324,8 +324,8 @@ Module Wear (`android/wear/src/main/AndroidManifest.xml`) : `WAKE_LOCK`, `VIBRAT
 - **Critères d'acceptation** :
   - [ ] Phase 2 déployée quelques semaines après la nouvelle APK, quand la Play Console montre que la grande majorité des installations actives l'utilise. **La branche `nightly/security-phase2` part d'un état antérieur** (`1c109ed7`) : il faut la remettre à jour sur l'état final avant de la déployer, sinon sa metadata ferait perdre le check `feed_posts.photo_file_id` et la metadata du catalogue d'aliments `rcoach` (fusion sans conflit constatée le 18/12/2026).
   - [ ] Ré-authentification récente exigée par `account-delete` ; `delete_my_account` retiré du rôle `user` en phase 2.
-  - [ ] « Restaurer » un client archivé ne rouvre plus son profil au coach (SPEC-COACH-002).
-  - [ ] Liens `mailto:` du bilan de la semaine et de « Qui a besoin de vous » : adresse encodée.
+  - [x] « Restaurer » un client archivé ne rouvre plus son profil au coach (SPEC-COACH-002).
+  - [x] Liens `mailto:` du bilan de la semaine et de « Qui a besoin de vous » : adresse encodée.
   - [ ] Archive d'export RGPD supprimée du cache Android à la déconnexion (`CacheFilePlugin.java`).
   - [ ] `foods` : les aliments personnels (`source = user`) ne sont plus lisibles par tous les comptes (préexistant, à cadrer avec la recherche « communauté »).
   - [ ] Contrôles de données par migration dédiée (amitiés `accepted` créées par le demandeur, exercices publics avec `created_by`, fiches Open Food Facts orphelines), jamais par SQL manuel.

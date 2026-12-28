@@ -1,10 +1,13 @@
 import type { BillingPeriod } from '@/lib/billing/product-ids'
 import {
-  billingPeriodFromPlayProductId,
   playProductIdForBillingPeriod,
   readPlayProductIds,
 } from '@/lib/billing/product-ids'
 import { verifyPlayPurchase } from '@/lib/billing/billing-api'
+import {
+  verifyAndFinishPlayTransaction,
+  type PlayTransaction,
+} from '@/lib/billing/play-transaction'
 
 type CdvStore = {
   ready(): Promise<void>
@@ -13,6 +16,8 @@ type CdvStore = {
   get(productId: string, platform: CdvPlatform): CdvProduct | undefined
   order(offer: CdvOffer): Promise<void>
   update(): Promise<void>
+  restorePurchases(): Promise<{ message?: string } | undefined>
+  readonly localTransactions: CdvTransaction[]
   when(): CdvStoreWhen
   error(callback: (error: unknown) => void): void
 }
@@ -35,14 +40,10 @@ type CdvProductDefinition = {
 }
 
 type CdvPlatform = 'google_play'
-type CdvTransaction = {
-  products: Array<{ id: string }>
+type CdvTransaction = PlayTransaction & {
   purchaseId?: string
   transactionId?: string
-  nativePurchase?: {
-    purchaseToken?: string
-  }
-  finish(): Promise<void>
+  isPending?: boolean
   verify(): Promise<void>
 }
 
@@ -140,20 +141,14 @@ async function getInitializedStore(): Promise<CdvStore> {
 
       store.when().approved(async (transaction) => {
         try {
-          const productId = transaction.products[0]?.id
-          const purchaseToken = transaction.nativePurchase?.purchaseToken
-          const billingPeriod = productId
-            ? billingPeriodFromPlayProductId(productId)
-            : null
-
-          if (productId && purchaseToken && billingPeriod && pendingAccessToken) {
-            await verifyPlayPurchase(pendingAccessToken, {
-              productId,
-              purchaseToken,
-            })
+          const verified = await verifyAndFinishPlayTransaction(
+            transaction,
+            pendingAccessToken,
+            verifyPlayPurchase,
+          )
+          if (!verified) {
+            return
           }
-
-          await transaction.finish()
           settlePendingVerification()
         } catch (error) {
           settlePendingVerification(
@@ -174,7 +169,10 @@ async function getInitializedStore(): Promise<CdvStore> {
       await store.update()
 
       return store
-    })()
+    })().catch((error: unknown) => {
+      storeInitPromise = null
+      throw error
+    })
   }
 
   return storeInitPromise
@@ -203,9 +201,34 @@ export async function purchasePlaySubscription(
 export async function restorePlayPurchases(accessToken: string): Promise<void> {
   pendingAccessToken = accessToken
   const store = await getInitializedStore()
-  const verification = waitForPurchaseVerification(8_000)
-  await store.update()
-  await verification
+  // `store.update()` est ignoré dans les 10 minutes suivant l'initialisation : on relit
+  // directement les achats de l'appareil.
+  const restoreError = await store.restorePurchases()
+  if (restoreError) {
+    throw new Error('Impossible de lire vos achats Google Play. Réessayez.')
+  }
+
+  let restored = false
+  let failure: unknown = null
+  for (const transaction of store.localTransactions) {
+    if (transaction.isPending) {
+      continue
+    }
+    try {
+      restored =
+        (await verifyAndFinishPlayTransaction(transaction, accessToken, verifyPlayPurchase)) ||
+        restored
+    } catch (error) {
+      failure = error
+    }
+  }
+
+  if (restored) {
+    return
+  }
+  throw failure instanceof Error
+    ? failure
+    : new Error('Aucun abonnement Google Play à restaurer sur cet appareil.')
 }
 
 export const PLAY_SUBSCRIPTIONS_URL = 'https://play.google.com/store/account/subscriptions'

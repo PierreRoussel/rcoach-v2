@@ -26,7 +26,10 @@ export function FeatureDetailCard({
           src={feature.imageSrc}
           alt=""
           className="mb-4 h-32 w-full rounded-xl bg-surface2 object-cover object-top"
+          width={386}
+          height={836}
           loading="lazy"
+          decoding="async"
         />
       ) : null}
 

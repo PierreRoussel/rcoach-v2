@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { loginWithLocalCoachAccount, readLocalCoachTestAccount } from '../helpers/auth'
+import { mockCoachPortfolio } from '../helpers/coach-portfolio'
 import { NHOST_GRAPHQL_URL } from '../helpers/stable'
 
 const coachAccount = readLocalCoachTestAccount()
@@ -13,6 +14,8 @@ test.describe('séances récentes des clients', () => {
   test.skip(!coachAccount, 'Pas de compte coach dans .local/test-account.md')
 
   test('une ligne ouvre la séance du client', async ({ page }) => {
+    // Sans client actif, la page affiche le premier lancement au lieu de l'activité.
+    await mockCoachPortfolio(page)
     await page.route(NHOST_GRAPHQL_URL, async (route) => {
       if (!route.request().postData()?.includes('ListClientWorkouts')) {
         await route.fallback()

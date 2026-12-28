@@ -120,8 +120,7 @@ export default async (req: FunctionRequest, res: FunctionResponse) => {
       }
     }
 
-    res.status(500).json({
-      error: error instanceof Error ? error.message : 'Enrichment failed.',
-    })
+    console.error('[enrich-exercise-content]', error)
+    res.status(500).json({ error: 'Enrichissement impossible pour le moment.' })
   }
 }

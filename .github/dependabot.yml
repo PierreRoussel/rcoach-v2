@@ -1,0 +1,52 @@
+# Mises à jour groupées, une fois par semaine. Les PR passent par la CI comme les autres.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Paris
+    open-pull-requests-limit: 4
+    groups:
+      npm-mineures:
+        patterns: ['*']
+        update-types: [minor, patch]
+    ignore:
+      # Code natif embarqué dans l'APK : rester sur 8.4.x tant que la nouvelle gestion des
+      # marges système (8.5+) n'a pas été essayée sur un téléphone (docs/exploitation.md).
+      - dependency-name: '@capacitor/android'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: '@capacitor/cli'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: '@capacitor/core'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Paris
+    open-pull-requests-limit: 2
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: gradle
+    directory: /android
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Paris
+    open-pull-requests-limit: 2
+    groups:
+      gradle-mineures:
+        patterns: ['*']
+        update-types: [minor, patch]
+    ignore:
+      # Version imposée par scripts/patch-android-agp.mjs : à monter à la main, avec le script.
+      - dependency-name: 'com.android.tools.build:gradle'

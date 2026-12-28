@@ -38,7 +38,7 @@ async function mockPagedCatalog(page: Page) {
       variables?: { muscleGroup?: string | null; limit?: number; offset?: number }
     }
     if (!body.query?.includes('list_public_exercises')) {
-      await route.continue()
+      await route.fallback()
       return
     }
     const muscleGroup = body.variables?.muscleGroup ?? null

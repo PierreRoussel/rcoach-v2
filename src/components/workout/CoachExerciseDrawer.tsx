@@ -59,6 +59,7 @@ export function CoachExerciseDrawer({
               alt=""
               className="aspect-[4/3] w-full rounded-[20px] object-cover"
               loading="lazy"
+              decoding="async"
             />
           ) : null}
           {overlay.coachComment ? (

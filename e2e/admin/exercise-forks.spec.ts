@@ -61,7 +61,7 @@ test.describe('admin catalogue : exercices modifiés', () => {
         })
         return
       }
-      await route.continue()
+      await route.fallback()
     })
 
     await loginWithLocalAccount(page, account!)

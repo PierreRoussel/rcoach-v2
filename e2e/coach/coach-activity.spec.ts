@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { loginWithLocalCoachAccount, readLocalCoachTestAccount } from '../helpers/auth'
-import { LEA_ID, LEA_WORKOUT_ID, mockCoachPortfolio } from '../helpers/coach-portfolio'
+import { LEA_ID, LEA_WORKOUT_ID, mockCoachPortfolio } from '../helpers/coach-activity-portfolio'
 
 const coachAccount = readLocalCoachTestAccount()
 

@@ -44,7 +44,7 @@ async function mockCatalog(page: Page) {
       await route.fulfill({ json: { data: { catalog_favorites: [] } } })
       return
     }
-    await route.continue()
+    await route.fallback()
   })
 }
 

@@ -34,7 +34,7 @@
 - **Critères d'acceptation** :
   - [ ] Aucune donnée de l'athlète n'est visible avant son acceptation. Couvert par la matrice de permissions `src/lib/permissions`.
   - [ ] Quand la relation se termine, les deux opt-in sont remis à `false` par un trigger.
-  - [ ] « Restaurer » un client parti (relation `archived` repassée en `pending`) ne doit plus rouvrir son profil au coach sans nouvel accord : trigger qui remet `athlete_id` à NULL (constat de la revue du 18/12, `docs/deploiement-securite-2026-12.md`, à valider côté produit).
+  - [x] « Restaurer » un client parti ne rouvre plus son profil au coach sans nouvel accord : trigger `coach_clients_restore_guard`, qui détache l'athlète jusqu'à sa nouvelle acceptation (migration `1766300100000_coach_client_restore_guard`).
 
 ### SPEC-COACH-003 — Portefeuille clients et tableau de bord
 

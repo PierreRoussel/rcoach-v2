@@ -3,7 +3,7 @@ import { hasRequiredScopes } from '../scopes.ts'
 import { getTool, listToolDescriptors } from '../tools/registry.ts'
 import { writeAuditLog } from '../audit.ts'
 import { consumePersistentRateLimit } from '../rate-limit.ts'
-import { BoundsError } from '../bounds.ts'
+import { BoundsError, toBusinessError } from '../bounds.ts'
 import {
   getIdempotentResponse,
   saveIdempotentResponse,
@@ -106,9 +106,14 @@ export async function handleMcpJsonRpc(
       }
 
       results.push(errorResult(id, -32601, `Method not found: ${method}`))
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Internal error'
+    } catch (caught) {
+      const error = toBusinessError(caught)
+      // Seules les erreurs métier (bornes, droits, quota) sont lisibles par l'agent.
       const isBounds = error instanceof BoundsError
+      if (!isBounds) console.error('[mcp] tool', error)
+      const message = isBounds
+        ? error.message
+        : 'Erreur interne du tool. Vérifiez les arguments, puis réessayez.'
       results.push({
         jsonrpc: '2.0',
         id,
@@ -116,7 +121,6 @@ export async function handleMcpJsonRpc(
           content: [{ type: 'text', text: message }],
           isError: true,
         },
-        ...(isBounds ? {} : {}),
       })
     }
   }

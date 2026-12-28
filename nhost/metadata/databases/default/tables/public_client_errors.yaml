@@ -1,0 +1,4 @@
+table:
+  name: client_errors
+  schema: public
+# Aucune permission de rôle : écrit par `client-error`, lu par `admin-kpi` (admin secret).
