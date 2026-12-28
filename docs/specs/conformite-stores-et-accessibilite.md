@@ -324,8 +324,8 @@ Module Wear (`android/wear/src/main/AndroidManifest.xml`) : `WAKE_LOCK`, `VIBRAT
 - **Critères d'acceptation** :
   - [ ] Phase 2 déployée quelques semaines après la nouvelle APK, quand la Play Console montre que la grande majorité des installations actives l'utilise. **La branche `nightly/security-phase2` part d'un état antérieur** (`1c109ed7`) : il faut la remettre à jour sur l'état final avant de la déployer, sinon sa metadata ferait perdre le check `feed_posts.photo_file_id` et la metadata du catalogue d'aliments `rcoach` (fusion sans conflit constatée le 18/12/2026).
   - [ ] Ré-authentification récente exigée par `account-delete` ; `delete_my_account` retiré du rôle `user` en phase 2.
-  - [ ] « Restaurer » un client archivé ne rouvre plus son profil au coach (SPEC-COACH-002).
-  - [ ] Liens `mailto:` du bilan de la semaine et de « Qui a besoin de vous » : adresse encodée.
+  - [x] « Restaurer » un client archivé ne rouvre plus son profil au coach (SPEC-COACH-002).
+  - [x] Liens `mailto:` du bilan de la semaine et de « Qui a besoin de vous » : adresse encodée.
   - [ ] Archive d'export RGPD supprimée du cache Android à la déconnexion (`CacheFilePlugin.java`).
   - [ ] `foods` : les aliments personnels (`source = user`) ne sont plus lisibles par tous les comptes (préexistant, à cadrer avec la recherche « communauté »).
   - [ ] Contrôles de données par migration dédiée (amitiés `accepted` créées par le demandeur, exercices publics avec `created_by`, fiches Open Food Facts orphelines), jamais par SQL manuel.
