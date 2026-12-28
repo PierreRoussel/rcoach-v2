@@ -37,6 +37,13 @@ import {
 } from '@/lib/nutrition/ai-entry/analyze-meal-text'
 import { AI_MEAL_PHOTO_NOTE_MAX_LENGTH, AI_MEAL_TEXT_MAX_LENGTH } from '@/lib/nutrition/ai-entry/contract'
 import {
+  captureMealPhoto,
+  isMealCameraSupported,
+  mealCameraErrorMessage,
+  openMealCamera,
+  stopMealCamera,
+} from '@/lib/nutrition/ai-entry/meal-camera'
+import {
   buildAddedFatMatch,
   setMatchFood,
   setMatchGrams,
@@ -99,6 +106,12 @@ export function AiMealEntrySheet({
   const [isEnlarged, setIsEnlarged] = useState(false)
   const cameraInputRef = useRef<HTMLInputElement>(null)
   const galleryInputRef = useRef<HTMLInputElement>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const [stream, setStream] = useState<MediaStream | null>(null)
+  const [isCameraReady, setIsCameraReady] = useState(false)
+  const [isOpeningCamera, setIsOpeningCamera] = useState(false)
+  const [isCameraBlocked, setIsCameraBlocked] = useState(false)
+  const [isFromCamera, setIsFromCamera] = useState(false)
 
   const usage = useAiMealUsageToday(open && isOnline && !isPhoto)
   const photoQuota = useMealPhotoQuota(open && isOnline && isPhoto)
@@ -126,8 +139,22 @@ export function AiMealEntrySheet({
     return () => URL.revokeObjectURL(photoUrl)
   }, [photoUrl])
 
+  // La caméra s'éteint dès que la photo est prise ou que l'écran se ferme.
+  useEffect(() => {
+    if (!stream) return
+    const handleEnded = () => setStream(null)
+    const tracks = stream.getVideoTracks()
+    tracks.forEach((track) => track.addEventListener('ended', handleEnded))
+    return () => {
+      tracks.forEach((track) => track.removeEventListener('ended', handleEnded))
+      stopMealCamera(stream)
+    }
+  }, [stream])
+
   function resetPhoto() {
     setPhoto(null)
+    setStream(null)
+    setIsCameraBlocked(false)
     setNote('')
     setIsEnlarged(false)
   }
@@ -144,13 +171,51 @@ export function AiMealEntrySheet({
     onOpenChange(next)
   }
 
+  function showPhoto(file: File, fromCamera: boolean) {
+    setMessage(null)
+    setStream(null)
+    setIsFromCamera(fromCamera)
+    setPhoto({ file, url: URL.createObjectURL(file), rotation: 0 })
+  }
+
   function handlePhotoFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     // Vidé pour pouvoir reprendre le même fichier.
     event.target.value = ''
-    if (!file) return
+    if (file) showPhoto(file, false)
+  }
+
+  async function openCamera() {
+    // Caméra en direct impossible ou déjà refusée : appareil photo du téléphone, ou fichiers.
+    if (!isMealCameraSupported() || isCameraBlocked) {
+      cameraInputRef.current?.click()
+      return
+    }
     setMessage(null)
-    setPhoto({ file, url: URL.createObjectURL(file), rotation: 0 })
+    setIsCameraReady(false)
+    setIsOpeningCamera(true)
+    const session = photoSessionRef.current
+    try {
+      const opened = await openMealCamera()
+      if (session !== photoSessionRef.current) {
+        stopMealCamera(opened)
+        return
+      }
+      setStream(opened)
+    } catch (error) {
+      if (session !== photoSessionRef.current) return
+      setIsCameraBlocked(true)
+      setMessage({ text: mealCameraErrorMessage(error), variant: 'error' })
+    } finally {
+      setIsOpeningCamera(false)
+    }
+  }
+
+  async function takePhoto() {
+    const video = videoRef.current
+    const session = photoSessionRef.current
+    const file = video ? await captureMealPhoto(video) : null
+    if (file && session === photoSessionRef.current) showPhoto(file, true)
   }
 
   function updateMatch(key: string, update: (match: AiMealMatch) => AiMealMatch) {
@@ -290,6 +355,7 @@ export function AiMealEntrySheet({
               onRetake={() => {
                 setMessage(null)
                 setPhoto(null)
+                if (isFromCamera) void openCamera()
               }}
             />
           ) : undefined
@@ -319,9 +385,15 @@ export function AiMealEntrySheet({
               </Button>
             ) : (
               <div className="space-y-3">
-                <Button type="button" variant="pill" onClick={() => cameraInputRef.current?.click()}>
+                <Button
+                  type="button"
+                  variant="pill"
+                  disabled={isOpeningCamera || (stream !== null && !isCameraReady)}
+                  onClick={() => void (stream ? takePhoto() : openCamera())}
+                  data-testid="ai-meal-photo-shutter"
+                >
                   <Camera className="size-5" aria-hidden />
-                  Prendre une photo
+                  {isOpeningCamera ? 'Ouverture…' : stream ? 'Capturer' : 'Prendre une photo'}
                 </Button>
                 <Button
                   type="button"
@@ -388,8 +460,12 @@ export function AiMealEntrySheet({
                 </div>
               ) : (
                 <AiMealViewfinder
-                  disabled={quotaReached}
-                  onOpenCamera={() => cameraInputRef.current?.click()}
+                  disabled={quotaReached || isOpeningCamera || (stream !== null && !isCameraReady)}
+                  stream={stream}
+                  videoRef={videoRef}
+                  onOpenCamera={() => void openCamera()}
+                  onReady={() => setIsCameraReady(true)}
+                  onCapture={() => void takePhoto()}
                 />
               )}
               <input
