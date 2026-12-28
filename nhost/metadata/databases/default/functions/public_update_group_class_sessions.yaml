@@ -1,0 +1,7 @@
+function:
+  name: update_group_class_sessions
+  schema: public
+configuration:
+  exposed_as: mutation
+permissions:
+  - role: user

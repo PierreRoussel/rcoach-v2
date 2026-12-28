@@ -1,0 +1,7 @@
+function:
+  name: remove_group_class_participant
+  schema: public
+configuration:
+  exposed_as: mutation
+permissions:
+  - role: user

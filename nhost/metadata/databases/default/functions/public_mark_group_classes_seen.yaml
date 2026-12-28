@@ -1,0 +1,7 @@
+function:
+  name: mark_group_classes_seen
+  schema: public
+configuration:
+  exposed_as: mutation
+permissions:
+  - role: user

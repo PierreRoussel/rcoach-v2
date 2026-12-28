@@ -19,6 +19,6 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts', 'functions/_billing/**/*.test.ts', 'functions/_session-import/**/*.test.ts', 'functions/_meal-text/**/*.test.ts', 'functions/_meal-photo/**/*.test.ts', 'functions/_coach/**/*.test.ts', 'functions/_agent/**/*.test.ts', 'functions/_account/**/*.test.ts', 'functions/_exercise/**/*.test.ts', 'functions/_funnel/**/*.test.ts', 'functions/_errors/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'functions/_billing/**/*.test.ts', 'functions/_session-import/**/*.test.ts', 'functions/_meal-text/**/*.test.ts', 'functions/_meal-photo/**/*.test.ts', 'functions/_coach/**/*.test.ts', 'functions/_agent/**/*.test.ts', 'functions/_account/**/*.test.ts', 'functions/_exercise/**/*.test.ts', 'functions/_funnel/**/*.test.ts', 'functions/_errors/**/*.test.ts', 'functions/_group-class/**/*.test.ts'],
   },
 })

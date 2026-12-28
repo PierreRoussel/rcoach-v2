@@ -1,0 +1,7 @@
+function:
+  name: check_in_with_qr
+  schema: public
+configuration:
+  exposed_as: mutation
+permissions:
+  - role: user

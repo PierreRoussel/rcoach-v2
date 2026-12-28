@@ -1,0 +1,7 @@
+function:
+  name: cancel_group_class_booking
+  schema: public
+configuration:
+  exposed_as: mutation
+permissions:
+  - role: user

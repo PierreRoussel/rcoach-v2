@@ -127,6 +127,8 @@ insert_permissions:
         - program_session_id
         - coach_prescription_id
         - client_id
+        # Arbitré par le trigger workouts_link_group_class. Jamais lisible ici : amis et coachs lisent workouts.
+        - group_class_session_id
 update_permissions:
   - role: user
     permission:
