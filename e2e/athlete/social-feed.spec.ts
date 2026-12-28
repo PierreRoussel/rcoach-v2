@@ -124,7 +124,7 @@ async function mockFeed(
       await route.fulfill({ json: { data: { feed_posts: state.posts } } })
       return
     }
-    await route.continue()
+    await route.fallback()
   })
 
   return state
@@ -248,7 +248,7 @@ test.describe('fil Social', () => {
         await route.fulfill({ json: { data: { [key]: [] } } })
         return
       }
-      await route.continue()
+      await route.fallback()
     })
     await loginWithLocalAccount(page, account!)
     await page.goto('/app/friends')
@@ -362,7 +362,8 @@ test.describe('fil Social', () => {
     expect(order).toEqual(['coach-post', 'feed-post'])
   })
 
-  test('fin de séance : rien n’est publié sans action, puis publication manuelle', async ({
+  // `?previewRecap` n'existe que sur le serveur de développement.
+  test('fin de séance : rien n’est publié sans action, puis publication manuelle @serveur-dev', async ({
     page,
   }) => {
     const feed = await mockFeed(page, [], [], { ownPostLookupEmpty: true })

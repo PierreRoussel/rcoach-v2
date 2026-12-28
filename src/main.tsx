@@ -1,3 +1,6 @@
+// En tête : règle Zod avant le premier `parse` (CSP sans unsafe-eval).
+import '@/lib/security/zod-jitless'
+
 import { QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider, createRouter } from '@tanstack/react-router'
 import { StrictMode } from 'react'
@@ -6,6 +9,7 @@ import { HelmetProvider } from 'react-helmet-async'
 
 import { RouteErrorFallback } from '@/components/app/RouteErrorFallback'
 import { ThemeProvider } from '@/design-system'
+import { installClientErrorReporting } from '@/lib/monitoring/client-error-reporter'
 import { AuthProvider } from '@/lib/nhost/AuthProvider'
 import { queryClient } from '@/lib/query-client'
 import {
@@ -50,6 +54,9 @@ const router = createRouter({
         },
       }),
 })
+
+// Modèle de la route (`/app/workout/$id`), jamais l'adresse réelle.
+installClientErrorReporting(() => router.state.matches.at(-1)?.routeId ?? '')
 
 // Chunks de la page demandée téléchargés pendant les gardes d'auth (et non après).
 const initialRouteChunks = preloadInitialRouteChunks(router)

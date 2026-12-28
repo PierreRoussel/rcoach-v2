@@ -3,6 +3,8 @@ import path from 'node:path'
 
 import type { Page } from '@playwright/test'
 
+import { guardRemoteWrites } from './write-guard'
+
 export type LocalTestAccount = {
   email: string
   password: string
@@ -18,6 +20,18 @@ export function readEnvTestAccount(env: NodeJS.ProcessEnv = process.env): LocalT
   const password = env.RCOACH_E2E_PASSWORD?.trim()
   if (!email || !password) return null
   return { email, password }
+}
+
+/**
+ * Compte coach via variables d'environnement : `RCOACH_E2E_COACH_EMAIL` / `_PASSWORD`,
+ * sinon le compte `RCOACH_E2E_EMAIL` / `_PASSWORD` (rôle « both »). Un couple coach
+ * incomplet n'est jamais mélangé avec l'autre compte.
+ */
+export function readEnvCoachTestAccount(env: NodeJS.ProcessEnv = process.env): LocalCoachTestAccount | null {
+  const email = env.RCOACH_E2E_COACH_EMAIL?.trim()
+  const password = env.RCOACH_E2E_COACH_PASSWORD?.trim()
+  if (email && password) return { email, password }
+  return readEnvTestAccount(env)
 }
 
 /**
@@ -44,10 +58,15 @@ export function readLocalTestAccount(
   return { email: email.trim(), password: password.trim() }
 }
 
-/** Coach ERP e2e — optional dedicated rows, else same as athlete test account. */
+/**
+ * Compte coach e2e : variables d'environnement d'abord, sinon les lignes « coach » de
+ * `.local/test-account.md`, sinon le compte athlète du même fichier.
+ */
 export function readLocalCoachTestAccount(
   cwd = process.cwd(),
 ): LocalCoachTestAccount | null {
+  const fromEnv = readEnvCoachTestAccount()
+  if (fromEnv) return fromEnv
   const filePath = path.join(cwd, ACCOUNT_RELATIVE)
   if (!fs.existsSync(filePath)) return null
 
@@ -150,6 +169,7 @@ export async function loginWithCachedSession(
   page: Page,
   account: LocalTestAccount,
 ): Promise<void> {
+  await guardRemoteWrites(page)
   await suppressTrialReminders(page)
   const cached = readCachedSession(account.email)
   if (cached) {
@@ -206,6 +226,7 @@ export async function submitLogin(
   account: LocalTestAccount,
   attempts = 6,
 ): Promise<void> {
+  await guardRemoteWrites(page)
   if (!/\/auth\/login/.test(page.url())) await page.goto('/auth/login')
   await page.locator('#email').fill(account.email)
   await page.locator('#password').fill(account.password)

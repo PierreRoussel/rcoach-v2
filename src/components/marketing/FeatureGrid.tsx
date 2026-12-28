@@ -31,7 +31,10 @@ export function FeatureGrid({ features, title, description, className }: Feature
                 src={feature.imageSrc}
                 alt=""
                 className="mb-4 h-28 w-full rounded-xl border border-border/60 object-cover"
+                width={386}
+                height={836}
                 loading="lazy"
+                decoding="async"
               />
             ) : null}
             <h3 className="font-display text-lg font-black">{feature.title}</h3>

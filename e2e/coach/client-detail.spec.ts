@@ -4,7 +4,7 @@ import {
   loginWithLocalCoachAccount,
   readLocalCoachTestAccount,
 } from '../helpers/auth'
-import { forceCoachClientSharing } from '../helpers/coach-sharing'
+import { mockCoachPortfolio } from '../helpers/coach-portfolio'
 import { dismissAccountDialogs, prepareStablePage } from '../helpers/stable'
 
 const coachAccount = readLocalCoachTestAccount()
@@ -18,7 +18,7 @@ test.describe('coach : dashboard et fiche client', () => {
   test('le dashboard liste les clients et ouvre la fiche détaillée', async ({ page }) => {
     test.skip(!coachAccount, 'Pas de compte coach dans .local/test-account.md')
     // Opt-in athlète : on simule un partage complet pour afficher les tuiles santé.
-    await forceCoachClientSharing(page, { share_body_metrics: true, share_nutrition: true })
+    await mockCoachPortfolio(page, { client: { share_body_metrics: true, share_nutrition: true } })
     await prepareStablePage(page)
     await loginWithLocalCoachAccount(page, coachAccount!)
     await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
@@ -28,7 +28,6 @@ test.describe('coach : dashboard et fiche client', () => {
     await expect(page.getByRole('heading', { name: 'Mes clients' })).toBeVisible()
     // La ligne « Moi-même » (profil sportif du coach) n'est pas une fiche client.
     const row = page.getByTestId('coach-portfolio-row').filter({ hasNotText: 'Moi-même' }).first()
-    test.skip((await row.count()) === 0, 'Aucun client actif sur le compte coach')
     await row.click()
 
     await expect(page).toHaveURL(/\/coach\/clients\/[^/]+$/)

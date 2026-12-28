@@ -14,12 +14,21 @@
   transform: translate3d(0, 36px, 0);
 }
 
-.mkt-reveal--left {
-  transform: translate3d(-28px, 18px, 0);
+/* Déplacement latéral dès `md` seulement : sur mobile, les 28 px dépassaient la marge
+   de 20 px et élargissaient la page de 8 px tant que la section n'était pas apparue. */
+.mkt-reveal--left,
+.mkt-reveal--right {
+  transform: translate3d(0, 18px, 0);
 }
 
-.mkt-reveal--right {
-  transform: translate3d(28px, 18px, 0);
+@media (min-width: 768px) {
+  .mkt-reveal--left {
+    transform: translate3d(-28px, 18px, 0);
+  }
+
+  .mkt-reveal--right {
+    transform: translate3d(28px, 18px, 0);
+  }
 }
 
 .mkt-reveal--scale {

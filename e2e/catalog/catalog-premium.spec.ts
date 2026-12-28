@@ -99,7 +99,7 @@ async function mockCatalog(page: Page, premium: boolean) {
       })
       return
     }
-    await route.continue()
+    await route.fallback()
   })
 }
 

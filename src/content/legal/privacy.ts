@@ -31,6 +31,11 @@ export const privacyPolicyDocument: LegalDocument = {
         `Technique : jetons de session, préférences d’affichage, logs techniques limités.`,
         // À valider DPO : mesure d'audience sans identifiant (src/lib/analytics/funnel.ts).
         `Mesure de l’arrivée dans l’application : RCoach compte, une fois par installation, les étapes franchies (première ouverture, tentative de connexion, connexion, présentation, première séance, premier repas) et la plateforme (Android ou web). Votre appareil retient les étapes déjà comptées ; nos serveurs n’enregistrent que des totaux par jour, sans identifiant de compte ou d’appareil ni adresse IP. Ces totaux ne sont ni partagés ni utilisés pour la publicité. La mesure est désactivée si votre navigateur envoie un signal « Do Not Track » ou « Global Privacy Control ».`,
+        // À valider DPO : suivi des erreurs (function client-error).
+        `Erreurs techniques : quand l’application rencontre une erreur imprévue, elle nous envoie un message d’erreur nettoyé, l’écran concerné, la version et la plateforme (Android ou web). Nous n’enregistrons ni identifiant de compte ou d’appareil, ni adresse IP, et l’application masque les textes cités, les nombres et les adresses e-mail. Les erreurs identiques sont regroupées et supprimées après 30 jours sans nouvelle occurrence, au plus tard à l’enregistrement ou à la consultation suivante. Cet envoi est désactivé si votre navigateur envoie un signal « Do Not Track » ou « Global Privacy Control ».`,
+        // À valider DPO : Cloudflare Web Analytics, activé dans Cloudflare Pages. L'adresse de page peut contenir
+        // un identifiant technique (ex. fiche d'un client coach). Faits : developers.cloudflare.com/web-analytics.
+        `Mesure d’audience du site : sur rcoach.fr et l’application web, Cloudflare Web Analytics relève les pages vues (adresse de la page sans ses paramètres, page d’origine), le pays, le type d’appareil, le navigateur, le système d’exploitation et les temps de chargement. D’après Cloudflare, cette mesure n’utilise ni cookie ni stockage local et ne cherche pas à reconnaître les visiteurs à partir de leur adresse IP ou de leur navigateur. Elle ne sert pas à la publicité.`,
       ],
       links: [{ label: 'Données Health Connect : détail et révocation', path: LEGAL_PATHS.healthConnect }],
     },
@@ -46,7 +51,7 @@ export const privacyPolicyDocument: LegalDocument = {
         // À valider DPO, comme ci-dessus : usage ajouté par SPEC-ATH-025.
         `Récap de la semaine (exécution du contrat) : vos séances, vos repas et vos pesées servent à résumer votre semaine. Le calcul se fait sur votre appareil et son résultat n’est pas enregistré sur nos serveurs. L’image que vous choisissez de partager ne contient ni votre poids ni vos calories ; vos jours de repas suivis et vos protéines moyennes n’y figurent que si vous le choisissez à ce partage.`,
         `Abonnement Premium (exécution du contrat) : essai, facturation, gestion de l’abonnement.`,
-        `Amélioration et sécurité (intérêt légitime) : prévention des abus, support, fiabilité, mesure anonyme de l’arrivée dans l’application.`,
+        `Amélioration et sécurité (intérêt légitime) : prévention des abus, support, fiabilité, mesure anonyme de l’arrivée dans l’application, mesure d’audience et de rapidité du site (Cloudflare Web Analytics).`,
         `Consentement : connexion Google, Health Connect, notifications si vous les activez.`,
         `Fonctions IA (exécution du contrat, à votre initiative) : extraire une séance d’un texte, d’une photo ou d’un tableur, et estimer les valeurs nutritionnelles d’un repas décrit en texte libre ou pris en photo.`,
         `Obligations légales : conservation des données de facturation le cas échéant.`,
@@ -57,13 +62,16 @@ export const privacyPolicyDocument: LegalDocument = {
       title: '4. Sous-traitants',
       paragraphs: [
         `Nhost (authentification, base de données, fonctions) — région UE configurée pour le projet.`,
-        `Cloudflare Pages (hébergement web/PWA).`,
+        // À valider DPO : mesure d'audience Cloudflare Web Analytics (static.cloudflareinsights.com).
+        `Cloudflare, Inc. (États-Unis) — hébergement web/PWA (Cloudflare Pages) et mesure d’audience du site (Cloudflare Web Analytics). La mesure repose sur un script chargé depuis static.cloudflareinsights.com ; comme pour toute requête web, Cloudflare reçoit l’adresse IP de votre appareil.`,
         `Google (connexion OAuth, Google Play Billing sur Android, Health Connect si activé).`,
         `Stripe (paiement web, le cas échéant).`,
         `Open Food Facts (recherche de produits alimentaires — données de recherche, pas d’identité directe).`,
         `wger (catalogue d’exercices open source) — consulté par nos serveurs pour compléter la fiche d’un exercice (description, images, vidéos) ; seul l’identifiant de l’exercice est transmis, aucune donnée personnelle.`,
         // À valider DPO : image de profil par défaut attribuée par Nhost Auth (SPEC-RGPD-007).
         `Gravatar (Automattic Inc., États-Unis) — image de profil par défaut des comptes créés par email : le service d’authentification associe au compte une adresse d’image Gravatar calculée à partir d’une empreinte (hachage MD5) de l’adresse email. Votre appareil, et celui des personnes qui voient votre profil (amis, coach), télécharge cette image depuis Gravatar.`,
+        // À valider DPO : moteur de lecture d'étiquette (tesseract.js), appel déjà existant mais non déclaré.
+        `jsDelivr (réseau de diffusion de fichiers) — uniquement lorsque vous photographiez une étiquette nutritionnelle : votre appareil télécharge le moteur de lecture de texte depuis ce service, qui reçoit alors votre adresse IP. La photo est analysée sur votre appareil et n’est pas envoyée.`,
         // À valider DPO : sous-traitant d'envoi d'emails (functions/_coach/invite-email.ts).
         `Resend (envoi des emails transactionnels, États-Unis) — invitations envoyées par un coach et notifications au coach (acceptation d’une invitation, fin d’un suivi). Données transmises : adresse email du destinataire et contenu du message, qui contient le nom affiché du coach ou de l’athlète concerné.`,
         `Anthropic PBC (modèles d’IA Claude, États-Unis) — uniquement lorsque vous utilisez l’import de séance par IA ou la saisie de repas par IA (texte ou photo). Données transmises : le contenu que vous soumettez (texte, photos de séance ou de repas sans leurs métadonnées de localisation, contenu du tableur) ; ni votre email ni votre nom ne sont envoyés. Finalité : extraire la séance ou estimer le repas, résultat renvoyé immédiatement. Selon les conditions commerciales d’Anthropic, ces données ne servent pas à entraîner ses modèles et ne sont conservées que pour une durée limitée à des fins de sécurité. Transfert hors UE encadré par les clauses contractuelles types de la Commission européenne. RCoach ne conserve pas les photos soumises ; seuls la séance ou le repas que vous validez et un compteur d’usage (date, type, modèle, volume et coût de l’analyse) sont enregistrés.`,
@@ -76,6 +84,7 @@ export const privacyPolicyDocument: LegalDocument = {
         `Données de compte et d’activité : tant que le compte est actif.`,
         `Après suppression du compte : suppression ou anonymisation sous 30 jours, sauf obligation légale contraire.`,
         `Données de facturation : selon les obligations comptables applicables.`,
+        `Mesure d’audience du site (Cloudflare Web Analytics) : mesures détaillées conservées 7 jours par Cloudflare, puis réduites à un échantillon d’environ 10 %.`,
         `Journaux techniques : durée limitée (quelques semaines à quelques mois).`,
       ],
     },

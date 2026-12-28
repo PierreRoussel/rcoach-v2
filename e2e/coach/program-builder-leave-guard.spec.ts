@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { loginWithLocalCoachAccount, readLocalCoachTestAccount } from '../helpers/auth'
+import { mockCoachPortfolio } from '../helpers/coach-portfolio'
 import { prepareStablePage } from '../helpers/stable'
 
 const coachAccount = readLocalCoachTestAccount()
@@ -11,6 +12,7 @@ function isNarrow(page: Page) {
 
 /** Pose une séance du premier modèle coach sur le jour sélectionné. */
 async function placeOneSession(page: Page) {
+  await mockCoachPortfolio(page)
   await loginWithLocalCoachAccount(page, coachAccount!)
   await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
   await page.goto('/coach/programs/new')
@@ -23,10 +25,7 @@ async function placeOneSession(page: Page) {
   }
   // Onglet « Toutes » = modèles du coach (le catalogue importerait un modèle en base).
   const addButtons = page.getByRole('button', { name: /^Ajouter .+ au jour$/ })
-  await expect(
-    addButtons.first().or(page.getByText('Aucun modèle. Créez-en un avec le bouton Créer.')),
-  ).toBeVisible({ timeout: 30_000 })
-  test.skip((await addButtons.count()) === 0, 'Aucun modèle coach sur le compte de test')
+  await expect(addButtons.first()).toBeVisible({ timeout: 30_000 })
   await addButtons.first().click()
   if (isNarrow(page)) {
     await page.keyboard.press('Escape')

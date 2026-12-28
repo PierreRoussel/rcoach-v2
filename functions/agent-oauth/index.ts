@@ -3,6 +3,8 @@ import {
   readJsonBody,
   readUserIdFromAccessToken,
 } from '../_billing/auth.ts'
+import { clientIpRateLimitKey } from '../_agent/client-ip.ts'
+import { consumePersistentRateLimit } from '../_agent/rate-limit.ts'
 import { applyFunctionCors, handleFunctionCorsPreflight } from '../_shared/cors.ts'
 import {
   buildAuthorizationServerMetadata,
@@ -43,11 +45,26 @@ function setHeader(res: FunctionResponse, name: string, value: string) {
   else res.set?.(name, value)
 }
 
+function rejectTooManyRequests(res: FunctionResponse) {
+  res.status(429).json({
+    error: 'temporarily_unavailable',
+    error_description: 'Trop de demandes, réessayez plus tard.',
+  })
+}
+
 export default async function handler(req: FunctionRequest, res: FunctionResponse) {
   if (handleFunctionCorsPreflight(req, res)) return
   applyFunctionCors(req, res)
 
   try {
+    // Large : Claude et ChatGPT échangent les codes de tous leurs utilisateurs depuis
+    // quelques adresses de serveurs.
+    const ipKey = clientIpRateLimitKey('agent-oauth', req.headers)
+    if (ipKey && !(await consumePersistentRateLimit(ipKey, { limit: 600, windowMs: 60_000 })).ok) {
+      rejectTooManyRequests(res)
+      return
+    }
+
     const view = readQuery(req, 'view') ?? readQuery(req, 'metadata')
 
     if (req.method === 'GET') {
@@ -105,6 +122,15 @@ export default async function handler(req: FunctionRequest, res: FunctionRespons
       const userId = await readUserIdFromAccessToken(session)
       if (!userId) {
         res.status(401).json({ error: 'unauthorized' })
+        return
+      }
+
+      const rate = await consumePersistentRateLimit(`agent-oauth-code:${userId}`, {
+        limit: 30,
+        windowMs: 60 * 60_000,
+      })
+      if (!rate.ok) {
+        rejectTooManyRequests(res)
         return
       }
 
@@ -166,7 +192,7 @@ export default async function handler(req: FunctionRequest, res: FunctionRespons
     console.error('[agent-oauth]', error)
     res.status(500).json({
       error: 'server_error',
-      error_description: error instanceof Error ? error.message : 'Erreur OAuth',
+      error_description: 'Erreur serveur OAuth. Réessayez.',
     })
   }
 }

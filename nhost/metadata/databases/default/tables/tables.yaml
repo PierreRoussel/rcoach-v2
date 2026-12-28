@@ -80,3 +80,4 @@
 - "!include public_roadmap_comments.yaml"
 - "!include public_roadmap_submissions.yaml"
 - "!include public_app_funnel_daily.yaml"
+- "!include public_client_errors.yaml"

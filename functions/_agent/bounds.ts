@@ -42,3 +42,19 @@ export class BoundsError extends Error {
     this.name = 'BoundsError'
   }
 }
+
+const DATABASE_BUSINESS_ERRORS: Array<[marker: string, status: number, message: string]> = [
+  ['free_template_cap_reached', 403, 'Limite de modèles du forfait gratuit atteinte.'],
+  ['free_active_program_cap_reached', 403, 'Limite de programmes actifs du forfait gratuit atteinte.'],
+  ['program_session_done', 409, 'Séance déjà réalisée, modification impossible.'],
+]
+
+/**
+ * Refus métier levés par un trigger SQL (forfait gratuit, séance faite) : l'agent doit les
+ * lire. Toute autre erreur reste telle quelle et ne sort que dans les journaux serveur.
+ */
+export function toBusinessError(error: unknown): unknown {
+  if (error instanceof BoundsError || !(error instanceof Error)) return error
+  const known = DATABASE_BUSINESS_ERRORS.find(([marker]) => error.message.includes(marker))
+  return known ? new BoundsError(known[1], known[2]) : error
+}

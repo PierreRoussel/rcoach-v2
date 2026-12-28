@@ -43,15 +43,20 @@ const LAST_PERFORMANCE_ROW = {
   ],
 }
 
-async function mockLastPerformance(page: Page) {
+type PerformanceRequest = { query?: string; variables?: { userId?: string } }
+
+async function mockLastPerformance(page: Page): Promise<PerformanceRequest[]> {
+  const requests: PerformanceRequest[] = []
   await page.route(/graphql\.[a-z0-9-]+\.nhost\.run\/v1/, async (route) => {
-    const body = route.request().postDataJSON() as { query?: string } | null
+    const body = route.request().postDataJSON() as PerformanceRequest | null
     if (body?.query?.includes('GetLastExercisePerformance')) {
+      requests.push(body)
       await route.fulfill({ json: { data: { workout_exercises: [LAST_PERFORMANCE_ROW] } } })
       return
     }
     await route.fallback()
   })
+  return requests
 }
 
 function draftWith(exercise: CatalogExercise) {
@@ -93,13 +98,21 @@ test.describe('indice de surcharge progressive en séance active', () => {
     await dismissAccountDialogs(page)
     const exercise = await captureCatalogExercise(page)
 
-    await mockLastPerformance(page)
+    const performanceRequests = await mockLastPerformance(page)
     await writeActiveDraft(page, draftWith(exercise))
     await page.goto('/app/workout/active')
     await prepareStablePage(page)
     await dismissAccountDialogs(page)
 
     await expect(page.getByText(/Plafond atteint — \+2\.?5 kg à 7 reps/)).toBeVisible()
+
+    // Amis et athlètes coachés sont lisibles : la requête doit viser la personne connectée.
+    expect(performanceRequests.length).toBeGreaterThan(0)
+    for (const request of performanceRequests) {
+      expect(request.query).toContain('user_id: { _eq: $userId }')
+      expect(request.variables?.userId).toMatch(/^[0-9a-f-]{36}$/)
+    }
+
     await page.getByRole('button', { name: 'Appliquer', exact: true }).click()
 
     const expected = [
