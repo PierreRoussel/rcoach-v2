@@ -74,6 +74,16 @@ export async function restorePremiumPurchases(nhost: NhostClient): Promise<void>
   throw new Error('Restauration indisponible sur cette plateforme.')
 }
 
+/** Resynchronisation silencieuse au démarrage de l'app Android. `false` si sans objet. */
+export async function resyncPlaySubscription(nhost: NhostClient): Promise<boolean> {
+  if (resolveBillingChannel() !== 'play') {
+    return false
+  }
+
+  await restorePlayPurchases(readAccessToken(nhost))
+  return true
+}
+
 export async function openSubscriptionManagement(
   nhost: NhostClient,
   provider: 'play' | 'stripe' | 'none',
