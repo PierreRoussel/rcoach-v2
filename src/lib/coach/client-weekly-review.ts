@@ -20,6 +20,7 @@ import {
   type InsightWorkout,
   type PlannedSession,
 } from '@/lib/coach/client-insights'
+import { buildMailto } from '@/lib/coach/mailto'
 import { NOT_SHARED_HINT, type CoachDataAccess } from '@/lib/coach/data-sharing'
 import { countLabel, pluralWord } from '@/lib/i18n/plural'
 import {
@@ -429,7 +430,7 @@ export function weeklyReviewMailto(email: string, clientName: string, review: Cl
   const firstName = clientName.includes('@') ? '' : ` ${clientName.split(/\s+/)[0]}`
   const subject = `Ton bilan de la semaine ${review.rangeLabel}`
   const body = `Bonjour${firstName},\n\nVoici ton bilan de la semaine :\n\n${buildWeeklyReviewText(review, clientName)}\n\nÀ bientôt !`
-  return `mailto:${email.trim()}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+  return buildMailto(email, { subject, body })
 }
 
 // ---------------------------------------------------------------------------

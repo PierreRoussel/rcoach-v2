@@ -26,6 +26,7 @@ import {
   validateIdentityForm,
   type ClientIdentityForm,
 } from '@/lib/coach/client-identity'
+import { buildMailto } from '@/lib/coach/mailto'
 import type { CoachClient } from '@/lib/graphql/operations'
 import { fieldErrorProps } from '@/lib/ui/field-error'
 import { describeActionError } from '@/lib/ui/query-error'
@@ -74,7 +75,7 @@ export function ClientIdentityTile({ client }: { client: CoachClient }) {
         <Row label="Téléphone">
           {client.phone ? <a href={`tel:${client.phone.replace(/[^\d+]/g, '')}`}>{client.phone}</a> : EMPTY}
         </Row>
-        <Row label="Email">{email ? <a href={`mailto:${email}`}>{email}</a> : EMPTY}</Row>
+        <Row label="Email">{email ? <a href={buildMailto(email)}>{email}</a> : EMPTY}</Row>
       </div>
       {filled < 5 ? <span className="rcp-tl">Fiche complétée à {filled}/5</span> : null}
       <IdentityDialog client={client} open={open} onOpenChange={setOpen} />
