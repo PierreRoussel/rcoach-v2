@@ -83,7 +83,7 @@ async function mockBackend(page: Page, state: State) {
       await route.fulfill({ json: { data: { foods: [] } } })
       return
     }
-    await route.continue()
+    await route.fallback()
   })
   await page.route((url) => url.pathname.endsWith('/v1/analyze-meal-photo'), async (route) => {
     const body = (route.request().postDataJSON() ?? {}) as Record<string, unknown>

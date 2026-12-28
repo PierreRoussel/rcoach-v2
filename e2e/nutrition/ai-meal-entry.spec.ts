@@ -69,7 +69,7 @@ async function mockBackend(page: Page, state: { used: number }) {
       await route.fulfill({ json: { data: { foods } } })
       return
     }
-    await route.continue()
+    await route.fallback()
   })
   // Fonction Nhost uniquement (pas le module Vite `analyze-meal-text.ts`).
   await page.route((url) => url.pathname.endsWith('/v1/analyze-meal-text'), async (route) => {

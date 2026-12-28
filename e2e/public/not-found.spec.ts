@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { prepareStablePage } from '../helpers/stable'
+import { NHOST_GRAPHQL_URL, prepareStablePage } from '../helpers/stable'
 
 /**
  * URL inconnue : page 404 à l'adresse demandée (plus de redirection vers l'accueil,
@@ -8,6 +8,19 @@ import { prepareStablePage } from '../helpers/stable'
  * `dist/404.html` ; ici on vérifie le rendu de l'app que le prérendu fige.
  */
 test.describe('page introuvable', () => {
+  // Catalogue d'exercices vide : la fiche demandée n'existe pas, sans dépendre du backend.
+  test.beforeEach(async ({ page }) => {
+    await page.route(NHOST_GRAPHQL_URL, async (route) => {
+      if (!route.request().postData()?.includes('list_public_exercises')) {
+        await route.fallback()
+        return
+      }
+      await route.fulfill({
+        json: { data: { list_public_exercises: { value: { total: 0, limit: 1000, offset: 0, exercises: [] } } } },
+      })
+    })
+  })
+
   for (const path of [
     '/page-qui-nexiste-pas',
     '/blog/article-inexistant',

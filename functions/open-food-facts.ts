@@ -1,14 +1,19 @@
+import { clientIpRateLimitKey } from './_agent/client-ip'
+import { consumePersistentRateLimit } from './_agent/rate-limit'
 import { getCachedBarcode, setCachedBarcode } from './_off/cache'
 import { fetchWithRetry } from './_off/fetch'
 
 const OFF_USER_AGENT = 'RCoach/0.1 (contact: app@rcoach.local)'
 const OFF_BASE = 'https://world.openfoodfacts.org'
 const SEARCH_BASE = 'https://search.openfoodfacts.org'
+/** Large : plusieurs téléphones partagent la même adresse (opérateur mobile, salle de sport). */
+const MAX_UPSTREAM_CALLS_PER_MINUTE = 300
 const BARCODE_PATH = /^\/api\/v3\/product\/([^/?]+)\.json/
 
 type ProxyRequest = {
   method: string
   query: Record<string, unknown>
+  headers: Record<string, string | string[] | undefined>
 }
 
 type ProxyResponse = {
@@ -43,6 +48,18 @@ export default async (req: ProxyRequest, res: ProxyResponse) => {
     const cached = getCachedBarcode(barcodeMatch[1])
     if (cached) {
       res.status(cached.status).set('Content-Type', cached.contentType).send(cached.body)
+      return
+    }
+  }
+
+  const rateKey = clientIpRateLimitKey('open-food-facts', req.headers)
+  if (rateKey) {
+    const rate = await consumePersistentRateLimit(rateKey, {
+      limit: MAX_UPSTREAM_CALLS_PER_MINUTE,
+      windowMs: 60_000,
+    })
+    if (!rate.ok) {
+      res.status(429).json({ error: 'Trop de recherches, réessayez dans une minute.' })
       return
     }
   }

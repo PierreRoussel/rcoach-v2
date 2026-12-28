@@ -15,7 +15,8 @@ const NO_WEAR_TILES = [
 ]
 const WEAR_ONLY_TILES = ['recap-tile-heart', 'recap-tile-load', 'recap-tile-zones']
 
-test.describe('récap de fin de séance', () => {
+// `?previewRecap` n'existe que sur le serveur de développement.
+test.describe('récap de fin de séance @serveur-dev', () => {
   test.skip(!account, 'Pas de .local/test-account.md — skip récap auth')
   test.use({ viewport: { width: 390, height: 844 } })
 

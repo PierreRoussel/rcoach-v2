@@ -4,6 +4,7 @@ import {
   loginWithLocalCoachAccount,
   readLocalCoachTestAccount,
 } from '../helpers/auth'
+import { mockCoachPortfolio } from '../helpers/coach-portfolio'
 import { freezeClock, NHOST_GRAPHQL_URL, prepareStablePage } from '../helpers/stable'
 
 const coachAccount = readLocalCoachTestAccount()
@@ -89,6 +90,8 @@ test.describe('coach program builder', () => {
   test('menu modèle permet de supprimer depuis le builder', async ({ page }) => {
     test.skip(!coachAccount, 'Pas de compte coach dans .local/test-account.md')
 
+    // Le modèle créé puis supprimé n'existe qu'en mémoire.
+    const mutations = await mockCoachPortfolio(page)
     await loginWithLocalCoachAccount(page, coachAccount!)
     await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
     await page.goto('/coach/programs/new')
@@ -100,7 +103,8 @@ test.describe('coach program builder', () => {
       .getByRole('dialog')
       .filter({ has: page.getByRole('heading', { name: 'Créer un modèle' }) })
     await expect(nameDialog).toBeVisible()
-    await nameDialog.getByLabel('Nom').fill(`E2E delete ${Date.now()}`)
+    const name = `E2E delete ${Date.now()}`
+    await nameDialog.getByLabel('Nom').fill(name)
     await nameDialog.getByRole('button', { name: /Ouvrir l.éditeur/ }).click()
 
     await expect(
@@ -116,6 +120,14 @@ test.describe('coach program builder', () => {
     await confirm.getByRole('button', { name: 'Supprimer' }).click()
 
     await expect(page.getByRole('heading', { name: 'Créateur de modèle' })).toHaveCount(0)
+    const templateWrites = () => mutations.filter((m) => /WorkoutTemplate/.test(m.name))
+    await expect
+      .poll(() => templateWrites().map((m) => m.name))
+      .toEqual(['InsertWorkoutTemplate', 'SetWorkoutTemplateScope', 'DeleteWorkoutTemplate'])
+    const writes = templateWrites()
+    expect(writes[0]!.variables.object).toMatchObject({ name })
+    expect(writes[1]!.variables.scope).toBe('coach')
+    expect(writes[2]!.variables.id).toBe(writes[1]!.variables.id)
   })
 
   test('offre gratuite au plafond : « Créer » ouvre la limite au lieu d’une erreur brute', async ({

@@ -31,7 +31,7 @@ test.describe('séance : créer un exercice avec description et illustration', (
     let uploadedBucket: string | null = null
 
     await page.route(/\/v1\/files\/?$/, async (route) => {
-      if (route.request().method() !== 'POST') return route.continue()
+      if (route.request().method() !== 'POST') return route.fallback()
       uploadedBucket = (route.request().postDataBuffer()?.toString('latin1') ?? '').includes(
         'exercise-illustrations',
       )
@@ -64,7 +64,7 @@ test.describe('séance : créer un exercice avec description et illustration', (
         })
         return
       }
-      await route.continue()
+      await route.fallback()
     })
     await page.route(/functions\..*\/enrich-exercise-content/, (route) => route.fulfill({ json: { ok: true } }))
 
@@ -126,7 +126,7 @@ test.describe('séance : créer un exercice avec description et illustration', (
         })
         return
       }
-      await route.continue()
+      await route.fallback()
     })
 
     await openPickerFromTemplate(page)

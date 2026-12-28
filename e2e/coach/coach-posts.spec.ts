@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { loginWithLocalCoachAccount, readLocalCoachTestAccount } from '../helpers/auth'
+import { mockCoachPortfolio } from '../helpers/coach-portfolio'
 import { NHOST_GRAPHQL_URL } from '../helpers/stable'
 
 const account = readLocalCoachTestAccount()
@@ -10,7 +11,8 @@ test.describe('message du coach à ses athlètes', () => {
 
   test('le coach publie un message depuis le fil d’actualité', async ({ page }) => {
     const sent: string[] = []
-    // Les messages sont simulés : les autres requêtes partent vers le vrai backend.
+    // Sans client actif, le tableau de bord n'affiche pas le message (premier lancement).
+    await mockCoachPortfolio(page)
     await page.route(NHOST_GRAPHQL_URL, async (route) => {
       const body = route.request().postDataJSON() as {
         query?: string
@@ -26,7 +28,7 @@ test.describe('message du coach à ses athlètes', () => {
         await route.fulfill({ json: { data: { coach_posts: [] } } })
         return
       }
-      await route.continue()
+      await route.fallback()
     })
 
     await loginWithLocalCoachAccount(page, account!)
@@ -54,6 +56,7 @@ test.describe('message du coach à ses athlètes', () => {
 
   test('retirer un message publié demande confirmation', async ({ page }) => {
     const deleted: string[] = []
+    await mockCoachPortfolio(page)
     await page.route(NHOST_GRAPHQL_URL, async (route) => {
       const body = route.request().postDataJSON() as {
         query?: string
@@ -89,7 +92,7 @@ test.describe('message du coach à ses athlètes', () => {
         await route.fulfill({ json: { data: { delete_coach_posts_by_pk: { id: 'post-e2e' } } } })
         return
       }
-      await route.continue()
+      await route.fallback()
     })
 
     await loginWithLocalCoachAccount(page, account!)

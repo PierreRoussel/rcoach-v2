@@ -37,6 +37,7 @@ Déclarer au minimum :
 | Données nutrition | Oui | Non | Journal alimentaire |
 | Données santé (Health Connect) | Optionnel | Non | Sync séances Android |
 | Interactions avec l'app (étapes d'arrivée, totaux par jour sans identifiant) | Oui | Non | Analyse |
+| Journaux de plantage et diagnostics (erreurs regroupées, sans identifiant, 30 jours) | Oui | Non | Analyse |
 | Photos (avatar) | Optionnel | Non | Profil |
 | Achats in-app | Oui | Google Play | Abonnement Premium |
 | Caméra | Optionnel | Non | Scan code-barres nutrition |

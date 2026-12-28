@@ -4,6 +4,7 @@ import {
   loginWithLocalCoachAccount,
   readLocalCoachTestAccount,
 } from '../helpers/auth'
+import { mockCoachPortfolio } from '../helpers/coach-portfolio'
 import { dismissAccountDialogs, NHOST_GRAPHQL_URL, prepareStablePage } from '../helpers/stable'
 
 const coachAccount = readLocalCoachTestAccount()
@@ -18,6 +19,7 @@ test.describe('coach : analytics d’un programme', () => {
     page,
   }) => {
     test.skip(!coachAccount, 'Pas de compte coach dans .local/test-account.md')
+    await mockCoachPortfolio(page)
     await prepareStablePage(page)
     await loginWithLocalCoachAccount(page, coachAccount!)
     await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
@@ -25,7 +27,6 @@ test.describe('coach : analytics d’un programme', () => {
     await dismissAccountDialogs(page)
 
     const programLink = page.locator('a[href^="/coach/programs/"]:not([href$="/new"])').first()
-    test.skip((await programLink.count()) === 0, 'Aucun programme sur le compte coach')
     await programLink.click()
 
     // Lien du builder (la navigation latérale a aussi « Statistiques » → /coach/analytics).

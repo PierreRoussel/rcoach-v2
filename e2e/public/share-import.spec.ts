@@ -6,13 +6,29 @@ import { prepareStablePage } from '../helpers/stable'
 const UNKNOWN_SHARE_TOKEN = '00000000-0000-4000-8000-000000000001'
 
 test.describe('share import routes', () => {
+  // Jeton inconnu : la base répond sans erreur, avec un résultat vide.
+  test.beforeEach(async ({ page }) => {
+    await page.route(/graphql/, async (route) => {
+      const body = route.request().postData() ?? ''
+      if (body.includes('query GetSharedWorkout(')) {
+        await route.fulfill({ json: { data: { get_shared_workout: null } } })
+        return
+      }
+      if (body.includes('GetSharedTemplateByToken')) {
+        await route.fulfill({ json: { data: { workout_templates: [] } } })
+        return
+      }
+      await route.fallback()
+    })
+  })
+
   test('shared workout unknown token shows French error (no TanStack crash)', async ({
     page,
   }) => {
     await page.goto(`/share/workout/${UNKNOWN_SHARE_TOKEN}`)
     await prepareStablePage(page)
 
-    await expect(page.getByText(/séance introuvable|erreur graphql|configuration/i)).toBeVisible()
+    await expect(page.getByText(/séance introuvable/i)).toBeVisible()
     await expect(page.getByText(/something went wrong/i)).toHaveCount(0)
   })
 
@@ -22,7 +38,7 @@ test.describe('share import routes', () => {
     await page.goto(`/share/template/${UNKNOWN_SHARE_TOKEN}`)
     await prepareStablePage(page)
 
-    await expect(page.getByText(/modèle introuvable|erreur graphql|configuration/i)).toBeVisible()
+    await expect(page.getByText(/modèle introuvable/i)).toBeVisible()
     await expect(page.getByText(/something went wrong/i)).toHaveCount(0)
   })
   for (const kind of ['workout', 'template'] as const) {

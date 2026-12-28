@@ -72,7 +72,7 @@ async function mockCatalog(page: Page) {
       await route.fulfill({ json: { data: { insert_catalog_favorites_one: { template_slug: 'push-e2e' } } } })
       return
     }
-    await route.continue()
+    await route.fallback()
   })
 }
 

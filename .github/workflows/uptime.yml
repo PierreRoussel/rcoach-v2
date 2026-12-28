@@ -1,0 +1,28 @@
+name: Disponibilité
+
+# Sonde du site et du backend (SPEC-DISP-001). En cas d'échec, GitHub prévient par e-mail le
+# dernier auteur de la ligne `cron`. Limites : docs/exploitation.md.
+on:
+  schedule:
+    # Hors des débuts d'heure, où GitHub retarde ou saute le plus d'exécutions.
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/check-uptime.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - run: node scripts/check-uptime.mjs

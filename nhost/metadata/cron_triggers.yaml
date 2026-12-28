@@ -1,1 +1,14 @@
-[]
+- name: play_sync_subscriptions
+  webhook: '{{NHOST_FUNCTIONS_URL}}/play-sync-subscriptions'
+  schedule: '*/15 * * * *'
+  include_in_metadata: true
+  payload: {}
+  retry_conf:
+    num_retries: 1
+    retry_interval_seconds: 60
+    timeout_seconds: 60
+    tolerance_seconds: 900
+  headers:
+    - name: nhost-webhook-secret
+      value_from_env: NHOST_WEBHOOK_SECRET
+  comment: Revérifie auprès de Google les abonnements Play proches de l'échéance ou récemment expirés
