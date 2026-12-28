@@ -16,6 +16,7 @@ import { CoachPageSkeleton } from '@/components/coach/CoachPageSkeleton'
 import { BrandLogo, COACH_NAV_ICONS, CoachBottomNav, SkipLink, ThemeToggle } from '@/design-system'
 import { requireCoachProfile } from '@/lib/auth/guards'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+import { askKeepPrivateData } from '@/lib/cycle/actions'
 import { signOutAndClearLocalData } from '@/lib/auth/sign-out'
 import { confirmSignOutWithActiveWorkout } from '@/lib/workout/replace-active-workout'
 import { confirmSignOutWithPendingNutrition } from '@/lib/nutrition/sign-out-pending-nutrition'
@@ -68,6 +69,7 @@ function CoachLayout() {
     ) {
       return
     }
+    await askKeepPrivateData(user?.id ?? null)
     setSigningOut(true)
     try {
       await signOutAndClearLocalData({ nhost, queryClient })

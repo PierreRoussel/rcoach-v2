@@ -14,6 +14,8 @@ import {
   type CalendarMarkers,
   type DayMarkerKind,
 } from '@/lib/schedule/calendar-markers'
+import { PeriodDrop } from '@/components/cycle/PeriodDrop'
+import { useCycleView } from '@/lib/cycle/view'
 import { cn } from '@/lib/utils'
 import { sportMarkerClass } from '@/components/schedule/planning-calendar-styles'
 
@@ -201,6 +203,9 @@ export function PlanningCalendarDayButton({
     sessionDots: daySessionDots,
   })
 
+  const drop = useCycleView().markerFor(dateKey)
+  const showDrop = !_compact && !sessionDots && !modifiers.outside && drop != null
+
   const showTonalPlate = isToday || isSelected
 
   return (
@@ -211,16 +216,17 @@ export function PlanningCalendarDayButton({
       className={cn(
         // Maquette Calendrier : cellule 52 px, rayon 12, fond surface2 si aujourd'hui.
         // Ne pas utiliser rounded-xl (token DS = 20 px) → ovale sur cellule ~45 px.
-        'flex min-h-[52px] w-full flex-col items-center justify-center gap-1 bg-transparent px-0 py-0.5 text-foreground transition-[transform,background-color] duration-120 active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus',
+        'relative flex min-h-[52px] w-full flex-col items-center justify-center gap-1 bg-transparent px-0 py-0.5 text-foreground transition-[transform,background-color] duration-120 active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus',
         showTonalPlate && 'bg-surface2',
         isOver && !dropDisabled && 'bg-sage/20 ring-2 ring-sage/50',
         modifiers.outside && 'hover:bg-transparent',
         className,
         'rounded-[12px]',
       )}
-      aria-label={ariaLabel}
+      aria-label={showDrop ? `${ariaLabel}, règles ${drop === 'noted' ? 'notées' : 'estimées'}` : ariaLabel}
       aria-current={isToday ? 'date' : undefined}
     >
+      {showDrop ? <PeriodDrop kind={drop} className="absolute top-0.5 right-0.5" /> : null}
       <span
         className={cn(
           NUMBER_SLOT,

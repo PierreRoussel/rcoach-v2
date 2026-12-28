@@ -72,8 +72,9 @@ export function summaryToRecapInput(
   }
 }
 
+/** Séances allégées exclues : les comparer donnerait une fausse progression. */
 export function historyToRecapInputs(workouts: WorkoutSummary[]): RecapHistoryWorkout[] {
-  return workouts.map((workout) => summaryToRecapInput(workout))
+  return workouts.filter((workout) => !workout.adjustment).map((workout) => summaryToRecapInput(workout))
 }
 
 type DraftExercise = {
