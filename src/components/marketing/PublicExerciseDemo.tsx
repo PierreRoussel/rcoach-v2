@@ -60,6 +60,7 @@ export function PublicExerciseDemo({
           alt={`Illustration ${name}`}
           className="size-full object-cover"
           loading="lazy"
+          decoding="async"
         />
       )}
     </div>

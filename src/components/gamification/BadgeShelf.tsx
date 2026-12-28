@@ -87,6 +87,7 @@ export function BadgeShelf({
               )}
             >
               <BadgeArt
+                lazy
                 badgeKey={item.key}
                 icon={item.icon}
                       imageClassName="size-16"

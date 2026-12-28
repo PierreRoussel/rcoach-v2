@@ -103,6 +103,7 @@ export function UnlockedBadgesRow({
           >
             <span className="flex size-12 items-center justify-center overflow-hidden rounded-full">
               <BadgeArt
+                lazy
                 badgeKey={item.key}
                 icon={item.icon}
                 imageClassName="size-12 rounded-full object-cover"
