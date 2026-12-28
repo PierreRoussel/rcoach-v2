@@ -536,6 +536,12 @@ BEGIN
       JOIN public.group_classes c ON c.id = s.class_id
       WHERE b.user_id = uid
     ), '[]'::jsonb),
+    'feedback', COALESCE((
+      SELECT jsonb_agg(jsonb_build_object(
+        'workout_id', f.workout_id, 'perceived_effort', f.perceived_effort, 'created_at', f.created_at
+      ) ORDER BY f.created_at)
+      FROM public.workout_feedback f WHERE f.user_id = uid
+    ), '[]'::jsonb),
     'classes', COALESCE((
       SELECT jsonb_agg(to_jsonb(c) - 'coach_id' || jsonb_build_object('sessions', (
         SELECT COALESCE(jsonb_agg(to_jsonb(s) - 'check_in_token' ORDER BY s.starts_at), '[]'::jsonb)

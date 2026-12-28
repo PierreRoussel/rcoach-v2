@@ -1,5 +1,4 @@
 import { App } from '@capacitor/app'
-import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
@@ -10,12 +9,8 @@ import { useMyGroupClassBookings } from '@/hooks/useGroupClassBookings'
 import { bookingsAwaitingHeartRate } from '@/lib/group-class/booking'
 import { classReminders, syncClassReminders } from '@/lib/group-class/reminders'
 
-/** Téléphone uniquement : rappels locaux et lecture différée du cardio, à chaque ouverture. */
-export function GroupClassBackgroundSync() {
-  return Capacitor.isNativePlatform() ? <NativeSync /> : null
-}
-
-function NativeSync() {
+/** Rappels locaux et lecture différée du cardio, à chaque ouverture de l'app Android. */
+export default function GroupClassBackgroundSync() {
   const { data, dataUpdatedAt } = useMyGroupClassBookings()
   const readHeartRate = useReadClassHeartRate()
   const queryClient = useQueryClient()

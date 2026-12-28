@@ -98,7 +98,6 @@ export function WeekdayChoice({
             <button
               key={day}
               type="button"
-              aria-label={label}
               aria-pressed={selected}
               onClick={() =>
                 onChange(selected ? value.filter((other) => other !== day) : [...value, day].sort())
@@ -108,7 +107,8 @@ export function WeekdayChoice({
                 selected && 'bg-foreground text-background',
               )}
             >
-              {short}
+              <span aria-hidden>{short}</span>
+              <span className="sr-only">{label}</span>
             </button>
           )
         })}

@@ -5,8 +5,9 @@ import {
   useNavigate,
   useRouterState,
 } from '@tanstack/react-router'
+import { Capacitor } from '@capacitor/core'
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 
 import { CatalogImportToastEffect } from '@/components/app/CatalogImportToastEffect'
@@ -16,7 +17,6 @@ import { NutritionStreakGamificationProvider } from '@/components/nutrition/Nutr
 import { SubscriptionLifecycleProvider } from '@/components/subscription/SubscriptionLifecycleProvider'
 import { AccentEntitlementGuard } from '@/components/app/AccentEntitlementGuard'
 import { PendingMarkerErase } from '@/components/cycle/PendingMarkerErase'
-import { GroupClassBackgroundSync } from '@/components/group-class/GroupClassBackgroundSync'
 import { AppWelcomeHeader } from '@/components/app/AppWelcomeHeader'
 import { ActiveWorkoutProgressBar } from '@/components/workout/ActiveWorkoutProgressBar'
 import { ActiveWorkoutResumeFab } from '@/components/workout/ActiveWorkoutResumeFab'
@@ -43,6 +43,8 @@ import { useNutritionSync } from '@/hooks/useNutritionSync'
 import { useSocialNavBadgeCount, useRefreshFriendMotivationsOnAppResume } from '@/hooks/useFriends'
 import { createSectionNotFoundRedirect } from '@/lib/router/section-not-found-redirect'
 import { cn } from '@/lib/utils'
+
+const GroupClassBackgroundSync = lazy(() => import('@/components/group-class/GroupClassBackgroundSync'))
 
 export const Route = createFileRoute('/app')({
   beforeLoad: async ({ location }) => {
@@ -180,7 +182,11 @@ function AppLayout() {
               {!isActiveWorkout ? <PendingWorkoutSyncBanner /> : null}
               <GlobalConfirmDialog />
       <PendingMarkerErase />
-      <GroupClassBackgroundSync />
+      {Capacitor.isNativePlatform() ? (
+        <Suspense fallback={null}>
+          <GroupClassBackgroundSync />
+        </Suspense>
+      ) : null}
               <Outlet />
             </main>
 

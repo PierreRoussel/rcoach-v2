@@ -138,7 +138,7 @@ export const groupClassApi = {
   workoutContext: (nhost: NhostClient, workoutId: string) =>
     call<GroupClassWorkout>(nhost, 'workoutContext', { p_workout_id: workoutId }),
   exportData: (nhost: NhostClient) =>
-    call<{ bookings: unknown[]; classes: unknown[] }>(nhost, 'exportData'),
+    call<{ bookings: unknown[]; feedback: unknown[]; classes: unknown[] }>(nhost, 'exportData'),
   saveFeedback: (nhost: NhostClient, workoutId: string, perceivedEffort: number) =>
     graphqlRequest<unknown>(nhost, SAVE_WORKOUT_FEEDBACK, { workoutId, perceivedEffort }),
 

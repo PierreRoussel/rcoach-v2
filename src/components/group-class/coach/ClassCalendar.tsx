@@ -9,7 +9,7 @@ import type { CoachCalendarSession } from '@/lib/group-class/types'
 import { groupByDay, placeDaySessions, visibleHours } from '@/lib/group-class/week'
 import { cn } from '@/lib/utils'
 
-const HOUR_HEIGHT = 60
+const HOUR_HEIGHT = 84
 
 export function OccupancyPill({ session }: { session: CoachCalendarSession }) {
   const label = occupancyLabel(session)

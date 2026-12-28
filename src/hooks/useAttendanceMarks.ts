@@ -13,7 +13,7 @@ export function useAttendanceMarks(sessionId: string, attendees: Attendee[]) {
   const [marks, setMarks] = useState<ReadonlyMap<string, Mark>>(new Map())
   const [error, setError] = useState<unknown>(null)
   const version = useRef(0)
-  const { mutate } = useSetAttendance(sessionId)
+  const { mutateAsync } = useSetAttendance(sessionId)
 
   function send(bookingIds: string[], attendance: Attendance | null, onlyPending = false) {
     if (bookingIds.length === 0) return
@@ -35,14 +35,13 @@ export function useAttendanceMarks(sessionId: string, attendees: Attendee[]) {
         }
         return next
       })
-    mutate(
-      { bookingIds, attendance, onlyPending },
-      {
-        onSuccess: () => settle(null),
-        onError: (failure) => {
-          setError(failure)
-          settle({ attendance, state: 'failed', version: current })
-        },
+    // Une promesse par geste : les rappels de `mutate` ne suivent que le dernier appel, et un
+    // échec suivi d'un autre appui passerait pour enregistré.
+    mutateAsync({ bookingIds, attendance, onlyPending }).then(
+      () => settle(null),
+      (failure: unknown) => {
+        setError(failure)
+        settle({ attendance, state: 'failed', version: current })
       },
     )
   }

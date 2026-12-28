@@ -35,10 +35,10 @@ export function PublicClassShell({
             <Link
               to="/app/planning"
               search={{ filtre: 'cours' }}
-              aria-label={`${name}, ouvrir mon planning`}
               className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-full outline-none focus-visible:outline-3 focus-visible:outline-focus"
             >
               <span className="truncate text-[13px] text-text2">{name}</span>
+              <span className="sr-only">, ouvrir mon planning</span>
               <PersonAvatar name={name} />
             </Link>
           ) : (

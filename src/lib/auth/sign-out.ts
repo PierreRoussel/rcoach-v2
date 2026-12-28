@@ -1,9 +1,9 @@
+import { Capacitor } from '@capacitor/core'
 import type { QueryClient } from '@tanstack/react-query'
 import type { NhostClient } from '@nhost/nhost-js'
 
 import { db } from '@/lib/db/dexie'
 import { GOAL_SETUP_DRAFT_PREFIX } from '@/lib/goals/goal-setup-draft'
-import { syncClassReminders } from '@/lib/group-class/reminders'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 
 type SignOutDeps = {
@@ -95,7 +95,12 @@ export async function clearLocalUserData({
     .cancelWorkout()
     .catch(() => undefined)
 
-  await syncClassReminders([]).catch(() => undefined)
+  // Chargé à la demande : les rappels de cours n'existent que dans l'app Android.
+  if (Capacitor.isNativePlatform()) {
+    await import('@/lib/group-class/reminders')
+      .then(({ syncClassReminders }) => syncClassReminders([]))
+      .catch(() => undefined)
+  }
 
   await Promise.all([
     // Une séance terminée en attente d'enregistrement (« saving ») est conservée :

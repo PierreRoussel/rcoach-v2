@@ -44,7 +44,8 @@ function storyTimeline(model: RecapModel, width: number, height: number) {
 }
 
 function timelineCaption(model: RecapModel) {
-  return model.hasWear ? 'Ma séance au rythme du cœur' : 'Mon tonnage, minute après minute'
+  if (model.hasWear) return 'Ma séance au rythme du cœur'
+  return model.setsCount > 0 ? 'Mon tonnage, minute après minute' : 'Ma séance du jour'
 }
 
 function shortDate(iso: string) {

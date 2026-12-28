@@ -30,8 +30,8 @@ export function HomeClassCards() {
   const { isAcknowledged, acknowledge } = useAcknowledged()
   const { data } = useMyGroupClassBookings()
   const cards = homeCards(data?.bookings ?? [], now, isAcknowledged)
-  return cards.slice(0, 3).map((card) => (
-    <ClassCard key={`${card.kind}-${card.booking.id}`} card={card} now={now} acknowledge={acknowledge} />
+  return cards.slice(0, 3).map((card, index) => (
+    <ClassCard primary={index === 0} key={`${card.kind}-${card.booking.id}`} card={card} now={now} acknowledge={acknowledge} />
   ))
 }
 
@@ -58,8 +58,18 @@ function Hero({
   )
 }
 
-const BookingLink = ({ booking, label }: { booking: MyBooking; label: string }) => (
-  <Button variant="pill" asChild>
+type ActionVariant = 'pill' | 'tonal'
+
+const BookingLink = ({
+  booking,
+  label,
+  variant,
+}: {
+  booking: MyBooking
+  label: string
+  variant: ActionVariant
+}) => (
+  <Button variant={variant} asChild>
     <Link to="/app/cours/$sessionId" params={{ sessionId: booking.id }}>
       {label}
     </Link>
@@ -70,12 +80,16 @@ function ClassCard({
   card: { kind, booking },
   now,
   acknowledge,
+  primary,
 }: {
+  /** Une seule action dorée parmi les cartes de cours. */
+  primary: boolean
   card: HomeCard
   now: number
   acknowledge: (key: string) => void
 }) {
   const attendance = useConfirmMyAttendance()
+  const variant: ActionVariant = primary ? 'pill' : 'tonal'
   const merge = useMergeGroupClassWorkout()
   const hours = formatTimeRange(booking.starts_at, booking.ends_at, booking.time_zone)
   const day = formatDay(booking.starts_at, booking.time_zone)
@@ -88,7 +102,7 @@ function ClassCard({
           {confirmed ? <Check className="size-3.5" aria-hidden /> : <Hourglass className="size-3.5" aria-hidden />}
           {confirmed ? 'Place confirmée' : `Liste d’attente${booking.position ? `, rang ${booking.position}` : ''}`}
         </Pill>
-        <BookingLink booking={booking} label="Voir ma réservation" />
+        <BookingLink variant={variant} booking={booking} label="Voir ma réservation" />
       </Hero>
     )
   }
@@ -99,7 +113,7 @@ function ClassCard({
         title={booking.title}
         text={`Maintenant : ${join(`${day}, ${hours}`, where(booking))}.`}
       >
-        <BookingLink booking={booking} label="Voir le changement" />
+        <BookingLink variant={variant} booking={booking} label="Voir le changement" />
         <Button variant="tonal" onClick={() => acknowledge(changedKey(booking))}>
           C’est noté
         </Button>
@@ -113,7 +127,7 @@ function ClassCard({
         title={booking.title}
         text={`La séance du ${day} n’aura pas lieu.${booking.cancel_reason ? ` Motif : ${booking.cancel_reason}` : ''}`}
       >
-        <BookingLink booking={booking} label="Voir le détail" />
+        <BookingLink variant={variant} booking={booking} label="Voir le détail" />
         <Button variant="tonal" onClick={() => acknowledge(cancelledKey(booking))}>
           C’est noté
         </Button>
@@ -131,7 +145,7 @@ function ClassCard({
         }`}
       >
         <Button
-          variant="pill"
+          variant={variant}
           disabled={attendance.isPending}
           onClick={() => attendance.mutate({ sessionId: booking.id, present: true }, { onError })}
         >
@@ -167,7 +181,7 @@ function ClassCard({
             <p className="text-[13px] text-text2">{item.text}</p>
           </div>
         ))}
-        <Button variant="pill" disabled={merge.isPending} onClick={() => answer(true)}>
+        <Button variant={variant} disabled={merge.isPending} onClick={() => answer(true)}>
           <Merge className="size-5" aria-hidden />
           Fusionner
         </Button>
@@ -190,7 +204,7 @@ function ClassCard({
             <p className="text-sm font-semibold">Ton cardio est arrivé. Compare-le à ta dernière venue.</p>
           </div>
         ) : null}
-        <Button variant="pill" asChild>
+        <Button variant={variant} asChild>
           <Link to="/app/workouts/$workoutId" params={{ workoutId: booking.workout.id }} search={{ recap: 1 }}>
             Voir mon récap
           </Link>
