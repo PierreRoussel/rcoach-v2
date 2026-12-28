@@ -114,7 +114,7 @@ function AppHomePage() {
         onboarded={isOnboarded}
         todayCalories={consumed}
         hasWorkout={Boolean(lastWorkout)}
-        loading={settingsLoading || lastWorkoutLoading}
+        loading={settings === undefined || lastWorkoutLoading}
         today={today}
         mealType={mealType}
       />

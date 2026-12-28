@@ -166,6 +166,20 @@ export function buildGoalPath(
   }
 }
 
+/** Étapes franchies au poids actuel, sans construire toute la courbe. */
+export function countReachedGoalSteps(
+  goal: Pick<WeightGoal, 'goal_type' | 'start_weight_kg' | 'target_weight_kg' | 'current_weight_kg'>,
+): number {
+  if (goal.goal_type === 'maintain') {
+    return 0
+  }
+  const current = clampWeightKg(goal.current_weight_kg)
+  return buildGoalStepWeights(
+    clampWeightKg(goal.start_weight_kg),
+    clampWeightKg(goal.target_weight_kg),
+  ).filter((weight) => (goal.goal_type === 'lose' ? current <= weight : current >= weight)).length
+}
+
 /** Titre et encouragement, sans promesse de date (la date reste une estimation Premium). */
 export function getGoalPathCopy(
   path: GoalPath,

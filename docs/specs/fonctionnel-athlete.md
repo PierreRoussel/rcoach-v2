@@ -107,6 +107,7 @@ La partie A récapitule l'existant de façon synthétique : une exigence par dom
 - **Description** :
   - assistant de création d'objectif de poids ;
   - chemin vers l'objectif : départ, position du jour, 1 à 5 étapes à des poids ronds, cible, toujours visibles en entier (`src/lib/goals/goal-path.ts`, `WeightGoalPathCard.tsx`, e2e `e2e/athlete/weight-goal-path.spec.ts`) ;
+  - récap plein écran à chaque étape franchie, quelle que soit la façon de noter la pesée : chemin, durée, séances, jours de repas notés, étape suivante (`src/lib/goals/goal-step-recap.ts`, `GoalStepRecapAnnouncer.tsx`, e2e `e2e/athlete/goal-step-recap.spec.ts`). Il remplace le palier de 500 g quand les deux tombent ensemble ; gratuit ; mémorisé sur l'appareil ;
   - dates projetées (Premium) et jalons ;
   - jauge de dérive en phase de maintien ;
   - coaching dynamique (Premium) : une nouvelle cible calorique est suggérée à partir de la tendance du poids, et l'utilisateur doit l'accepter ;
@@ -411,3 +412,14 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
   - [x] Exporter, tout effacer et importer redonnent le même suivi ; un fichier invalide ne change rien (e2e).
   - [x] Un autre compte du même appareil ne voit rien ; à la déconnexion, la personne choisit de garder ou d'effacer (e2e).
   - [ ] Textes de confidentialité et messages de santé validés (contrôle humain).
+
+### SPEC-ATH-029 — Pastilles nutrition sur les aliments
+
+- **Priorité** : P2 | **Statut** : fait
+  - Règles et seuils : `src/lib/nutrition/food-insights.ts` ; affichage : `src/components/nutrition/FoodInsightPills.tsx`
+  - Écrans : résultats de recherche et onglets Fréquents / Récents / Favoris (2 pastilles au plus), lignes d'un repas (1), fiches de portion et de détail (toutes)
+- **Description** : chaque aliment porte ses points marquants, calculés pour 100 g sur l'appareil : bonne source de protéines, bonne source de glucides, riche en bonnes graisses, peu calorique ; et, en ton neutre, riche en sucres, en gras saturés ou en sel. Aucune migration.
+- **Critères d'acceptation** :
+  - [x] Une valeur absente ou incohérente ne donne aucune pastille (`food-insights.test.ts`).
+  - [x] Les légumes verts ne sont pas annoncés « bonne source de protéines », ni les frites « riche en bonnes graisses » (`food-insights.test.ts`).
+  - [x] Pastilles visibles dans la recherche, la fiche de portion et le repas (`e2e/nutrition/food-insights.spec.ts`).

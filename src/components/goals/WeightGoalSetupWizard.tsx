@@ -26,7 +26,7 @@ import { FeedbackMessage } from '@/components/ui/feedback-message'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { EstimateNotice } from '@/design-system'
-import { useInsertWeightEntry } from '@/hooks/useWeightEntries'
+import { useInsertWeightEntry, useWeightEntries } from '@/hooks/useWeightEntries'
 import {
   useNutritionSettings,
   useUpsertNutritionSettings,
@@ -58,6 +58,13 @@ import {
   suggestCalorieTarget,
   WEIGHT_GOAL_TYPE_LABELS,
 } from '@/lib/goals/weight-goal'
+import {
+  clearGoalSetupDraft,
+  parseMetricInput,
+  readGoalSetupDraft,
+  writeGoalSetupDraft,
+} from '@/lib/goals/goal-setup-draft'
+import { useAuth } from '@/lib/nhost/AuthProvider'
 import { checkWeightGoalHealth } from '@/lib/nutrition/health-guards'
 import { calculateTdee } from '@/lib/nutrition/tdee'
 import type { NutritionSettings } from '@/lib/nutrition/types'
@@ -91,10 +98,14 @@ export function WeightGoalSetupWizard({
   mode,
   onCompleted,
 }: WeightGoalSetupWizardProps) {
+  const { user } = useAuth()
+  const userId = user?.id
   const { data: existingGoal } = useResolvedWeightGoal()
   const currentWeightKg = useCurrentWeightKg()
-  const { data: nutritionSettings } = useNutritionSettings()
-  const { data: userMeasurements } = useUserMeasurements()
+  const { isLoading: entriesLoading } = useWeightEntries()
+  const { data: nutritionSettings, isLoading: settingsLoading } = useNutritionSettings()
+  const { data: userMeasurements, isLoading: measurementsLoading } = useUserMeasurements()
+  const storedDataLoading = entriesLoading || settingsLoading || measurementsLoading
   const upsertNutrition = useUpsertNutritionSettings()
   const upsertUserMeasurements = useUpsertUserMeasurements()
   const upsertGoal = useUpsertWeightGoal()
@@ -117,7 +128,10 @@ export function WeightGoalSetupWizard({
   } | null>(null)
 
   const prevOpenRef = useRef(false)
-  const hydratedForOpenRef = useRef(false)
+  const [hydrated, setHydrated] = useState(false)
+  /** Profil pour lequel `dailyCalories` a été calculé : une saisie manuelle survit tant qu'il ne change pas. */
+  const [caloriesKey, setCaloriesKey] = useState<string | null>(null)
+  const [draftDirty, setDraftDirty] = useState(false)
   const calorieActionTakenRef = useRef(false)
   const pendingCelebrationRef = useRef<WeightGoalSetupCelebrationPayload | null>(
     null,
@@ -126,7 +140,7 @@ export function WeightGoalSetupWizard({
   useEffect(() => {
     if (!open) {
       prevOpenRef.current = false
-      hydratedForOpenRef.current = false
+      setHydrated(false)
       return
     }
 
@@ -139,20 +153,27 @@ export function WeightGoalSetupWizard({
       setCalorieDialogOpen(false)
       setPendingCalorieSuggestion(null)
       calorieActionTakenRef.current = false
-      hydratedForOpenRef.current = false
     }
 
-    if (hydratedForOpenRef.current) {
+    // Attendre les données enregistrées : sinon l'assistant s'ouvrait sur 75 kg / 30 ans.
+    if (hydrated || storedDataLoading || (mode === 'edit' && !existingGoal)) {
       return
     }
 
-    if (mode === 'edit' && (!existingGoal || !nutritionSettings)) {
+    setHydrated(true)
+    setCaloriesKey(null)
+    setDraftDirty(false)
+
+    const draft = mode === 'create' ? readGoalSetupDraft(userId) : null
+    if (draft) {
+      setFormState(draft.form)
+      setCaloriesKey(draft.caloriesKey)
+      setTargetWeight(draft.targetWeight)
+      setStep(draft.goalStep)
       return
     }
 
-    hydratedForOpenRef.current = true
-
-    if (nutritionSettings || userMeasurements) {
+    if (nutritionSettings || userMeasurements || currentWeightKg != null) {
       setFormState({
         sex: userMeasurements?.sex ?? 'male',
         age:
@@ -186,17 +207,44 @@ export function WeightGoalSetupWizard({
     }
 
     setTargetWeight(existingGoal ? String(existingGoal.target_weight_kg) : '')
-  }, [open, mode, existingGoal, nutritionSettings, userMeasurements, currentWeightKg])
+  }, [
+    open,
+    mode,
+    hydrated,
+    storedDataLoading,
+    userId,
+    existingGoal,
+    nutritionSettings,
+    userMeasurements,
+    currentWeightKg,
+  ])
+
+  // Saisie en cours gardée sur l'appareil : quitter l'assistant ou l'app ne la fait pas perdre.
+  useEffect(() => {
+    if (!open || mode !== 'create' || !hydrated || !draftDirty) {
+      return
+    }
+    writeGoalSetupDraft(userId, { form: formState, caloriesKey, targetWeight, goalStep: step })
+  }, [open, mode, hydrated, draftDirty, userId, formState, caloriesKey, targetWeight, step])
+
+  function updateForm(update: (current: NutritionWizardFormState) => NutritionWizardFormState) {
+    setDraftDirty(true)
+    setFormState(update)
+  }
 
   const bodyMetrics = {
-    sex: userMeasurements?.sex ?? formState.sex,
-    age: userMeasurements?.age ?? (Number(formState.age) || 30),
+    // En création, l'étape « Données corporelles » est affichée : la saisie fait foi.
+    sex: (mode === 'edit' ? userMeasurements?.sex : null) ?? formState.sex,
+    age:
+      (mode === 'edit' ? userMeasurements?.age : null) ??
+      (parseMetricInput(formState.age) || 30),
     heightCm:
-      userMeasurements?.height_cm ?? (Number(formState.heightCm) || 175),
+      (mode === 'edit' ? userMeasurements?.height_cm : null) ??
+      (parseMetricInput(formState.heightCm) || 175),
     weightKg:
       mode === 'edit' && existingGoal
         ? existingGoal.current_weight_kg
-        : Number(formState.weightKg) || 75,
+        : parseMetricInput(formState.weightKg) || 75,
   }
 
   const currentWeight = bodyMetrics.weightKg
@@ -209,58 +257,35 @@ export function WeightGoalSetupWizard({
   const tdeeGoalType =
     inferredGoalType ?? existingGoal?.goal_type ?? 'maintain'
 
-  useEffect(() => {
-    if (!open) {
-      return
-    }
-
-    const sex = userMeasurements?.sex ?? formState.sex
-    const age = userMeasurements?.age ?? (Number(formState.age) || 30)
-    const heightCm =
-      userMeasurements?.height_cm ?? (Number(formState.heightCm) || 175)
-    const weightKg =
-      mode === 'edit' && existingGoal
-        ? existingGoal.current_weight_kg
-        : Number(formState.weightKg) || 75
-
-    const tdee = calculateTdee({
-      sex,
-      age,
-      heightCm,
-      weightKg,
-      activityLevel: formState.activityLevel,
-      goal: tdeeGoalType,
-    })
-
-    setFormState((current) => ({
-      ...current,
-      dailyCalories: String(tdee.dailyTarget),
-    }))
-  }, [
-    open,
-    mode,
-    existingGoal,
-    tdeeGoalType,
-    userMeasurements?.sex,
-    userMeasurements?.age,
-    userMeasurements?.height_cm,
-    formState.sex,
-    formState.age,
-    formState.heightCm,
-    formState.weightKg,
-    formState.activityLevel,
-  ])
-
   const tdeePreview = calculateTdee({
     ...bodyMetrics,
     activityLevel: formState.activityLevel,
     goal: tdeeGoalType,
   })
 
+  const currentCaloriesKey = [
+    bodyMetrics.sex,
+    bodyMetrics.age,
+    bodyMetrics.heightCm,
+    bodyMetrics.weightKg,
+    formState.activityLevel,
+    tdeeGoalType,
+  ].join('|')
+  const suggestedDailyCalories = String(tdeePreview.dailyTarget)
+
+  useEffect(() => {
+    if (!open || !hydrated || caloriesKey === currentCaloriesKey) {
+      return
+    }
+
+    setCaloriesKey(currentCaloriesKey)
+    setFormState((current) => ({ ...current, dailyCalories: suggestedDailyCalories }))
+  }, [open, hydrated, caloriesKey, currentCaloriesKey, suggestedDailyCalories])
+
   // Garde-fou IMC (SPEC-LEGAL-004) : la taille n'est connue qu'une fois saisie
   // (profil existant, ou étape « Données corporelles » en création).
   const knownHeightCm =
-    userMeasurements?.height_cm ?? (mode !== 'edit' && step >= 1 ? bodyMetrics.heightCm : null)
+    mode !== 'edit' && step >= 1 ? bodyMetrics.heightCm : (userMeasurements?.height_cm ?? null)
   const goalHealth = checkWeightGoalHealth({
     currentKg: currentWeight,
     targetKg: parsedTarget,
@@ -324,6 +349,7 @@ export function WeightGoalSetupWizard({
       return
     }
 
+    setDraftDirty(true)
     setStep((value) => value + 1)
   }
 
@@ -338,19 +364,8 @@ export function WeightGoalSetupWizard({
       )
     }
 
-    const sex = userMeasurements?.sex ?? formState.sex
-    const age = userMeasurements?.age ?? Number(formState.age)
-    const heightCm = userMeasurements?.height_cm ?? Number(formState.heightCm)
-    const weightKg =
-      mode === 'edit' && existingGoal
-        ? existingGoal.current_weight_kg
-        : Number(formState.weightKg)
-
     const tdee = calculateTdee({
-      sex,
-      age,
-      heightCm,
-      weightKg,
+      ...bodyMetrics,
       activityLevel: formState.activityLevel,
       goal: tdeeGoalType,
     })
@@ -451,6 +466,9 @@ export function WeightGoalSetupWizard({
           source: 'goal_start',
         })
       }
+
+      clearGoalSetupDraft(userId)
+      setDraftDirty(false)
 
       const suggestion = suggestCalorieTarget(
         savedSettings,
@@ -603,7 +621,11 @@ export function WeightGoalSetupWizard({
                   inputMode="decimal"
                   placeholder="Ex. 70"
                   value={targetWeight}
-                  onChange={(event) => setTargetWeight(event.target.value)}
+                  disabled={!hydrated}
+                  onChange={(event) => {
+                    setDraftDirty(true)
+                    setTargetWeight(event.target.value)
+                  }}
                 />
               </div>
               {inferredGoalType ? (
@@ -624,7 +646,7 @@ export function WeightGoalSetupWizard({
                 state={formState}
                 showBodyMetrics={mode !== 'edit'}
                 onChange={(patch) =>
-                  setFormState((current) => ({ ...current, ...patch }))
+                  updateForm((current) => ({ ...current, ...patch }))
                 }
               />
               {goalHealthNotice}
@@ -636,7 +658,7 @@ export function WeightGoalSetupWizard({
             <NutritionMacroStep
               state={formState}
               onMacroChange={(key, value) => {
-                setFormState((current) => ({
+                updateForm((current) => ({
                   ...current,
                   macroDistribution: patchMacroDistribution(
                     current.macroDistribution,
@@ -653,7 +675,7 @@ export function WeightGoalSetupWizard({
               <NutritionMealStep
                 state={formState}
                 onMealChange={(key, value) => {
-                  setFormState((current) => ({
+                  updateForm((current) => ({
                     ...current,
                     mealDistribution: patchMealDistribution(
                       current.mealDistribution,

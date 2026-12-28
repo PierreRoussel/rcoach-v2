@@ -34,6 +34,9 @@ export async function mockWeightGoal(page: Page, scenario: WeightGoalScenario) {
   }
   weights.push({ ago: 0, weight_kg: currentKg })
 
+  /** Pesées notées pendant le test. */
+  const added: Record<string, unknown>[] = []
+
   await page.route(NHOST_GRAPHQL_URL, async (route) => {
     const request = route.request()
     const query = ((request.postDataJSON() as { query?: string } | null) ?? {}).query ?? ''
@@ -65,6 +68,30 @@ export async function mockWeightGoal(page: Page, scenario: WeightGoalScenario) {
       await reply({ subscriptions, reconcile_my_subscription: subscriptions })
       return
     }
+    if (query.includes('mutation InsertWeightEntry')) {
+      const { variables } = request.postDataJSON() as {
+        variables?: { object?: { weight_kg: number; source: string } }
+      }
+      const entry = {
+        id: `e2e-weight-new-${added.length}`,
+        user_id,
+        weight_kg: variables?.object?.weight_kg ?? currentKg,
+        logged_at: new Date().toISOString(),
+        source: variables?.object?.source ?? 'manual',
+      }
+      added.unshift(entry)
+      await reply({ insert_weight_entries_one: entry })
+      return
+    }
+    if (query.includes('query GoalStepActivity')) {
+      await reply({
+        workouts: Array.from({ length: 11 }, (_, index) => ({ id: `e2e-workout-${index}` })),
+        meal_log_entries: Array.from({ length: 24 }, (_, index) => ({
+          logged_date: new Date(now - index * DAY_MS).toISOString().slice(0, 10),
+        })),
+      })
+      return
+    }
     if (/^\s*mutation\b/.test(query)) {
       await reply({})
       return
@@ -94,13 +121,16 @@ export async function mockWeightGoal(page: Page, scenario: WeightGoalScenario) {
     }
     if (query.includes('query ListWeightEntries')) {
       await reply({
-        weight_entries: weights.map(({ ago, weight_kg }) => ({
+        weight_entries: [
+          ...added,
+          ...weights.map(({ ago, weight_kg }) => ({
           id: `e2e-weight-${ago}`,
           user_id,
           weight_kg,
           logged_at: new Date(now - ago * DAY_MS).toISOString(),
           source: 'manual',
-        })),
+          })),
+        ],
       })
       return
     }

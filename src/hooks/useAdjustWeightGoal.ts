@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 
 import { useInsertWeightEntry } from '@/hooks/useWeightEntries'
 import { useUpdateWeightGoal } from '@/hooks/useWeightGoal'
+import { countReachedGoalSteps } from '@/lib/goals/goal-path'
 import {
   adjustWeightKg,
   isWeightGoalReached,
@@ -50,7 +51,12 @@ export function useAdjustWeightGoal(options: UseAdjustWeightGoalOptions = {}) {
 
         if (justReachedGoal) {
           onGoalReached?.({ ...goal, current_weight_kg: nextWeight })
-        } else if (reachedNewMilestone && goal.goal_type !== 'maintain') {
+        } else if (
+          reachedNewMilestone &&
+          goal.goal_type !== 'maintain' &&
+          // Étape franchie : son récap plein écran (`GoalStepRecapAnnouncer`) remplace le palier.
+          countReachedGoalSteps(previewGoal) <= countReachedGoalSteps(goal)
+        ) {
           onMilestone?.(nextStep)
         }
       } catch (saveError) {
