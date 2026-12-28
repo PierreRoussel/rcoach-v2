@@ -44,6 +44,8 @@ export const USER_SCOPED_LOCAL_STORAGE_PREFIXES = [
   // adaptatif : clés par compte, mais restées sur l'appareil après la déconnexion.
   'food-search-history:',
   'adaptive-calorie-target:',
+  // Dernière dépense annoncée (kcal) : donnée de santé propre au compte.
+  'metabolism-announcement:',
 ]
 
 export function purgeUserScopedLocalStorage(

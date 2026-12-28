@@ -366,3 +366,21 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
   - [x] L'alimentation n'est sur l'image qu'après un choix fait à ce partage ; poids, calories et fréquence cardiaque jamais (`week-story.test.ts`).
   - [x] L'accueil ne fait qu'une petite requête de plus, du lundi au mercredi seulement (e2e).
   - [ ] Sur un téléphone Android, l'image arrive bien dans WhatsApp ou Instagram (contrôle manuel).
+
+### SPEC-ATH-026 — Annonce du métabolisme estimé
+
+- **Priorité** : P1 | **Statut** : fait
+  - Déclenchement : `src/lib/goals/metabolism-announcement.ts`, `src/components/goals/MetabolismInsightAnnouncer.tsx` (monté dans `src/routes/app/route.tsx`)
+  - Écran : `src/components/goals/MetabolismInsightOverlay.tsx` ; décision partagée avec la carte de SPEC-ATH-015 : `src/hooks/useAdaptiveDecision.ts`
+- **Description** : dès que le journal et les pesées suffisent, le plus souvent juste après une pesée, l'app annonce en plein écran la dépense quotidienne estimée, puis propose la nouvelle cible calorique. Calcul, seuils et garde-fous sont ceux de SPEC-ATH-015. Premium. Aucune migration : la dernière annonce est mémorisée sur l'appareil et effacée à la déconnexion.
+- **Règles d'affichage** :
+  - dernière pesée de moins de 8 jours, estimation « Fiable » ou « Indicative » (jamais « Peu fiable ») ;
+  - au plus une annonce tous les 14 jours, après une nouvelle pesée, et seulement avec une proposition ou une dépense qui a bougé de 100 kcal ou plus ;
+  - pas d'annonce pendant la pause de 7 jours qui suit une décision, ni si les rappels de coaching d'objectif sont coupés ;
+  - seulement sur l'accueil, la diète et Objectif poids, jamais pendant une séance ni par-dessus une autre fenêtre.
+- **Critères d'acceptation** :
+  - [x] Une pesée qui rend l'estimation possible ouvre l'annonce ; accepter enregistre la cible et met la carte « Ajuster mon objectif » en pause (`e2e/athlete/metabolism-announcement.spec.ts`).
+  - [x] « Plus tard » ne change rien, et l'annonce ne revient pas au rechargement.
+  - [x] La variation de poids estimée par semaine est affichée pour la cible actuelle et la cible proposée, dans l'annonce et dans la carte : (cible − dépense) × 7 / 7 700, arrondie à 100 g.
+  - [x] Sans objectif de poids, l'estimation est annoncée sans proposer de cible.
+  - [x] Objectif de poids atteint : la cible proposée vise le maintien, dans l'annonce comme dans la carte (`metabolism-announcement.test.ts`).
