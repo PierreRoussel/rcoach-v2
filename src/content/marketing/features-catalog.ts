@@ -136,6 +136,16 @@ export const MARKETING_FEATURES_CATALOG: CatalogFeature[] = [
     bullets: ['Six niveaux par mouvement', 'Charge à atteindre pour le suivant', 'Image au format story'],
   },
   {
+    id: 'week-recap',
+    title: 'Récap de la semaine',
+    description: 'Vos séances, vos records et vos repas de la semaine, à partager en image.',
+    longDescription:
+      'Chaque semaine, du lundi au dimanche : séances, durée, volume, records, muscles travaillés, alimentation et poids. Partagez vos séances en image, sans jamais montrer votre poids ni vos calories.',
+    tier: 'free',
+    category: 'musculation',
+    bullets: ['Semaine en cours et 3 précédentes (Gratuit)', 'Toutes vos semaines (Premium)', 'Image au format story'],
+  },
+  {
     id: 'exercise-library',
     title: 'Bibliothèque d’exercices',
     description: 'Exercices intégrés et possibilité d’en créer pour votre pratique.',

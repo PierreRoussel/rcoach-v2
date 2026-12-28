@@ -530,6 +530,97 @@ export const LIST_EXERCISE_RECORD_HISTORY = `
   }
 `
 
+/** Récap de la semaine : semaine et précédente. `user_id` : un coach lit aussi les séances de ses clients. */
+export const WEEK_RECAP_WORKOUTS = `
+  query WeekRecapWorkouts($userId: uuid!, $start: timestamptz!, $end: timestamptz!) {
+    workouts(
+      where: {
+        user_id: { _eq: $userId }
+        ended_at: { _is_null: false }
+        started_at: { _gte: $start, _lt: $end }
+      }
+      order_by: { started_at: asc }
+    ) {
+      id
+      title
+      started_at
+      ended_at
+      workout_exercises {
+        id
+        equipment
+        tracking_mode
+        exercise {
+          id
+          name
+          name_fr
+          muscle_group
+          secondary_muscle_groups
+          equipment
+          is_public
+          forked_from {
+            name
+            is_public
+          }
+        }
+        sets {
+          id
+          set_index
+          weight_kg
+          reps
+          set_type
+          rpe
+          duration_seconds
+          distance_km
+        }
+      }
+    }
+  }
+`
+
+export const WEEK_RECAP_MEALS = `
+  query WeekRecapMeals($userId: uuid!, $from: date!, $to: date!) {
+    meal_log_entries(
+      where: { user_id: { _eq: $userId }, logged_date: { _gte: $from, _lte: $to } }
+    ) {
+      logged_date
+      calories
+      protein_g
+    }
+  }
+`
+
+/** Accueil : y a-t-il eu une séance ou un repas (plus de 0 kcal, comme un jour suivi) ? */
+export const WEEK_RECAP_ACTIVITY = `
+  query WeekRecapActivity(
+    $userId: uuid!
+    $start: timestamptz!
+    $end: timestamptz!
+    $from: date!
+    $to: date!
+  ) {
+    workouts(
+      where: {
+        user_id: { _eq: $userId }
+        ended_at: { _is_null: false }
+        started_at: { _gte: $start, _lt: $end }
+      }
+      limit: 1
+    ) {
+      id
+    }
+    meal_log_entries(
+      where: {
+        user_id: { _eq: $userId }
+        logged_date: { _gte: $from, _lte: $to }
+        calories: { _gt: 0 }
+      }
+      limit: 1
+    ) {
+      id
+    }
+  }
+`
+
 /** Effort d'une série déjà enregistrée, donné après coup depuis les statistiques. */
 export const UPDATE_SET_RPE = `
   mutation UpdateSetRpe($id: uuid!, $rpe: numeric!) {
