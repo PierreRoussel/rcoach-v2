@@ -1,0 +1,6 @@
+.echelle{list-style:none;margin:0;padding:0;font-size:15px;font-variant-numeric:tabular-nums}.echelle li,.entete{display:grid;grid-template-columns:8.6em minmax(40px,1fr) 3.4em 6em;gap:10px;align-items:center;max-width:none;padding:3px 6px}.entete{font-size:14px;color:var(--mut);margin:0}.echelle .ici{background:#fff6d3;font-weight:700}
+.piste i{display:block;height:12px;border-radius:0 4px 4px 0;background:var(--ok)}.piste i[data-k=moyen]{background:var(--mid)}.piste i[data-k=non]{background:var(--ko)}
+.cle{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--mut);margin:10px 0 0}.cle i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px}
+#leg{margin:0 0 10px;font-size:18px;font-weight:600;min-height:3.2em}#aide{color:var(--ko);margin:0;font-size:15px}#aide:empty{display:none}
+table .nom{display:inline-flex;align-items:center;min-height:44px}.appli{border-top:3px solid var(--ink);margin-top:46px;padding-top:16px}
+@media(max-width:760px){.echelle li,.entete{grid-template-columns:8.4em minmax(20px,1fr) 3.4em 5.2em;gap:6px;font-size:14px;padding:3px 0}#leg{scroll-margin-top:10px}.sauts td{align-items:baseline}.sauts td b{font-weight:400}.sauts small{display:inline}}

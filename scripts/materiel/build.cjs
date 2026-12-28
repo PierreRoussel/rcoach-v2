@@ -1,22 +1,27 @@
 // node scripts/materiel/build.cjs : écrit public/materiel/ (fichiers versionnés, hors app React).
 // Liens affiliés : scripts/materiel/liens.json {"id-du-rack":"https://…"}. Sans ce fichier, aucun lien rémunéré.
+// SORTIE et LIENS servent aux tests : dossier de sortie et fichier de liens de remplacement (chemins absolus).
 process.chdir(__dirname)
-const OUT='../../public/materiel/'
-const fs=require('fs'),{Calc,REGLES}=require('./calc.cjs')
-const racks=JSON.parse(fs.readFileSync('racks.json')),aff=fs.existsSync('liens.json')?JSON.parse(fs.readFileSync('liens.json')):{}
+const OUT=process.env.SORTIE?process.env.SORTIE.replace(/\/*$/,'/'):'../../public/materiel/',LIENS=process.env.LIENS||'liens.json'
+const fs=require('fs'),{Calc,REGLES}=require('./calc.cjs'),{halteres,ecrire}=require('./halteres.cjs')
+const racks=JSON.parse(fs.readFileSync('racks.json')),aff=fs.existsSync(LIENS)?JSON.parse(fs.readFileSync(LIENS)):{}
 const X='',I='/materiel/',BASE=process.env.BASE||'https://rcoach.fr/materiel',DATE='2026-12-28',DLIB='28 décembre 2026'
 const m=n=>(n/100).toFixed(2).replace('.',',')+' m',cm=n=>String(n).replace('.',',')+' cm'
 const css=fs.readFileSync('style.css','utf8')
 const lien=r=>aff[r.id]?`<a class="achat" rel="sponsored nofollow noopener" target="_blank" href="${aff[r.id]}">Voir le prix <small>lien affilié</small></a>`:`<a rel="nofollow noopener" target="_blank" href="${r.src}">Voir la fiche</a>`
-const nAff=Object.keys(aff).length
-const transp=nAff?`<p class="transp"><strong>Publicité :</strong> certains liens sont affiliés. Un achat peut nous rapporter une commission, sans changer votre prix. L’ordre suit la hauteur des racks, jamais la commission.</p>`:`<p class="transp">Aucun lien de cette page n’est rémunéré. L’ordre suit la hauteur des racks.</p>`
-const page=(f,titre,desc,corps,ld,js='')=>fs.writeFileSync(OUT+f,`<!DOCTYPE html>
+for(const[id,url]of Object.entries(aff)){
+  if(![...racks,...halteres].some(p=>p.id===id))throw new Error(`Lien affilié : identifiant inconnu « ${id} »`)
+  if(!/^https:\/\/[^\s"<>]+$/.test(url))throw new Error(`Lien affilié : adresse https attendue pour « ${id} »`)
+}
+const nAff=Object.keys(aff).length,nAffRack=racks.filter(r=>aff[r.id]).length
+const transp=nAffRack?`<p class="transp"><strong>Publicité :</strong> certains liens sont affiliés. Un achat peut nous rapporter une commission, sans changer votre prix. L’ordre suit la hauteur des racks, jamais la commission.</p>`:`<p class="transp">Aucun lien de cette page n’est rémunéré. L’ordre suit la hauteur des racks.</p>`
+const page=(f,titre,desc,corps,ld,js='',o={})=>fs.writeFileSync(OUT+f,`<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${titre}</title><meta name="description" content="${desc}"><link rel="canonical" href="${BASE}/${f==='index.html'?'':f.replace('.html',X)}">
 <meta property="og:title" content="${titre}"><meta property="og:description" content="${desc}"><meta property="og:type" content="article"><meta property="og:locale" content="fr_FR">
-<style>${css}</style>${ld?`<script type="application/ld+json">${JSON.stringify(ld).replace(/</g,'\\u003c')}</script>`:''}</head><body>
-<nav><a href="${I||'./'}">Ça rentre ?</a><a href="${I}methode${X}">Méthode</a><a href="${I}transparence${X}">Transparence</a></nav>
-<main>${corps}</main><footer>Mis à jour le <time datetime="${DATE}">${DLIB}</time>. Dimensions relevées sur les pages citées, aucun rack n’a été testé par nos soins. Une erreur ? <a href="mailto:support@rcoach.fr">support@rcoach.fr</a></footer>${js}</body></html>`)
+<style>${css}${o.css||''}</style>${ld?`<script type="application/ld+json">${JSON.stringify(ld).replace(/</g,'\\u003c')}</script>`:''}</head><body>
+<nav>${o.nav||`<a href="${I||'./'}">Ça rentre ?</a><a href="${I}halteres-reglables${X}">Haltères réglables</a><a href="${I}methode${X}">Méthode</a><a href="${I}transparence${X}">Transparence</a>`}</nav>
+<main>${corps}</main><footer>Mis à jour le <time datetime="${o.date||DATE}">${o.dlib||DLIB}</time>. ${o.pied||'Dimensions relevées sur les pages citées, aucun rack n’a été testé par nos soins.'} Une erreur ? <a href="mailto:support@rcoach.fr">support@rcoach.fr</a></footer>${js}</body></html>`)
 fs.rmSync(OUT,{recursive:true,force:true});fs.mkdirSync(OUT)
 const tri=[...racks].sort((a,b)=>a.h-b.h)
 const ligne=r=>`<tr data-id="${r.id}"><th scope="row">${r.nom}<small>${r.type}</small></th><td data-l="Hauteur">${cm(r.h)}</td><td data-l="Plafond pour le poser"><b>${m(Calc.pose(r))}</b></td><td data-l="Plafond pour des tractions"><b>${r.traction?m(Calc.traction(r)):'Pas de barre'}</b></td><td data-l="Au sol">${cm(r.l)} × ${cm(r.p)}${r.plie?`<small>${cm(r.plie)} plié</small>`:''}</td><td data-l="Charge annoncée">${r.charge?r.charge+' kg':'Non relevée'}</td><td class="v" data-l="Chez vous"></td><td>${lien(r)}<small>${r.note}</small></td></tr>`
@@ -61,11 +66,12 @@ page('methode.html','Méthode : comment nous calculons le plafond nécessaire','
 <h2>Place autour</h2><p>Longueur de barre + ${REGLES.charger} cm de chaque côté pour charger. Devant le rack, nous conseillons ${REGLES.devant} cm. Ce sont nos repères, pas une norme.</p>
 <h2>D’où viennent les dimensions</h2><p>De la page du fabricant ou d’un marchand, liée ici. Les dimensions changent parfois sans changement de nom : vérifiez la fiche avant de commander.</p><ul>${tri.map(r=>`<li>${r.nom} : <a href="${r.src}" rel="nofollow">${r.srcNom}</a></li>`).join('')}</ul>
 <h2>Ce que nous ne faisons pas</h2><p>Nous n’avons pas testé ces racks. Nous ne notons donc ni leur stabilité ni leur finition, et nous ne publions pas de faux avis.</p>`)
-page('transparence.html','Transparence et affiliation','Comment ce site gagne de l’argent, comment les racks sont choisis et classés.',`
+page('transparence.html','Transparence et affiliation','Comment ce site gagne de l’argent, comment les produits sont choisis et classés.',`
 <h1>Transparence</h1><p class="chapo">${nAff?'Certains liens nous rapportent une commission. Ils sont signalés à côté de chaque lien.':'Aucun lien n’est rémunéré à ce jour. Si cela change, chaque lien concerné sera signalé.'}</p>
-<h2>Classement</h2><p>Les racks sont classés par hauteur, du plus bas au plus haut. Une commission ne change ni l’ordre, ni les calculs.</p>
-<h2>Sélection</h2><p>${racks.length} modèles vendus en Europe dont la hauteur est publiée. La liste n’est pas exhaustive. Un fabricant ne peut pas payer pour y entrer. Un modèle est retiré quand il n’est plus vendu ou que sa fiche disparaît.</p>
+<h2>Classement</h2><p>Les racks sont classés par hauteur, du plus bas au plus haut. Les haltères réglables sont classés par charge maximale, du plus léger au plus lourd. Une commission ne change ni l’ordre, ni les calculs.</p>
+<h2>Sélection</h2><p>Racks : ${racks.length} modèles vendus en Europe dont la hauteur est publiée. Haltères réglables : ${halteres.length} modèles dont les paliers sont publiés ou se déduisent de la fiche. Les listes ne sont pas exhaustives. Un fabricant ne peut pas payer pour y entrer. Un modèle est retiré quand il n’est plus vendu ou que sa fiche disparaît.</p>
 <h2>Qui publie</h2><p>RCoach, éditeur de l’application de musculation et nutrition <a href="https://rcoach.fr">rcoach.fr</a>. Les mentions légales de RCoach s’appliquent.</p>`)
 fs.writeFileSync(OUT+'racks.csv','\ufeff'+['modele;type;largeur_cm;profondeur_cm;hauteur_cm;barre_traction_cm;charge_kg;plafond_pose_cm;plafond_tractions_cm;source',...tri.map(r=>[r.nom,r.type,r.l,r.p,r.h,r.barre??'',r.charge??'',Calc.pose(r),Calc.traction(r)??'',r.src].join(';'))].join('\n'))
-fs.writeFileSync(OUT+'sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['','methode'+X,'transparence'+X].map(p=>`<url><loc>${BASE}/${p}</loc><lastmod>${DATE}</lastmod></url>`).join('')}</urlset>`)
+const dHalteres=ecrire({page,OUT,BASE,I,aff})
+fs.writeFileSync(OUT+'sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[['',DATE],['halteres-reglables'+X,dHalteres],['methode'+X,DATE],['transparence'+X,DATE]].map(([p,d])=>`<url><loc>${BASE}/${p}</loc><lastmod>${d}</lastmod></url>`).join('')}</urlset>`)
 console.log(fs.readdirSync(OUT).join(' '),'| affiliés:',nAff)
