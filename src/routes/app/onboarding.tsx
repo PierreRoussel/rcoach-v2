@@ -100,6 +100,7 @@ function OnboardingPage() {
 
     await queryClient.invalidateQueries({ queryKey: ['profile', 'me'] })
     await queryClient.invalidateQueries({ queryKey: ['user-measurements'] })
+    await queryClient.invalidateQueries({ queryKey: ['weight-entries'] })
     await queryClient.invalidateQueries({ queryKey: ['nutrition-settings'] })
   }, [nhost, pendingForm, profile?.id, queryClient, user?.id])
 
