@@ -169,7 +169,8 @@ function CoachHomePage() {
         {!isLoading && (!filter || visibleRows.length > 0) ? <CoachClientPortfolio rows={visibleRows} /> : null}
       </section>
 
-      {firstRun ? null : (
+      {/* Pas pendant le chargement : sans client, le message en cours de saisie disparaîtrait. */}
+      {isLoading || firstRun ? null : (
         <>
           <CoachPostComposer />
 
