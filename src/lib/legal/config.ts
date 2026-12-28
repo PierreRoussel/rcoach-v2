@@ -47,7 +47,8 @@ export type LegalHost = {
 
 /**
  * Hébergeurs (LCEN art. 6-III). Adresse Cloudflare : siège social public de
- * Cloudflare, Inc. Nhost : coordonnées à renseigner par variable.
+ * Cloudflare, Inc. Nhost : raison sociale et adresse de ses conditions d'utilisation
+ * (https://nhost.io/legal/terms-of-service, lues le 28/12/2026).
  */
 export const LEGAL_HOSTS: LegalHost[] = [
   {
@@ -57,9 +58,11 @@ export const LEGAL_HOSTS: LegalHost[] = [
     phone: optionalLegalEnv(import.meta.env.VITE_LEGAL_HOST_CLOUDFLARE_PHONE),
   },
   {
-    name: optionalLegalEnv(import.meta.env.VITE_LEGAL_HOST_NHOST_NAME) ?? 'Nhost',
+    name: optionalLegalEnv(import.meta.env.VITE_LEGAL_HOST_NHOST_NAME) ?? 'Nhost AB',
     service: 'base de données, authentification, stockage et fonctions (Nhost Cloud, région UE)',
-    address: optionalLegalEnv(import.meta.env.VITE_LEGAL_HOST_NHOST_ADDRESS),
+    address:
+      optionalLegalEnv(import.meta.env.VITE_LEGAL_HOST_NHOST_ADDRESS) ??
+      'Tallåsstigen 4, 141 71 Segeltorp, Suède',
     phone: optionalLegalEnv(import.meta.env.VITE_LEGAL_HOST_NHOST_PHONE),
   },
 ]
@@ -91,7 +94,7 @@ export const LEGAL_BASE_URL =
 
 export const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '0.1.0'
 
-export const LEGAL_LAST_UPDATED = '27 décembre 2026'
+export const LEGAL_LAST_UPDATED = '28 décembre 2026'
 
 export const LEGAL_PATHS = {
   privacy: '/legal/privacy',

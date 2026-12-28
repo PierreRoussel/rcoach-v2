@@ -31,6 +31,9 @@ export const privacyPolicyDocument: LegalDocument = {
         `Technique : jetons de session, préférences d’affichage, logs techniques limités.`,
         // À valider DPO : mesure d'audience sans identifiant (src/lib/analytics/funnel.ts).
         `Mesure de l’arrivée dans l’application : RCoach compte, une fois par installation, les étapes franchies (première ouverture, tentative de connexion, connexion, présentation, première séance, premier repas) et la plateforme (Android ou web). Votre appareil retient les étapes déjà comptées ; nos serveurs n’enregistrent que des totaux par jour, sans identifiant de compte ou d’appareil ni adresse IP. Ces totaux ne sont ni partagés ni utilisés pour la publicité. La mesure est désactivée si votre navigateur envoie un signal « Do Not Track » ou « Global Privacy Control ».`,
+        // À valider DPO : Cloudflare Web Analytics, activé dans Cloudflare Pages. L'adresse de page peut contenir
+        // un identifiant technique (ex. fiche d'un client coach). Faits : developers.cloudflare.com/web-analytics.
+        `Mesure d’audience du site : sur rcoach.fr et l’application web, Cloudflare Web Analytics relève les pages vues (adresse de la page sans ses paramètres, page d’origine), le pays, le type d’appareil, le navigateur, le système d’exploitation et les temps de chargement. D’après Cloudflare, cette mesure n’utilise ni cookie ni stockage local et ne cherche pas à reconnaître les visiteurs à partir de leur adresse IP ou de leur navigateur. Elle ne sert pas à la publicité.`,
       ],
       links: [{ label: 'Données Health Connect : détail et révocation', path: LEGAL_PATHS.healthConnect }],
     },
@@ -44,7 +47,7 @@ export const privacyPolicyDocument: LegalDocument = {
         // À valider DPO, comme ci-dessus : usage ajouté par SPEC-ATH-024.
         `Estimation du max de reps (exécution du contrat) : pour les tractions et les dips lestés, votre poids et vos séries servent à estimer combien de répétitions vous feriez sans lest. Le calcul se fait sur votre appareil, son résultat n’est pas enregistré sur nos serveurs et votre coach ne le voit pas.`,
         `Abonnement Premium (exécution du contrat) : essai, facturation, gestion de l’abonnement.`,
-        `Amélioration et sécurité (intérêt légitime) : prévention des abus, support, fiabilité, mesure anonyme de l’arrivée dans l’application.`,
+        `Amélioration et sécurité (intérêt légitime) : prévention des abus, support, fiabilité, mesure anonyme de l’arrivée dans l’application, mesure d’audience et de rapidité du site (Cloudflare Web Analytics).`,
         `Consentement : connexion Google, Health Connect, notifications si vous les activez.`,
         `Fonctions IA (exécution du contrat, à votre initiative) : extraire une séance d’un texte, d’une photo ou d’un tableur, et estimer les valeurs nutritionnelles d’un repas décrit en texte libre ou pris en photo.`,
         `Obligations légales : conservation des données de facturation le cas échéant.`,
@@ -55,7 +58,8 @@ export const privacyPolicyDocument: LegalDocument = {
       title: '4. Sous-traitants',
       paragraphs: [
         `Nhost (authentification, base de données, fonctions) — région UE configurée pour le projet.`,
-        `Cloudflare Pages (hébergement web/PWA).`,
+        // À valider DPO : mesure d'audience Cloudflare Web Analytics (static.cloudflareinsights.com).
+        `Cloudflare, Inc. (États-Unis) — hébergement web/PWA (Cloudflare Pages) et mesure d’audience du site (Cloudflare Web Analytics). La mesure repose sur un script chargé depuis static.cloudflareinsights.com ; comme pour toute requête web, Cloudflare reçoit l’adresse IP de votre appareil.`,
         `Google (connexion OAuth, Google Play Billing sur Android, Health Connect si activé).`,
         `Stripe (paiement web, le cas échéant).`,
         `Open Food Facts (recherche de produits alimentaires — données de recherche, pas d’identité directe).`,
@@ -74,6 +78,7 @@ export const privacyPolicyDocument: LegalDocument = {
         `Données de compte et d’activité : tant que le compte est actif.`,
         `Après suppression du compte : suppression ou anonymisation sous 30 jours, sauf obligation légale contraire.`,
         `Données de facturation : selon les obligations comptables applicables.`,
+        `Mesure d’audience du site (Cloudflare Web Analytics) : mesures détaillées conservées 7 jours par Cloudflare, puis réduites à un échantillon d’environ 10 %.`,
         `Journaux techniques : durée limitée (quelques semaines à quelques mois).`,
       ],
     },

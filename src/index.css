@@ -45,3 +45,58 @@
     U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/*
+ * Polices de secours calées sur Hanken Grotesk (largeur moyenne, hauteurs) : le
+ * texte affiché avant l'arrivée de la police garde les mêmes retours à la ligne,
+ * donc rien ne bouge au remplacement (CLS). Arial : Windows, macOS, iOS (Liberation Sans, mêmes largeurs, sous Linux) ; Roboto :
+ * Android. Graisses fortes un peu plus étroites que la moyenne : le titre de l’accueil
+ * tient au pixel près sur deux lignes à 390 px. Limitées au latin : les symboles viennent toujours de la police système.
+ */
+@font-face {
+  font-family: 'Hanken Secours Arial';
+  font-style: normal;
+  font-weight: 100 500;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans');
+  size-adjust: 100.28%;
+  ascent-override: 99.73%;
+  descent-override: 30.22%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122;
+}
+
+@font-face {
+  font-family: 'Hanken Secours Arial';
+  font-style: normal;
+  font-weight: 600 900;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold');
+  size-adjust: 92%;
+  ascent-override: 108.7%;
+  descent-override: 32.93%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122;
+}
+
+@font-face {
+  font-family: 'Hanken Secours Roboto';
+  font-style: normal;
+  font-weight: 100 500;
+  src: local('Roboto'), local('Roboto-Regular');
+  size-adjust: 100.38%;
+  ascent-override: 99.62%;
+  descent-override: 30.18%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122;
+}
+
+@font-face {
+  font-family: 'Hanken Secours Roboto';
+  font-style: normal;
+  font-weight: 600 900;
+  src: local('Roboto Bold'), local('Roboto-Bold');
+  size-adjust: 98%;
+  ascent-override: 102.04%;
+  descent-override: 30.92%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122;
+}
+

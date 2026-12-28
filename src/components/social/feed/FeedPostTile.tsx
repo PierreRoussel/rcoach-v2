@@ -112,7 +112,7 @@ export function FeedPostTile({ snapshot, format, photoUrl }: FeedPostTileProps) 
     return (
       <div className="rcp rcp-feed rcp-feed-photo" data-testid="feed-post-tile" data-format="photo">
         {photoUrl ? (
-          <img src={photoUrl} alt={`Séance ${snapshot.title}`} loading="lazy" />
+          <img src={photoUrl} alt={`Séance ${snapshot.title}`} loading="lazy" decoding="async" />
         ) : (
           <div className="rcp-feed-photo-empty">Ajoutez une photo</div>
         )}
