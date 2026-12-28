@@ -23,3 +23,4 @@
 - "!include public_find_friend_profile.yaml"
 - "!include public_get_shared_workout.yaml"
 - "!include public_increment_app_funnel.yaml"
+- "!include public_record_client_error.yaml"

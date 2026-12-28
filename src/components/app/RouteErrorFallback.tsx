@@ -8,6 +8,7 @@ import { AlertTriangle } from 'lucide-react'
 import { useEffect } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { reportClientError } from '@/lib/monitoring/client-error-reporter'
 import {
   classifyRouteError,
   resolveErrorHomeTarget,
@@ -30,6 +31,7 @@ export function RouteErrorFallback({ error, reset }: ErrorComponentProps) {
 
   useEffect(() => {
     console.error('[route-error]', error)
+    reportClientError('route', error)
   }, [error])
 
   function handleRetry() {
