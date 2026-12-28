@@ -410,3 +410,14 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
   - [x] Exporter, tout effacer et importer redonnent le même suivi ; un fichier invalide ne change rien (e2e).
   - [x] Un autre compte du même appareil ne voit rien ; à la déconnexion, la personne choisit de garder ou d'effacer (e2e).
   - [ ] Textes de confidentialité et messages de santé validés (contrôle humain).
+
+### SPEC-ATH-029 — Pastilles nutrition sur les aliments
+
+- **Priorité** : P2 | **Statut** : fait
+  - Règles et seuils : `src/lib/nutrition/food-insights.ts` ; affichage : `src/components/nutrition/FoodInsightPills.tsx`
+  - Écrans : résultats de recherche et onglets Fréquents / Récents / Favoris (2 pastilles au plus), lignes d'un repas (1), fiches de portion et de détail (toutes)
+- **Description** : chaque aliment porte ses points marquants, calculés pour 100 g sur l'appareil : bonne source de protéines, bonne source de glucides, riche en bonnes graisses, peu calorique ; et, en ton neutre, riche en sucres, en gras saturés ou en sel. Aucune migration.
+- **Critères d'acceptation** :
+  - [x] Une valeur absente ou incohérente ne donne aucune pastille (`food-insights.test.ts`).
+  - [x] Les légumes verts ne sont pas annoncés « bonne source de protéines », ni les frites « riche en bonnes graisses » (`food-insights.test.ts`).
+  - [x] Pastilles visibles dans la recherche, la fiche de portion et le repas (`e2e/nutrition/food-insights.spec.ts`).
