@@ -17,6 +17,11 @@
 
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
+        <!-- Android 11+ : sans cette ligne, Capacitor ne voit pas l'appareil photo et
+             ouvre la galerie pour les champs « Prendre une photo ». -->
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
     </queries>
 
     <application
