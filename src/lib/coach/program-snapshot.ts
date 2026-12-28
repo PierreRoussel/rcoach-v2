@@ -125,6 +125,7 @@ export function snapshotToPlannedLines(snapshot: ProgramTemplateSnapshot): Plann
   return snapshot.exercises.map((line) => ({
     exerciseId: line.exerciseId,
     exerciseName: line.exerciseName,
+    equipment: line.equipment,
     sets: line.sets.map(toPlannedSet),
   }))
 }

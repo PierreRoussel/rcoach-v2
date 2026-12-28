@@ -40,6 +40,7 @@ type AdminKpiAction =
       limit?: number
     }
   | { action: 'meal_photo_usage' }
+  | { action: 'app_funnel'; from: string; to: string }
 
 class AdminKpiError extends Error {
   constructor(
@@ -105,6 +106,11 @@ function parseAction(body: unknown): AdminKpiAction {
       }
     case 'meal_photo_usage':
       return { action: 'meal_photo_usage' }
+    case 'app_funnel':
+      if (typeof payload.from !== 'string' || typeof payload.to !== 'string') {
+        throw new AdminKpiError(400, 'Période manquante.')
+      }
+      return { action: 'app_funnel', from: payload.from, to: payload.to }
     default:
       throw new AdminKpiError(400, 'Action admin inconnue.')
   }
@@ -162,6 +168,20 @@ async function handleAction(action: AdminKpiAction): Promise<unknown> {
     }
     case 'meal_photo_usage':
       return readPhotoMonthSummary(startOfUtcMonth(), photoMonthlyBudgetMicroUsd())
+    case 'app_funnel': {
+      const data = await graphqlAdminRequest<{ app_funnel_daily: unknown[] }>(
+        `query AdminAppFunnel($from: date!, $to: date!) {
+          app_funnel_daily(where: { day: { _gte: $from, _lte: $to } }) {
+            platform
+            step
+            count
+          }
+        }`,
+        { from: action.from, to: action.to },
+      )
+
+      return data.app_funnel_daily
+    }
   }
 }
 

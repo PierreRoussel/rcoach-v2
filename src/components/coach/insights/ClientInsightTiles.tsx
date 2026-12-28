@@ -4,7 +4,7 @@ import { fr } from 'date-fns/locale'
 import { BarChart3, ChevronLeft, ChevronRight, PencilLine } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 
-import { RISK_COLORS } from './risk-colors'
+import { RISK_COLORS, RISK_TEXT_COLORS } from './risk-colors'
 import { Button } from '@/components/ui/button'
 import { RC, muscleColor } from '@/components/workout/recap/colors'
 import { SegmentRing } from '@/components/workout/recap/SegmentRing'
@@ -13,6 +13,7 @@ import {
   TIME_SLOTS,
   averageWorkoutHeartRate,
   buildMonthCalendar,
+  pairPlannedSessions,
   completedPrescriptions,
   type AdherenceSummary,
   type CalendarDayStatus,
@@ -92,10 +93,11 @@ function fmt(value: number, digits = 0) {
 
 export function RiskTile({ risk }: { risk: EngagementRisk }) {
   const color = RISK_COLORS[risk.level]
+  const textColor = RISK_TEXT_COLORS[risk.level]
   return (
     <InsightTile span={2} testId="client-tile-risk" style={{ flexDirection: 'row', gap: 16 }}>
       <div style={{ flex: 'none' }}>
-        <Eyebrow color={color}>Décrochage</Eyebrow>
+        <Eyebrow color={textColor}>Décrochage</Eyebrow>
         <div className="rcp-ringwrap">
           <SegmentRing value={risk.score / 5} max={20} color={color} />
           <div className="rcp-ringv">
@@ -103,7 +105,7 @@ export function RiskTile({ risk }: { risk: EngagementRisk }) {
             <span>/ 100</span>
           </div>
         </div>
-        <div style={{ textAlign: 'center', fontWeight: 700, color }}>{RISK_LABELS[risk.level]}</div>
+        <div style={{ textAlign: 'center', fontWeight: 700, color: textColor }}>{RISK_LABELS[risk.level]}</div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minWidth: 0 }}>
         <span className="rcp-tl" style={{ marginBottom: 2 }}>Signaux sur les 14 derniers jours</span>
@@ -554,6 +556,7 @@ const STATUS_STYLE: Record<CalendarDayStatus, { bg: string; fg: string; label: s
 }
 
 export function ProgramCalendarTile({
+  athleteId,
   programId = null,
   programName,
   programRange,
@@ -561,6 +564,8 @@ export function ProgramCalendarTile({
   workouts,
   now,
 }: {
+  /** Ouvre les séances réalisées depuis le calendrier. */
+  athleteId?: string
   /** Programme du coach : liens vers l'éditeur et le prévu / fait (absent en vue « moi-même »). */
   programId?: string | null
   programName: string | null
@@ -571,6 +576,7 @@ export function ProgramCalendarTile({
 }) {
   const [month, setMonth] = useState(() => new Date(now.getFullYear(), now.getMonth(), 1))
   const days = useMemo(() => buildMonthCalendar(month, planned, workouts, now), [month, planned, workouts, now])
+  const pairs = useMemo(() => pairPlannedSessions(planned, workouts), [planned, workouts])
   return (
     <InsightTile span={4} testId="client-tile-calendar">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
@@ -622,18 +628,55 @@ export function ProgramCalendarTile({
         {days.map((day) => {
           const classes = ['rcp-cal-d', day.inMonth ? '' : 'is-out', day.isToday ? 'is-today' : ''].join(' ')
           const style = STATUS_STYLE[day.status]
-          const events =
+          const events: Array<{ label: string; workoutId?: string; programId?: string }> =
             day.planned.length > 0
-              ? day.planned.map((p) => `${p.timeLocal ? `${p.timeLocal} ` : ''}${p.title}`)
-              : day.workouts.map((w) => w.title || 'Séance')
+              ? day.planned.map((p) => ({
+                  label: `${p.timeLocal ? `${p.timeLocal} ` : ''}${p.title}`,
+                  workoutId: pairs.get(p.id)?.id,
+                  programId: p.programId,
+                }))
+              : day.workouts.map((w) => ({ label: w.title || 'Séance', workoutId: w.id }))
           return (
             <div key={day.dateKey} className={classes} data-status={day.status}>
               <span>{Number(day.dateKey.slice(8))}</span>
-              {events.slice(0, 2).map((label, index) => (
-                <span key={index} className="rcp-cal-ev" style={{ background: style.bg, boxShadow: `inset 3px 0 0 ${style.fg}` }} title={`${style.label} · ${label}`}>
-                  {label}
-                </span>
-              ))}
+              {events.slice(0, 2).map((event, index) => {
+                const shared = {
+                  className: 'rcp-cal-ev',
+                  style: { background: style.bg, boxShadow: `inset 3px 0 0 ${style.fg}` },
+                  title: `${style.label} · ${event.label}`,
+                }
+                // Faite : la séance réalisée. Prévue ou manquée : ce jour dans le programme, pour l'adapter.
+                if (event.workoutId && athleteId) {
+                  return (
+                    <Link
+                      key={index}
+                      to="/coach/clients/$athleteId/workouts/$workoutId"
+                      params={{ athleteId, workoutId: event.workoutId }}
+                      {...shared}
+                    >
+                      {event.label}
+                    </Link>
+                  )
+                }
+                if (programId && event.programId) {
+                  return (
+                    <Link
+                      key={index}
+                      to="/coach/programs/$programId"
+                      params={{ programId: event.programId }}
+                      search={{ day: day.dateKey }}
+                      {...shared}
+                    >
+                      {event.label}
+                    </Link>
+                  )
+                }
+                return (
+                  <span key={index} {...shared}>
+                    {event.label}
+                  </span>
+                )
+              })}
               {events.length > 2 ? <span className="rcp-tl">+{events.length - 2}</span> : null}
             </div>
           )

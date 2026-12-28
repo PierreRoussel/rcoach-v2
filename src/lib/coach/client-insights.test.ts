@@ -9,6 +9,7 @@ import {
   buildWeeklyAttendance,
   computeAdherence,
   computeEngagementRisk,
+  pairPlannedSessions,
   pickCurrentProgram,
   plannedSessionsFromPrograms,
   type InsightProgram,
@@ -197,5 +198,18 @@ describe('averageWorkoutHeartRate (P1-05)', () => {
       ]),
     ).toEqual({ avgBpm: 126, maxBpm: 172, measuredCount: 2 })
     expect(averageWorkoutHeartRate([]).avgBpm).toBeNull()
+  })
+})
+
+describe('pairPlannedSessions', () => {
+  it('associe chaque séance prévue à la séance qui l’a honorée', () => {
+    const base = { programId: 'p', title: 'Séance', timeLocal: null }
+    const planned = [
+      { ...base, id: 's1', dateKey: '2026-12-14' },
+      { ...base, id: 's2', dateKey: '2026-12-20' },
+    ]
+    const workout = { id: 'w1', started_at: new Date(2026, 11, 15, 18).toISOString(), workout_exercises: [] }
+    const pairs = pairPlannedSessions(planned, [workout])
+    expect([...pairs].map(([id, item]) => [id, item.id])).toEqual([['s1', 'w1']])
   })
 })

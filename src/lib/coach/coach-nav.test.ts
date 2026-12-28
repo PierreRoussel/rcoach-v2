@@ -6,6 +6,7 @@ describe('COACH_NAV_ITEMS', () => {
   it('utilise des libellés français', () => {
     expect(COACH_NAV_ITEMS.map((item) => item.label)).toEqual([
       'Tableau de bord',
+      'Fil d’actualité',
       'Clients',
       'Bilans de la semaine',
       'Programmes',
@@ -32,6 +33,12 @@ describe('isCoachNavItemActive', () => {
     expect(isCoachNavItemActive('/coach', 'dashboard')).toBe(true)
     expect(isCoachNavItemActive('/coach/', 'dashboard')).toBe(true)
     expect(isCoachNavItemActive('/coach/clients', 'dashboard')).toBe(false)
+  })
+
+  it('marque le fil dans la sidebar et Accueil dans la barre du bas', () => {
+    expect(isCoachNavItemActive('/coach/activity', 'activity')).toBe(true)
+    expect(isCoachNavItemActive('/coach/activity', 'dashboard')).toBe(false)
+    expect(isCoachNavItemActive('/coach/activity', 'dashboard', { mergedAdmin: true })).toBe(true)
   })
 
   it('rattache les sous-pages à leur section', () => {

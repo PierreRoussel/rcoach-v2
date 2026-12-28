@@ -80,7 +80,8 @@ export function RepsSelect({
       <button
         type="button"
         disabled={disabled}
-        aria-label={ariaLabel}
+        // La valeur affichée fait partie du nom accessible (WCAG 2.5.3).
+        aria-label={value != null ? `${ariaLabel} : ${value}` : isInline ? ariaLabel : `${ariaLabel} (reps)`}
         className={triggerClassName(variant, rowState)}
         onClick={() => setOpen(true)}
       >

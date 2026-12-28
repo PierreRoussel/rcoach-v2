@@ -169,10 +169,13 @@ test.describe('séance active réelle (RS-P2-03)', () => {
     await expect(dialog).toContainText('2 séries')
     await dialog.getByRole('button', { name: 'Terminer' }).click()
 
-    // Première séance de la semaine : une célébration passe avant le récap.
+    // Une ou deux célébrations passent avant le récap, selon le jour (« Semaine lancée ! »,
+    // « Plan respecté ! » si le compte a une séance prévue aujourd'hui).
     await page.addLocatorHandler(
-      page.getByRole('dialog', { name: 'Semaine lancée !' }).getByRole('button', { name: 'Continuer' }),
+      page.getByRole('dialog').getByRole('button', { name: 'Continuer' }),
       (button) => button.click(),
+      // La seconde célébration réaffiche le même bouton : ne pas attendre qu'il disparaisse.
+      { noWaitAfter: true },
     )
 
     // Mise en file confirmée par le récap avant de rétablir le réseau : sans cette

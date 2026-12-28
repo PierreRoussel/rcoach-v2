@@ -24,7 +24,7 @@ export function isMainNavItemActive(pathname: string, id: MainNavItemId): boolea
     case 'home':
       return path === '/app' || path === '/app/'
     case 'sessions':
-      return path.startsWith('/app/sessions') || path.startsWith('/app/stats')
+      return ['/app/sessions', '/app/stats', '/app/week-recap'].some((root) => path.startsWith(root))
     case 'diet':
       return path.startsWith('/app/diet')
     case 'social':

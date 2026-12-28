@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useOptionalNutritionStreakGamificationActions } from '@/components/nutrition/nutrition-streak-gamification-context'
+import { trackFunnelStep } from '@/lib/analytics/funnel'
 import {
   DELETE_MEAL_LOG_ENTRY,
   INSERT_MEAL_LOG_ENTRY,
@@ -173,6 +174,7 @@ export function useMealLogMutations() {
     },
     onSuccess: async (data, variables) => {
       await invalidate(variables.loggedDate)
+      trackFunnelStep('meal_logged')
       await handleStreakAfterAdd(variables.loggedDate, data.hadEntriesBefore)
     },
   })
@@ -223,6 +225,7 @@ export function useMealLogMutations() {
     },
     onSuccess: async (data, variables) => {
       await invalidate(variables.loggedDate)
+      trackFunnelStep('meal_logged')
       await handleStreakAfterAdd(variables.loggedDate, data.hadEntriesBefore)
     },
   })
@@ -431,6 +434,7 @@ export function useMealLogMutations() {
       return { entries: copied, offline, hadEntriesBefore }
     },
     onSuccess: async (data, variables) => {
+      trackFunnelStep('meal_logged')
       await handleStreakAfterAdd(variables.loggedDate, data.hadEntriesBefore)
     },
   })

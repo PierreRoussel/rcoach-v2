@@ -68,6 +68,11 @@ async function simulateAvatar(page: Page, avatarUrl: string): Promise<string[]> 
 test.describe('avatar : Gravatar par défaut → initiales', () => {
   test.skip(!account, 'Pas de compte dans .local/test-account.md')
 
+  // Requêtes encore en vol à la fin du test : leur réponse est libérée avec la page.
+  test.afterEach(async ({ page }) => {
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+  })
+
   test('un Gravatar absent (404) laisse voir les initiales', async ({ page }) => {
     const imageRequests = await simulateAvatar(page, GRAVATAR_URL)
     await loginWithLocalAccount(page, account!)

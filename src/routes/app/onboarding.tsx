@@ -8,6 +8,7 @@ import { OnboardingSetupScreen } from '@/components/onboarding/OnboardingSetupSc
 import { ProfileOnboardingSteps } from '@/components/onboarding/ProfileOnboardingSteps'
 import { useCurrentWeightKg } from '@/hooks/useWeightGoal'
 import { useUserMeasurements } from '@/hooks/useUserMeasurements'
+import { trackFunnelStep } from '@/lib/analytics/funnel'
 import {
   redirectIfAppOnboardingComplete,
   requireAuthenticatedUser,
@@ -94,6 +95,7 @@ function OnboardingPage() {
     const profileId = await resolveOnboardingProfileId(nhost, user?.id, profile?.id)
 
     await completeAppOnboarding(nhost, profileId, pendingForm)
+    trackFunnelStep('onboarding_completed')
     clearResolutionLead()
 
     await queryClient.invalidateQueries({ queryKey: ['profile', 'me'] })

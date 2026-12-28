@@ -210,6 +210,8 @@ test.describe('nutrition — saisie de repas assistée IA', () => {
     state.used = 0
     await page.goto('/app/diet/add?mealType=lunch&ai=true')
     await dismissAccountDialogs(page)
+    // Écran chargé avant la coupure : hors ligne, son code ne peut plus être téléchargé.
+    await expect(page.locator('#ai-meal-text')).toBeVisible()
     await page.context().setOffline(true)
     try {
       await expect(page.getByText('Hors ligne : l’analyse IA a besoin d’une connexion.', { exact: false })).toBeVisible()

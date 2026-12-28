@@ -52,7 +52,7 @@ function CoachPrescriptionDetailPage() {
       <PageHeader
         eyebrow="Prescription"
         title={prescription.title}
-        description="Commentaires, illustrations et RPE cibles pour l’athlète."
+        description="Séries, charges et consignes que votre client retrouve dans sa séance."
       />
 
       <div className="flex flex-wrap items-center gap-2">

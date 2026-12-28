@@ -17,6 +17,7 @@ import { StartWorkoutForm } from '@/components/workout/StartWorkoutForm'
 import { useApplyExercisePickerNavigationState } from '@/hooks/useApplyExercisePickerNavigationState'
 import { useExercisePickerConsumer } from '@/hooks/useExercisePickerConsumer'
 import { useAllExercises } from '@/hooks/useExercises'
+import { trackFunnelStep } from '@/lib/analytics/funnel'
 import {
   exerciseInstanceKey,
   resolveCatalogExerciseForEquipment,
@@ -615,6 +616,7 @@ function ActiveWorkoutPage() {
           // RS-P1-05 : hors ligne, la séance est en file ; le récap s'affiche quand même.
           setSavedOffline(true)
         }
+        trackFunnelStep('workout_completed')
       } catch (syncError) {
         void pushWorkoutSession(draft, endedAt).catch(() => undefined)
         throw syncError
