@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
+import { DayPeriodSection } from '@/components/cycle/DayPeriodSection'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useCalendarData } from '@/hooks/useCalendarData'
@@ -219,6 +220,8 @@ export function CalendarDayDetail({
               : 'Rien de prévu pour ce jour'}
         </p>
       )}
+
+      {embedded ? <DayPeriodSection dateKey={dateKey} /> : null}
 
       {marker?.workouts.length ? (
         <section className="space-y-2">
@@ -517,7 +520,8 @@ export function WorkoutCalendarPanel({
         month={visibleMonth}
         onMonthChange={setVisibleMonth}
         selected={selected}
-        onSelect={setSelected}
+        // Planning : un jour est ouvert dès l'arrivée, le toucher de nouveau ne le referme pas.
+        onSelect={(date) => setSelected(date ?? (mode === 'full' ? selected : undefined))}
       />
       {selected && mode === 'full' ? (
         <>

@@ -156,6 +156,7 @@ export function buildRecapFromStoredWorkout(input: {
   const model = buildRecapModel({
     workout: recapWorkout,
     history: historyToRecapInputs(history),
+    adjusted: workout.adjustment != null,
     records,
     bodyIntensities: computeWorkoutBodyIntensities(
       workout.workout_exercises.map((entry) => ({

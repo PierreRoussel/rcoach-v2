@@ -423,3 +423,10 @@ it('un lest garde ses décimales et son « + »', () => {
   expect(formatPerformance({ ...pullUp, isAddedLoad: true })).toEqual({ value: '+12,5', unit: 'kg' })
   expect(formatPerformance({ ...pullUp, weightKg: 100 })).toEqual({ value: '100', unit: 'kg' })
 })
+
+it('séance allégée : aucune comparaison avec les séances complètes', () => {
+  const previous = { ...workout({ startedAt: '2026-01-01T10:00:00.000Z', endedAt: '2026-01-01T11:00:00.000Z' }), id: 'w0' }
+  const input = { workout: { ...workout(), startedAt: '2026-01-08T10:00:00.000Z', endedAt: '2026-01-08T11:00:00.000Z' }, history: [previous], records: [], bodyIntensities: {}, kcal: 0 }
+  expect(buildRecapModel(input).tonnageChange).not.toBeNull()
+  expect(buildRecapModel({ ...input, adjusted: true })).toMatchObject({ tonnageChange: null, progressions: [], load: { deltaVsAverage: null } })
+})

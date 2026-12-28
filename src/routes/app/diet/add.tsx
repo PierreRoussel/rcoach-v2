@@ -54,6 +54,8 @@ import { describeActionError } from '@/lib/ui/query-error'
 const addSearchSchema = z.object({
   date: z.string().optional(),
   mealType: z.enum(['breakfast', 'lunch', 'snack', 'dinner']).optional(),
+  /** Recherche déjà remplie (idées d'aliments). */
+  q: z.string().max(80).optional(),
   tab: z.enum(['frequent', 'recent', 'favorites']).optional(),
   /** Ouvre directement la saisie assistée IA (« Décrire mon repas »). */
   ai: z.boolean().optional(),
@@ -88,7 +90,7 @@ function AddFoodPage() {
   const searchInputRef = useRef<HTMLInputElement>(null)
   const searchBlurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const quickAddResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(search.q ?? '')
   const [searchFocused, setSearchFocused] = useState(false)
   const setSearchFocusOpen = useOverlayBackClose(
     searchFocused,

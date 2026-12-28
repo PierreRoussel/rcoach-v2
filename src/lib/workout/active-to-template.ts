@@ -1,11 +1,12 @@
 import type { TemplateExerciseDraft } from '@/hooks/useWorkoutTemplates'
 import type { ActiveExerciseEntry } from '@/lib/workout/active-store'
+import { plannedExercises } from '@/lib/workout/session-level'
 
 export function activeExercisesToTemplateDrafts(
   exercises: ActiveExerciseEntry[],
   defaultRestSeconds: number,
 ): TemplateExerciseDraft[] {
-  return exercises.map((exercise) => {
+  return plannedExercises(exercises).map((exercise) => {
     const exerciseDefaultRest = exercise.defaultRestSeconds ?? defaultRestSeconds
     const sets =
       exercise.sets.length > 0

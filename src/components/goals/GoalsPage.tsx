@@ -13,6 +13,7 @@ import { WeightGoalSetupCelebrationOverlay } from '@/components/goals/WeightGoal
 import { WeightGoalSetupWizard } from '@/components/goals/WeightGoalSetupWizard'
 import { WeightMilestoneOverlay } from '@/components/goals/WeightMilestoneOverlay'
 import { WeightProgressChart } from '@/components/goals/WeightProgressChart'
+import { CycleWeightNote } from '@/components/cycle/CycleWeightNote'
 import { AthleteEmptyState } from '@/components/app/AthleteEmptyState'
 import { Button } from '@/components/ui/button'
 import {
@@ -334,6 +335,8 @@ export function GoalsPage({
               )}
             </CardContent>
           </Card>
+
+          <CycleWeightNote />
         </div>
       )}
 

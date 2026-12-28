@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Play } from 'lucide-react'
 
@@ -12,7 +13,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { AdjustSessionSheet } from '@/components/cycle/AdjustSessionSheet'
+import { FeelingCheck } from '@/components/cycle/FeelingCheck'
 import { Button } from '@/components/ui/button'
+import { noteSessionStarted, useTodayFeeling } from '@/lib/cycle/feeling'
 import { useActiveWorkoutElapsed } from '@/hooks/useActiveWorkoutElapsed'
 import { useExerciseLocale } from '@/hooks/useExerciseLocale'
 import { useStartPlannedSession } from '@/hooks/useStartPlannedSession'
@@ -21,6 +25,7 @@ import type { ScheduleOccurrence } from '@/lib/schedule/expand-occurrences'
 import { formatRelativeScheduleDate } from '@/lib/schedule/format-relative-schedule-date'
 import { cn } from '@/lib/utils'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
+import type { SessionLevel } from '@/lib/workout/session-level'
 import {
   buildCircuitSteps,
   computeWorkoutProgressPercent,
@@ -53,7 +58,7 @@ export function HomeSessionHero({
   const lastCompletedStep = useActiveWorkoutStore((state) => state.lastCompletedStep)
   const startWorkout = useActiveWorkoutStore((state) => state.startWorkout)
   const elapsed = useActiveWorkoutElapsed(startedAt)
-  const { startPlannedSession, isStarting } = useStartPlannedSession()
+  const { startPlannedSession, preparePlannedSession, isStarting } = useStartPlannedSession()
   const locale = useExerciseLocale()
   const {
     scheduleAvailable,
@@ -62,6 +67,25 @@ export function HomeSessionHero({
     primaryOccurrence: missedSession,
   } = useYesterdayMissedCatchUp()
   const [catchUpConfirmOpen, setCatchUpConfirmOpen] = useState(false)
+
+  const [adjustOpen, setAdjustOpen] = useState(false)
+  const feeling = useTodayFeeling()
+  const canAdjust = Boolean(todaySession?.workoutTemplateId || todaySession?.coachProgram)
+  // Séance chargée à l'ouverture de la feuille : l'aperçu montre exactement ce qui démarrera.
+  const prepared = useQuery({
+    queryKey: ['prepared-session', todaySession?.sessionId, todaySession?.date],
+    enabled: adjustOpen && canAdjust,
+    networkMode: 'always',
+    retry: false,
+    gcTime: 0,
+    queryFn: () => preparePlannedSession(todaySession!),
+  })
+  const firstLine = prepared.isFetching ? undefined : prepared.data?.lines[0]
+
+  async function startAt(occurrence: ScheduleOccurrence, level: SessionLevel) {
+    void noteSessionStarted()
+    await startPlannedSession(occurrence, { level, prepared: level === 'planned' ? null : prepared.data })
+  }
 
   if (startedAt) {
     const completed = countCompletedSets(exercises)
@@ -146,6 +170,7 @@ export function HomeSessionHero({
 
   if (todaySession) {
     return (
+      <>
       <section className="flex flex-col gap-4 rounded-[20px] bg-surface p-5">
         <div className="flex flex-col gap-1.5">
           <div className="text-xs font-semibold tracking-[0.12em] text-brand-accent">
@@ -164,15 +189,29 @@ export function HomeSessionHero({
               .join(' · ') || 'Séance planifiée'}
           </div>
         </div>
+        {canAdjust ? <FeelingCheck onAdjust={() => setAdjustOpen(true)} /> : null}
         <Button
           variant="pill"
           disabled={isStarting}
-          onClick={() => void startPlannedSession(todaySession)}
+          onClick={() => void startAt(todaySession, 'planned')}
         >
           <Play className="size-[18px] fill-current" aria-hidden />
           {isStarting ? 'Démarrage…' : 'Démarrer la séance'}
         </Button>
       </section>
+      <AdjustSessionSheet
+        open={adjustOpen}
+        onOpenChange={setAdjustOpen}
+        preview={firstLine ? { line: firstLine, emom: prepared.data?.options.sessionMode === 'emom' } : null}
+        loadFailed={prepared.isError}
+        onRetry={() => void prepared.refetch()}
+        coachSession={Boolean(todaySession.coachProgram)}
+        initial={feeling === 'low' ? 'light' : 'planned'}
+        proposed={feeling === 'low' ? 'light' : undefined}
+        isPending={isStarting}
+        onConfirm={(level) => void startAt(todaySession, level)}
+      />
+      </>
     )
   }
 
