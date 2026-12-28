@@ -42,7 +42,7 @@ async function deleteQueueItem(page: Page, id: number) {
   }, id)
 }
 
-test.describe('bandeau de synchronisation en attente', () => {
+test.describe('bandeau de synchronisation en attente @serveur-dev', () => {
   test.skip(!account, 'Pas de .local/test-account.md — skip auth')
 
   test('réagit aux écritures de la file sans attendre une interrogation', async ({ page }) => {
