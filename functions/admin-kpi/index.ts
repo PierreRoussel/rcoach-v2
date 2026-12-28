@@ -3,6 +3,7 @@ import {
   readJsonBody,
   readUserIdFromAccessToken,
 } from '../_billing/auth.ts'
+import { consumePersistentRateLimit } from '../_agent/rate-limit.ts'
 import { handleFunctionCorsPreflight, applyFunctionCors } from '../_shared/cors.ts'
 import { graphqlAdminRequest, graphqlUserRequest } from '../_exercise/hasura.ts'
 import { photoMonthlyBudgetMicroUsd } from '../_meal-photo/cost.ts'
@@ -58,6 +59,15 @@ async function assertProfileIsAdmin(accessToken: string): Promise<void> {
   const userId = await readUserIdFromAccessToken(accessToken)
   if (!userId) {
     throw new AdminKpiError(401, 'Session invalide.')
+  }
+
+  // Par compte. Une page du tableau de bord envoie quelques requêtes à la fois.
+  const rate = await consumePersistentRateLimit(`admin-kpi:${userId}`, {
+    limit: 120,
+    windowMs: 60_000,
+  })
+  if (!rate.ok) {
+    throw new AdminKpiError(429, 'Trop de demandes, réessayez dans une minute.')
   }
 
   const data = await graphqlUserRequest<{

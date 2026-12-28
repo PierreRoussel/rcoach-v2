@@ -75,6 +75,16 @@ async function handleCreatePat(sessionToken: string, body: Record<string, unknow
     throw new GatewayError(401, 'Session invalide.')
   }
 
+  const rate = await consumePersistentRateLimit(`agent-create-pat:${userId}`, {
+    limit: 20,
+    windowMs: 60 * 60_000,
+  })
+  if (!rate.ok) {
+    throw new GatewayError(429, 'Trop de jetons créés. Réessayez plus tard.', {
+      retry_after_ms: rate.retryAfterMs,
+    })
+  }
+
   const scopes =
     body.scopes === undefined ? DEFAULT_PAT_SCOPES : normalizeScopes(body.scopes)
   if (scopes.length === 0) {
