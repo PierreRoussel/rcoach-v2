@@ -45,7 +45,7 @@ describe('mentions légales et CGV par défaut', () => {
     const hosts = legalNoticeDocument.sections.find((s) => s.id === 'hebergeurs')
     expect(hosts?.paragraphs.join('\n')).toContain('Cloudflare, Inc. — ')
     expect(hosts?.paragraphs.join('\n')).toContain('101 Townsend St, San Francisco')
-    expect(hosts?.paragraphs.join('\n')).toMatch(/Nhost/)
+    expect(hosts?.paragraphs.join('\n')).toMatch(/Nhost AB — .* — Tallåsstigen 4, 141 71 Segeltorp, Suède/)
   })
 
   it('n’invente pas de médiateur : section absente sans variable', () => {

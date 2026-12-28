@@ -42,6 +42,14 @@ describe('privacy policy — corrections factuelles (SPEC-RGPD-007 / 011)', () =
     expect(processors).toMatch(/hachage MD5/)
   })
 
+  it('déclare la mesure d’audience Cloudflare Web Analytics, active en production', () => {
+    expect(section('donnees')).toMatch(/Cloudflare Web Analytics/)
+    expect(section('donnees')).toMatch(/ni cookie ni stockage local/)
+    expect(section('finalites')).toMatch(/Cloudflare Web Analytics/)
+    expect(section('sous-traitants')).toMatch(/static\.cloudflareinsights\.com/)
+    expect(section('conservation')).toMatch(/Cloudflare Web Analytics\) : mesures détaillées conservées 7 jours/)
+  })
+
   it('mentionne les données saisies par le coach', () => {
     const data = section('donnees')
     expect(data).toMatch(/date de naissance/)
