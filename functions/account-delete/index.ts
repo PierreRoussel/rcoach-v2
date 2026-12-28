@@ -4,6 +4,7 @@ import {
 } from '../_account/account-deletion.ts'
 import { deleteStorageFile, listPersonalStorageFileIds } from '../_account/storage.ts'
 import { readBearerToken, readUserIdFromAccessToken } from '../_billing/auth.ts'
+import { fetchCoachSubscription } from '../_billing/coach-subscription.ts'
 import {
   cancelStripeSubscriptionNow,
   listCancellableStripeSubscriptionIds,
@@ -62,6 +63,8 @@ export default async function accountDelete(req: FunctionRequest, res: FunctionR
   try {
     const result = await runAccountDeletion(userId, {
       fetchSubscription: fetchSubscriptionByUserId,
+      fetchCoachProviderRef: async (id) =>
+        (await fetchCoachSubscription(id))?.stripe_subscription_id ?? null,
       listStripeSubscriptions: listCancellableStripeSubscriptionIds,
       setStripeCancelAtPeriodEnd,
       cancelStripeSubscriptionNow,
