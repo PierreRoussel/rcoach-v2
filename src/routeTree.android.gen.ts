@@ -65,6 +65,7 @@ import { Route as AppSessionsImportRouteImport } from './routes/app/sessions/imp
 import { Route as AppSessionsTemplateIdRouteImport } from './routes/app/sessions/$templateId'
 import { Route as AppProfileSubscriptionRouteImport } from './routes/app/profile/subscription'
 import { Route as AppProfileSettingsRouteImport } from './routes/app/profile/settings'
+import { Route as AppProfileParrainageRouteImport } from './routes/app/profile/parrainage'
 import { Route as AppProfileCoachProRouteImport } from './routes/app/profile/coach-pro'
 import { Route as AppProfileAgentsRouteImport } from './routes/app/profile/agents'
 import { Route as AppFriendsFriendIdRouteImport } from './routes/app/friends/$friendId'
@@ -361,6 +362,11 @@ const AppProfileSettingsRoute = AppProfileSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppProfileRouteRoute,
 } as any)
+const AppProfileParrainageRoute = AppProfileParrainageRouteImport.update({
+  id: '/parrainage',
+  path: '/parrainage',
+  getParentRoute: () => AppProfileRouteRoute,
+} as any)
 const AppProfileCoachProRoute = AppProfileCoachProRouteImport.update({
   id: '/coach-pro',
   path: '/coach-pro',
@@ -456,6 +462,7 @@ export interface FileRoutesByFullPath {
   '/app/friends/$friendId': typeof AppFriendsFriendIdRoute
   '/app/profile/agents': typeof AppProfileAgentsRoute
   '/app/profile/coach-pro': typeof AppProfileCoachProRoute
+  '/app/profile/parrainage': typeof AppProfileParrainageRoute
   '/app/profile/settings': typeof AppProfileSettingsRoute
   '/app/profile/subscription': typeof AppProfileSubscriptionRoute
   '/app/sessions/$templateId': typeof AppSessionsTemplateIdRoute
@@ -522,6 +529,7 @@ export interface FileRoutesByTo {
   '/app/friends/$friendId': typeof AppFriendsFriendIdRoute
   '/app/profile/agents': typeof AppProfileAgentsRoute
   '/app/profile/coach-pro': typeof AppProfileCoachProRoute
+  '/app/profile/parrainage': typeof AppProfileParrainageRoute
   '/app/profile/settings': typeof AppProfileSettingsRoute
   '/app/profile/subscription': typeof AppProfileSubscriptionRoute
   '/app/sessions/$templateId': typeof AppSessionsTemplateIdRoute
@@ -593,6 +601,7 @@ export interface FileRoutesById {
   '/app/friends/$friendId': typeof AppFriendsFriendIdRoute
   '/app/profile/agents': typeof AppProfileAgentsRoute
   '/app/profile/coach-pro': typeof AppProfileCoachProRoute
+  '/app/profile/parrainage': typeof AppProfileParrainageRoute
   '/app/profile/settings': typeof AppProfileSettingsRoute
   '/app/profile/subscription': typeof AppProfileSubscriptionRoute
   '/app/sessions/$templateId': typeof AppSessionsTemplateIdRoute
@@ -665,6 +674,7 @@ export interface FileRouteTypes {
     | '/app/friends/$friendId'
     | '/app/profile/agents'
     | '/app/profile/coach-pro'
+    | '/app/profile/parrainage'
     | '/app/profile/settings'
     | '/app/profile/subscription'
     | '/app/sessions/$templateId'
@@ -731,6 +741,7 @@ export interface FileRouteTypes {
     | '/app/friends/$friendId'
     | '/app/profile/agents'
     | '/app/profile/coach-pro'
+    | '/app/profile/parrainage'
     | '/app/profile/settings'
     | '/app/profile/subscription'
     | '/app/sessions/$templateId'
@@ -801,6 +812,7 @@ export interface FileRouteTypes {
     | '/app/friends/$friendId'
     | '/app/profile/agents'
     | '/app/profile/coach-pro'
+    | '/app/profile/parrainage'
     | '/app/profile/settings'
     | '/app/profile/subscription'
     | '/app/sessions/$templateId'
@@ -1257,6 +1269,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProfileSettingsRouteImport
       parentRoute: typeof AppProfileRouteRoute
     }
+    '/app/profile/parrainage': {
+      id: '/app/profile/parrainage'
+      path: '/parrainage'
+      fullPath: '/app/profile/parrainage'
+      preLoaderRoute: typeof AppProfileParrainageRouteImport
+      parentRoute: typeof AppProfileRouteRoute
+    }
     '/app/profile/coach-pro': {
       id: '/app/profile/coach-pro'
       path: '/coach-pro'
@@ -1367,6 +1386,7 @@ const AppDietRouteRouteWithChildren = AppDietRouteRoute._addFileChildren(
 interface AppProfileRouteRouteChildren {
   AppProfileAgentsRoute: typeof AppProfileAgentsRoute
   AppProfileCoachProRoute: typeof AppProfileCoachProRoute
+  AppProfileParrainageRoute: typeof AppProfileParrainageRoute
   AppProfileSettingsRoute: typeof AppProfileSettingsRoute
   AppProfileSubscriptionRoute: typeof AppProfileSubscriptionRoute
   AppProfileIndexRoute: typeof AppProfileIndexRoute
@@ -1375,6 +1395,7 @@ interface AppProfileRouteRouteChildren {
 const AppProfileRouteRouteChildren: AppProfileRouteRouteChildren = {
   AppProfileAgentsRoute: AppProfileAgentsRoute,
   AppProfileCoachProRoute: AppProfileCoachProRoute,
+  AppProfileParrainageRoute: AppProfileParrainageRoute,
   AppProfileSettingsRoute: AppProfileSettingsRoute,
   AppProfileSubscriptionRoute: AppProfileSubscriptionRoute,
   AppProfileIndexRoute: AppProfileIndexRoute,
