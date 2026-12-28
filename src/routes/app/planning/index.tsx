@@ -250,6 +250,7 @@ function PlanningPage() {
 
       <WorkoutCalendarPanel
         mode="full"
+        initialSelectedDate={initialDate ?? new Date()}
         hideCalendarStreak
         belowCalendar={
           <PlanningStreakBar

@@ -22,6 +22,7 @@ import {
   YAxis,
 } from 'recharts'
 
+import { useCycleView } from '@/lib/cycle/view'
 import { ChartFigure } from '@/design-system'
 import type { WeightEntry } from '@/lib/graphql/operations'
 import {
@@ -302,6 +303,10 @@ export function WeightProgressChart({
   const yDomain = useMemo(() => buildYDomain(entries, goal), [entries, goal])
 
   const plotWidth = Math.max(weeks.length * weekWidth, weekWidth * VISIBLE_WEEKS)
+  const cycle = useCycleView()
+  const periodWeeks = cycle.visible
+    ? [...new Set(cycle.periods.map((p) => format(startOfWeek(parseISO(p.start), WEEK_OPTS), 'yyyy-MM-dd')))].filter((key) => chartData.some((row) => row.weekKey === key))
+    : []
   const hasProjection = chartData.some((row) => row.projected != null)
 
   useEffect(() => {
@@ -370,6 +375,21 @@ export function WeightProgressChart({
                 stroke="var(--line)"
                 vertical
               />
+              {periodWeeks.map((week) => (
+                <ReferenceLine
+                  key={week}
+                  x={week}
+                  stroke="var(--surface2)"
+                  strokeWidth={Math.max(18, weekWidth * 0.7)}
+                  label={(props: { viewBox?: { x?: number; y?: number; height?: number } }) => (
+                    <path
+                      transform={`translate(${(props.viewBox?.x ?? 0) - 6} ${(props.viewBox?.y ?? 0) + (props.viewBox?.height ?? 0) - 20})`}
+                      d="M6 1.2C7.9 3.8 10.3 6 10.3 8.8A4.3 4.3 0 0 1 6 13a4.3 4.3 0 0 1-4.3-4.2C1.7 6 4.1 3.8 6 1.2Z"
+                      fill="var(--flame)"
+                    />
+                  )}
+                />
+              ))}
               <XAxis
                 dataKey="weekKey"
                 interval={0}

@@ -1,3 +1,4 @@
+import { IronIdeasCard } from '@/components/cycle/IronIdeasCard'
 import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
@@ -188,11 +189,14 @@ export function DietDayPanel({
     </div>
   )
 
+  const ironCard = <IronIdeasCard date={date} />
+
   const panelContent = animateEntrance ? (
     <StaggerGroup baseDelay={200} staggerMs={70} className="flex flex-col gap-3">
       {futureDayPill}
       {summaryCard}
       {addMealCta}
+      {ironCard}
       {mealList}
     </StaggerGroup>
   ) : (
@@ -200,6 +204,7 @@ export function DietDayPanel({
       {futureDayPill}
       {summaryCard}
       {addMealCta}
+      {ironCard}
       {mealList}
     </div>
   )

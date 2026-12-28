@@ -19,6 +19,7 @@ import { Label } from '@/components/ui/label'
 import { Pill } from '@/design-system'
 import { useLastExercisePerformance } from '@/hooks/useExercises'
 import type { Exercise } from '@/lib/graphql/operations'
+import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 import {
   formatLastSessionReference,
   isWarmUpExerciseName,
@@ -250,6 +251,7 @@ export function ExerciseOverloadHint({
 }: ExerciseOverloadHintProps) {
   const { data: lastPerformance, isLoading } = useLastExercisePerformance(exercise.id, exercise.equipment)
   const [adjustOpen, setAdjustOpen] = useState(false)
+  const adjusted = useActiveWorkoutStore((state) => state.sessionLevel !== 'planned')
 
   const suggestion = lastPerformance
     ? suggestProgressiveOverload(exercise, lastPerformance, {
@@ -275,6 +277,9 @@ export function ExerciseOverloadHint({
     }
     onApply?.(nextSuggestion)
   }
+
+  // Séance allégée : aucune suggestion de surcharge.
+  if (adjusted) return null
 
   if (isWarmUpExerciseName(exercise.name) || hidden) {
     return null

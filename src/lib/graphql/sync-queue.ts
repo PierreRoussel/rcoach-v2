@@ -153,6 +153,11 @@ export function stripDeviationFields<T extends object>(object: T): T {
   } as T
 }
 
+/** Marqueur refusé (schéma pas encore déployé, contrainte) : l'erreur nomme la relation ou la table. */
+export function isAdjustmentError(error: unknown): boolean {
+  return /adjustment/i.test(error instanceof Error ? error.message : String(error))
+}
+
 async function insertWorkoutObject(nhost: NhostClient, object: object): Promise<{
   insert_workouts_one: { id: string }
 }> {
@@ -163,6 +168,12 @@ async function insertWorkoutObject(nhost: NhostClient, object: object): Promise<
     if (clientId && isDuplicateWorkoutClientIdError(error)) {
       const existingId = await findWorkoutIdByClientId(nhost, clientId)
       if (existingId) return { insert_workouts_one: { id: existingId } }
+    }
+    if ('adjustment' in object && isAdjustmentError(error)) {
+      // La séance passe toujours avant son marqueur « allégée ».
+      const withoutMarker: Record<string, unknown> = { ...object }
+      delete withoutMarker.adjustment
+      return insertWorkoutObject(nhost, withoutMarker)
     }
     const stripped = stripUnknownWorkoutColumns(object, error)
     if (!stripped) throw error
@@ -306,6 +317,8 @@ export type WorkoutDraftForSync = {
   clientId?: string | null
   /** Fin figée à « Terminer » ; défaut : maintenant. */
   endedAt?: string | null
+  /** Séance allégée : marqueur lisible par la personne seule. */
+  adjustmentLevel?: 'light' | 'easy' | null
   exercises: Array<{
     exerciseId: string
     equipment?: string | null
@@ -337,6 +350,7 @@ export function buildWorkoutInsertObject(draft: WorkoutDraftForSync, endedAt: st
     program_session_id: draft.programSessionId ?? null,
     coach_prescription_id: draft.coachPrescriptionId ?? null,
     ...(draft.clientId ? { client_id: draft.clientId } : {}),
+    ...(draft.adjustmentLevel ? { adjustment: { data: { level: draft.adjustmentLevel } } } : {}),
     workout_exercises: {
       data: draft.exercises.map((exercise, sortOrder) => ({
         sort_order: sortOrder,

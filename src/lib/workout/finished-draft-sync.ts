@@ -9,6 +9,7 @@ import {
 import { completeSavingDraft, getActiveDraftOwner } from '@/lib/workout/active-store'
 import { buildEmomSlots, getEmomExercisesForSync } from '@/lib/workout/emom-circuit'
 import { findSkippedPrescribedExercises } from '@/lib/workout/prescription-deviation'
+import { adjustmentLevelOfDraft } from '@/lib/workout/session-level'
 import { getValidatedExercisesForSync } from '@/lib/workout/workout-circuit'
 
 /** Séries validées d'un brouillon terminé (EMOM : minutes journalisées). */
@@ -37,6 +38,7 @@ export function finishedDraftToSyncDraft(
     coachProgramId: draft.coachProgramId,
     programSessionId: draft.programSessionId,
     coachPrescriptionId: draft.coachPrescriptionId ?? null,
+    adjustmentLevel: adjustmentLevelOfDraft(draft),
     exercises: [
       ...validatedExercises.map((exercise) => ({
         exerciseId: exercise.exerciseId,

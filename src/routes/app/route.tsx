@@ -14,6 +14,7 @@ import { GoalCoachingProvider } from '@/components/goals/GoalCoachingProvider'
 import { NutritionStreakGamificationProvider } from '@/components/nutrition/NutritionStreakGamificationProvider'
 import { SubscriptionLifecycleProvider } from '@/components/subscription/SubscriptionLifecycleProvider'
 import { AccentEntitlementGuard } from '@/components/app/AccentEntitlementGuard'
+import { PendingMarkerErase } from '@/components/cycle/PendingMarkerErase'
 import { AppWelcomeHeader } from '@/components/app/AppWelcomeHeader'
 import { ActiveWorkoutProgressBar } from '@/components/workout/ActiveWorkoutProgressBar'
 import { ActiveWorkoutResumeFab } from '@/components/workout/ActiveWorkoutResumeFab'
@@ -176,6 +177,7 @@ function AppLayout() {
               {isSessions ? <CatalogImportToastEffect /> : null}
               {!isActiveWorkout ? <PendingWorkoutSyncBanner /> : null}
               <GlobalConfirmDialog />
+      <PendingMarkerErase />
               <Outlet />
             </main>
 
