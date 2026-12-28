@@ -1090,14 +1090,18 @@ const LAST_EXERCISE_PERFORMANCE_SELECTION = `
       }
 `
 
-/** Dernière perf pour un exercice + appareil (post muscle-equipment). */
+/**
+ * Dernière perf pour un exercice + appareil (post muscle-equipment).
+ * `user_id` obligatoire : les permissions laissent aussi lire les séances des
+ * amis et des athlètes coachés.
+ */
 export const GET_LAST_EXERCISE_PERFORMANCE_FOR_EQUIPMENT = `
-  query GetLastExercisePerformanceForEquipment($exerciseId: uuid!, $equipment: String!) {
+  query GetLastExercisePerformanceForEquipment($userId: uuid!, $exerciseId: uuid!, $equipment: String!) {
     workout_exercises(
       where: {
         exercise_id: { _eq: $exerciseId }
         equipment: { _eq: $equipment }
-        workout: { ended_at: { _is_null: false } }
+        workout: { user_id: { _eq: $userId }, ended_at: { _is_null: false } }
       }
       order_by: { workout: { started_at: desc } }
       limit: 1
@@ -1112,11 +1116,11 @@ ${LAST_EXERCISE_PERFORMANCE_SELECTION}
  * equipment). Le client sélectionne ensuite via pickLastExercisePerformanceRow.
  */
 export const GET_LAST_EXERCISE_PERFORMANCE = `
-  query GetLastExercisePerformance($exerciseId: uuid!) {
+  query GetLastExercisePerformance($userId: uuid!, $exerciseId: uuid!) {
     workout_exercises(
       where: {
         exercise_id: { _eq: $exerciseId }
-        workout: { ended_at: { _is_null: false } }
+        workout: { user_id: { _eq: $userId }, ended_at: { _is_null: false } }
       }
       order_by: { workout: { started_at: desc } }
       limit: 40

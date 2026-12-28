@@ -230,21 +230,23 @@ export function useLastExercisePerformance(
   exerciseId: string | undefined,
   equipment?: string | null,
 ) {
-  const { nhost, isAuthenticated } = useAuth()
+  const { nhost, isAuthenticated, user } = useAuth()
+  const userId = user?.id
   const normalizedEquipment =
     equipment != null && equipment.trim() !== ''
       ? normalizeInstanceEquipment(equipment)
       : null
 
   return useQuery({
-    queryKey: ['exercise-performance', exerciseId, normalizedEquipment],
-    enabled: isAuthenticated && Boolean(exerciseId),
+    queryKey: ['exercise-performance', userId, exerciseId, normalizedEquipment],
+    enabled: isAuthenticated && Boolean(userId) && Boolean(exerciseId),
     queryFn: async (): Promise<PerformanceSummary | null> => {
       if (normalizedEquipment) {
         try {
           const exact = await graphqlRequest<{
             workout_exercises: LastExercisePerformanceRow[]
           }>(nhost, GET_LAST_EXERCISE_PERFORMANCE_FOR_EQUIPMENT, {
+            userId,
             exerciseId,
             equipment: normalizedEquipment,
           })
@@ -262,6 +264,7 @@ export function useLastExercisePerformance(
       const data = await graphqlRequestWithLineEquipmentFallback<{
         workout_exercises: LastExercisePerformanceRow[]
       }>(nhost, GET_LAST_EXERCISE_PERFORMANCE, {
+        userId,
         exerciseId,
       })
 
