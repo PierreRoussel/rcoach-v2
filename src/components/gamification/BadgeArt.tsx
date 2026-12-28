@@ -9,6 +9,8 @@ type BadgeArtProps = {
   className?: string
   imageClassName?: string
   iconClassName?: string
+  /** Grille ou rangée sous la ligne de flottaison : chargement différé. */
+  lazy?: boolean
 }
 
 export function BadgeArt({
@@ -17,6 +19,7 @@ export function BadgeArt({
   className,
   imageClassName,
   iconClassName,
+  lazy = false,
 }: BadgeArtProps) {
   const tileSrc = getBadgeTileSrc(badgeKey)
 
@@ -26,6 +29,8 @@ export function BadgeArt({
         src={tileSrc}
         alt=""
         aria-hidden
+        loading={lazy ? 'lazy' : undefined}
+        decoding="async"
         className={cn('shrink-0 object-contain', imageClassName, className)}
       />
     )

@@ -8,6 +8,7 @@ import {
   type InsightProgram,
   type InsightWorkout,
 } from '@/lib/coach/client-insights'
+import { buildMailto } from '@/lib/coach/mailto'
 import { programEndDate, resolveProgramOverviewStatus } from '@/lib/coach/program-overview'
 
 /**
@@ -321,6 +322,6 @@ export function watchlistMailto(email: string, label: string): string {
   const firstName = label.includes('@') ? '' : ` ${label.split(/\s+/)[0]}`
   const subject = 'On fait le point ?'
   const body = `Bonjour${firstName},\n\nJe prends de tes nouvelles : comment se passent tes séances en ce moment ? Dis-moi si on doit adapter ton programme.\n\nÀ bientôt !`
-  return `mailto:${email.trim()}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+  return buildMailto(email, { subject, body })
 }
 

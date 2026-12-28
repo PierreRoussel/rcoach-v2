@@ -22,7 +22,7 @@ test.describe('accueil : guidage diète', () => {
         await route.fulfill({ json: { data: { nutrition_settings_by_pk: null } } })
         return
       }
-      await route.continue()
+      await route.fallback()
     })
 
     await loginWithLocalAccount(page, account!)

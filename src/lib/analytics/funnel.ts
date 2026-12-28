@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 
+import { isAnonymousCollectionAllowed } from '@/lib/analytics/collection-allowed'
 import type { FunnelPlatform, FunnelStep } from '@/lib/analytics/funnel-steps'
 import { buildNhostFunctionUrl } from '@/lib/nhost/function-request'
 
@@ -21,15 +22,6 @@ const attempted = new Set<FunnelStep>()
 
 export function resetFunnelForTests() {
   attempted.clear()
-}
-
-function isFunnelEnabled(): boolean {
-  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false
-  // Opt-in des tests e2e, qui tournent sur le serveur de dev avec un navigateur piloté.
-  if ((window as { __rcoachFunnelTest?: boolean }).__rcoachFunnelTest) return true
-  if (import.meta.env.DEV || navigator.webdriver) return false
-  const signals = navigator as { globalPrivacyControl?: boolean; doNotTrack?: string | null }
-  return signals.globalPrivacyControl !== true && signals.doNotTrack !== '1'
 }
 
 function readState(): FunnelState | null {
@@ -70,7 +62,7 @@ async function sendStep(step: FunnelStep) {
 /** Compte une étape, une seule fois par installation. N'échoue jamais côté appelant. */
 export function trackFunnelStep(step: FunnelStep): void {
   try {
-    if (!isFunnelEnabled()) return
+    if (!isAnonymousCollectionAllowed('__rcoachFunnelTest')) return
 
     let state = readState()
     if (!state) {

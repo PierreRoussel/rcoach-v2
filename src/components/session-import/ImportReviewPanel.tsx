@@ -161,7 +161,14 @@ export function ImportReviewPanel({
               <div className="mt-3 space-y-2 rounded-[12px] bg-surface2 p-3 text-sm">
                 {item.imported.source_ref ? <p className="whitespace-pre-wrap">{item.imported.source_ref}</p> : null}
                 {sourceImages.map((src, index) => (
-                  <img key={index} src={src} alt={`Source page ${index + 1}`} className="w-full rounded-[8px]" />
+                  <img
+                    key={index}
+                    src={src}
+                    alt={`Source page ${index + 1}`}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full rounded-[8px]"
+                  />
                 ))}
               </div>
             ) : null}

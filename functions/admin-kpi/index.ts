@@ -3,11 +3,13 @@ import {
   readJsonBody,
   readUserIdFromAccessToken,
 } from '../_billing/auth.ts'
+import { consumePersistentRateLimit } from '../_agent/rate-limit.ts'
 import { handleFunctionCorsPreflight, applyFunctionCors } from '../_shared/cors.ts'
 import { graphqlAdminRequest, graphqlUserRequest } from '../_exercise/hasura.ts'
 import { photoMonthlyBudgetMicroUsd } from '../_meal-photo/cost.ts'
 import { readPhotoMonthSummary } from '../_meal-photo/usage.ts'
 import { startOfUtcMonth } from '../_session-import/request.ts'
+import { CLIENT_ERROR_RETENTION_DAYS } from '../../src/lib/monitoring/client-error.ts'
 
 type FunctionRequest = {
   method: string
@@ -41,6 +43,7 @@ type AdminKpiAction =
     }
   | { action: 'meal_photo_usage' }
   | { action: 'app_funnel'; from: string; to: string }
+  | { action: 'client_errors' }
 
 class AdminKpiError extends Error {
   constructor(
@@ -56,6 +59,15 @@ async function assertProfileIsAdmin(accessToken: string): Promise<void> {
   const userId = await readUserIdFromAccessToken(accessToken)
   if (!userId) {
     throw new AdminKpiError(401, 'Session invalide.')
+  }
+
+  // Par compte. Une page du tableau de bord envoie quelques requêtes à la fois.
+  const rate = await consumePersistentRateLimit(`admin-kpi:${userId}`, {
+    limit: 120,
+    windowMs: 60_000,
+  })
+  if (!rate.ok) {
+    throw new AdminKpiError(429, 'Trop de demandes, réessayez dans une minute.')
   }
 
   const data = await graphqlUserRequest<{
@@ -111,6 +123,8 @@ function parseAction(body: unknown): AdminKpiAction {
         throw new AdminKpiError(400, 'Période manquante.')
       }
       return { action: 'app_funnel', from: payload.from, to: payload.to }
+    case 'client_errors':
+      return { action: 'client_errors' }
     default:
       throw new AdminKpiError(400, 'Action admin inconnue.')
   }
@@ -182,6 +196,34 @@ async function handleAction(action: AdminKpiAction): Promise<unknown> {
 
       return data.app_funnel_daily
     }
+    case 'client_errors': {
+      // Purge aussi à la lecture : sans nouvelle erreur, l'enregistrement ne purge rien.
+      const before = new Date(Date.now() - CLIENT_ERROR_RETENTION_DAYS * 86_400_000).toISOString()
+      await graphqlAdminRequest(
+        `mutation PurgeClientErrors($before: timestamptz!) {
+          delete_client_errors(where: { last_seen_at: { _lt: $before } }) { affected_rows }
+        }`,
+        { before },
+      )
+      const data = await graphqlAdminRequest<{ client_errors: unknown[] }>(
+        `query AdminClientErrors {
+          client_errors(order_by: { last_seen_at: desc }, limit: 50) {
+            fingerprint
+            platform
+            source
+            message
+            stack
+            route
+            app_version
+            count
+            first_seen_at
+            last_seen_at
+          }
+        }`,
+      )
+
+      return data.client_errors
+    }
   }
 }
 
@@ -214,7 +256,7 @@ export default async function adminKpi(req: FunctionRequest, res: FunctionRespon
       return
     }
 
-    const message = error instanceof Error ? error.message : 'Erreur admin KPI.'
-    res.status(500).json({ error: message })
+    console.error('[admin-kpi]', error)
+    res.status(500).json({ error: 'Erreur du tableau de bord admin. Réessayez.' })
   }
 }

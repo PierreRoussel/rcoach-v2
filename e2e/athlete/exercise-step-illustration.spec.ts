@@ -41,7 +41,7 @@ test.describe('fiche exercice : illustration en étapes', () => {
         await route.fulfill({ json: { data: { exercises: [inclinePress] } } })
         return
       }
-      await route.continue()
+      await route.fallback()
     })
 
     await loginWithLocalAccount(page, account!)
@@ -89,7 +89,7 @@ test.describe('fiche exercice : illustration en étapes', () => {
         await route.fulfill({ json: { data: { exercises: [backSquat] } } })
         return
       }
-      await route.continue()
+      await route.fallback()
     })
 
     await loginWithLocalAccount(page, account!)

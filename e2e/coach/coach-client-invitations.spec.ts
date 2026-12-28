@@ -4,6 +4,7 @@ import {
   loginWithLocalCoachAccount,
   readLocalCoachTestAccount,
 } from '../helpers/auth'
+import { mockCoachPortfolio } from '../helpers/coach-portfolio'
 
 const coachAccount = readLocalCoachTestAccount()
 
@@ -13,6 +14,8 @@ test.describe('coach client invitations', () => {
   test('blocks duplicate invitations, offers resend, cancels and hides archived', async ({
     page,
   }) => {
+    // L'invitation n'existe qu'en mémoire.
+    const mutations = await mockCoachPortfolio(page)
     // Never hit the real email provider from e2e.
     await page.route(/\/v1\/coach-invite$/, (route) =>
       route.fulfill({ status: 200, json: { ok: true, sentAt: new Date().toISOString() } }),
@@ -40,6 +43,12 @@ test.describe('coach client invitations', () => {
     await row.getByRole('button', { name: "Annuler l'invitation" }).click()
     await page.getByRole('alertdialog').getByRole('button', { name: "Annuler l'invitation" }).click()
     await expect(row).toHaveCount(0)
+    const writes = mutations.filter((m) => /CoachClient/.test(m.name))
+    expect(writes[0]).toMatchObject({
+      name: 'InsertCoachClient',
+      variables: { object: { invited_email: email, status: 'pending' } },
+    })
+    expect(writes.slice(1).map((m) => m.name)).toEqual(['DeleteCoachClient'])
 
     await page.getByLabel('Afficher les archivés').click()
     await expect(page.getByLabel('Afficher les archivés')).toBeChecked()

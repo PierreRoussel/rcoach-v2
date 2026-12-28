@@ -6,9 +6,9 @@
 :root,
 [data-theme='sports-candy'] {
   --font-size: 16px;
-  --font-family-display: 'Hanken Grotesk', system-ui, sans-serif;
-  --font-family-body: 'Hanken Grotesk', system-ui, sans-serif;
-  --font-family-mono: 'Hanken Grotesk', system-ui, sans-serif;
+  --font-family-display: 'Hanken Grotesk', 'Hanken Secours Arial', 'Hanken Secours Roboto', system-ui, sans-serif;
+  --font-family-body: 'Hanken Grotesk', 'Hanken Secours Arial', 'Hanken Secours Roboto', system-ui, sans-serif;
+  --font-family-mono: 'Hanken Grotesk', 'Hanken Secours Arial', 'Hanken Secours Roboto', system-ui, sans-serif;
 
   /* Maquette tokens — Clair */
   --bg: #f2ecdf;

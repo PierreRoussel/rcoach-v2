@@ -48,7 +48,7 @@ async function deleteQueueItem(page: Page, id: number) {
   }, id)
 }
 
-test.describe('journal alimentaire : pas de perte silencieuse', () => {
+test.describe('journal alimentaire : pas de perte silencieuse @serveur-dev', () => {
   test.skip(!account, 'Pas de .local/test-account.md — skip auth')
 
   test('une modification refusée reste visible et s’ignore explicitement', async ({ page }) => {

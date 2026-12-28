@@ -65,7 +65,8 @@ export async function applyBillingSubscription(input: {
   providerRef: string | null
 }): Promise<SubscriptionRow> {
   const data = await graphqlAdminRequest<{
-    apply_billing_subscription: SubscriptionRow[]
+    // La fonction SQL renvoie une seule ligne (sans SETOF) : Hasura l'expose en objet.
+    apply_billing_subscription: SubscriptionRow | SubscriptionRow[] | null
   }>(
     `mutation ApplyBillingSubscription(
       $userId: uuid!
@@ -108,7 +109,8 @@ export async function applyBillingSubscription(input: {
     },
   )
 
-  const row = data.apply_billing_subscription[0]
+  const saved = data.apply_billing_subscription
+  const row = Array.isArray(saved) ? saved[0] : saved
   if (!row) {
     throw new Error('Unable to persist subscription.')
   }

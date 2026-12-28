@@ -13,6 +13,7 @@ import { TrialReminderOverlay } from '@/components/subscription/TrialReminderOve
 import { useNotificationPermissions } from '@/hooks/useNotificationPermissions'
 import {
   useReconcileTrialExpiry,
+  useSilentPlayResync,
   useSubscriptionSummary,
 } from '@/hooks/useSubscription'
 import { useWorkoutTemplates } from '@/hooks/useWorkoutTemplates'
@@ -58,6 +59,7 @@ export function SubscriptionLifecycleProvider({
   children: React.ReactNode
 }) {
   useReconcileTrialExpiry()
+  useSilentPlayResync()
 
   const navigate = useNavigate()
   const { subscription, isPremium, isLoading, billingPeriod } = useSubscriptionSummary()

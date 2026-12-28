@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { loginWithLocalCoachAccount, readLocalCoachTestAccount } from '../helpers/auth'
-import { coachIdFromRoute, LEA_ID, mockCoachPortfolio } from '../helpers/coach-portfolio'
+import { coachIdFromRoute, LEA_ID, mockCoachPortfolio } from '../helpers/coach-activity-portfolio'
 import { NHOST_GRAPHQL_URL } from '../helpers/stable'
 
 const coachAccount = readLocalCoachTestAccount()

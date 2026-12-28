@@ -79,7 +79,7 @@ test.describe('coach : import de séance dans un jour de programme', () => {
         })
         return
       }
-      await route.continue()
+      await route.fallback()
     })
 
     await prepareStablePage(page)

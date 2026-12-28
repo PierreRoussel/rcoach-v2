@@ -118,7 +118,7 @@ export default async function handler(req: FunctionRequest, res: FunctionRespons
       jsonrpc: '2.0',
       error: {
         code: -32603,
-        message: error instanceof Error ? error.message : 'Internal error',
+        message: 'Internal error',
       },
       id: null,
     })

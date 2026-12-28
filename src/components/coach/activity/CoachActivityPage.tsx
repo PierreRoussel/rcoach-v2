@@ -64,7 +64,8 @@ export function CoachActivityPage() {
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
           {/* Mobile : le message d'abord, sinon il passerait sous 30 jours de nouvelles. */}
           <div className="lg:order-last">
-            <CoachPostComposer />
+            {/* Pas avant de connaître les clients : sans client, le message en cours de saisie disparaîtrait. */}
+            {hasClient || !activity.isLoading ? <CoachPostComposer /> : null}
           </div>
 
           <section

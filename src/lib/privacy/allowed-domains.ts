@@ -152,6 +152,18 @@ export const ALLOWED_DOMAINS: readonly AllowedDomain[] = [
     note: 'Appel serveur avec l’identifiant wger de l’exercice : aucune donnée personnelle transmise.',
   },
   {
+    pattern: 'cdn.jsdelivr.net',
+    usage: 'data',
+    processor: 'jsDelivr (Volentio JSD Limited)',
+    purpose:
+      'Lecture d’une étiquette nutritionnelle en photo : moteur Tesseract et données de langue, téléchargés à la première utilisation',
+    surfaces: ['web', 'android'],
+    privacyPolicyName: 'jsDelivr',
+    inPrivacyPolicy: true,
+    csp: ['script-src', 'connect-src'],
+    note: 'Adresses écrites dans tesseract.js, absentes du code source. La photo est analysée sur l’appareil et n’est pas envoyée.',
+  },
+  {
     pattern: 'fonts.googleapis.com',
     usage: 'data',
     processor: 'Google',
@@ -177,23 +189,23 @@ export const ALLOWED_DOMAINS: readonly AllowedDomain[] = [
     pattern: 'static.cloudflareinsights.com',
     usage: 'data',
     processor: 'Cloudflare',
-    purpose: 'Script Cloudflare Web Analytics (autorisé par la CSP)',
+    purpose: 'Script de mesure d’audience Cloudflare Web Analytics (pages vues, temps de chargement)',
     surfaces: ['web'],
     privacyPolicyName: 'Cloudflare',
     inPrivacyPolicy: true,
     csp: ['script-src'],
-    note: 'Aucun script injecté sur rcoach.fr au 18/12/2026. Si Web Analytics est activé, la politique doit le mentionner (mesure d’audience).',
+    note: 'Actif en production : script injecté par Cloudflare dans les pages de rcoach.fr (constaté le 28/12/2026), absent du code source et du shell Android.',
   },
   {
     pattern: 'cloudflareinsights.com',
     usage: 'data',
     processor: 'Cloudflare',
-    purpose: 'Envoi des mesures Cloudflare Web Analytics (autorisé par la CSP)',
+    purpose: 'Envoi des mesures Cloudflare Web Analytics',
     surfaces: ['web'],
     privacyPolicyName: 'Cloudflare',
     inPrivacyPolicy: true,
     csp: ['connect-src'],
-    note: 'Voir static.cloudflareinsights.com.',
+    note: 'Voir static.cloudflareinsights.com. Un site servi par Cloudflare envoie ses mesures à son propre domaine (/cdn-cgi/rum).',
   },
 
   // --- Liens hypertextes et redirections -------------------------------------------------
@@ -275,6 +287,15 @@ export const ALLOWED_DOMAINS: readonly AllowedDomain[] = [
 
   // --- Références sans appel réseau ------------------------------------------------------
   {
+    pattern: 'nhost.io',
+    usage: 'reference',
+    processor: null,
+    purpose: 'Conditions d’utilisation de Nhost, source de l’adresse citée dans les mentions légales (commentaire)',
+    surfaces: ['web'],
+    privacyPolicyName: null,
+    inPrivacyPolicy: false,
+  },
+  {
     pattern: 'schema.org',
     usage: 'reference',
     processor: null,
@@ -315,6 +336,15 @@ export const ALLOWED_DOMAINS: readonly AllowedDomain[] = [
     usage: 'reference',
     processor: null,
     purpose: 'Scope OAuth du compte de service Google Play (`auth/androidpublisher`)',
+    surfaces: ['functions'],
+    privacyPolicyName: null,
+    inPrivacyPolicy: false,
+  },
+  {
+    pattern: 'developers.google.com',
+    usage: 'reference',
+    processor: null,
+    purpose: "Lien de documentation de l'API Google Play en commentaire",
     surfaces: ['functions'],
     privacyPolicyName: null,
     inPrivacyPolicy: false,

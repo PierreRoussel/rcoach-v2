@@ -1,6 +1,20 @@
 import { createSign } from 'node:crypto'
 
+import type { PlaySubscriptionPurchase } from './play-entitlement.ts'
 import { readPlayPackageName } from './subscription.ts'
+
+const GOOGLE_TIMEOUT_MS = 8_000
+
+/** Refus HTTP de l'API Google Play (404/410 : token inconnu ou trop ancien). */
+export class GooglePlayApiError extends Error {
+  readonly status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'GooglePlayApiError'
+    this.status = status
+  }
+}
 
 type ServiceAccount = {
   client_email: string
@@ -29,7 +43,14 @@ function base64Url(input: string | Buffer): string {
     .replace(/=+$/g, '')
 }
 
-async function getGoogleAccessToken(): Promise<string> {
+let cachedToken: { value: string; expiresAt: number } | null = null
+
+/** Jeton Google réutilisé jusqu'à 5 minutes avant son expiration (lot du cron). */
+export async function getGoogleAccessToken(): Promise<string> {
+  if (cachedToken && cachedToken.expiresAt > Date.now()) {
+    return cachedToken.value
+  }
+
   const serviceAccount = readServiceAccount()
   const header = base64Url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))
   const now = Math.floor(Date.now() / 1000)
@@ -62,52 +83,55 @@ async function getGoogleAccessToken(): Promise<string> {
       grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
       assertion,
     }),
+    signal: AbortSignal.timeout(GOOGLE_TIMEOUT_MS),
   })
 
-  const body = (await response.json()) as { access_token?: string; error?: string }
+  const body = (await response.json()) as {
+    access_token?: string
+    expires_in?: number
+    error?: string
+  }
   if (!response.ok || !body.access_token) {
     throw new Error(body.error ?? 'Unable to authenticate with Google Play.')
   }
 
+  cachedToken = {
+    value: body.access_token,
+    expiresAt: Date.now() + ((body.expires_in ?? 3600) - 300) * 1000,
+  }
   return body.access_token
 }
 
-export async function verifyPlaySubscription(input: {
-  productId: string
-  purchaseToken: string
-}): Promise<{
-  expiryTimeMillis: string | null
-  paymentState: number | null
-  acknowledgementState: number | null
-}> {
+/** `purchases.subscriptionsv2.get` (remplace `purchases.subscriptions.get`, dépréciée). */
+export async function fetchPlaySubscription(
+  purchaseToken: string,
+): Promise<PlaySubscriptionPurchase> {
   const accessToken = await getGoogleAccessToken()
   const packageName = readPlayPackageName()
-  const url = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${packageName}/purchases/subscriptions/${input.productId}/tokens/${encodeURIComponent(input.purchaseToken)}`
+  const url = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${packageName}/purchases/subscriptionsv2/tokens/${encodeURIComponent(purchaseToken)}`
 
   const response = await fetch(url, {
     headers: {
       Authorization: `Bearer ${accessToken}`,
     },
+    signal: AbortSignal.timeout(GOOGLE_TIMEOUT_MS),
   })
 
-  const payload = (await response.json()) as {
-    expiryTimeMillis?: string
-    paymentState?: number
-    acknowledgementState?: number
-    error?: { message?: string }
+  const payload = (await response.json().catch(() => null)) as
+    | (PlaySubscriptionPurchase & { error?: { message?: string } })
+    | null
+
+  if (!response.ok || !payload) {
+    throw new GooglePlayApiError(
+      payload?.error?.message ?? `Google Play verify failed (${response.status}).`,
+      response.status,
+    )
   }
 
-  if (!response.ok) {
-    throw new Error(payload.error?.message ?? `Google Play verify failed (${response.status}).`)
-  }
-
-  return {
-    expiryTimeMillis: payload.expiryTimeMillis ?? null,
-    paymentState: payload.paymentState ?? null,
-    acknowledgementState: payload.acknowledgementState ?? null,
-  }
+  return payload
 }
 
+/** `purchases.subscriptions.acknowledge` : toujours la méthode à utiliser, sans équivalent v2. */
 export async function acknowledgePlaySubscription(input: {
   productId: string
   purchaseToken: string
@@ -123,6 +147,7 @@ export async function acknowledgePlaySubscription(input: {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({}),
+    signal: AbortSignal.timeout(GOOGLE_TIMEOUT_MS),
   })
 
   if (!response.ok) {

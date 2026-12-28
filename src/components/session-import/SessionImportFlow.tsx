@@ -561,6 +561,8 @@ export function SessionImportFlow({
                 <img
                   src={image.preview}
                   alt={`Page ${index + 1}`}
+                  loading="lazy"
+                  decoding="async"
                   className="aspect-[3/4] w-full object-cover"
                   style={{ transform: `rotate(${image.rotation}deg)` }}
                 />

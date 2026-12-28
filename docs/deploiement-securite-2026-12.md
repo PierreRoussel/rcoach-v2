@@ -65,7 +65,7 @@ Retour arrière : la metadata de phase 1 se réapplique sans risque. Les migrati
 ### Cloudflare
 
 - **Purge du cache** des URL `feed-photos` après la phase 2, si un cache CDN se trouve devant le stockage Nhost. Contrôler aussi les accès anonymes à ces fichiers dans les logs du stockage.
-- **CSP** : `public/_headers` l'envoie en `Content-Security-Policy-Report-Only`, sans `report-uri`, donc sans effet visible. Ajouter un point de collecte (`report-to`), observer une à deux semaines (web et APK), puis passer en `Content-Security-Policy`.
+- **CSP** : la politique ne bloque plus rien d'utile (vérifiée en mode bloquant le 28/12/2026 sur un build local : pages publiques, connexion, espace athlète, scanner, lecture d'étiquette). Elle reste en `Content-Security-Policy-Report-Only` pour une seule raison : Cloudflare injecte dans chaque page un script inline au contenu variable (**JavaScript Detections**, réglages anti-bots). Pour passer en mode bloquant : désactiver cette option dans Cloudflare, vérifier que le HTML servi ne contient plus `challenge-platform`, puis renommer l'en-tête en `Content-Security-Policy`.
 - **Robots IA** : le réglage Cloudflare « Block AI bots » / AI Crawl Control renvoie 403 à PerplexityBot, GPTBot, ClaudeBot et CCBot, alors que `robots.txt` les autorise. Autoriser au moins PerplexityBot (indexation, pas entraînement) dans le tableau de bord Cloudflare.
 
 ## Points résiduels acceptés
@@ -83,15 +83,14 @@ Périmètre : `git diff origin/main...chore/nightly-qol-2026-12-18`, en priorit�
 |---|---|---|
 | Moyenne | `rcoach:health_data_consent_at` (consentement aux données de santé, RGPD art. 9) n'est ni propre au compte ni purgé à la déconnexion. Sur un appareil partagé, le compte suivant en hérite, et l'horodatage d'autrui part dans **son** export RGPD (`local_health_data_consent_at`). L'historique de recherche d'aliments (`food-search-history:<id>`) et la décision d'objectif adaptatif (`adaptive-calorie-target:<id>`) restaient aussi sur l'appareil. | Clés ajoutées à la purge de `src/lib/auth/sign-out.ts` (déconnexion et suppression de compte). Test : `sign-out.test.ts`. |
 | Basse | `feed_posts.photo_file_id` n'était pas contrôlé à l'insertion. Un ami qui voit une photo connaît son identifiant ; il la rattache à sa propre publication, et la règle de lecture de `storage.files` l'ouvre alors à **ses** amis (et en anonyme tant que la compat R1 de phase 1 existe). | Check d'insertion : fichier du bucket `feed-photos` téléversé par l'auteur (relation manuelle `photo_file` vers `storage.files`, metadata additive). Ancien et nouveau front téléversent toujours la photo avant de publier. Test : `feed-posts-permissions.test.ts`. |
+| Basse | Coach, « Restaurer » un client parti : l'athlète restait rattaché à la relation repassée en attente. | Migration `1766300100000_coach_client_restore_guard` : l'athlète est détaché et doit accepter de nouveau. Aucune donnée existante modifiée. Test : `coach-restore-guard.test.ts`. |
 
 ### Laissé, à traiter
 
 | Gravité | Constat | Piste |
 |---|---|---|
-| Basse | **Coach, « Restaurer » un client parti.** La metadata `profiles` ouvre maintenant le profil d'un athlète aux relations `pending` (nouveau cette nuit). Le coach peut repasser une relation `archived` en `pending` (`public_coach_clients.yaml`, update), et `athlete_id` est conservé. Il relit donc le profil (nom, avatar, code ami, rôle, premium) d'un athlète qui a quitté le suivi, sans son accord. Pas d'accès aux séances ni aux repas (réservés à `active`). | Migration additive : trigger qui remet `athlete_id` à NULL quand le coach repasse une relation `archived` en `pending`. L'athlète repasse alors par l'invitation, comme un nouveau client. À valider côté produit (`coach-invite-respond`). |
 | Basse | **`account-delete` sans ré-authentification.** Un jeton d'accès valide (XSS, téléphone déverrouillé) suffit à supprimer le compte définitivement. C'était déjà le cas avec la mutation `delete_my_account`. | Exiger un jeton récent (`iat` < 5 min) dans la function, après une reconnexion ou une confirmation par email côté client. Retirer ensuite `delete_my_account` du rôle `user`, en phase 2 (l'ancien APK l'appelle). |
 | Basse | **Export RGPD sur Android.** L'archive reste dans `cache/exports` jusqu'à l'export suivant, même après la déconnexion. Le dossier est privé à l'application et le cache est exclu des sauvegardes. | Méthode `clear` dans `CacheFilePlugin`, appelée par `clearLocalUserData`. |
-| Info | Liens `mailto:` du bilan de la semaine et de « Qui a besoin de vous » : l'adresse n'est pas encodée. Elle est saisie par le coach lui-même : pas d'injection vers un tiers. | Encoder ou refuser `?`, `&` et `#` dans l'adresse. |
 | Info | Hors périmètre de la nuit (préexistant) : `foods`, select `user` avec `source IN (…, user)`. Les aliments personnels de tous les comptes sont lisibles par tous, avec leur `user_id`. | Branche `user_id = moi` pour `source = user`. Il faut d'abord vérifier ce que la recherche « communauté » doit montrer. |
 
 ### Vérifié sans problème

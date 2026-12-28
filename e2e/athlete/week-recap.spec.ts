@@ -244,8 +244,15 @@ test.describe('récap de la semaine', () => {
     await expect(next).toBeDisabled()
 
     for (const label of ['7 – 13 déc. 2026', '30 nov. – 6 déc. 2026', '23 – 29 nov. 2026']) {
+      // Le libellé change avant le départ des requêtes : les attendre, sinon elles sont comptées ci-dessous.
+      const loaded = Promise.all(
+        ['WeekRecapWorkouts', 'WeekRecapMeals'].map((operation) =>
+          page.waitForRequest((request) => (request.postData() ?? '').includes(`query ${operation}(`)),
+        ),
+      )
       await previous.click()
       await expect(page.getByText(label)).toBeVisible()
+      await loaded
       await expect(page.getByRole('link', { name: 'Découvrir Premium' })).toHaveCount(0)
     }
     const asked: unknown[] = []

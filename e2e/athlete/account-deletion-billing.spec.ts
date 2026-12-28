@@ -29,7 +29,7 @@ async function mockSubscriptionProvider(page: Page, provider: 'play' | 'stripe')
       await route.fulfill({ json })
       return
     }
-    await route.continue()
+    await route.fallback()
   })
 }
 
