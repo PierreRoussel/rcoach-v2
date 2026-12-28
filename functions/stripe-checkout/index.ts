@@ -11,6 +11,7 @@ import {
   resolveStripeCustomerId,
   retrieveSubscription,
 } from '../_billing/stripe.ts'
+import { readStripePeriodEnd } from '../_billing/stripe-period.ts'
 import {
   applyBillingSubscription,
   authUserExists,
@@ -133,12 +134,17 @@ export async function syncStripeSubscription(
     return
   }
 
+  const currentPeriodEnd = readStripePeriodEnd(stripeSubscription)
+  if (!currentPeriodEnd) {
+    throw new Error('Missing current period end on Stripe subscription.')
+  }
+
   await applyBillingSubscription({
     userId,
     tier,
     status,
     billingPeriod,
-    currentPeriodEnd: new Date(stripeSubscription.current_period_end * 1000).toISOString(),
+    currentPeriodEnd,
     provider: 'stripe',
     providerRef: stripeSubscription.id,
   })

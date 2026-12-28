@@ -15,6 +15,7 @@ Ils servent à trois choses :
 | [fonctionnel-athlete.md](fonctionnel-athlete.md) | Espace athlète : ce qui existe et ce qui reste à faire |
 | [fonctionnel-coach.md](fonctionnel-coach.md) | Espace coach : ce qui existe et ce qui reste à faire |
 | [non-fonctionnel.md](non-fonctionnel.md) | Performance, disponibilité, hors ligne, observabilité, sauvegardes, sécurité, i18n, SEO / GEO |
+| [affiliation-materiel.md](affiliation-materiel.md) | Pages matériel et liens affiliés : page rack, règles des pages suivantes |
 
 Ces specs complètent les documents existants sans les remplacer :
 
@@ -37,6 +38,7 @@ Chaque exigence porte un identifiant de la forme `SPEC-<DOMAINE>-NNN`, numérot�
 | `ATH` | fonctionnel-athlete.md |
 | `COACH` | fonctionnel-coach.md |
 | `PERF`, `DISP`, `OFF`, `OBS`, `BKP`, `NFSEC`, `I18N`, `SEO` | non-fonctionnel.md |
+| `AFF` | affiliation-materiel.md |
 
 ### Statut (constaté dans le code)
 
