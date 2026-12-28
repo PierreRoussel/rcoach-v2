@@ -12,7 +12,7 @@ import {
   revokePatForUser,
   touchTokenLastUsed,
 } from '../_agent/auth.ts'
-import { BoundsError } from '../_agent/bounds.ts'
+import { BoundsError, toBusinessError } from '../_agent/bounds.ts'
 import { getIdempotentResponse, saveIdempotentResponse } from '../_agent/idempotency.ts'
 import { consumePersistentRateLimit } from '../_agent/rate-limit.ts'
 import {
@@ -207,7 +207,8 @@ async function handleToolCall(agentBearer: string, body: Record<string, unknown>
       })
     }
     return { tool: tool.name, result }
-  } catch (error) {
+  } catch (caught) {
+    const error = toBusinessError(caught)
     const status =
       error instanceof BoundsError
         ? error.statusCode
@@ -320,7 +321,7 @@ export default async function handler(req: FunctionRequest, res: FunctionRespons
     }
     console.error('[agent-gateway]', error)
     res.status(500).json({
-      error: error instanceof Error ? error.message : 'Erreur serveur agent-gateway.',
+      error: 'Erreur serveur agent-gateway.',
     })
   }
 }

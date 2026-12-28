@@ -256,7 +256,7 @@ export default async function adminKpi(req: FunctionRequest, res: FunctionRespon
       return
     }
 
-    const message = error instanceof Error ? error.message : 'Erreur admin KPI.'
-    res.status(500).json({ error: message })
+    console.error('[admin-kpi]', error)
+    res.status(500).json({ error: 'Erreur du tableau de bord admin. Réessayez.' })
   }
 }

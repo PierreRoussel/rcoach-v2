@@ -210,10 +210,14 @@ export default async function sessionImport(req: FunctionRequest, res: FunctionR
     input = parseSessionImportRequest(req.body)
     reservation = await reserveImport(userId, input.source)
   } catch (error) {
-    const status = error instanceof SessionImportError ? error.statusCode : 500
-    res.status(status).json({
-      error: error instanceof Error ? error.message : 'Erreur.',
-      ...(error instanceof SessionImportError && error.quota ? { code: 'ai_import_quota', quota: error.quota } : {}),
+    if (!(error instanceof SessionImportError)) {
+      console.error('[session-import]', error)
+      res.status(500).json({ error: 'Analyse impossible pour le moment.' })
+      return
+    }
+    res.status(error.statusCode).json({
+      error: error.message,
+      ...(error.quota ? { code: 'ai_import_quota', quota: error.quota } : {}),
     })
     return
   }
@@ -258,6 +262,7 @@ export default async function sessionImport(req: FunctionRequest, res: FunctionR
       res.status(503).json({ error: 'Service d’analyse indisponible, réessayez.' })
       return
     }
+    console.error('[session-import]', error)
     res.status(502).json({ error: 'Analyse impossible pour le moment.' })
   }
 }

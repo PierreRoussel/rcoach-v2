@@ -192,7 +192,7 @@ export default async function handler(req: FunctionRequest, res: FunctionRespons
     console.error('[agent-oauth]', error)
     res.status(500).json({
       error: 'server_error',
-      error_description: error instanceof Error ? error.message : 'Erreur OAuth',
+      error_description: 'Erreur serveur OAuth. Réessayez.',
     })
   }
 }
