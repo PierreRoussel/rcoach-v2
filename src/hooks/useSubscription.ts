@@ -15,8 +15,10 @@ import {
   openSubscriptionManagement,
   purchasePremium,
   restorePremiumPurchases,
+  resyncPlaySubscription,
 } from '@/lib/billing/billing-service'
 import { isBillingAvailable } from '@/lib/billing/billing-channel'
+import { shouldResyncPlaySubscription } from '@/lib/billing/play-transaction'
 import type { PremiumFeature } from '@/lib/subscription/entitlements'
 import type { BillingPeriod } from '@/lib/subscription/plans'
 import {
@@ -145,6 +147,39 @@ export function useReconcileTrialExpiry() {
       }
     })()
   }, [isLoading, nhost, queryClient, subscription, user])
+}
+
+/** Comptes déjà resynchronisés depuis le démarrage de l'app. */
+const playResyncedUsers = new Set<string>()
+
+/** Android : revérifie au démarrage un abonnement Play proche de l'échéance ou expiré. */
+export function useSilentPlayResync() {
+  const { nhost, user } = useAuth()
+  const { subscription } = useSubscriptionSummary()
+  const queryClient = useQueryClient()
+  const userId = user?.id
+
+  useEffect(() => {
+    if (
+      !userId ||
+      playResyncedUsers.has(userId) ||
+      !shouldResyncPlaySubscription(subscription)
+    ) {
+      return
+    }
+
+    playResyncedUsers.add(userId)
+    void resyncPlaySubscription(nhost)
+      .then((resynced) => {
+        if (resynced) {
+          invalidateSubscriptionQueries(queryClient, userId)
+        }
+      })
+      .catch((error: unknown) => {
+        // Sans effet sur les droits : le cron serveur reprend la vérification.
+        console.warn('Play resync skipped', error)
+      })
+  }, [nhost, queryClient, subscription, userId])
 }
 
 export function useStartPremiumTrial() {

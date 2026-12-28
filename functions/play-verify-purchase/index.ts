@@ -5,10 +5,12 @@ import {
 } from '../_billing/auth.ts'
 import {
   acknowledgePlaySubscription,
-  verifyPlaySubscription,
+  fetchPlaySubscription,
+  GooglePlayApiError,
 } from '../_billing/google-play.ts'
 import { billingPeriodFromPlayProductId } from '../_billing/play-product.ts'
-import { applyBillingSubscription } from '../_billing/subscription.ts'
+import { applyPlaySubscription } from '../_billing/play-subscription.ts'
+import { PlayPurchaseError, verifyPlayPurchaseForUser } from '../_billing/play-verify.ts'
 import { applyFunctionCors, handleFunctionCorsPreflight } from '../_shared/cors.ts'
 
 type FunctionRequest = {
@@ -63,55 +65,34 @@ export default async function playVerifyPurchase(
     return
   }
 
-  const billingPeriod = billingPeriodFromPlayProductId(body.productId)
-  if (!billingPeriod) {
+  if (!billingPeriodFromPlayProductId(body.productId)) {
     res.status(400).json({ error: 'Produit Google Play inconnu.' })
     return
   }
 
   try {
-    const verification = await verifyPlaySubscription({
-      productId: body.productId,
-      purchaseToken: body.purchaseToken,
-    })
-
-    const expiryMs = verification.expiryTimeMillis
-      ? Number.parseInt(verification.expiryTimeMillis, 10)
-      : Number.NaN
-
-    if (!Number.isFinite(expiryMs) || expiryMs <= Date.now()) {
-      res.status(400).json({ error: 'Abonnement Google Play expiré.' })
-      return
-    }
-
-    if (verification.acknowledgementState === 0) {
-      await acknowledgePlaySubscription({
-        productId: body.productId,
-        purchaseToken: body.purchaseToken,
-      })
-    }
-
-    const status =
-      verification.paymentState === 0
-        ? 'trialing'
-        : verification.paymentState === 1
-          ? 'active'
-          : 'past_due'
-
-    await applyBillingSubscription({
-      userId,
-      tier: 'premium',
-      status,
-      billingPeriod,
-      currentPeriodEnd: new Date(expiryMs).toISOString(),
-      provider: 'play',
-      providerRef: body.purchaseToken,
-    })
-
+    await verifyPlayPurchaseForUser(
+      { userId, productId: body.productId, purchaseToken: body.purchaseToken },
+      {
+        fetchPurchase: fetchPlaySubscription,
+        acknowledge: acknowledgePlaySubscription,
+        apply: applyPlaySubscription,
+        log: (message, error) => console.error(`[play-verify-purchase] ${message}`, error),
+      },
+    )
     res.status(200).json({ ok: true })
   } catch (error) {
-    res.status(500).json({
-      error: error instanceof Error ? error.message : 'Purchase verification failed.',
+    if (error instanceof PlayPurchaseError) {
+      res.status(error.status).json({ error: error.message })
+      return
+    }
+    console.error('[play-verify-purchase] failed', error)
+    if (error instanceof GooglePlayApiError && [400, 404, 410].includes(error.status)) {
+      res.status(400).json({ error: 'Achat Google Play introuvable ou trop ancien.' })
+      return
+    }
+    res.status(502).json({
+      error: 'Vérification Google Play impossible pour le moment. Réessayez dans quelques instants.',
     })
   }
 }
