@@ -106,7 +106,8 @@ La partie A récapitule l'existant de façon synthétique : une exigence par dom
   - Coaching d'objectif : `src/lib/goals/weight-goal.ts`
 - **Description** :
   - assistant de création d'objectif de poids ;
-  - projection (Premium) et jalons ;
+  - chemin vers l'objectif : départ, position du jour, 1 à 5 étapes à des poids ronds, cible, toujours visibles en entier (`src/lib/goals/goal-path.ts`, `WeightGoalPathCard.tsx`, e2e `e2e/athlete/weight-goal-path.spec.ts`) ;
+  - dates projetées (Premium) et jalons ;
   - jauge de dérive en phase de maintien ;
   - coaching dynamique (Premium) : une nouvelle cible calorique est suggérée à partir de la tendance du poids, et l'utilisateur doit l'accepter ;
   - objectif calorique adaptatif (Premium) : carte « Ajuster mon objectif », voir SPEC-ATH-015.

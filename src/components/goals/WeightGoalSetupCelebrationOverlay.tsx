@@ -4,7 +4,7 @@ import { fr } from 'date-fns/locale'
 import { Link } from '@tanstack/react-router'
 import { Sparkles, Target, TrendingDown, TrendingUp } from 'lucide-react'
 
-import { WeightGoalProjectionMiniChart } from '@/components/goals/WeightGoalProjectionMiniChart'
+import { WeightGoalPathChart } from '@/components/goals/WeightGoalPathChart'
 import { Button } from '@/components/ui/button'
 import { EstimateNotice } from '@/design-system'
 import { useOverlayFocus } from '@/hooks/useOverlayFocus'
@@ -15,12 +15,12 @@ import {
   type CarouselApi,
 } from '@/components/ui/carousel'
 import {
-  buildWeightGoalProjectionChartData,
   getWeightGoalSetupCelebrationCopy,
   resolveSetupCelebrationProjection,
   type WeightGoalSetupCelebrationPayload,
 } from '@/lib/goals/weight-goal-setup-celebration'
-import { formatWeightKg } from '@/lib/goals/weight-goal'
+import { buildGoalPath } from '@/lib/goals/goal-path'
+import { formatWeeklyRate, formatWeightKg } from '@/lib/goals/weight-goal'
 import type { NutritionSettings } from '@/lib/nutrition/types'
 import type { StoredUserMeasurements } from '@/lib/measurements/types'
 import { cn } from '@/lib/utils'
@@ -35,14 +35,6 @@ type WeightGoalSetupCelebrationOverlayProps = {
 }
 
 const STEP_COUNT = 4
-
-function formatWeeklyRate(weeklyRateKg: number) {
-  if (weeklyRateKg < 0.1) {
-    return `${Math.round(weeklyRateKg * 1000)} g/semaine`
-  }
-
-  return `${weeklyRateKg.toFixed(1).replace('.', ',')} kg/semaine`
-}
 
 export function WeightGoalSetupCelebrationOverlay({
   open,
@@ -68,8 +60,8 @@ export function WeightGoalSetupCelebrationOverlay({
     [nutritionSettings, payload, userMeasurements],
   )
 
-  const chartPoints = useMemo(
-    () => buildWeightGoalProjectionChartData(goal, chartProjection),
+  const goalPath = useMemo(
+    () => buildGoalPath(goal, [], chartProjection),
     [chartProjection, goal],
   )
 
@@ -218,11 +210,7 @@ export function WeightGoalSetupCelebrationOverlay({
                     'rounded-[20px] bg-surface p-4',
                   )}
                 >
-                  <WeightGoalProjectionMiniChart
-                    goal={goal}
-                    points={chartPoints}
-                    goalType={goalType}
-                  />
+                  {goalPath ? <WeightGoalPathChart path={goalPath} /> : null}
                 </div>
                 <EstimateNotice className="text-center" />
               </div>

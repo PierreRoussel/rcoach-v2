@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  buildCelebrationGoalSnapshot,
-  buildWeightGoalProjectionChartData,
   buildWeightGoalSetupCelebrationPayload,
   shouldShowWeightGoalSetupCelebration,
 } from '@/lib/goals/weight-goal-setup-celebration'
-import { resolveGoalChartProjection } from '@/lib/goals/weight-goal'
 
 describe('shouldShowWeightGoalSetupCelebration', () => {
   it('shows on create for lose or gain', () => {
@@ -72,21 +69,5 @@ describe('buildWeightGoalSetupCelebrationPayload', () => {
 
     expect(payload?.goal.goal_type).toBe('lose')
     expect(payload?.goal.target_weight_kg).toBe(75)
-  })
-})
-
-describe('buildWeightGoalProjectionChartData', () => {
-  it('builds points from current to target', () => {
-    const goal = buildCelebrationGoalSnapshot(80, 75, new Date('2026-06-25T12:00:00'))
-    const chartProjection = resolveGoalChartProjection(goal, null, new Date('2026-06-25T12:00:00'))
-    const points = buildWeightGoalProjectionChartData(
-      goal,
-      chartProjection,
-      new Date('2026-06-25T12:00:00'),
-    )
-
-    expect(points.length).toBeGreaterThanOrEqual(4)
-    expect(points[0]?.weight).toBe(80)
-    expect(points.at(-1)?.weight).toBe(75)
   })
 })

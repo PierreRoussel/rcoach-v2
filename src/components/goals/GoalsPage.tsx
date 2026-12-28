@@ -1,15 +1,13 @@
-import { format } from 'date-fns'
-import { fr } from 'date-fns/locale'
 import { Target } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
 import { AdaptiveCalorieTargetCard } from '@/components/goals/AdaptiveCalorieTargetCard'
 import { GoalCoachingDevTools } from '@/components/goals/GoalCoachingDevTools'
-import { GoalProjectionPremiumBlur } from '@/components/goals/GoalProjectionPremiumBlur'
 import { WaistAdjustTile } from '@/components/goals/WaistAdjustTile'
 import { WaistProgressChart } from '@/components/goals/WaistProgressChart'
 import { WeightMaintainDriftGauge } from '@/components/goals/WeightMaintainDriftGauge'
 import { WeightAdjustTile } from '@/components/goals/WeightAdjustTile'
+import { WeightGoalPathCard } from '@/components/goals/WeightGoalPathCard'
 import { WeightGoalReachedCelebrationOverlay } from '@/components/goals/WeightGoalReachedCelebrationOverlay'
 import { WeightGoalSetupCelebrationOverlay } from '@/components/goals/WeightGoalSetupCelebrationOverlay'
 import { WeightGoalSetupWizard } from '@/components/goals/WeightGoalSetupWizard'
@@ -26,7 +24,7 @@ import {
 } from '@/components/ui/card'
 import { FormMessage } from '@/components/ui/form'
 import { Progress } from '@/components/ui/progress'
-import { EstimateNotice, PageHeader, Pill } from '@/design-system'
+import { PageHeader } from '@/design-system'
 import { useAdjustWeightGoal } from '@/hooks/useAdjustWeightGoal'
 import {
   useNutritionSettings,
@@ -37,7 +35,6 @@ import { useWeightEntries } from '@/hooks/useWeightEntries'
 import { useWeightGoalProjectionBackfill } from '@/hooks/useWeightGoalProjectionBackfill'
 import { useUpdateWeightGoal, useResolvedWeightGoal } from '@/hooks/useWeightGoal'
 import {
-  formatDailyCalorieGap,
   formatWeightKg,
   goalProgressPercent,
   hasTdeeProfileData,
@@ -55,13 +52,6 @@ import { useEntitlement } from '@/hooks/useSubscription'
 import { useWaistEntries } from '@/hooks/useWaistEntries'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { cn } from '@/lib/utils'
-
-function formatWeeklyRate(weeklyRateKg: number) {
-  if (weeklyRateKg < 0.1) {
-    return `${Math.round(weeklyRateKg * 1000)} g/semaine`
-  }
-  return `${weeklyRateKg.toFixed(1).replace('.', ',')} kg/semaine`
-}
 
 type GoalsPageProps = {
   previewWeightGoalReached?: boolean
@@ -297,91 +287,21 @@ export function GoalsPage({
             </CardContent>
           </Card>
 
-          {projection ? (
-            <Card>
-              <CardHeader>
-                <CardTitle className="font-display text-base font-black">
-                  Projection
-                </CardTitle>
-                <CardDescription>
-                  Projection basée sur votre plan nutritionnel — actualisée à
-                  chaque pesée.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-2 text-sm">
-                {projection.isReached ? (
-                  <p className="font-medium text-sage">
-                    Objectif atteint — bravo !
-                  </p>
-                ) : projection.weeklyRateKg > 0 && projection.projectedDate ? (
-                  <GoalProjectionPremiumBlur
-                    entitled={hasGoalProjection}
-                    showPremiumCta
-                  >
-                    <div className="space-y-2">
-                      {projection.paceStatus ? (
-                        <Pill
-                          tone={
-                            projection.paceStatus.status === 'ahead'
-                              ? 'solid-secondary'
-                              : projection.paceStatus.status === 'on_track'
-                                ? 'accent'
-                                : 'secondary'
-                          }
-                          className="text-[10px]"
-                        >
-                          {projection.paceStatus.message}
-                        </Pill>
-                      ) : null}
-                      <p>
-                        Rythme estimé :{' '}
-                        <span className="font-semibold">
-                          {formatWeeklyRate(projection.weeklyRateKg)}
-                        </span>
-                      </p>
-                      <p>
-                        Objectif visé le{' '}
-                        <span className="font-semibold text-brand-accent">
-                          {format(projection.projectedDate, 'd MMMM yyyy', {
-                            locale: fr,
-                          })}
-                        </span>
-                      </p>
-                      <p className="text-muted-foreground">
-                        Encore {formatWeightKg(projection.remainingKg)} à{' '}
-                        {goal.goal_type === 'lose' ? 'perdre' : 'gagner'} avec un{' '}
-                        {formatDailyCalorieGap(projection.dailyDeficitKcal)}.
-                      </p>
-                      {projection.isStale ? (
-                        <p className="text-xs text-muted-foreground">
-                          Pesez-vous pour affiner votre suivi.
-                        </p>
-                      ) : null}
-                    </div>
-                  </GoalProjectionPremiumBlur>
-                ) : (
-                  <p className="text-muted-foreground">
-                    Ajustez votre objectif calorique pour activer une projection
-                    (déficit actuel : {projection.dailyDeficitKcal} kcal/j).
-                  </p>
-                )}
-                {!projection.isReached && projection.weeklyRateKg > 0 && projection.projectedDate ? (
-                  <EstimateNotice />
-                ) : null}
-              </CardContent>
-            </Card>
-          ) : !hasTdeeProfileData(
-              userMeasurements,
-              nutritionSettings,
-              goal.current_weight_kg,
-              goal.goal_type,
-            ) ? (
-            <Card>
-              <CardContent className="pt-6 text-sm text-muted-foreground">
-                Complétez vos mensurations et votre profil nutrition via « Modifier
-                l’objectif » pour afficher une projection.
-              </CardContent>
-            </Card>
+          {!isMaintainGoal && !entriesLoading ? (
+            <WeightGoalPathCard
+              goal={goal}
+              entries={weightEntries}
+              projection={projection}
+              entitled={hasGoalProjection}
+              missingProfile={
+                !hasTdeeProfileData(
+                  userMeasurements,
+                  nutritionSettings,
+                  goal.current_weight_kg,
+                  goal.goal_type,
+                )
+              }
+            />
           ) : null}
 
           {nutritionSettings ? (
