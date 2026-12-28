@@ -89,3 +89,130 @@ jobs:
       - name: Gradle assembleDebug + tests Wear
         working-directory: android
         run: ./gradlew :app:assembleDebug :wear:assembleDebug :wear:testDebugUnitTest
+
+  migrations:
+    # Rejoue toutes les migrations sur un Postgres vide, puis vérifie que la metadata Hasura
+    # ne cite que des objets existants (une référence morte bloque tout le déploiement).
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/replay-migrations.mjs
+        env:
+          REPLAY_DATABASE_URL: postgres://postgres@127.0.0.1:5432/postgres
+
+  e2e:
+    # Suite Playwright sur le build de production, sans compte ni backend : le sous-domaine
+    # « e2e-nhost » n'existe pas, les tests authentifiés s'ignorent d'eux-mêmes.
+    # --ignore-snapshots : les captures de référence sont faites sous Windows.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      VITE_NHOST_SUBDOMAIN: e2e-nhost
+      VITE_NHOST_REGION: eu-central-1
+      PLAYWRIGHT_PREVIEW: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx vite build
+      - run: npx playwright test --shard=${{ matrix.shard }}/3 --workers=2 --ignore-snapshots --trace off
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: rapport-e2e-${{ matrix.shard }}
+          path: playwright-report
+          if-no-files-found: ignore
+          retention-days: 7
+
+  e2e-compte:
+    # Tests authentifiés : seulement si les secrets RCOACH_E2E_EMAIL et RCOACH_E2E_PASSWORD
+    # existent (jamais transmis aux PR de forks). Le compte vit dans la vraie base : toute
+    # écriture non simulée est arrêtée par e2e/helpers/write-guard.ts.
+    # Pas de rapport en artefact : il contiendrait les identifiants saisis.
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      COMPTE_DISPONIBLE: ${{ secrets.RCOACH_E2E_EMAIL != '' && secrets.RCOACH_E2E_PASSWORD != '' }}
+      VITE_NHOST_SUBDOMAIN: knnxqdyuwqvdrupkbvgr
+      VITE_NHOST_REGION: eu-central-1
+    steps:
+      - if: env.COMPTE_DISPONIBLE != 'true'
+        run: echo "::notice::Secrets RCOACH_E2E_* absents, tests authentifiés ignorés."
+      - if: env.COMPTE_DISPONIBLE == 'true'
+        uses: actions/checkout@v4
+      - if: env.COMPTE_DISPONIBLE == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - if: env.COMPTE_DISPONIBLE == 'true'
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx vite build
+      - name: Specs qui se connectent, sur le build de production
+        if: env.COMPTE_DISPONIBLE == 'true'
+        env:
+          PLAYWRIGHT_PREVIEW: '1'
+          RCOACH_E2E_EMAIL: ${{ secrets.RCOACH_E2E_EMAIL }}
+          RCOACH_E2E_PASSWORD: ${{ secrets.RCOACH_E2E_PASSWORD }}
+          RCOACH_E2E_COACH_EMAIL: ${{ secrets.RCOACH_E2E_COACH_EMAIL }}
+          RCOACH_E2E_COACH_PASSWORD: ${{ secrets.RCOACH_E2E_COACH_PASSWORD }}
+        run: >-
+          npx playwright test $(grep -rlE 'loginWith|submitLogin' e2e --include='*.spec.ts')
+          --workers=2 --ignore-snapshots --trace off --reporter=list
+      - name: Specs réservées au serveur de développement
+        if: ${{ !cancelled() && env.COMPTE_DISPONIBLE == 'true' }}
+        env:
+          RCOACH_E2E_EMAIL: ${{ secrets.RCOACH_E2E_EMAIL }}
+          RCOACH_E2E_PASSWORD: ${{ secrets.RCOACH_E2E_PASSWORD }}
+        run: npx playwright test --grep @serveur-dev --workers=2 --ignore-snapshots --trace off --reporter=list
+
+  navigateurs:
+    # Parcours publics critiques sous Firefox et WebKit (Safari, dont iPhone), backend simulé.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VITE_NHOST_SUBDOMAIN: e2e-nhost
+      VITE_NHOST_REGION: eu-central-1
+      PLAYWRIGHT_PREVIEW: '1'
+      PLAYWRIGHT_CROSS_BROWSER: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps firefox webkit
+      - run: npx vite build
+      - run: npx playwright test --workers=2 --trace off
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: rapport-navigateurs
+          path: playwright-report
+          if-no-files-found: ignore
+          retention-days: 7

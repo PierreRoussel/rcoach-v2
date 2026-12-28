@@ -61,7 +61,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 - Config : `playwright.config.ts` ; helpers : `e2e/helpers/`
 - Baselines versionnés sous `e2e/**/*-snapshots/`
-- Auth : `.local/test-account.md` (gitignored) — skip propre si absent
+- Auth : variables `RCOACH_E2E_*` ou `.local/test-account.md` (gitignored) — skip propre si absent
+- Aucune écriture réelle : simuler les mutations (`helpers/graphql-guard.ts`, `helpers/coach-portfolio.ts`) et finir ses `page.route` par `route.fallback()`
 - Prerender marketing (`scripts/prerender-public-routes.mjs`) ≠ suite e2e
 - Couvrir le **happy path** de la feature (+ 1 cas d’erreur visible si critique)
 
@@ -77,4 +78,4 @@ npm run test:e2e:update  # régénère baselines
 ## Gates agent
 
 - `us-to-mr` / merge feature : `npm test` **et** `npm run test:e2e` (sauf exception documentée).
-- **Pas de CI** e2e en v1 — la gate reste **locale** mais **obligatoire**.
+- La CI joue les parcours sans comparer les captures (baselines Windows) : la gate **locale** reste **obligatoire**.
