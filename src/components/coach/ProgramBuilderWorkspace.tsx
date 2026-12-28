@@ -55,6 +55,8 @@ import type { ExercisePickerReturnTo } from '@/lib/workout/exercise-picker-sessi
 import type { WorkoutTemplate } from '@/lib/graphql/operations'
 
 export type ProgramBuilderWorkspaceProps = {
+  /** Client du programme (vide tant qu'aucun n'est choisi). */
+  athleteId: string
   programName: string
   startDate: string
   durationWeeks: number
@@ -108,6 +110,7 @@ function hasSessionAt(
 }
 
 export function ProgramBuilderWorkspace({
+  athleteId,
   programName,
   startDate,
   durationWeeks,
@@ -509,6 +512,7 @@ export function ProgramBuilderWorkspace({
           }
           description={`${adaptingSnapshot.name} : ces valeurs ne valent que pour cette date, votre modèle ne change pas.`}
           lines={snapshotToPlannedLines(adaptingSnapshot)}
+          athleteId={athleteId || null}
           onSave={async (lines) => {
             await onAdaptSession(adapting.id, adjustProgramSnapshot(adaptingSnapshot, lines))
             toast.success('Charges enregistrées pour cette date')

@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { z } from 'zod'
 
 import { AuthMobileShell } from '@/components/auth/AuthMobileShell'
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { FormField, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { trackFunnelStep } from '@/lib/analytics/funnel'
 import {
   ensureAuthenticatedProfile,
   redirectIfAuthenticatedWithReturn,
@@ -35,10 +36,13 @@ function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  useEffect(() => trackFunnelStep('first_open'), [])
+
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
     setError(null)
     setIsSubmitting(true)
+    trackFunnelStep('auth_started')
 
     try {
       const response = await nhost.auth.signInEmailPassword({ email, password })

@@ -217,6 +217,8 @@ test.describe('coach program builder', () => {
   test('plage de jours (Maj+clic) et récurrence bornée sur desktop', async ({ page }) => {
     test.skip(!coachAccount, 'Pas de compte coach dans .local/test-account.md')
     test.skip(isNarrow(page), 'Sélection de plage à la souris : desktop uniquement')
+    // Date figée : le programme part d'aujourd'hui, les jours cliqués restent dans sa durée.
+    await freezeClock(page, new Date('2026-12-01T10:00:00'))
 
     await loginWithLocalCoachAccount(page, coachAccount!)
     await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
@@ -230,9 +232,9 @@ test.describe('coach program builder', () => {
     await expect(library).toHaveCSS('position', 'sticky')
     await expect(library).toHaveCSS('overflow-y', 'auto')
 
-    const days = page.locator('[data-program-day]')
-    await days.nth(10).click()
-    await days.nth(14).click({ modifiers: ['Shift'] })
+    const day = (key: string) => page.locator(`[data-program-day="${key}"]`).first()
+    await day('2026-12-10').click()
+    await day('2026-12-14').click({ modifiers: ['Shift'] })
     await expect(page.getByTestId('program-range-summary')).toContainText('5 jours sélectionnés')
     await expect(page.getByRole('heading', { name: /^Du / })).toBeVisible()
 

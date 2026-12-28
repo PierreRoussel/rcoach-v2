@@ -16,6 +16,7 @@ import {
   movedPlannedLoads,
   parsePlannedLoads,
   plannedLoadsForDate,
+  reuseLastLoads,
   toPlannedSet,
   type PlannedLine,
 } from '@/lib/schedule/planned-loads'
@@ -130,4 +131,22 @@ it('la colonne planned_loads est lisible et modifiable par son propriétaire', (
   const [select, rest] = yaml.split('insert_permissions:')
   expect(select).toContain('- planned_loads')
   expect(rest!.split('update_permissions:')[1]).toContain('- planned_loads')
+})
+
+describe('reuseLastLoads', () => {
+  it('reprend charges et répétitions, garde échauffement, repos et RPE cible', () => {
+    const planned = [set(10, 40, 'warmup'), { ...set(8, 70), restSeconds: 120, targetRpe: 8 }]
+    const next = reuseLastLoads(planned, [set(5, 30, 'warmup'), set(8, 80), set(7, 80)])
+    expect(next.map((item) => [item.setType, item.reps, item.weightKg])).toEqual([
+      ['warmup', 10, 40],
+      ['normal', 8, 80],
+      ['normal', 7, 80],
+    ])
+    expect(next[2]).toMatchObject({ restSeconds: 120, targetRpe: 8 })
+  })
+
+  it('ne change rien sans série de travail', () => {
+    const planned = [set(8, 70)]
+    expect(reuseLastLoads(planned, [set(5, 30, 'warmup')])).toBe(planned)
+  })
 })

@@ -2,21 +2,20 @@ import { Link } from '@tanstack/react-router'
 import { ClipboardCheck, ClipboardList, Mail, Send, UserRound } from 'lucide-react'
 import { useState } from 'react'
 
-import { RISK_COLORS } from '@/components/coach/insights/risk-colors'
 import { CoachHelpLink } from '@/components/help/CoachHelpLink'
 import { UserAvatar } from '@/components/profile/UserAvatar'
 import { Button } from '@/components/ui/button'
-import { RC } from '@/components/workout/recap/colors'
 import { ListSkeleton, Pill, QueryErrorState } from '@/design-system'
 import { watchlistMailto, type WatchItem, type WatchSeverity } from '@/lib/coach/coach-watchlist'
 
 /** Lignes visibles avant « Voir les N autres ». */
 export const WATCHLIST_VISIBLE_ROWS = 5
 
+/** Jetons du thème : la pastille s'affiche aussi hors de `.rcp-coach`, où les variables du récap restent sombres. */
 const SEVERITY_COLORS: Record<WatchSeverity, string> = {
-  high: RISK_COLORS.risk,
-  medium: RISK_COLORS.watch,
-  low: RC.text3,
+  high: 'var(--fat)',
+  medium: 'var(--brand-accent)',
+  low: 'var(--text3)',
 }
 
 const SEVERITY_LABELS: Record<WatchSeverity, string> = {

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { loginWithLocalAccount, readLocalTestAccount } from '../helpers/auth'
-import { dismissAccountDialogs, prepareStablePage } from '../helpers/stable'
+import { dismissAccountDialogs, NHOST_GRAPHQL_URL, prepareStablePage } from '../helpers/stable'
 import { writeActiveDraft } from '../helpers/workout-draft'
 
 /**
@@ -22,6 +22,20 @@ async function captureCatalogExercise(page: Page): Promise<CatalogExercise> {
   await page.goto('/app/exercises')
   const body = (await (await found).json()) as { data: { exercises: CatalogExercise[] } }
   return body.data.exercises[0]!
+}
+
+/** Colonne RPE affichée quel que soit le réglage du compte de test : la capture en dépend. */
+async function showRpeColumn(page: Page) {
+  await page.route(NHOST_GRAPHQL_URL, async (route) => {
+    const query = (route.request().postDataJSON() as { query?: string } | null)?.query ?? ''
+    if (/^\s*mutation\b/.test(query) || !query.includes('rpe_enabled')) {
+      await route.fallback()
+      return
+    }
+    const response = await route.fetch()
+    const body = (await response.text()).replace(/"rpe_enabled"\s*:\s*false/g, '"rpe_enabled":true')
+    await route.fulfill({ response, body })
+  })
 }
 
 function draftWith(exercise: CatalogExercise, trackingMode: string) {
@@ -61,7 +75,12 @@ test.describe('générateur d’échauffement en séance active', () => {
   test.skip(!account, 'Pas de .local/test-account.md — skip générateur d’échauffement')
   test.use({ viewport: { width: 390, height: 844 } })
 
+  test.afterEach(async ({ page }) => {
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+  })
+
   test('insère les séries d’échauffement avant les séries de travail', async ({ page }) => {
+    await showRpeColumn(page)
     await loginWithLocalAccount(page, account!)
     await dismissAccountDialogs(page)
     const exercise = await captureCatalogExercise(page)

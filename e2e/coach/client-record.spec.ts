@@ -11,7 +11,7 @@ test.describe('fiche client : identité et facturation', () => {
     await loginWithLocalCoachAccount(page, coachAccount!)
     await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
     await page.goto('/coach')
-    const firstClient = page.locator('a[href^="/coach/clients/"]').first()
+    const firstClient = page.locator('#coach-main a[href^="/coach/clients/"]').first()
     test.skip((await firstClient.count()) === 0, 'Aucun client actif sur le compte coach de test')
     await firstClient.click()
 

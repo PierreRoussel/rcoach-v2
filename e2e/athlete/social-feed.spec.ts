@@ -67,7 +67,7 @@ async function mockFeed(
   page: Page,
   posts: unknown[] = [],
   coachPosts: unknown[] = [],
-  options: { includeOwnPost?: boolean; ownPostLookupEmpty?: boolean } = {},
+  options: { includeOwnPost?: boolean; ownPostLookupEmpty?: boolean; noFriends?: boolean } = {},
 ): Promise<FeedMock> {
   const state: FeedMock = { posts: [...posts], inserts: [], deletes: [] }
 
@@ -90,6 +90,10 @@ async function mockFeed(
       const feed_posts =
         state.inserts.length > 0 && !options.ownPostLookupEmpty ? [{ id: 'mine' }] : []
       await route.fulfill({ json: { data: { feed_posts } } })
+      return
+    }
+    if (options.noFriends && query.includes('ListMyFriendships')) {
+      await route.fulfill({ json: { data: { friendships: [] } } })
       return
     }
     if (query.includes('ListCoachPosts')) {
@@ -126,9 +130,46 @@ async function mockFeed(
   return state
 }
 
+/** Vrai geste tactile (CDP) : le navigateur arbitre lui-même défilement et glissement. */
+async function touchDrag(
+  page: Page,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+) {
+  const client = await page.context().newCDPSession(page)
+  const steps = 10
+  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] })
+  for (let step = 1; step <= steps; step += 1) {
+    const ratio = step / steps
+    await client.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [
+        { x: from.x + (to.x - from.x) * ratio, y: from.y + (to.y - from.y) * ratio },
+      ],
+    })
+  }
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await client.detach()
+}
+
+/** Transition de page et élan du défilement terminés : ils absorbent sinon le geste suivant. */
+async function waitForStillPage(page: Page) {
+  await page.evaluate(async () => {
+    let still = 0
+    let lastY = window.scrollY
+    while (still < 10) {
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      const moving =
+        window.scrollY !== lastY || document.documentElement.matches(':active-view-transition')
+      still = moving ? 0 : still + 1
+      lastY = window.scrollY
+    }
+  })
+}
+
 test.describe('fil Social', () => {
   test.skip(!account, 'Pas de .local/test-account.md — skip fil Social')
-  test.use({ viewport: { width: 390, height: 844 } })
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
   test('fil vide : invitation à publier, « Mon cercle » garde amis et coach', async ({ page }) => {
     await mockFeed(page)
@@ -140,7 +181,58 @@ test.describe('fil Social', () => {
 
     await page.getByTestId('social-tab-cercle').click()
     await expect(page.getByRole('heading', { name: 'Mes amis' })).toBeVisible()
-    await expect(page.getByTestId('feed-empty')).toHaveCount(0)
+    await expect(page.getByTestId('feed-empty')).not.toBeInViewport()
+  })
+
+  test('glisser vers la gauche ouvre « Mon cercle », vers la droite revient au fil', async ({
+    page,
+  }) => {
+    // Fil plus long que « Mon cercle » : il ne doit pas laisser de vide sous le cercle.
+    const posts = Array.from({ length: 12 }, (_, index) => ({ ...FRIEND_POST, id: `post-${index}` }))
+    await mockFeed(page, posts)
+    await loginWithLocalAccount(page, account!)
+    await page.goto('/app/friends')
+    await expect(page.getByTestId('feed-post')).toHaveCount(12)
+
+    const fil = page.getByRole('tab', { name: 'Fil' })
+    const cercle = page.getByRole('tab', { name: 'Mon cercle' })
+    const filHeight = await page.evaluate(() => document.documentElement.scrollHeight)
+
+    await waitForStillPage(page)
+    // Défilement vertical : l'onglet ne change pas.
+    await touchDrag(page, { x: 200, y: 600 }, { x: 190, y: 350 })
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+    await expect(fil).toHaveAttribute('aria-selected', 'true')
+
+    await waitForStillPage(page)
+    await touchDrag(page, { x: 330, y: 500 }, { x: 60, y: 505 })
+    await expect(cercle).toHaveAttribute('aria-selected', 'true')
+    await expect(page).toHaveURL(/tab=cercle/)
+    await expect(page.getByRole('heading', { name: 'Mon code ami' })).toBeInViewport()
+    await expect(page.getByTestId('feed-post').first()).not.toBeInViewport()
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight),
+    ).toBeLessThan(filHeight)
+
+    await waitForStillPage(page)
+    await touchDrag(page, { x: 60, y: 500 }, { x: 330, y: 505 })
+    await expect(fil).toHaveAttribute('aria-selected', 'true')
+    await expect(page).not.toHaveURL(/tab=cercle/)
+    await expect(page.getByTestId('feed-post').first()).toBeInViewport()
+  })
+
+  test('« Inviter un ami » depuis le fil vide : champ prêt et carrousel bien calé', async ({
+    page,
+  }) => {
+    await mockFeed(page, [], [], { noFriends: true })
+    await loginWithLocalAccount(page, account!)
+    await page.goto('/app/friends')
+
+    await page.getByTestId('feed-empty').getByRole('button', { name: 'Inviter un ami' }).click()
+    const email = page.getByLabel('Email de votre ami')
+    await expect(email).toBeFocused()
+    await expect(email).toBeInViewport({ ratio: 1 })
+    await expect(page.getByTestId('feed-empty')).not.toBeInViewport()
   })
 
   test('fil en échec : message FR et « Réessayer » relance le chargement', async ({ page }) => {
@@ -183,7 +275,7 @@ test.describe('fil Social', () => {
     await expect(cercle).toHaveAttribute('aria-selected', 'true')
     await expect(cercle).toBeFocused()
     await expect(page).toHaveURL(/tab=cercle/)
-    await expect(page.getByRole('tabpanel')).toHaveAttribute('id', 'social-panel-cercle')
+    await expect(page.locator('[role="tabpanel"]:not([inert])')).toHaveAccessibleName('Mon cercle')
   })
 
   test('séance d’un ami : tuile jauges, record, badge Coach et Premium', async ({ page }) => {

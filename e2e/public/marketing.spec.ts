@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 import { expectCoachHeaderLinkVisible } from '../helpers/marketing-nav'
-import { prepareStablePage } from '../helpers/stable'
+import { loadLazyImages, prepareStablePage } from '../helpers/stable'
 import { expectTouchTarget, textContrastRatio } from '../helpers/a11y'
 import { mainTextSizes } from '../helpers/seo-structure'
 
@@ -31,6 +31,7 @@ test.describe('marketing landing', () => {
       page.getByRole('button', { name: /noter ses macros gratuitement/i }),
     ).toBeVisible()
 
+    await loadLazyImages(page)
     await expect(page).toHaveScreenshot('marketing-home.png', {
       fullPage: true,
     })

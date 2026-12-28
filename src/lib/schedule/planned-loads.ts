@@ -15,6 +15,8 @@ export type PlannedSet = {
 export type PlannedLine = {
   exerciseId: string
   exerciseName?: string | null
+  /** Appareil de la ligne, pour retrouver les dernières charges ; jamais enregistré. */
+  equipment?: string | null
   sets: PlannedSet[]
 }
 
@@ -180,6 +182,26 @@ export function fillWorkingSets(
       ...(target.weightKg != null ? { weightKg: target.weightKg } : {}),
     })),
   ]
+}
+
+/** Reprend les séries de travail de la dernière fois ; échauffement, repos et RPE cible restent. */
+export function reuseLastLoads(sets: PlannedSet[], last: PlannedSet[]): PlannedSet[] {
+  const warmups = sets.filter((set) => set.setType === 'warmup')
+  const working = sets.filter((set) => set.setType !== 'warmup')
+  const done = last.filter((set) => set.setType !== 'warmup')
+  if (done.length === 0) return sets
+  return [
+    ...warmups,
+    ...done.map((set, index) => {
+      const base = working[Math.min(index, working.length - 1)]
+      return {
+        ...set,
+        setType: base?.setType ?? 'normal',
+        restSeconds: base?.restSeconds ?? set.restSeconds,
+        targetRpe: base?.targetRpe ?? null,
+      }
+    }),
+  ].slice(0, PLANNED_MAX_SETS)
 }
 
 /** Séance ponctuelle déplacée à une autre date : ses charges prévues la suivent. */

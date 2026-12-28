@@ -30,6 +30,7 @@ describe('main-nav', () => {
     expect(getActiveMainNavItemId('/app/')).toBe('home')
     expect(getActiveMainNavItemId('/app/sessions')).toBe('sessions')
     expect(getActiveMainNavItemId('/app/stats/exercises/abc')).toBe('sessions')
+    expect(getActiveMainNavItemId('/app/week-recap?week=2026-12-21')).toBe('sessions')
     expect(getActiveMainNavItemId('/app/diet/add')).toBe('diet')
     expect(getActiveMainNavItemId('/app/friends')).toBe('social')
     expect(getActiveMainNavItemId('/app/friends/123')).toBe('social')

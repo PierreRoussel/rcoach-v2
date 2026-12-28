@@ -203,37 +203,50 @@ export function plannedSessionsFromPrograms(programs: InsightProgram[]): Planned
 // Assiduité
 // ---------------------------------------------------------------------------
 
-/** Séance planifiée considérée réalisée : lien direct, ou séance libre le jour même (±1 jour). */
-export function matchPlannedSessions(
+/**
+ * Séance planifiée → séance réalisée : lien direct, ou séance libre le jour même (±1 jour).
+ * Chaque séance libre ne compte que pour une seule séance planifiée.
+ */
+export function pairPlannedSessions(
   planned: PlannedSession[],
   workouts: InsightWorkout[],
-): Set<string> {
-  const done = new Set<string>()
-  const linked = new Set(workouts.map((workout) => workout.program_session_id).filter(Boolean))
-  const daysWithWorkout = new Map<string, number>()
+): Map<string, InsightWorkout> {
+  const pairs = new Map<string, InsightWorkout>()
+  const linked = new Map<string, InsightWorkout>()
+  const freeByDay = new Map<string, InsightWorkout[]>()
   for (const workout of workouts) {
-    if (workout.program_session_id) continue
+    if (workout.program_session_id) {
+      if (!linked.has(workout.program_session_id)) linked.set(workout.program_session_id, workout)
+      continue
+    }
     const key = workoutDateKey(workout)
-    daysWithWorkout.set(key, (daysWithWorkout.get(key) ?? 0) + 1)
+    freeByDay.set(key, [...(freeByDay.get(key) ?? []), workout])
   }
   for (const session of planned) {
-    if (linked.has(session.id)) {
-      done.add(session.id)
+    const direct = linked.get(session.id)
+    if (direct) {
+      pairs.set(session.id, direct)
       continue
     }
     // Tolérance ±1 jour : un client qui décale sa séance d'un jour l'a quand même faite.
     const base = new Date(`${session.dateKey}T12:00:00`)
     for (const offset of [0, -1, 1]) {
-      const key = dateKey(addDays(base, offset))
-      const free = daysWithWorkout.get(key) ?? 0
-      if (free > 0) {
-        done.add(session.id)
-        daysWithWorkout.set(key, free - 1)
+      const free = freeByDay.get(dateKey(addDays(base, offset)))?.shift()
+      if (free) {
+        pairs.set(session.id, free)
         break
       }
     }
   }
-  return done
+  return pairs
+}
+
+/** Identifiants des séances planifiées considérées comme réalisées. */
+export function matchPlannedSessions(
+  planned: PlannedSession[],
+  workouts: InsightWorkout[],
+): Set<string> {
+  return new Set(pairPlannedSessions(planned, workouts).keys())
 }
 
 export type AdherenceSummary = {

@@ -1,3 +1,4 @@
+import { readInvoiceSubscriptionId } from '../_billing/stripe-period.ts'
 import { readStripeWebhookRawBody } from '../_billing/stripe-webhook-body.ts'
 import { verifyStripeSignature } from '../_billing/stripe-webhook-signature.ts'
 import { readStripeWebhookSecrets } from '../_billing/subscription.ts'
@@ -92,9 +93,7 @@ export default async function stripeWebhook(
         break
       }
       case 'invoice.payment_failed': {
-        const invoice = event.data.object
-        const subscriptionId =
-          typeof invoice.subscription === 'string' ? invoice.subscription : null
+        const subscriptionId = readInvoiceSubscriptionId(event.data.object)
         if (subscriptionId) {
           await syncStripeSubscription(subscriptionId)
         }

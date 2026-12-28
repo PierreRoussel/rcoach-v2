@@ -695,7 +695,7 @@ export function ActiveWorkoutCircuit({
                       key={label}
                       type="button"
                       className="mx-auto inline-flex items-center gap-1 rounded-full bg-surface2 px-2 py-0.5 text-text2 outline-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
-                      aria-label="Calculateur de disques"
+                      aria-label="kg : calculateur de disques"
                       data-testid="plate-calculator-open"
                       onClick={() => setPlateTarget({ exerciseIndex: index, setIndex: plateSetIndex })}
                     >

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 
+import { trackFunnelStep } from '@/lib/analytics/funnel'
 import { clampWorkoutEndedAt } from '@/lib/workout/workout-end-time'
 import { prefillFollowingSets } from '@/lib/workout/prefill-following-sets'
 import { toast } from 'sonner'
@@ -706,6 +707,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
     const startedAt = new Date().toISOString()
     const clientId = createWorkoutClientId()
     const { sessionMode, emom } = resolveStartWorkoutState(options)
+    trackFunnelStep('workout_started')
     set({
       title,
       startedAt,
@@ -752,6 +754,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
     const startedAt = new Date().toISOString()
     const clientId = createWorkoutClientId()
     const { sessionMode, emom } = resolveStartWorkoutState(options)
+    trackFunnelStep('workout_started')
     const coachProgramId = options?.coachProgramId ?? null
     const programSessionId = options?.programSessionId ?? null
     const { activeStepIndex, lastCompletedStep } = syncAfterExerciseStructureChange(exercises)
@@ -805,6 +808,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
     const startedAt = new Date().toISOString()
     const clientId = createWorkoutClientId()
     const { sessionMode, emom } = resolveStartWorkoutState(options)
+    trackFunnelStep('workout_started')
     const { activeStepIndex, lastCompletedStep } =
       syncAfterExerciseStructureChange(exercises)
 

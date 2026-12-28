@@ -126,7 +126,24 @@ export function StatsDashboard({ className }: StatsDashboardProps) {
       ) : null}
 
       {/* Gratuit, hors de PremiumGate. Masqué tant qu'aucune séance n'est enregistrée. */}
-      {hasData || (!lastWorkout.isLoading && !neverTrained) ? <StrengthLevelCard /> : null}
+      {hasData || (!lastWorkout.isLoading && !neverTrained) ? (
+        <>
+          <section className="flex items-center gap-4 rounded-[20px] bg-surface px-5 py-4">
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <h2 className="m-0 text-base font-bold">Ma semaine</h2>
+              <p className="m-0 text-sm leading-5 text-text2">
+                Séances, records et repas, à partager en image.
+              </p>
+            </div>
+            <Button variant="define" asChild>
+              <Link to="/app/week-recap">
+                Voir<span className="sr-only"> ma semaine</span>
+              </Link>
+            </Button>
+          </section>
+          <StrengthLevelCard />
+        </>
+      ) : null}
 
       {!isLoading && !isLoadingAll && !error && !neverTrained ? (
         <PremiumGate

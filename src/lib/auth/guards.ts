@@ -1,5 +1,6 @@
 import { redirect } from '@tanstack/react-router'
 
+import { trackFunnelStep } from '@/lib/analytics/funnel'
 import { waitForAuthBoot } from '@/lib/auth/auth-boot'
 import { bootstrapAuthUserLocaleIfNeeded } from '@/lib/auth/auth-user-locale'
 import {
@@ -60,6 +61,7 @@ export async function ensureAuthenticatedProfile() {
 
 export async function requireAuthenticatedUser(ctx?: GuardContext) {
   await requireAuth(ctx)
+  trackFunnelStep('signed_in')
   try {
     await ensureAuthenticatedProfile()
   } catch (error) {

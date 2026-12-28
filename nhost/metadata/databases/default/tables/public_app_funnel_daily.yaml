@@ -1,0 +1,4 @@
+table:
+  name: app_funnel_daily
+  schema: public
+# Aucune permission de rôle : écrit par `funnel-event`, lu par `admin-kpi` (admin secret).

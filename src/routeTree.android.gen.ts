@@ -26,6 +26,7 @@ import { Route as AuthResetPasswordRouteImport } from './routes/auth/reset-passw
 import { Route as AuthRegisterRouteImport } from './routes/auth/register'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthForgotPasswordRouteImport } from './routes/auth/forgot-password'
+import { Route as AppWeekRecapRouteImport } from './routes/app/week-recap'
 import { Route as AppStatsRouteImport } from './routes/app/stats'
 import { Route as AppOnboardingRouteImport } from './routes/app/onboarding'
 import { Route as AppImportRouteImport } from './routes/app/import'
@@ -38,6 +39,7 @@ import { Route as CoachProgramsIndexRouteImport } from './routes/coach/programs/
 import { Route as CoachClientsIndexRouteImport } from './routes/coach/clients/index'
 import { Route as CoachAnalyticsIndexRouteImport } from './routes/coach/analytics/index'
 import { Route as CoachAdminIndexRouteImport } from './routes/coach/admin/index'
+import { Route as CoachActivityIndexRouteImport } from './routes/coach/activity/index'
 import { Route as AppWorkoutsIndexRouteImport } from './routes/app/workouts/index'
 import { Route as AppSessionsIndexRouteImport } from './routes/app/sessions/index'
 import { Route as AppProfileIndexRouteImport } from './routes/app/profile/index'
@@ -161,6 +163,11 @@ const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
   path: '/auth/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppWeekRecapRoute = AppWeekRecapRouteImport.update({
+  id: '/week-recap',
+  path: '/week-recap',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppStatsRoute = AppStatsRouteImport.update({
   id: '/stats',
   path: '/stats',
@@ -221,6 +228,11 @@ const CoachAnalyticsIndexRoute = CoachAnalyticsIndexRouteImport.update({
 const CoachAdminIndexRoute = CoachAdminIndexRouteImport.update({
   id: '/admin/',
   path: '/admin/',
+  getParentRoute: () => CoachRouteRoute,
+} as any)
+const CoachActivityIndexRoute = CoachActivityIndexRouteImport.update({
+  id: '/activity/',
+  path: '/activity/',
   getParentRoute: () => CoachRouteRoute,
 } as any)
 const AppWorkoutsIndexRoute = AppWorkoutsIndexRouteImport.update({
@@ -423,6 +435,7 @@ export interface FileRoutesByFullPath {
   '/app/import': typeof AppImportRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/stats': typeof AppStatsRouteWithChildren
+  '/app/week-recap': typeof AppWeekRecapRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
@@ -468,6 +481,7 @@ export interface FileRoutesByFullPath {
   '/app/profile/': typeof AppProfileIndexRoute
   '/app/sessions/': typeof AppSessionsIndexRoute
   '/app/workouts/': typeof AppWorkoutsIndexRoute
+  '/coach/activity/': typeof CoachActivityIndexRoute
   '/coach/admin/': typeof CoachAdminIndexRoute
   '/coach/analytics/': typeof CoachAnalyticsIndexRoute
   '/coach/clients/': typeof CoachClientsIndexRoute
@@ -487,6 +501,7 @@ export interface FileRoutesByTo {
   '/app/import': typeof AppImportRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/stats': typeof AppStatsRouteWithChildren
+  '/app/week-recap': typeof AppWeekRecapRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
@@ -532,6 +547,7 @@ export interface FileRoutesByTo {
   '/app/profile': typeof AppProfileIndexRoute
   '/app/sessions': typeof AppSessionsIndexRoute
   '/app/workouts': typeof AppWorkoutsIndexRoute
+  '/coach/activity': typeof CoachActivityIndexRoute
   '/coach/admin': typeof CoachAdminIndexRoute
   '/coach/analytics': typeof CoachAnalyticsIndexRoute
   '/coach/clients': typeof CoachClientsIndexRoute
@@ -556,6 +572,7 @@ export interface FileRoutesById {
   '/app/import': typeof AppImportRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/stats': typeof AppStatsRouteWithChildren
+  '/app/week-recap': typeof AppWeekRecapRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
@@ -601,6 +618,7 @@ export interface FileRoutesById {
   '/app/profile/': typeof AppProfileIndexRoute
   '/app/sessions/': typeof AppSessionsIndexRoute
   '/app/workouts/': typeof AppWorkoutsIndexRoute
+  '/coach/activity/': typeof CoachActivityIndexRoute
   '/coach/admin/': typeof CoachAdminIndexRoute
   '/coach/analytics/': typeof CoachAnalyticsIndexRoute
   '/coach/clients/': typeof CoachClientsIndexRoute
@@ -626,6 +644,7 @@ export interface FileRouteTypes {
     | '/app/import'
     | '/app/onboarding'
     | '/app/stats'
+    | '/app/week-recap'
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/register'
@@ -671,6 +690,7 @@ export interface FileRouteTypes {
     | '/app/profile/'
     | '/app/sessions/'
     | '/app/workouts/'
+    | '/coach/activity/'
     | '/coach/admin/'
     | '/coach/analytics/'
     | '/coach/clients/'
@@ -690,6 +710,7 @@ export interface FileRouteTypes {
     | '/app/import'
     | '/app/onboarding'
     | '/app/stats'
+    | '/app/week-recap'
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/register'
@@ -735,6 +756,7 @@ export interface FileRouteTypes {
     | '/app/profile'
     | '/app/sessions'
     | '/app/workouts'
+    | '/coach/activity'
     | '/coach/admin'
     | '/coach/analytics'
     | '/coach/clients'
@@ -758,6 +780,7 @@ export interface FileRouteTypes {
     | '/app/import'
     | '/app/onboarding'
     | '/app/stats'
+    | '/app/week-recap'
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/register'
@@ -803,6 +826,7 @@ export interface FileRouteTypes {
     | '/app/profile/'
     | '/app/sessions/'
     | '/app/workouts/'
+    | '/coach/activity/'
     | '/coach/admin/'
     | '/coach/analytics/'
     | '/coach/clients/'
@@ -960,6 +984,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/week-recap': {
+      id: '/app/week-recap'
+      path: '/week-recap'
+      fullPath: '/app/week-recap'
+      preLoaderRoute: typeof AppWeekRecapRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/app/stats': {
       id: '/app/stats'
       path: '/stats'
@@ -1042,6 +1073,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/coach/admin/'
       preLoaderRoute: typeof CoachAdminIndexRouteImport
+      parentRoute: typeof CoachRouteRoute
+    }
+    '/coach/activity/': {
+      id: '/coach/activity/'
+      path: '/activity'
+      fullPath: '/coach/activity/'
+      preLoaderRoute: typeof CoachActivityIndexRouteImport
       parentRoute: typeof CoachRouteRoute
     }
     '/app/workouts/': {
@@ -1364,6 +1402,7 @@ interface AppRouteRouteChildren {
   AppImportRoute: typeof AppImportRoute
   AppOnboardingRoute: typeof AppOnboardingRoute
   AppStatsRoute: typeof AppStatsRouteWithChildren
+  AppWeekRecapRoute: typeof AppWeekRecapRoute
   AppIndexRoute: typeof AppIndexRoute
   AppCatalogueSlugRoute: typeof AppCatalogueSlugRoute
   AppFriendsFriendIdRoute: typeof AppFriendsFriendIdRoute
@@ -1389,6 +1428,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppImportRoute: AppImportRoute,
   AppOnboardingRoute: AppOnboardingRoute,
   AppStatsRoute: AppStatsRouteWithChildren,
+  AppWeekRecapRoute: AppWeekRecapRoute,
   AppIndexRoute: AppIndexRoute,
   AppCatalogueSlugRoute: AppCatalogueSlugRoute,
   AppFriendsFriendIdRoute: AppFriendsFriendIdRoute,
@@ -1418,6 +1458,7 @@ interface CoachRouteRouteChildren {
   CoachPrescriptionsPrescriptionIdRoute: typeof CoachPrescriptionsPrescriptionIdRoute
   CoachProgramsProgramIdRoute: typeof CoachProgramsProgramIdRoute
   CoachProgramsNewRoute: typeof CoachProgramsNewRoute
+  CoachActivityIndexRoute: typeof CoachActivityIndexRoute
   CoachAdminIndexRoute: typeof CoachAdminIndexRoute
   CoachAnalyticsIndexRoute: typeof CoachAnalyticsIndexRoute
   CoachClientsIndexRoute: typeof CoachClientsIndexRoute
@@ -1436,6 +1477,7 @@ const CoachRouteRouteChildren: CoachRouteRouteChildren = {
   CoachPrescriptionsPrescriptionIdRoute: CoachPrescriptionsPrescriptionIdRoute,
   CoachProgramsProgramIdRoute: CoachProgramsProgramIdRoute,
   CoachProgramsNewRoute: CoachProgramsNewRoute,
+  CoachActivityIndexRoute: CoachActivityIndexRoute,
   CoachAdminIndexRoute: CoachAdminIndexRoute,
   CoachAnalyticsIndexRoute: CoachAnalyticsIndexRoute,
   CoachClientsIndexRoute: CoachClientsIndexRoute,
