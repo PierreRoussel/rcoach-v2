@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { FormMessage } from '@/components/ui/form'
+import { trackFunnelStep } from '@/lib/analytics/funnel'
 import { rememberPendingReturnTo } from '@/lib/auth/post-auth-redirect'
 import { redirectToGoogleSignIn } from '@/lib/auth/pkce-flow'
 import { useAuth } from '@/lib/nhost/AuthProvider'
@@ -68,6 +69,7 @@ export function GoogleSignInButton({
   async function handleClick() {
     setError(null)
     setIsSubmitting(true)
+    trackFunnelStep('auth_started')
 
     try {
       rememberPendingReturnTo(returnTo)

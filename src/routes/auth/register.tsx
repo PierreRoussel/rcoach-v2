@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { z } from 'zod'
 
 import { AuthMobileShell } from '@/components/auth/AuthMobileShell'
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { FormField, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { trackFunnelStep } from '@/lib/analytics/funnel'
 import { buildEmailVerificationRedirectUrl } from '@/lib/auth/pkce-flow'
 import { mapAuthError } from '@/lib/auth/auth-errors'
 import { clearAuthSession } from '@/lib/auth/clear-auth-session'
@@ -50,6 +51,8 @@ function RegisterPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [legalConsent, setLegalConsent] = useState(false)
 
+  useEffect(() => trackFunnelStep('first_open'), [])
+
   const validation = useMemo(() => validateNewPassword(password), [password])
   const canSubmit =
     validation.isValid && legalConsent && !isSubmitting && !awaitingEmailVerification
@@ -69,6 +72,7 @@ function RegisterPage() {
     }
 
     setIsSubmitting(true)
+    trackFunnelStep('auth_started')
 
     try {
       const signupLocale = detectUserLocale()

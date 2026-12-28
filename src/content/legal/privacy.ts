@@ -29,6 +29,8 @@ export const privacyPolicyDocument: LegalDocument = {
         // À valider DPO : données de la fiche client tenue par le coach (coach_clients, coach_client_charges).
         `Données saisies par votre coach (optionnel) : un coach peut renseigner dans sa fiche client votre prénom, votre nom, votre date de naissance, votre téléphone, un email de contact et le suivi des montants qu’il vous facture. Ces informations ne sont visibles que de ce coach et de vous.`,
         `Technique : jetons de session, préférences d’affichage, logs techniques limités.`,
+        // À valider DPO : mesure d'audience sans identifiant (src/lib/analytics/funnel.ts).
+        `Mesure de l’arrivée dans l’application : RCoach compte, une fois par installation, les étapes franchies (première ouverture, tentative de connexion, connexion, présentation, première séance, premier repas) et la plateforme (Android ou web). Votre appareil retient les étapes déjà comptées ; nos serveurs n’enregistrent que des totaux par jour, sans identifiant de compte ou d’appareil ni adresse IP. Ces totaux ne sont ni partagés ni utilisés pour la publicité. La mesure est désactivée si votre navigateur envoie un signal « Do Not Track » ou « Global Privacy Control ».`,
       ],
       links: [{ label: 'Données Health Connect : détail et révocation', path: LEGAL_PATHS.healthConnect }],
     },
@@ -42,7 +44,7 @@ export const privacyPolicyDocument: LegalDocument = {
         // À valider DPO, comme ci-dessus : usage ajouté par SPEC-ATH-024.
         `Estimation du max de reps (exécution du contrat) : pour les tractions et les dips lestés, votre poids et vos séries servent à estimer combien de répétitions vous feriez sans lest. Le calcul se fait sur votre appareil, son résultat n’est pas enregistré sur nos serveurs et votre coach ne le voit pas.`,
         `Abonnement Premium (exécution du contrat) : essai, facturation, gestion de l’abonnement.`,
-        `Amélioration et sécurité (intérêt légitime) : prévention des abus, support, fiabilité.`,
+        `Amélioration et sécurité (intérêt légitime) : prévention des abus, support, fiabilité, mesure anonyme de l’arrivée dans l’application.`,
         `Consentement : connexion Google, Health Connect, notifications si vous les activez.`,
         `Fonctions IA (exécution du contrat, à votre initiative) : extraire une séance d’un texte, d’une photo ou d’un tableur, et estimer les valeurs nutritionnelles d’un repas décrit en texte libre ou pris en photo.`,
         `Obligations légales : conservation des données de facturation le cas échéant.`,

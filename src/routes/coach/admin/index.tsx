@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { z } from 'zod'
 
 import { AdminAnalyticsTab } from '@/components/admin/AdminAnalyticsTab'
+import { AdminAppFunnelCard } from '@/components/admin/AdminAppFunnelCard'
 import { AdminBadgesTab } from '@/components/admin/AdminBadgesTab'
 import { AdminCatalogTab } from '@/components/admin/AdminCatalogTab'
 import { AdminMealPhotoUsageCard } from '@/components/admin/AdminMealPhotoUsageCard'
@@ -204,7 +205,8 @@ function AdminPlatformDashboardPage() {
           )}
         </TabsContent>
 
-        <TabsContent value="analytics" className="mt-6">
+        <TabsContent value="analytics" className="mt-6 space-y-6">
+          <AdminAppFunnelCard range={range} />
           {isLoading ? (
             <p className="text-sm text-muted-foreground">Chargement des graphiques…</p>
           ) : data ? (
