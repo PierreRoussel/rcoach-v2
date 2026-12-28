@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { loginWithLocalCoachAccount, readLocalCoachTestAccount } from '../helpers/auth'
-import { mockCoachPortfolio } from '../helpers/coach-portfolio'
+import { mockCoachPortfolio, PORTFOLIO_CLIENT } from '../helpers/coach-portfolio'
 import type { CapturedMutation } from '../helpers/graphql-guard'
 import { prepareStablePage } from '../helpers/stable'
 
@@ -122,7 +122,10 @@ test.describe('éditeur de programme — parcours coach', () => {
     await loginWithLocalCoachAccount(page, coachAccount!)
     await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
     await page.goto('/coach/clients')
-    const client = page.locator('a[href^="/coach/clients/"]').first()
+    const client = page
+      .locator('#coach-main a[href^="/coach/clients/"]')
+      .filter({ hasText: PORTFOLIO_CLIENT.name })
+      .first()
     await expect(client).toBeVisible({ timeout: 30_000 })
     await page.goto((await client.getAttribute('href'))!)
 

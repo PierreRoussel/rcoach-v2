@@ -18,6 +18,17 @@ type SwipeableTabPanelsProps<T extends string> = {
   onChange: (value: T) => void
   tabs: SwipeableTabDefinition<T>[]
   className?: string
+  /** Nom de la liste d'onglets pour les lecteurs d'écran. */
+  label?: string
+  listClassName?: string
+  triggerClassName?: string
+  /** Préfixe des `data-testid` des onglets (`<préfixe>-<id>`). */
+  tabTestIdPrefix?: string
+  /**
+   * Hauteur calée sur l'onglet affiché : un panneau voisin plus long (ex. le fil) ne laisse
+   * pas de vide sous un panneau court.
+   */
+  fitActivePanelHeight?: boolean
 }
 
 export function SwipeableTabPanels<T extends string>({
@@ -25,6 +36,11 @@ export function SwipeableTabPanels<T extends string>({
   onChange,
   tabs,
   className,
+  label,
+  listClassName,
+  triggerClassName,
+  tabTestIdPrefix,
+  fitActivePanelHeight = false,
 }: SwipeableTabPanelsProps<T>) {
   const prefersReducedMotion = usePrefersReducedMotion()
   const activeIndex = tabs.findIndex((tab) => tab.id === value)
@@ -129,12 +145,22 @@ export function SwipeableTabPanels<T extends string>({
 
   return (
     <Tabs value={activeTabId} onValueChange={handleTabChange} className={cn('gap-4', className)}>
-      <TabsList className="grid h-auto w-full grid-cols-3 rounded-2xl bg-surface p-1">
+      <TabsList
+        aria-label={label}
+        className={cn(
+          'grid h-auto w-full grid-cols-3 rounded-2xl bg-surface p-1',
+          listClassName,
+        )}
+      >
         {tabs.map((tab) => (
           <TabsTrigger
             key={tab.id}
             value={tab.id}
-            className="min-h-11 rounded-2xl py-2 text-sm font-semibold text-foreground data-[state=active]:bg-surface2 data-[state=active]:font-bold data-[state=active]:text-foreground dark:data-[state=active]:bg-surface2 dark:data-[state=active]:text-foreground"
+            data-testid={tabTestIdPrefix ? `${tabTestIdPrefix}-${tab.id}` : undefined}
+            className={cn(
+              'min-h-11 rounded-2xl py-2 text-sm font-semibold text-foreground data-[state=active]:bg-surface2 data-[state=active]:font-bold data-[state=active]:text-foreground dark:data-[state=active]:bg-surface2 dark:data-[state=active]:text-foreground',
+              triggerClassName,
+            )}
           >
             {tab.label}
           </TabsTrigger>
@@ -151,10 +177,14 @@ export function SwipeableTabPanels<T extends string>({
               value={tab.id}
               forceMount
               inert={tab.id !== value}
-              className="min-w-0 shrink-0 grow-0 basis-full focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+              className={cn(
+                'min-w-0 shrink-0 grow-0 basis-full focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
+                // Hauteur nulle mais contenu visible : le voisin apparaît pendant le glissement.
+                fitActivePanelHeight && tab.id !== value && 'h-0',
+              )}
             >
               <TabPanelActiveContext.Provider value={tab.id === value}>
-                {mountedIndices.has(index) ? tab.panel : null}
+                {index === resolvedIndex || mountedIndices.has(index) ? tab.panel : null}
               </TabPanelActiveContext.Provider>
             </TabsContent>
           ))}

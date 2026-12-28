@@ -108,7 +108,7 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
     ]
   },
   "athlete/historique-records": {
-    "readingMinutes": 9,
+    "readingMinutes": 11,
     "headings": [
       {
         "id": "retrouver-une-seance-passee",
@@ -117,6 +117,10 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
       {
         "id": "les-records-personnels",
         "title": "Les records personnels"
+      },
+      {
+        "id": "le-recap-de-votre-semaine",
+        "title": "Le récap de votre semaine"
       },
       {
         "id": "votre-niveau-de-force",
@@ -253,7 +257,7 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
     ]
   },
   "athlete/social-partage": {
-    "readingMinutes": 3,
+    "readingMinutes": 4,
     "headings": [
       {
         "id": "ajouter-un-ami",
@@ -266,6 +270,10 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
       {
         "id": "partager-une-image-de-sa-seance",
         "title": "Partager une image de sa séance"
+      },
+      {
+        "id": "partager-une-image-de-sa-semaine",
+        "title": "Partager une image de sa semaine"
       },
       {
         "id": "encourager-un-ami",
@@ -477,7 +485,7 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
     ]
   },
   "coach/messages-athletes": {
-    "readingMinutes": 5,
+    "readingMinutes": 6,
     "headings": [
       {
         "id": "publier-un-message-a-vos-athletes",
@@ -565,6 +573,10 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
       {
         "id": "creer-une-prescription",
         "title": "Créer une prescription"
+      },
+      {
+        "id": "regler-charges-et-repetitions",
+        "title": "Régler charges et répétitions"
       },
       {
         "id": "ajouter-vos-consignes",

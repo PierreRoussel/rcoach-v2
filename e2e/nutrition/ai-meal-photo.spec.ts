@@ -112,6 +112,38 @@ async function mealPhoto(page: Page) {
   return { name: 'repas.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(base64, 'base64') }
 }
 
+/** Caméra simulée : flux 1 600 × 1 200 dessiné dans la page, ou refus. */
+async function stubCamera(page: Page, errorName: string | null) {
+  await page.evaluate((name) => {
+    const tracks: MediaStreamTrack[] = []
+    Object.assign(window, { e2eCameraTracks: tracks })
+    navigator.mediaDevices.getUserMedia = async () => {
+      if (name) throw new DOMException('e2e', name)
+      const canvas = document.createElement('canvas')
+      canvas.width = 1600
+      canvas.height = 1200
+      const context = canvas.getContext('2d')!
+      let frame = 0
+      setInterval(() => {
+        context.fillStyle = frame++ % 2 ? '#8a6f4e' : '#8a6f4f'
+        context.fillRect(0, 0, 1600, 1200)
+      }, 50)
+      const stream = canvas.captureStream(20)
+      tracks.push(...stream.getTracks())
+      return stream
+    }
+  }, errorName)
+}
+
+function liveCameraTracks(page: Page) {
+  return page.evaluate(
+    () =>
+      (window as unknown as { e2eCameraTracks: MediaStreamTrack[] }).e2eCameraTracks.filter(
+        (track) => track.readyState === 'live',
+      ).length,
+  )
+}
+
 function jpegSize(base64: string) {
   const bytes = Buffer.from(base64, 'base64')
   for (let offset = 2; offset < bytes.length; offset += 2 + bytes.readUInt16BE(offset + 2)) {
@@ -307,6 +339,41 @@ test.describe('nutrition — calories par photo', () => {
     } finally {
       await page.context().setOffline(false)
     }
+  })
+
+  test('caméra : image en direct, capture, reprise, puis arrêt à la fermeture', async () => {
+    await stubCamera(page, null)
+    await page.getByRole('button', { name: 'Prendre une photo' }).click()
+    await expect(page.getByTestId('ai-meal-camera-video')).toBeVisible()
+    await expect(page.getByTestId('ai-meal-photo-shutter')).toHaveText('Capturer')
+    await page.getByTestId('ai-meal-photo-shutter').click()
+    await expect(dialog().getByAltText('Ton repas')).toBeVisible()
+    expect(await liveCameraTracks(page)).toBe(0)
+
+    // « Reprendre » rouvre directement la caméra ; le viseur sert aussi de déclencheur.
+    await page.getByRole('button', { name: 'Reprendre' }).click()
+    await page.getByRole('button', { name: 'Prendre la photo', exact: true }).click()
+    await page.getByTestId('ai-meal-analyze').click()
+    await expect(page.getByTestId('ai-meal-line')).toHaveCount(2)
+    expect(jpegSize(String(state.photos[0]!.image))).toEqual({ width: 1024, height: 768 })
+
+    await page.getByRole('button', { name: 'Fermer' }).click()
+    await page.getByTestId('ai-meal-photo-open').click()
+    await page.getByRole('button', { name: 'Ouvrir l’appareil photo' }).click()
+    await expect(page.getByTestId('ai-meal-camera-video')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog()).toBeHidden()
+    expect(await liveCameraTracks(page)).toBe(0)
+  })
+
+  test('caméra refusée : explication, puis appareil photo du téléphone ou fichiers', async () => {
+    await stubCamera(page, 'NotAllowedError')
+    await page.getByRole('button', { name: 'Prendre une photo' }).click()
+    await expect(page.getByText('Accès à la caméra refusé.', { exact: false })).toBeVisible()
+    const chooser = page.waitForEvent('filechooser')
+    await page.getByRole('button', { name: 'Prendre une photo' }).click()
+    await (await chooser).setFiles(await mealPhoto(page))
+    await expect(dialog().getByAltText('Ton repas')).toBeVisible()
   })
 
   test('fermer efface la photo', async () => {

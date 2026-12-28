@@ -1,14 +1,13 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
-import { Activity, AlertTriangle, Eye, LayoutDashboard, UserPlus, Users } from 'lucide-react'
+import { Activity, AlertTriangle, Eye, LayoutDashboard, PenLine, UserPlus, Users } from 'lucide-react'
 
+import { CoachActivityCard } from '@/components/coach/activity/CoachActivityCard'
 import { CoachDeadEnd } from '@/components/coach/CoachDeadEnd'
 import { CoachClientPortfolio } from '@/components/coach/insights/CoachClientPortfolio'
 import { CoachWatchlist } from '@/components/coach/insights/CoachWatchlist'
 import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
 import { CoachPageSkeleton } from '@/components/coach/CoachPageSkeleton'
-import { CoachPostComposer } from '@/components/coach/CoachPostComposer'
-import { CoachRecentSessions } from '@/components/coach/CoachRecentSessions'
 import { CoachSharingNoticeBanner } from '@/components/coach/CoachSharingNoticeBanner'
 import {
   CoachNextStepsCard,
@@ -37,7 +36,7 @@ export const Route = createFileRoute('/coach/')({
 function CoachHomePage() {
   const { data: profile } = useMyProfile()
   const isAdmin = isAdminProfile(profile)
-  const { rows, recentWorkouts, pendingCount, watchlist, refetch, isLoading, error } = useCoachPortfolio()
+  const { rows, pendingCount, watchlist, refetch, isLoading, error } = useCoachPortfolio()
   const summary = summarizePortfolio(rows)
   const [filter, setFilter] = useState<RiskLevel | null>(null)
   const toggle = (level: RiskLevel | null) => setFilter((current) => (current === level ? null : level))
@@ -51,8 +50,8 @@ function CoachHomePage() {
   // Sans client actif : ni chiffres à zéro, ni message sans destinataire, ni activité vide.
   const firstRun = isFirstRunState(portfolioState)
   const firstRunCopy = firstRun ? dashboardFirstRunCopy(portfolioState, pendingCount) : null
-  const scrollToSessions = () =>
-    document.getElementById('coach-recent-sessions')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const scrollToActivity = () =>
+    document.getElementById('coach-activity-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
   return (
     <div className="mx-auto w-full max-w-[1400px] space-y-4">
@@ -73,9 +72,14 @@ function CoachHomePage() {
               </Link>
             </Button>
           ) : null}
-          <Button variant="tonal" className="rounded-full" asChild>
-            <Link to="/coach/programs">Programmes</Link>
-          </Button>
+          {firstRun ? null : (
+            <Button variant="tonal" className="rounded-full" asChild>
+              <Link to="/coach/activity">
+                <PenLine className="size-4" aria-hidden />
+                Écrire à mes clients
+              </Link>
+            </Button>
+          )}
           <Button variant="pill" asChild>
             <Link to="/coach/clients">Gérer les clients</Link>
           </Button>
@@ -107,7 +111,7 @@ function CoachHomePage() {
           label="Séances 7 jours"
           value={String(summary.sessionsLast7Days)}
           tone="secondary"
-          onClick={scrollToSessions}
+          onClick={scrollToActivity}
         />
       </div>
 
@@ -169,15 +173,10 @@ function CoachHomePage() {
         {!isLoading && (!filter || visibleRows.length > 0) ? <CoachClientPortfolio rows={visibleRows} /> : null}
       </section>
 
-      {/* Pas pendant le chargement : sans client, le message en cours de saisie disparaîtrait. */}
-      {isLoading || firstRun ? null : (
-        <>
-          <CoachPostComposer />
-
-          <div id="coach-recent-sessions" className="scroll-mt-4">
-            <CoachRecentSessions workouts={recentWorkouts} />
-          </div>
-        </>
+      {firstRun ? null : (
+        <div id="coach-activity-card" className="scroll-mt-4">
+          <CoachActivityCard />
+        </div>
       )}
     </div>
   )

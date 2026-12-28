@@ -49,7 +49,8 @@ test.describe('coach — premier lancement, portefeuille vide', () => {
     // Ni compteurs à zéro, ni message sans destinataire, ni activité vide.
     await expect(page.getByText('Clients actifs', { exact: true })).toBeHidden()
     await expect(page.getByTestId('coach-post-composer')).toHaveCount(0)
-    await expect(page.getByTestId('coach-recent-sessions')).toHaveCount(0)
+    await expect(page.getByTestId('coach-activity-card')).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'Écrire à mes clients' })).toHaveCount(0)
 
     await prepareStablePage(page)
     await page.screenshot({ path: test.info().outputPath('tableau-de-bord.png'), fullPage: true })
@@ -104,6 +105,14 @@ test.describe('coach — premier lancement, portefeuille vide', () => {
 
     await prepareStablePage(page)
     await page.screenshot({ path: test.info().outputPath('statistiques.png'), fullPage: true })
+  })
+
+  test('fil d’actualité : invitation proposée, pas de message sans destinataire', async ({ page }) => {
+    await page.goto('/coach/activity')
+    const firstRun = page.getByTestId('coach-activity-first-run')
+    await expect(firstRun).toContainText('Aucun client pour l’instant', { timeout: 30_000 })
+    await expect(firstRun.getByRole('link', { name: 'Inviter un client' })).toHaveAttribute('href', '/coach/clients')
+    await expect(page.getByTestId('coach-post-composer')).toHaveCount(0)
   })
 
   test('bilans de la semaine : invitation proposée', async ({ page }) => {

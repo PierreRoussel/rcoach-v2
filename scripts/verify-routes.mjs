@@ -22,6 +22,7 @@ const expectedRoutes = [
   '/app/sessions/new',
   '/app/workout/active',
   '/app/import',
+  '/app/week-recap',
   '/app/exercises',
   '/app/exercises/',
   '/coach',
