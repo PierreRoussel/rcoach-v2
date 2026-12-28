@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 
 import { loginWithLocalAccount, readLocalTestAccount } from '../helpers/auth'
 import { blockGraphqlMutations } from '../helpers/graphql-guard'
-import { prepareStablePage } from '../helpers/stable'
+import { freezeClock, prepareStablePage } from '../helpers/stable'
 
 const account = readLocalTestAccount()
 const GRAPHQL_ENDPOINT = /\/v1(\/graphql)?$/
@@ -71,6 +71,8 @@ async function mockRoadmapQueries(page: Page) {
 
 test.describe('roadmap publique', () => {
   test('visiteur : Kanban, fiche détaillée et invitation à se connecter', async ({ page }, testInfo) => {
+    // Les commentaires affichent un âge relatif (« il y a 2 jours »).
+    await freezeClock(page, new Date('2026-12-20T10:00:00'))
     await mockRoadmapQueries(page)
     await page.goto('/roadmap')
     await prepareStablePage(page)

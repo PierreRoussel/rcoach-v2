@@ -39,13 +39,14 @@ test.describe('coach ↔ athlete real pair', () => {
   test.skip(!pair, 'Paire coach/athlète absente de .local/test-account.md')
 
   test('athlete sees and starts the coach session, coach sees the client file', async ({ browser }) => {
-    // Deux comptes, deux connexions réelles (formulaire si le cache de session a expiré).
-    test.slow()
+    // Deux comptes, deux connexions réelles (formulaire si le cache de session a expiré) :
+    // `submitLogin` réessaie quand Nhost limite les connexions, d'où un délai large.
+    test.setTimeout(240_000)
     const athleteContext = await browser.newContext()
     const athletePage = await athleteContext.newPage()
     const graphqlRequest = athletePage
       .waitForRequest((request) => NHOST_GRAPHQL_URL.test(request.url()) && Boolean(request.headers().authorization), {
-        timeout: 45_000,
+        timeout: 120_000,
       })
       .then((request) => ({ url: request.url(), authorization: request.headers().authorization! }))
     await loginWithLocalAccount(athletePage, pair!.athlete)

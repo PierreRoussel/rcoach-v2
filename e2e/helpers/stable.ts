@@ -56,6 +56,16 @@ export async function prepareStablePage(page: Page): Promise<void> {
   await waitForPaint(page)
 }
 
+/** Images `loading="lazy"` chargées et décodées : sans cela, une capture pleine page en montre des vides. */
+export async function loadLazyImages(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const images = [...document.querySelectorAll<HTMLImageElement>('img[loading="lazy"]')]
+    for (const image of images) image.loading = 'eager'
+    await Promise.all(images.map((image) => image.decode().catch(() => undefined)))
+  })
+  await waitForPaint(page)
+}
+
 const pagesWithDialogHandler = new WeakSet<Page>()
 
 /**

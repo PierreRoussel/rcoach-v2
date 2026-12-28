@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 
-import { RISK_COLORS } from '@/components/coach/insights/risk-colors'
+import { RISK_COLORS, RISK_TEXT_COLORS } from '@/components/coach/insights/risk-colors'
 import { RC } from '@/components/workout/recap/colors'
 import { Button } from '@/components/ui/button'
 import { Pill } from '@/design-system'
@@ -95,7 +95,7 @@ export function CoachClientPortfolio({ rows }: { rows: PortfolioRow[] }) {
               {row.isSelf ? (
                 <span style={{ fontSize: 13, color: RC.text3 }}>Mon profil sportif</span>
               ) : (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 13, color }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 13, color: RISK_TEXT_COLORS[row.risk.level] }}>
                 <i style={{ width: 8, height: 8, borderRadius: 4, background: color, display: 'inline-block' }} />
                 {RISK_LABELS[row.risk.level]}
                 <span style={{ color: RC.text3, fontWeight: 600 }}>{row.risk.score}</span>

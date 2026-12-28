@@ -4,7 +4,7 @@ import { fr } from 'date-fns/locale'
 import { BarChart3, ChevronLeft, ChevronRight, PencilLine } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 
-import { RISK_COLORS } from './risk-colors'
+import { RISK_COLORS, RISK_TEXT_COLORS } from './risk-colors'
 import { Button } from '@/components/ui/button'
 import { RC, muscleColor } from '@/components/workout/recap/colors'
 import { SegmentRing } from '@/components/workout/recap/SegmentRing'
@@ -92,10 +92,11 @@ function fmt(value: number, digits = 0) {
 
 export function RiskTile({ risk }: { risk: EngagementRisk }) {
   const color = RISK_COLORS[risk.level]
+  const textColor = RISK_TEXT_COLORS[risk.level]
   return (
     <InsightTile span={2} testId="client-tile-risk" style={{ flexDirection: 'row', gap: 16 }}>
       <div style={{ flex: 'none' }}>
-        <Eyebrow color={color}>Décrochage</Eyebrow>
+        <Eyebrow color={textColor}>Décrochage</Eyebrow>
         <div className="rcp-ringwrap">
           <SegmentRing value={risk.score / 5} max={20} color={color} />
           <div className="rcp-ringv">
@@ -103,7 +104,7 @@ export function RiskTile({ risk }: { risk: EngagementRisk }) {
             <span>/ 100</span>
           </div>
         </div>
-        <div style={{ textAlign: 'center', fontWeight: 700, color }}>{RISK_LABELS[risk.level]}</div>
+        <div style={{ textAlign: 'center', fontWeight: 700, color: textColor }}>{RISK_LABELS[risk.level]}</div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minWidth: 0 }}>
         <span className="rcp-tl" style={{ marginBottom: 2 }}>Signaux sur les 14 derniers jours</span>

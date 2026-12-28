@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 
 import { expectNoHeadingSkip } from '../helpers/seo-structure'
-import { prepareStablePage } from '../helpers/stable'
+import { loadLazyImages, prepareStablePage } from '../helpers/stable'
 
 function countFaqPageJsonLd(page: Page): Promise<number> {
   return page.evaluate(
@@ -33,6 +33,7 @@ test.describe('blog SEO visuel', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     const cover = page.locator('article img[src^="/blog/covers/"]').first()
     await expect(cover).toBeVisible()
+    await loadLazyImages(page)
 
     await expect(page).toHaveScreenshot('blog-index.png', { fullPage: true })
   })
