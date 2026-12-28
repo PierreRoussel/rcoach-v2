@@ -384,3 +384,29 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
   - [x] La variation de poids estimée par semaine est affichée pour la cible actuelle et la cible proposée, dans l'annonce et dans la carte : (cible − dépense) × 7 / 7 700, arrondie à 100 g.
   - [x] Sans objectif de poids, l'estimation est annoncée sans proposer de cible.
   - [x] Objectif de poids atteint : la cible proposée vise le maintien, dans l'annonce comme dans la carte (`metabolism-announcement.test.ts`).
+
+### SPEC-ATH-027 — Forme du jour et séance ajustée
+
+- **Priorité** : P1 | **Statut** : fait
+  - Calcul : `src/lib/workout/session-level.ts` ; réponse gardée sur l'appareil : `src/lib/cycle/feeling.ts`
+  - Écrans : `HomeSessionHero`, `AdjustSessionSheet`, rappel dans `/app/workout/active`
+  - Base : table `workout_adjustments`, liée à la séance et lisible par l'athlète seul
+- **Description** : avant sa séance, l'athlète dit comment il se sent. Si ce n'est pas la forme, il choisit une version allégée ou douce, modifiable en cours de séance. La raison n'est jamais enregistrée en ligne.
+- **Critères d'acceptation** :
+  - [x] Une série validée ne change pas quand on change de version (`session-level.test.ts`, `e2e/athlete/adjusted-session.spec.ts`).
+  - [x] Une séance ajustée ne sert pas de base aux charges proposées ensuite (`adjustment-schema.test.ts`, `recap-metrics.test.ts`).
+  - [x] Un ami ou un coach ne peut ni lire ni déduire la mention « séance allégée » (permissions Hasura).
+  - [x] Sans réponse, le démarrage et l'enregistrement sont inchangés (e2e).
+  - [x] Si la table n'est pas encore déployée, l'enregistrement réussit sans la mention (`sync-queue.test.ts`).
+
+### SPEC-ATH-028 — Suivi du cycle, sur l'appareil seulement
+
+- **Priorité** : P1 | **Statut** : fait, sauf la relecture des textes par un juriste et un professionnel de santé
+  - Calcul : `src/lib/cycle/cycle.ts` ; stockage : `private-store.ts` (base locale `rcoach-private`, rangée par compte) ; copie : `copy-file.ts`
+  - Écrans : `/app/suivi`, `/app/suivi/reglages`, planning, objectifs, diète
+- **Description** : suivi facultatif, après accord, à partir de 16 ans. L'estimation vient des dates et de la durée déclarées par la personne, jamais d'une durée fixe. Ni ovulation, ni fertilité, ni charge adaptée selon la phase.
+- **Critères d'acceptation** :
+  - [x] Aucune date ni symptôme dans les requêtes, et mêmes requêtes que le suivi soit actif ou non (`e2e/athlete/private-tracking.spec.ts`).
+  - [x] Exporter, tout effacer et importer redonnent le même suivi ; un fichier invalide ne change rien (e2e).
+  - [x] Un autre compte du même appareil ne voit rien ; à la déconnexion, la personne choisit de garder ou d'effacer (e2e).
+  - [ ] Textes de confidentialité et messages de santé validés (contrôle humain).

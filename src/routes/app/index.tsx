@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import { HomePageHeader } from '@/components/app/HomePageHeader'
 import { CoachInvitationsBanner } from '@/components/app/CoachInvitationsBanner'
 import { CoachSharingRequestBanner } from '@/components/app/CoachSharingRequestBanner'
+import { CycleDiscoveryCard } from '@/components/cycle/CycleDiscoveryCard'
 import { HomeFirstStepsCard } from '@/components/app/HomeFirstStepsCard'
 import { HomeSessionHero } from '@/components/app/HomeSessionHero'
 import { HomeWeekRecapCard } from '@/components/app/HomeWeekRecapCard'
@@ -104,6 +105,8 @@ function AppHomePage() {
       <CoachSharingRequestBanner />
 
       <HomeSessionHero todaySession={todaySession} nextSession={nextSession} />
+
+      <CycleDiscoveryCard />
 
       <HomeWeekRecapCard />
 

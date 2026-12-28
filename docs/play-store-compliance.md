@@ -88,6 +88,7 @@ Consentement explicite (RGPD art. 9) : case non pré-cochée dans Profil → San
 1. Play Console → **Contenu de l'application** → **Santé**
 2. Déclarer l'usage de Health Connect : séances d'exercice en **écriture**, fréquence cardiaque en **lecture** (justifications du tableau ci-dessus)
 3. Lier la politique de confidentialité (`https://rcoach.fr/legal/privacy` doit répondre **200**) ; `https://rcoach.fr/legal/health-connect` détaille l'usage
+4. Déclarer aussi **Suivi des règles** (« Period Tracking ») avant de publier la version qui contient « Mon cycle » (SPEC-ATH-028) : données gardées sur l'appareil, ni collectées ni partagées
 
 Sans cette déclaration, la demande d'autorisations Health Connect peut échouer silencieusement sur les builds Play Store.
 

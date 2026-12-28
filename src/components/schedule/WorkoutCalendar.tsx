@@ -1,3 +1,5 @@
+import { PeriodDrop } from '@/components/cycle/PeriodDrop'
+import { useCycleView } from '@/lib/cycle/view'
 import { addMonths, format, startOfMonth, subMonths } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -59,6 +61,7 @@ export type WorkoutCalendarProps = {
 }
 
 function CalendarLegend({ showNutrition = false }: { showNutrition?: boolean }) {
+  const cycleVisible = useCycleView().visible
   return (
     <div
       className={cn(
@@ -94,6 +97,18 @@ function CalendarLegend({ showNutrition = false }: { showNutrition?: boolean }) 
         </span>
         Séance prévue
       </div>
+      {cycleVisible ? (
+        <>
+          <div className="flex items-center gap-2.5 text-[13px] text-text2">
+            <span className="flex w-8 shrink-0 justify-center"><PeriodDrop kind="noted" /></span>
+            Règles notées
+          </div>
+          <div className="flex items-center gap-2.5 text-[13px] text-text2">
+            <span className="flex w-8 shrink-0 justify-center"><PeriodDrop kind="estimated" /></span>
+            Règles estimées
+          </div>
+        </>
+      ) : null}
     </div>
   )
 }

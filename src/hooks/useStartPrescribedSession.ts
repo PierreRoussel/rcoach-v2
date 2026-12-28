@@ -12,18 +12,38 @@ import {
   type Program,
   type ProgramSession,
 } from '@/lib/graphql/operations'
-import { graphqlRequest } from '@/lib/graphql/request'
+import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equipment-request'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import {
   prefillWithLastLoads,
   summarizePrescribedSets,
 } from '@/lib/workout/prescription-deviation'
-import { useActiveWorkoutStore } from '@/lib/workout/active-store'
+import {
+  useActiveWorkoutStore,
+  type ActiveExerciseEntry,
+  type StartWorkoutOptions,
+} from '@/lib/workout/active-store'
 import { confirmReplaceActiveWorkout } from '@/lib/workout/replace-active-workout'
 import { templateExercisesToActive } from '@/lib/workout/template-mapper'
 import { DEFAULT_EMOM_COUNTDOWN_SECONDS } from '@/lib/workout/emom-store'
 import { parseProgramTemplateSnapshot } from '@/lib/coach/program-snapshot'
+import type { SessionLevel } from '@/lib/workout/session-level'
 import { describeActionError } from '@/lib/ui/query-error'
+
+/** Séance chargée avec ses charges, prête à démarrer telle quelle ou allégée. */
+export type PreparedSession = {
+  title: string
+  lines: ActiveExerciseEntry[]
+  defaultRestSeconds: number
+  templateId: string | null
+  options: StartWorkoutOptions
+}
+
+export type StartSessionOptions = {
+  level?: SessionLevel
+  /** Séance déjà chargée pour l'aperçu : on démarre exactement ce qui a été montré. */
+  prepared?: PreparedSession | null
+}
 
 export function useStartPrescribedSession() {
   const navigate = useNavigate()
@@ -33,57 +53,60 @@ export function useStartPrescribedSession() {
   )
   const [isStarting, setIsStarting] = useState(false)
 
+  async function preparePrescribedSession(
+    program: Pick<Program, 'id' | 'name'>,
+    session: ProgramSession,
+  ): Promise<PreparedSession> {
+    const snapshot = parseProgramTemplateSnapshot(session.template_snapshot)
+    if (!snapshot) {
+      throw new Error('Prescription invalide — snapshot manquant.')
+    }
+
+    const draft = snapshotToTemplateDraft(snapshot)
+    const lines = templateExercisesToActive(draft.exercises, draft.sessionMode).map(
+      (line, index) => ({
+        ...line,
+        prescribedSummary: summarizePrescribedSets(snapshot.exercises[index]?.sets ?? []) || null,
+      }),
+    )
+    // Séance adaptée pour cette date : la charge prévue n'est jamais remplacée par la dernière réelle.
+    const lastLoads = snapshot.adjusted ? [] : await loadLastLoads(snapshot.templateId)
+
+    return {
+      title: sessionTitle({ ...session, template_snapshot: snapshot }, snapshot.name),
+      lines: prefillWithLastLoads(lines, lastLoads),
+      defaultRestSeconds: snapshot.defaultRestSeconds ?? DEFAULT_GLOBAL_REST_SECONDS,
+      templateId: snapshot.templateId,
+      options: {
+        sessionMode: draft.sessionMode,
+        coachProgramId: program.id,
+        programSessionId: session.id,
+        emom:
+          draft.sessionMode === 'emom'
+            ? {
+                intervalSeconds: draft.emomIntervalSeconds,
+                totalMinutes: draft.emomTotalMinutes,
+                countdownSeconds: DEFAULT_EMOM_COUNTDOWN_SECONDS,
+              }
+            : undefined,
+      },
+    }
+  }
+
   async function startPrescribedSession(
     program: Pick<Program, 'id' | 'name'>,
     session: ProgramSession,
+    { level = 'planned', prepared }: StartSessionOptions = {},
   ) {
     if (!(await confirmReplaceActiveWorkout())) return
     setIsStarting(true)
 
     try {
-      const snapshot = parseProgramTemplateSnapshot(session.template_snapshot)
-      if (!snapshot) {
-        throw new Error('Prescription invalide — snapshot manquant.')
-      }
-
-      const draft = snapshotToTemplateDraft(snapshot)
-      const title = sessionTitle(
-        {
-          ...session,
-          template_snapshot: snapshot,
-        },
-        snapshot.name,
-      )
-
-      const lines = templateExercisesToActive(draft.exercises, draft.sessionMode).map(
-        (line, index) => ({
-          ...line,
-          prescribedSummary: summarizePrescribedSets(snapshot.exercises[index]?.sets ?? []) || null,
-        }),
-      )
-      // Séance adaptée pour cette date : la charge prévue n'est jamais remplacée par la dernière réelle.
-      const lastLoads = snapshot.adjusted ? [] : await loadLastLoads(snapshot.templateId)
-
-      await startWorkoutFromTemplate(
-        title,
-        prefillWithLastLoads(lines, lastLoads),
-        snapshot.defaultRestSeconds ?? DEFAULT_GLOBAL_REST_SECONDS,
-        snapshot.templateId,
-        {
-          sessionMode: draft.sessionMode,
-          coachProgramId: program.id,
-          programSessionId: session.id,
-          emom:
-            draft.sessionMode === 'emom'
-              ? {
-                  intervalSeconds: draft.emomIntervalSeconds,
-                  totalMinutes: draft.emomTotalMinutes,
-                  countdownSeconds: DEFAULT_EMOM_COUNTDOWN_SECONDS,
-                }
-              : undefined,
-        },
-      )
-
+      const ready = prepared ?? (await preparePrescribedSession(program, session))
+      await startWorkoutFromTemplate(ready.title, ready.lines, ready.defaultRestSeconds, ready.templateId, {
+        ...ready.options,
+        sessionLevel: level,
+      })
       await navigate({ to: '/app/workout/active' })
     } catch (error) {
       toast.error(
@@ -98,7 +121,7 @@ export function useStartPrescribedSession() {
   async function loadLastLoads(templateId: string) {
     if (!user?.id) return []
     try {
-      const data = await graphqlRequest<{
+      const data = await graphqlRequestWithLineEquipmentFallback<{
         workouts: Array<{
           workout_exercises: Array<{
             exercise_id: string
@@ -117,5 +140,5 @@ export function useStartPrescribedSession() {
     }
   }
 
-  return { startPrescribedSession, isStarting }
+  return { startPrescribedSession, preparePrescribedSession, isStarting }
 }

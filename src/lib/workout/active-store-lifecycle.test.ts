@@ -338,3 +338,38 @@ describe('isRestorableDraft', () => {
     expect(isRestorableDraft({ ...base, startedAt: '2026-12-16T23:59:59+01:00' })).toBe(true)
   })
 })
+
+describe('version de la séance', () => {
+  it('est appliquée au démarrage, gardée après fermeture, puis remise à zéro', async () => {
+    resetStore()
+    const store = useActiveWorkoutStore.getState()
+    await store.startWorkoutFromTemplate('Jambes', [exercise('a')], 90, 't-1', { sessionLevel: 'light' })
+    expect(useActiveWorkoutStore.getState().exercises[0]!.sets[0]).toMatchObject({ weightKg: 52.5, adjustedLevel: 'light' })
+
+    await store.completeStep(0, 0, { weightKg: 52.5, reps: 5 })
+    useActiveWorkoutStore.setState({ startedAt: null, exercises: [], sessionLevel: 'planned' })
+    await store.hydrate()
+    expect(useActiveWorkoutStore.getState().sessionLevel).toBe('light')
+
+    await store.applySessionLevel('planned')
+    expect(useActiveWorkoutStore.getState().exercises[0]!.sets.map((set) => set.weightKg)).toEqual([52.5, 60])
+
+    const draft = await store.finishWorkout()
+    expect(draft).toMatchObject({ sessionLevel: 'planned' })
+    expect(draft!.exercises[0]!.sets[0]!.adjustedLevel).toBe('light')
+    expect(useActiveWorkoutStore.getState().sessionLevel).toBe('planned')
+  })
+
+  it('EMOM : ne change plus la cible une fois une minute faite', async () => {
+    resetStore()
+    const store = useActiveWorkoutStore.getState()
+    await store.startWorkoutFromTemplate('EMOM', [{ ...exercise('a'), sets: [] }], 90, null, {
+      sessionMode: 'emom', emom: { intervalSeconds: 60, totalMinutes: 10 },
+    })
+    const emom = useActiveWorkoutStore.getState().emom!
+    useActiveWorkoutStore.setState({ emom: { ...emom, minuteLogs: { 0: { loggedAt: '2026-12-16T10:00:00.000Z' } } as typeof emom.minuteLogs } })
+    await store.applySessionLevel('easy')
+    expect(useActiveWorkoutStore.getState()).toMatchObject({ sessionLevel: 'planned' })
+    expect(useActiveWorkoutStore.getState().exercises[0]!.targetWeightKg).toBe(60)
+  })
+})

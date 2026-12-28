@@ -40,6 +40,12 @@ export function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary)
 }
 
+/** Retire le dernier export du cache de l'app Android : chaque écriture remplace la précédente. */
+export async function clearSavedFiles() {
+  if (!Capacitor.isNativePlatform()) return
+  await getCacheFilePlugin().write({ filename: 'vide.txt', data: '' }).catch(() => undefined)
+}
+
 export type SaveFileOutcome = 'downloaded' | 'shared'
 
 /**

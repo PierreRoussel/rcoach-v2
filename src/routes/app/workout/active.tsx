@@ -1,9 +1,10 @@
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
-import { ArrowLeft, ChevronUp, Home, ListOrdered, MoreHorizontal, Trash2 } from 'lucide-react'
+import { ArrowLeft, ChevronUp, Home, ListOrdered, MoreHorizontal, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useShallow } from 'zustand/react/shallow'
 
+import { AdjustSessionSheet, type AdjustPreview } from '@/components/cycle/AdjustSessionSheet'
 import { ExerciseInstanceEditSheet } from '@/components/workout/ExerciseInstanceEditSheet'
 import { ActiveWorkoutCircuit } from '@/components/workout/ActiveWorkoutCircuit'
 import { ActiveWorkoutEmomView } from '@/components/workout/ActiveWorkoutEmomView'
@@ -136,6 +137,7 @@ import {
   type WorkoutCelebrationItem,
 } from '@/lib/workout/workout-celebration'
 import { activeExercisesToTemplateDrafts } from '@/lib/workout/active-to-template'
+import { adjustmentLevelOfDraft } from '@/lib/workout/session-level'
 import {
   snapshotExerciseLineup,
   snapshotFromTemplateDrafts,
@@ -373,6 +375,10 @@ function ActiveWorkoutPage() {
   const [isRecapFlow, setIsRecapFlow] = useState(false)
   const [finishConfirmOpen, setFinishConfirmOpen] = useState(false)
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false)
+  const [adjustOpen, setAdjustOpen] = useState(false)
+  const sessionLevel = useActiveWorkoutStore((state) => state.sessionLevel)
+  const fromCoachProgram = useActiveWorkoutStore((state) => state.programSessionId != null)
+  const applySessionLevel = useActiveWorkoutStore((state) => state.applySessionLevel)
   const [circuitIntroOpen, setCircuitIntroOpen] = useState(true)
   const [templateUpdateOpen, setTemplateUpdateOpen] = useState(false)
   const [templateComparison, setTemplateComparison] = useState<{
@@ -696,6 +702,7 @@ function ActiveWorkoutPage() {
         heartRate,
         maxHeartRate,
         heartRateHistory,
+        adjusted: adjustmentLevelOfDraft(draft) != null,
       })
 
       setRecapData({
@@ -899,12 +906,38 @@ function ActiveWorkoutPage() {
     )
   }
 
+  const firstExercise = activeExercises[0]
+  const adjustPreview: AdjustPreview | null = firstExercise
+    ? {
+        line: { ...firstExercise, ...firstExercise.plannedTarget, sets: firstExercise.plannedSets ?? firstExercise.sets },
+        emom: isEmomSession,
+      }
+    : null
+  // EMOM : une fois la première minute faite, la cible ne change plus.
+  const canAdjust = activeExercises.length > 0 && !(isEmomSession && Object.keys(emom?.minuteLogs ?? {}).length > 0)
+
   return (
     <div
       className={
         isResting || isHolding ? 'space-y-3 pb-44' : 'space-y-3 pb-24'
       }
     >
+      <AdjustSessionSheet
+        open={adjustOpen}
+        onOpenChange={setAdjustOpen}
+        preview={adjustPreview}
+        initial={sessionLevel}
+        completedSets={activeExercises.reduce((n, e) => n + e.sets.filter((s) => s.completedAt).length, 0)}
+        coachSession={fromCoachProgram}
+        onConfirm={(level) => {
+          if (level === sessionLevel) return
+          const before = sessionLevel
+          void applySessionLevel(level)
+          toast(level === 'planned' ? 'Séance prévue rétablie.' : level === 'light' ? 'Version allégée appliquée.' : 'Version douce appliquée.', {
+            action: { label: 'Annuler', onClick: () => void applySessionLevel(before) },
+          })
+        }}
+      />
       <DeviationReasonDialog
         open={reasonExerciseIndex !== null}
         onSelect={(reason) => {
@@ -955,6 +988,12 @@ function ActiveWorkoutPage() {
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
+            {canAdjust ? (
+              <DropdownMenuItem onClick={() => setAdjustOpen(true)}>
+                <SlidersHorizontal className="size-4" aria-hidden />
+                Ajuster la séance
+              </DropdownMenuItem>
+            ) : null}
             <DropdownMenuItem
               onClick={() => {
                 void navigate({ to: '/app' })
@@ -989,6 +1028,8 @@ function ActiveWorkoutPage() {
               : null
           }
           emomProgressPercent={emomProgressPercent}
+          levelLabel={sessionLevel === 'planned' ? null : sessionLevel === 'light' ? 'Version allégée' : 'Version douce'}
+          onChangeLevel={canAdjust ? () => setAdjustOpen(true) : undefined}
         />
       ) : null}
 

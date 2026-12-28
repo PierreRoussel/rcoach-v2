@@ -17,6 +17,7 @@ import { subscribeCrossTabSessionSync } from '@/lib/auth/session-cross-tab-sync'
 import { createSessionUserTransitionTracker } from '@/lib/auth/session-user-transition'
 import { clearLocalUserData } from '@/lib/auth/sign-out'
 import { queryClient } from '@/lib/query-client'
+import { setPrivateDataOwner } from '@/lib/cycle/private-store'
 import { setActiveDraftOwner } from '@/lib/workout/active-store'
 
 const subdomain = import.meta.env.VITE_NHOST_SUBDOMAIN
@@ -71,6 +72,8 @@ function applySessionState(
   const userId = nextSession?.user?.id ?? null
   // RS-P1-01 : le brouillon de séance est marqué avec son propriétaire.
   setActiveDraftOwner(userId)
+  // Avant la purge : les données privées restent sur le téléphone, liées à leur compte.
+  setPrivateDataOwner(userId)
   trackSessionUser(userId)
   setUser(nextSession?.user ?? null)
   setSession(nextSession)

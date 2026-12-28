@@ -789,6 +789,8 @@ export type BuildRecapModelInput = {
   maxHeartRate?: number
   /** FC des séances passées (workout_heart_rate) pour la comparaison Effort. */
   heartRateHistory?: HeartRateHistoryEntry[]
+  /** Séance allégée : aucune comparaison avec les séances complètes. */
+  adjusted?: boolean
 }
 
 export function hasWearData(heartRate: BuildRecapModelInput['heartRate']) {
@@ -898,7 +900,7 @@ export function buildRecapModel(input: BuildRecapModelInput): RecapModel {
     .filter((item) => toMs(item.entry.startedAt) >= fourWeeksAgo)
     .map((item) => scoreOn21(item.raw, loadK))
   const loadDelta =
-    recentLoads.length > 0
+    !input.adjusted && recentLoads.length > 0
       ? Math.round((loadScore - recentLoads.reduce((a, b) => a + b, 0) / recentLoads.length) * 10) / 10
       : null
 
@@ -930,7 +932,7 @@ export function buildRecapModel(input: BuildRecapModelInput): RecapModel {
     effort = {
       score: effortScore,
       deltaVsAverage:
-        effortAverage != null ? Math.round((effortScore - effortAverage) * 10) / 10 : null,
+        !input.adjusted && effortAverage != null ? Math.round((effortScore - effortAverage) * 10) / 10 : null,
     }
   }
   const heartSummary =
@@ -939,7 +941,7 @@ export function buildRecapModel(input: BuildRecapModelInput): RecapModel {
       : null
 
   // Tonnage historique (même modèle)
-  const previous = previousSameSessions(workout, history)
+  const previous = input.adjusted ? [] : previousSameSessions(workout, history)
   const tonnageHistory = [...previous.slice(-5).map(workoutTonnage), tonnageKg]
   const last = previous.at(-1)
   const lastTonnage = last ? workoutTonnage(last) : 0
@@ -1057,7 +1059,7 @@ export function buildRecapModel(input: BuildRecapModelInput): RecapModel {
     bestRecord,
     bestSet,
     recordSteps,
-    progressions: exerciseProgressions(workout, history),
+    progressions: input.adjusted ? [] : exerciseProgressions(workout, history),
     muscles,
   }
 }

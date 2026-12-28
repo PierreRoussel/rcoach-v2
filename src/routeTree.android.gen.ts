@@ -41,6 +41,7 @@ import { Route as CoachAnalyticsIndexRouteImport } from './routes/coach/analytic
 import { Route as CoachAdminIndexRouteImport } from './routes/coach/admin/index'
 import { Route as CoachActivityIndexRouteImport } from './routes/coach/activity/index'
 import { Route as AppWorkoutsIndexRouteImport } from './routes/app/workouts/index'
+import { Route as AppSuiviIndexRouteImport } from './routes/app/suivi/index'
 import { Route as AppSessionsIndexRouteImport } from './routes/app/sessions/index'
 import { Route as AppProfileIndexRouteImport } from './routes/app/profile/index'
 import { Route as AppPremiumIndexRouteImport } from './routes/app/premium/index'
@@ -60,6 +61,7 @@ import { Route as CoachClientsAthleteIdRouteImport } from './routes/coach/client
 import { Route as AppWorkoutsWorkoutIdRouteImport } from './routes/app/workouts/$workoutId'
 import { Route as AppWorkoutAddExerciseRouteImport } from './routes/app/workout/add-exercise'
 import { Route as AppWorkoutActiveRouteImport } from './routes/app/workout/active'
+import { Route as AppSuiviReglagesRouteImport } from './routes/app/suivi/reglages'
 import { Route as AppSessionsNewRouteImport } from './routes/app/sessions/new'
 import { Route as AppSessionsImportRouteImport } from './routes/app/sessions/import'
 import { Route as AppSessionsTemplateIdRouteImport } from './routes/app/sessions/$templateId'
@@ -240,6 +242,11 @@ const AppWorkoutsIndexRoute = AppWorkoutsIndexRouteImport.update({
   path: '/workouts/',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppSuiviIndexRoute = AppSuiviIndexRouteImport.update({
+  id: '/suivi/',
+  path: '/suivi/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppSessionsIndexRoute = AppSessionsIndexRouteImport.update({
   id: '/sessions/',
   path: '/sessions/',
@@ -334,6 +341,11 @@ const AppWorkoutAddExerciseRoute = AppWorkoutAddExerciseRouteImport.update({
 const AppWorkoutActiveRoute = AppWorkoutActiveRouteImport.update({
   id: '/workout/active',
   path: '/workout/active',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppSuiviReglagesRoute = AppSuiviReglagesRouteImport.update({
+  id: '/suivi/reglages',
+  path: '/suivi/reglages',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppSessionsNewRoute = AppSessionsNewRouteImport.update({
@@ -461,6 +473,7 @@ export interface FileRoutesByFullPath {
   '/app/sessions/$templateId': typeof AppSessionsTemplateIdRoute
   '/app/sessions/import': typeof AppSessionsImportRoute
   '/app/sessions/new': typeof AppSessionsNewRoute
+  '/app/suivi/reglages': typeof AppSuiviReglagesRoute
   '/app/workout/active': typeof AppWorkoutActiveRoute
   '/app/workout/add-exercise': typeof AppWorkoutAddExerciseRoute
   '/app/workouts/$workoutId': typeof AppWorkoutsWorkoutIdRoute
@@ -480,6 +493,7 @@ export interface FileRoutesByFullPath {
   '/app/premium/': typeof AppPremiumIndexRoute
   '/app/profile/': typeof AppProfileIndexRoute
   '/app/sessions/': typeof AppSessionsIndexRoute
+  '/app/suivi/': typeof AppSuiviIndexRoute
   '/app/workouts/': typeof AppWorkoutsIndexRoute
   '/coach/activity/': typeof CoachActivityIndexRoute
   '/coach/admin/': typeof CoachAdminIndexRoute
@@ -527,6 +541,7 @@ export interface FileRoutesByTo {
   '/app/sessions/$templateId': typeof AppSessionsTemplateIdRoute
   '/app/sessions/import': typeof AppSessionsImportRoute
   '/app/sessions/new': typeof AppSessionsNewRoute
+  '/app/suivi/reglages': typeof AppSuiviReglagesRoute
   '/app/workout/active': typeof AppWorkoutActiveRoute
   '/app/workout/add-exercise': typeof AppWorkoutAddExerciseRoute
   '/app/workouts/$workoutId': typeof AppWorkoutsWorkoutIdRoute
@@ -546,6 +561,7 @@ export interface FileRoutesByTo {
   '/app/premium': typeof AppPremiumIndexRoute
   '/app/profile': typeof AppProfileIndexRoute
   '/app/sessions': typeof AppSessionsIndexRoute
+  '/app/suivi': typeof AppSuiviIndexRoute
   '/app/workouts': typeof AppWorkoutsIndexRoute
   '/coach/activity': typeof CoachActivityIndexRoute
   '/coach/admin': typeof CoachAdminIndexRoute
@@ -598,6 +614,7 @@ export interface FileRoutesById {
   '/app/sessions/$templateId': typeof AppSessionsTemplateIdRoute
   '/app/sessions/import': typeof AppSessionsImportRoute
   '/app/sessions/new': typeof AppSessionsNewRoute
+  '/app/suivi/reglages': typeof AppSuiviReglagesRoute
   '/app/workout/active': typeof AppWorkoutActiveRoute
   '/app/workout/add-exercise': typeof AppWorkoutAddExerciseRoute
   '/app/workouts/$workoutId': typeof AppWorkoutsWorkoutIdRoute
@@ -617,6 +634,7 @@ export interface FileRoutesById {
   '/app/premium/': typeof AppPremiumIndexRoute
   '/app/profile/': typeof AppProfileIndexRoute
   '/app/sessions/': typeof AppSessionsIndexRoute
+  '/app/suivi/': typeof AppSuiviIndexRoute
   '/app/workouts/': typeof AppWorkoutsIndexRoute
   '/coach/activity/': typeof CoachActivityIndexRoute
   '/coach/admin/': typeof CoachAdminIndexRoute
@@ -670,6 +688,7 @@ export interface FileRouteTypes {
     | '/app/sessions/$templateId'
     | '/app/sessions/import'
     | '/app/sessions/new'
+    | '/app/suivi/reglages'
     | '/app/workout/active'
     | '/app/workout/add-exercise'
     | '/app/workouts/$workoutId'
@@ -689,6 +708,7 @@ export interface FileRouteTypes {
     | '/app/premium/'
     | '/app/profile/'
     | '/app/sessions/'
+    | '/app/suivi/'
     | '/app/workouts/'
     | '/coach/activity/'
     | '/coach/admin/'
@@ -736,6 +756,7 @@ export interface FileRouteTypes {
     | '/app/sessions/$templateId'
     | '/app/sessions/import'
     | '/app/sessions/new'
+    | '/app/suivi/reglages'
     | '/app/workout/active'
     | '/app/workout/add-exercise'
     | '/app/workouts/$workoutId'
@@ -755,6 +776,7 @@ export interface FileRouteTypes {
     | '/app/premium'
     | '/app/profile'
     | '/app/sessions'
+    | '/app/suivi'
     | '/app/workouts'
     | '/coach/activity'
     | '/coach/admin'
@@ -806,6 +828,7 @@ export interface FileRouteTypes {
     | '/app/sessions/$templateId'
     | '/app/sessions/import'
     | '/app/sessions/new'
+    | '/app/suivi/reglages'
     | '/app/workout/active'
     | '/app/workout/add-exercise'
     | '/app/workouts/$workoutId'
@@ -825,6 +848,7 @@ export interface FileRouteTypes {
     | '/app/premium/'
     | '/app/profile/'
     | '/app/sessions/'
+    | '/app/suivi/'
     | '/app/workouts/'
     | '/coach/activity/'
     | '/coach/admin/'
@@ -1089,6 +1113,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWorkoutsIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/app/suivi/': {
+      id: '/app/suivi/'
+      path: '/suivi'
+      fullPath: '/app/suivi/'
+      preLoaderRoute: typeof AppSuiviIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/app/sessions/': {
       id: '/app/sessions/'
       path: '/sessions'
@@ -1220,6 +1251,13 @@ declare module '@tanstack/react-router' {
       path: '/workout/active'
       fullPath: '/app/workout/active'
       preLoaderRoute: typeof AppWorkoutActiveRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/suivi/reglages': {
+      id: '/app/suivi/reglages'
+      path: '/suivi/reglages'
+      fullPath: '/app/suivi/reglages'
+      preLoaderRoute: typeof AppSuiviReglagesRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/app/sessions/new': {
@@ -1409,6 +1447,7 @@ interface AppRouteRouteChildren {
   AppSessionsTemplateIdRoute: typeof AppSessionsTemplateIdRoute
   AppSessionsImportRoute: typeof AppSessionsImportRoute
   AppSessionsNewRoute: typeof AppSessionsNewRoute
+  AppSuiviReglagesRoute: typeof AppSuiviReglagesRoute
   AppWorkoutActiveRoute: typeof AppWorkoutActiveRoute
   AppWorkoutAddExerciseRoute: typeof AppWorkoutAddExerciseRoute
   AppWorkoutsWorkoutIdRoute: typeof AppWorkoutsWorkoutIdRoute
@@ -1419,6 +1458,7 @@ interface AppRouteRouteChildren {
   AppPlanningIndexRoute: typeof AppPlanningIndexRoute
   AppPremiumIndexRoute: typeof AppPremiumIndexRoute
   AppSessionsIndexRoute: typeof AppSessionsIndexRoute
+  AppSuiviIndexRoute: typeof AppSuiviIndexRoute
   AppWorkoutsIndexRoute: typeof AppWorkoutsIndexRoute
 }
 
@@ -1435,6 +1475,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppSessionsTemplateIdRoute: AppSessionsTemplateIdRoute,
   AppSessionsImportRoute: AppSessionsImportRoute,
   AppSessionsNewRoute: AppSessionsNewRoute,
+  AppSuiviReglagesRoute: AppSuiviReglagesRoute,
   AppWorkoutActiveRoute: AppWorkoutActiveRoute,
   AppWorkoutAddExerciseRoute: AppWorkoutAddExerciseRoute,
   AppWorkoutsWorkoutIdRoute: AppWorkoutsWorkoutIdRoute,
@@ -1445,6 +1486,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppPlanningIndexRoute: AppPlanningIndexRoute,
   AppPremiumIndexRoute: AppPremiumIndexRoute,
   AppSessionsIndexRoute: AppSessionsIndexRoute,
+  AppSuiviIndexRoute: AppSuiviIndexRoute,
   AppWorkoutsIndexRoute: AppWorkoutsIndexRoute,
 }
 

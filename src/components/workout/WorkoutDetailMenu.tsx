@@ -44,6 +44,7 @@ import { describeActionError } from '@/lib/ui/query-error'
 type WorkoutMenuData = (WorkoutDetail | WorkoutSummary) & {
   share_token?: string | null
   workout_template_id?: string | null
+  adjustment?: { level: string } | null
 }
 
 type WorkoutDetailMenuProps = {
@@ -264,7 +265,7 @@ export function WorkoutDetailMenu({
         description={
           isSharedView
             ? 'Importez cette séance comme modèle réutilisable dans votre catalogue.'
-            : 'Créez un modèle reutilisable a partir de cette séance.'
+            : `Créez un modèle réutilisable à partir de cette séance.${workout.adjustment ? ' Les charges de cette séance étaient allégées : pensez à les remonter.' : ''}`
         }
         placeholder={workout.title}
         confirmLabel={isSharedView ? 'Ajouter' : 'Enregistrer'}

@@ -18,6 +18,8 @@ import {
   GET_MY_HEART_RATE_SETTINGS,
 } from '@/lib/graphql/operations'
 import { fetchMyProfile } from '@/lib/graphql/profile-request'
+import { readPrivateData } from '@/lib/cycle/private-store'
+import { requestWithAdjustmentFallback } from '@/lib/graphql/line-equipment-request'
 import { graphqlRequestWithPlannedLoads } from '@/lib/graphql/planned-loads-request'
 import { graphqlRequest } from '@/lib/graphql/request'
 import { readLocalHealthDataConsentAt } from '@/lib/health/health-data-consent'
@@ -73,6 +75,7 @@ type ListKey = Exclude<
   | 'weight_goal'
   | 'nutrition_settings'
   | 'local_health_data_consent_at'
+  | 'local_private_data'
 >
 
 const LIST_STEPS: Array<{
@@ -145,11 +148,11 @@ export async function fetchMyExportData(
   for (const step of LIST_STEPS) {
     report(step.label)
     const rows = await fetchAllPages(async (limit, offset) => {
-      const data = await graphqlRequestWithPlannedLoads<{ rows: unknown[] }>(nhost, step.query, {
-        userId,
-        limit,
-        offset,
-      })
+      const data = await requestWithAdjustmentFallback(
+        (query, variables) => graphqlRequestWithPlannedLoads<{ rows: unknown[] }>(nhost, query, variables),
+        step.query,
+        { userId, limit, offset },
+      )
       return data.rows
     }, step.pageSize)
     ;(lists as Record<ListKey, unknown[]>)[step.key] = rows
@@ -165,6 +168,7 @@ export async function fetchMyExportData(
     weight_goal: singletons.weight_goals[0] ?? null,
     nutrition_settings: singletons.nutrition_settings[0] ?? null,
     ...lists,
+    local_private_data: await readPrivateData(userId),
     local_health_data_consent_at: readLocalHealthDataConsentAt(),
   }
 }
