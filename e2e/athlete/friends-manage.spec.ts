@@ -66,7 +66,7 @@ async function mockFriendships(page: Page) {
       await route.fulfill({ json: { data: { friendships } } })
       return
     }
-    await route.continue()
+    await route.fallback()
   })
 
   return deletes

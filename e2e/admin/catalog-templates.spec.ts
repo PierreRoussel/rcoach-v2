@@ -127,7 +127,7 @@ async function mockAdminCatalog(page: Page, saveCalls: SaveCall[], presentationC
       })
       return
     }
-    await route.continue()
+    await route.fallback()
   })
 }
 
