@@ -4,6 +4,13 @@ import {
   readUserIdFromAccessToken,
 } from '../_billing/auth.ts'
 import {
+  COACH_PRO_PRODUCT,
+  applyCoachSubscription,
+  fetchCoachSubscription,
+  isCoachProSubscription,
+  readCoachProPriceId,
+} from '../_billing/coach-subscription.ts'
+import {
   billingPeriodFromStripeInterval,
   clearStaleStripeBinding,
   createCheckoutSession,
@@ -67,19 +74,40 @@ export default async function stripeCheckout(
     billingPeriod?: BillingPeriod
     successUrl?: string
     cancelUrl?: string
+    product?: string
   }>(req.body)
 
   if (
     !body?.billingPeriod ||
     (body.billingPeriod !== 'monthly' && body.billingPeriod !== 'annual') ||
     !body.successUrl ||
-    !body.cancelUrl
+    !body.cancelUrl ||
+    (body.product !== undefined && body.product !== COACH_PRO_PRODUCT)
   ) {
     res.status(400).json({ error: 'Invalid checkout payload.' })
     return
   }
 
   try {
+    if (body.product === COACH_PRO_PRODUCT) {
+      const current = await fetchCoachSubscription(userId)
+      if (current && current.status !== 'canceled') {
+        res.status(409).json({ error: 'Votre abonnement Coach Pro est déjà en place.' })
+        return
+      }
+
+      const session = await createCheckoutSession({
+        userId,
+        customerId: await resolveStripeCustomerId(current?.stripe_subscription_id),
+        priceId: readCoachProPriceId(body.billingPeriod),
+        successUrl: body.successUrl,
+        cancelUrl: body.cancelUrl,
+        product: COACH_PRO_PRODUCT,
+      })
+      res.status(200).json({ checkoutUrl: session.url })
+      return
+    }
+
     const existing = await fetchSubscriptionByUserId(userId)
     let customerId: string | null = null
 
@@ -131,6 +159,12 @@ export async function syncStripeSubscription(
   // pendant 3 jours. Vaut aussi pour la mise à jour « fin de période » (tier premium)
   // qui peut arriver après la suppression.
   if (!(await authUserExists(userId))) {
+    return
+  }
+
+  // Coach Pro a sa propre table : ne jamais écraser le Premium athlète.
+  if (isCoachProSubscription(stripeSubscription)) {
+    await applyCoachSubscription(userId, stripeSubscription)
     return
   }
 

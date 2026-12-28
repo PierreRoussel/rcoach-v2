@@ -15,6 +15,8 @@ export type DeletionSubscription = {
 
 export type AccountDeletionDeps = {
   fetchSubscription: (userId: string) => Promise<DeletionSubscription | null>
+  /** Référence Stripe de l'abonnement Coach Pro, distinct du Premium. */
+  fetchCoachProviderRef?: (userId: string) => Promise<string | null>
   /** Abonnements Stripe encore facturables derrière `provider_ref`. */
   listStripeSubscriptions: (providerRef: string) => Promise<string[]>
   /** Résiliation en fin de période (réversible) : `false` l'annule. */
@@ -94,11 +96,19 @@ export async function runAccountDeletion(
   // 1. Facturation : plus de renouvellement avant de toucher au compte.
   const scheduled: string[] = []
   const subscription = await deps.fetchSubscription(userId)
-  if (shouldCancelStripeBeforeDeletion(subscription)) {
+  const coachProviderRef = (await deps.fetchCoachProviderRef?.(userId)) ?? null
+  const providerRefs = [
+    shouldCancelStripeBeforeDeletion(subscription) ? subscription.provider_ref : null,
+    coachProviderRef,
+  ].filter((ref): ref is string => Boolean(ref))
+  if (providerRefs.length > 0) {
     try {
-      for (const subscriptionId of await deps.listStripeSubscriptions(subscription.provider_ref)) {
-        await deps.setStripeCancelAtPeriodEnd(subscriptionId, true)
-        scheduled.push(subscriptionId)
+      for (const providerRef of providerRefs) {
+        for (const subscriptionId of await deps.listStripeSubscriptions(providerRef)) {
+          if (scheduled.includes(subscriptionId)) continue
+          await deps.setStripeCancelAtPeriodEnd(subscriptionId, true)
+          scheduled.push(subscriptionId)
+        }
       }
     } catch (error) {
       log(`stripe schedule cancel failed: ${errorMessage(error)}`)

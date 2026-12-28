@@ -73,6 +73,7 @@
 - "!include public_function_rate_limits.yaml"
 - "!include public_coach_notification_settings.yaml"
 - "!include public_coach_profiles.yaml"
+- "!include public_coach_subscriptions.yaml"
 - "!include public_feed_posts.yaml"
 - "!include public_coach_posts.yaml"
 - "!include public_roadmap_item_stats.yaml"
