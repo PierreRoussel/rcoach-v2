@@ -5,12 +5,14 @@ import {
   INSERT_COACH_PRESCRIPTION,
   LIST_COACH_PRESCRIPTIONS_FOR_COACH,
   LIST_MY_ASSIGNED_COACH_PRESCRIPTIONS,
+  REPLACE_COACH_PRESCRIPTION_SETS,
   UPDATE_COACH_PRESCRIPTION_EXERCISE,
   UPDATE_COACH_PRESCRIPTION_META,
-  UPDATE_COACH_PRESCRIPTION_SET,
 } from '@/lib/graphql/operations'
 import { graphqlRequest } from '@/lib/graphql/request'
 import { graphqlRequestWithPrescriptionLineFallback } from '@/lib/graphql/prescription-line-schema'
+import { toPrescriptionSetInputs } from '@/lib/coach/prescription-sets'
+import type { PlannedSet } from '@/lib/schedule/planned-loads'
 import type { CoachPrescription } from '@/lib/coach/prescription-types'
 import {
   buildPrescriptionExercisesFromProgramDay,
@@ -208,15 +210,16 @@ export function useUpdateCoachPrescriptionExercise() {
   })
 }
 
-export function useUpdateCoachPrescriptionSetTargetRpe() {
+/** Séries, répétitions, charges et RPE cibles d'un exercice prescrit. */
+export function useReplaceCoachPrescriptionSets() {
   const { nhost } = useAuth()
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (input: { id: string; targetRpe: number | null }) => {
-      await graphqlRequest(nhost, UPDATE_COACH_PRESCRIPTION_SET, {
-        id: input.id,
-        changes: { target_rpe: input.targetRpe },
+    mutationFn: async (input: { exerciseLineId: string; sets: PlannedSet[] }) => {
+      await graphqlRequest(nhost, REPLACE_COACH_PRESCRIPTION_SETS, {
+        exerciseLineId: input.exerciseLineId,
+        objects: toPrescriptionSetInputs(input.exerciseLineId, input.sets),
       })
     },
     onSuccess: async () => {

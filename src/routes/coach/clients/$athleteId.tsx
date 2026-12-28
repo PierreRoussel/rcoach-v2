@@ -155,9 +155,9 @@ function CoachClientDetailPage() {
     <div className="mx-auto w-full max-w-[1400px] space-y-4">
       <CoachPageTitle title={isSelf ? 'Mon profil sportif' : `${name} · Fiche client`} />
       <Button variant="tonal" size="sm" className="rounded-full" asChild>
-        <Link to="/coach">
+        <Link to="/coach/clients">
           <ArrowLeft className="mr-1 size-4" />
-          Tableau de bord
+          Clients
         </Link>
       </Button>
 
@@ -235,6 +235,7 @@ function CoachClientDetailPage() {
             />
 
             <ProgramCalendarTile
+              athleteId={athleteId}
               programId={isSelf ? null : insights.program?.id ?? null}
               programName={insights.program?.name ?? null}
               programRange={insights.programRange}

@@ -1831,14 +1831,46 @@ export const UPDATE_COACH_PRESCRIPTION_EXERCISE = `
   }
 `
 
-export const UPDATE_COACH_PRESCRIPTION_SET = `
-  mutation UpdateCoachPrescriptionSet(
-    $id: uuid!
-    $changes: coach_prescription_sets_set_input!
+/** Remplace toutes les séries d'un exercice prescrit, dans une seule transaction. */
+export const REPLACE_COACH_PRESCRIPTION_SETS = `
+  mutation ReplaceCoachPrescriptionSets(
+    $exerciseLineId: uuid!
+    $objects: [coach_prescription_sets_insert_input!]!
   ) {
-    update_coach_prescription_sets_by_pk(pk_columns: { id: $id }, _set: $changes) {
+    delete_coach_prescription_sets(where: { prescription_exercise_id: { _eq: $exerciseLineId } }) {
+      affected_rows
+    }
+    insert_coach_prescription_sets(objects: $objects) {
+      affected_rows
+    }
+  }
+`
+
+/** Dernières séries d'un athlète sur les exercices donnés, de la plus récente à la plus ancienne. */
+export const LIST_ATHLETE_LAST_LOADS = `
+  query ListAthleteLastLoads($athleteId: uuid!, $exerciseIds: [uuid!]!) {
+    workout_exercises(
+      where: { exercise_id: { _in: $exerciseIds }, workout: { user_id: { _eq: $athleteId } } }
+      order_by: { workout: { started_at: desc } }
+      limit: 200
+    ) {
       id
-      target_rpe
+      exercise_id
+      equipment
+      exercise {
+        id
+        equipment
+      }
+      workout {
+        id
+        started_at
+      }
+      sets(order_by: { set_index: asc }) {
+        set_type
+        weight_kg
+        reps
+        duration_seconds
+      }
     }
   }
 `

@@ -485,7 +485,7 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
     ]
   },
   "coach/messages-athletes": {
-    "readingMinutes": 5,
+    "readingMinutes": 6,
     "headings": [
       {
         "id": "publier-un-message-a-vos-athletes",
@@ -573,6 +573,10 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
       {
         "id": "creer-une-prescription",
         "title": "Créer une prescription"
+      },
+      {
+        "id": "regler-charges-et-repetitions",
+        "title": "Régler charges et répétitions"
       },
       {
         "id": "ajouter-vos-consignes",

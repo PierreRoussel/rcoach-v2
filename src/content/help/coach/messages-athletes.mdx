@@ -1,35 +1,35 @@
 export const meta = {
   title: 'Envoyer un message à vos athlètes et suivre leurs nouveautés',
   description: 'Publier un message dans le fil Social de tous vos clients actifs, le supprimer, et repérer les invitations acceptées et les nouvelles séances de vos clients.',
-  updatedAt: '2026-12-17',
+  updatedAt: '2026-12-28',
   section: 'suivi',
   order: 13,
   screens: [
-    { label: 'Tableau de bord coach', path: '/coach' },
+    { label: 'Fil d’actualité', path: '/coach/activity' },
     { label: 'Clients', path: '/coach/clients' },
     { label: 'Social (athlète)', path: '/app/friends' },
   ],
   howTo: {
     name: 'Publier un message pour tous vos athlètes',
     steps: [
-      { name: 'Ouvrir le tableau de bord', text: 'Dans l’espace coach, ouvrez le Tableau de bord et descendez jusqu’à la carte Message à vos athlètes.' },
+      { name: 'Ouvrir le fil d’actualité', text: 'Dans l’espace coach, ouvrez Fil d’actualité (la cloche en haut de l’écran sur mobile). La carte Message à vos athlètes s’y trouve.' },
       { name: 'Rédiger le message', text: 'Écrivez votre conseil, rappel ou encouragement, dans la limite de 500 caractères. Les retours à la ligne sont conservés.' },
       { name: 'Publier', text: 'Cliquez sur Publier le message. Il apparaît dans l’onglet Social de tous vos clients actifs.' },
     ],
   },
   faq: [
-    { question: 'Puis-je envoyer un message à un seul client ?', answer: 'Le message du tableau de bord est visible par tous vos clients actifs. Pour une consigne propre à un client, utilisez le commentaire coach d’une prescription, qu’il lit dans sa séance.' },
+    { question: 'Puis-je envoyer un message à un seul client ?', answer: 'Le message du fil d’actualité est visible par tous vos clients actifs. Pour une consigne propre à un client, utilisez le commentaire coach d’une prescription, qu’il lit dans sa séance.' },
     { question: 'Un client archivé voit-il encore mes messages ?', answer: 'Non. Seuls les athlètes dont la relation avec vous est active voient vos messages. Un client restauré qui accepte à nouveau votre invitation les retrouve dans son fil.' },
     { question: 'Puis-je modifier un message déjà publié ?', answer: 'Non, un message publié ne se modifie pas. Supprimez-le avec l’icône corbeille puis publiez une version corrigée.' },
   ],
   relatedSlugs: ['tableau-de-bord', 'inviter-clients', 'prescriptions'],
 }
 
-RCoach vous permet de parler à tous vos clients d’un coup grâce au message du tableau de bord, et vous signale ce qui bouge chez chacun d’eux. Cette page couvre les deux sens : ce que vous leur dites, et ce qu’ils vous apprennent par leur activité.
+RCoach vous permet de parler à tous vos clients d’un coup depuis le **Fil d’actualité**, et vous signale ce qui bouge chez chacun d’eux. Cette page couvre les deux sens : ce que vous leur dites, et ce qu’ils vous apprennent par leur activité.
 
 ## Publier un message à vos athlètes
 
-1. Ouvrez le **Tableau de bord** et descendez jusqu’à la carte **Message à vos athlètes**.
+1. Ouvrez **Fil d’actualité** (sur mobile, la cloche en haut de l’écran), ou touchez **Écrire à mes clients** sur le tableau de bord. La carte **Message à vos athlètes** s’y trouve.
 2. Écrivez votre texte dans le champ (« Un conseil, un rappel, un encouragement… »).
 3. Surveillez le compteur sous le champ : un message fait 500 caractères au plus.
 4. Cliquez sur **Publier le message**. La confirmation **Message publié.** s’affiche.
@@ -46,13 +46,21 @@ Si vous utilisez aussi l’app athlète, vous retrouvez vos propres messages dan
 
 ## Supprimer un message
 
-Sous le champ de saisie, le tableau de bord affiche vos 3 derniers messages. L’icône corbeille (**Supprimer le message**) retire un message du fil de tous vos clients. La suppression est immédiate, sans confirmation : relisez-vous avant de cliquer.
+Sous le champ de saisie s’affichent vos 3 derniers messages. L’icône corbeille (**Supprimer le message**) retire un message du fil de tous vos clients. Une confirmation vous est demandée.
 
 Vous pouvez aussi supprimer un message depuis votre propre fil Social, avec la même icône.
 
 ## Suivre les nouveautés de vos clients
 
-RCoach vous signale trois types d’événements par une étiquette sur la page **Clients** :
+Le **Fil d’actualité** raconte les 30 derniers jours, du plus récent au plus ancien :
+
+- **a fait sa séance de lundi** : une séance prévue dans votre programme est faite. Une séance hors programme s’affiche **a fait une séance libre** ;
+- **a raté sa séance d’hier** : une séance prévue n’a pas été faite, la veille, le jour même ou le lendemain. Si le client la rattrape le lendemain, la ligne disparaît ;
+- **a accepté votre invitation** et **ne fait plus partie de votre suivi**.
+
+Touchez une ligne pour ouvrir la séance ou la fiche du client. Les filtres **Séances faites** et **Séances ratées** réduisent la liste. Un nombre à côté de **Fil d’actualité** (sur la cloche, sur mobile) compte les nouveautés ; **Tout marquer comme lu** le remet à zéro. Pour les séances ratées, ce repère de lecture est propre à chaque appareil.
+
+La page **Clients** signale aussi ces événements par une étiquette :
 
 - **Invitation acceptée** : le client a rejoint votre suivi ;
 - **1 nouvelle séance** ou **3 nouvelles séances** : le client s’est entraîné depuis votre dernière visite ;

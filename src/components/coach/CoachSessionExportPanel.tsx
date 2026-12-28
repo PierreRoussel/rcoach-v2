@@ -43,7 +43,7 @@ export function CoachSessionExportPanel({
     <div className="space-y-2">
       <Button
         type="button"
-        variant="pill"
+        variant="tonal"
         className="w-full sm:w-auto"
         disabled={exporting}
         onClick={() => void handleExport()}

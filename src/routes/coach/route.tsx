@@ -6,10 +6,11 @@ import {
   useNavigate,
   useRouterState,
 } from '@tanstack/react-router'
-import { CircleHelp, LogOut } from 'lucide-react'
+import { CircleHelp, LogOut, UserRound } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { CoachActivityBell, CoachActivityCount } from '@/components/coach/activity/CoachActivityBadge'
 import { CoachAccountMenu } from '@/components/coach/CoachAccountMenu'
 import { CoachPageSkeleton } from '@/components/coach/CoachPageSkeleton'
 import { BrandLogo, COACH_NAV_ICONS, CoachBottomNav, SkipLink, ThemeToggle } from '@/design-system'
@@ -134,6 +135,7 @@ function CoachLayout() {
               >
                 <Icon className="size-4 shrink-0" aria-hidden />
                 {item.label}
+                {item.id === 'activity' ? <CoachActivityCount className="ml-auto" /> : null}
               </Link>
             )
           })}
@@ -147,6 +149,17 @@ function CoachLayout() {
           </StandaloneDocumentLink>
         </nav>
         <div className="mt-8 space-y-2">
+          {user?.id ? (
+            <Link
+              to="/coach/clients/$athleteId"
+              params={{ athleteId: user.id }}
+              className="flex min-h-10 items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-sidebar-foreground hover:bg-sidebar-accent focus-visible:outline-3 focus-visible:outline-offset-3"
+              data-testid="coach-sidebar-self"
+            >
+              <UserRound className="size-4 shrink-0" aria-hidden />
+              Mon profil sportif
+            </Link>
+          ) : null}
           <Button variant="soft" size="sm" className="w-full rounded-full" asChild>
             <Link to="/app">Vue athlète</Link>
           </Button>
@@ -164,12 +177,13 @@ function CoachLayout() {
         <header className="flex items-center justify-between border-b border-border bg-background/90 px-4 pb-3 pt-safe-header backdrop-blur md:hidden">
           <BrandLogo compact />
           <div className="flex items-center gap-1">
-            <ThemeToggle />
+            <CoachActivityBell />
             <Button variant="soft" size="sm" asChild>
               <Link to="/app">Vue athlète</Link>
             </Button>
             <CoachAccountMenu
               name={profile?.display_name ?? null}
+              selfId={user?.id ?? null}
               onSignOut={() => void handleSignOut()}
             />
           </div>

@@ -59,6 +59,7 @@ import { Route as CoachProgramsIndexRouteImport } from './routes/coach/programs/
 import { Route as CoachClientsIndexRouteImport } from './routes/coach/clients/index'
 import { Route as CoachAnalyticsIndexRouteImport } from './routes/coach/analytics/index'
 import { Route as CoachAdminIndexRouteImport } from './routes/coach/admin/index'
+import { Route as CoachActivityIndexRouteImport } from './routes/coach/activity/index'
 import { Route as AppWorkoutsIndexRouteImport } from './routes/app/workouts/index'
 import { Route as AppSessionsIndexRouteImport } from './routes/app/sessions/index'
 import { Route as AppProfileIndexRouteImport } from './routes/app/profile/index'
@@ -363,6 +364,11 @@ const CoachAnalyticsIndexRoute = CoachAnalyticsIndexRouteImport.update({
 const CoachAdminIndexRoute = CoachAdminIndexRouteImport.update({
   id: '/admin/',
   path: '/admin/',
+  getParentRoute: () => CoachRouteRoute,
+} as any)
+const CoachActivityIndexRoute = CoachActivityIndexRouteImport.update({
+  id: '/activity/',
+  path: '/activity/',
   getParentRoute: () => CoachRouteRoute,
 } as any)
 const AppWorkoutsIndexRoute = AppWorkoutsIndexRouteImport.update({
@@ -708,6 +714,7 @@ export interface FileRoutesByFullPath {
   '/app/profile/': typeof AppProfileIndexRoute
   '/app/sessions/': typeof AppSessionsIndexRoute
   '/app/workouts/': typeof AppWorkoutsIndexRoute
+  '/coach/activity/': typeof CoachActivityIndexRoute
   '/coach/admin/': typeof CoachAdminIndexRoute
   '/coach/analytics/': typeof CoachAnalyticsIndexRoute
   '/coach/clients/': typeof CoachClientsIndexRoute
@@ -804,6 +811,7 @@ export interface FileRoutesByTo {
   '/app/profile': typeof AppProfileIndexRoute
   '/app/sessions': typeof AppSessionsIndexRoute
   '/app/workouts': typeof AppWorkoutsIndexRoute
+  '/coach/activity': typeof CoachActivityIndexRoute
   '/coach/admin': typeof CoachAdminIndexRoute
   '/coach/analytics': typeof CoachAnalyticsIndexRoute
   '/coach/clients': typeof CoachClientsIndexRoute
@@ -907,6 +915,7 @@ export interface FileRoutesById {
   '/app/profile/': typeof AppProfileIndexRoute
   '/app/sessions/': typeof AppSessionsIndexRoute
   '/app/workouts/': typeof AppWorkoutsIndexRoute
+  '/coach/activity/': typeof CoachActivityIndexRoute
   '/coach/admin/': typeof CoachAdminIndexRoute
   '/coach/analytics/': typeof CoachAnalyticsIndexRoute
   '/coach/clients/': typeof CoachClientsIndexRoute
@@ -1010,6 +1019,7 @@ export interface FileRouteTypes {
     | '/app/profile/'
     | '/app/sessions/'
     | '/app/workouts/'
+    | '/coach/activity/'
     | '/coach/admin/'
     | '/coach/analytics/'
     | '/coach/clients/'
@@ -1106,6 +1116,7 @@ export interface FileRouteTypes {
     | '/app/profile'
     | '/app/sessions'
     | '/app/workouts'
+    | '/coach/activity'
     | '/coach/admin'
     | '/coach/analytics'
     | '/coach/clients'
@@ -1208,6 +1219,7 @@ export interface FileRouteTypes {
     | '/app/profile/'
     | '/app/sessions/'
     | '/app/workouts/'
+    | '/coach/activity/'
     | '/coach/admin/'
     | '/coach/analytics/'
     | '/coach/clients/'
@@ -1603,6 +1615,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/coach/admin/'
       preLoaderRoute: typeof CoachAdminIndexRouteImport
+      parentRoute: typeof CoachRouteRoute
+    }
+    '/coach/activity/': {
+      id: '/coach/activity/'
+      path: '/activity'
+      fullPath: '/coach/activity/'
+      preLoaderRoute: typeof CoachActivityIndexRouteImport
       parentRoute: typeof CoachRouteRoute
     }
     '/app/workouts/': {
@@ -2122,6 +2141,7 @@ interface CoachRouteRouteChildren {
   CoachPrescriptionsPrescriptionIdRoute: typeof CoachPrescriptionsPrescriptionIdRoute
   CoachProgramsProgramIdRoute: typeof CoachProgramsProgramIdRoute
   CoachProgramsNewRoute: typeof CoachProgramsNewRoute
+  CoachActivityIndexRoute: typeof CoachActivityIndexRoute
   CoachAdminIndexRoute: typeof CoachAdminIndexRoute
   CoachAnalyticsIndexRoute: typeof CoachAnalyticsIndexRoute
   CoachClientsIndexRoute: typeof CoachClientsIndexRoute
@@ -2140,6 +2160,7 @@ const CoachRouteRouteChildren: CoachRouteRouteChildren = {
   CoachPrescriptionsPrescriptionIdRoute: CoachPrescriptionsPrescriptionIdRoute,
   CoachProgramsProgramIdRoute: CoachProgramsProgramIdRoute,
   CoachProgramsNewRoute: CoachProgramsNewRoute,
+  CoachActivityIndexRoute: CoachActivityIndexRoute,
   CoachAdminIndexRoute: CoachAdminIndexRoute,
   CoachAnalyticsIndexRoute: CoachAnalyticsIndexRoute,
   CoachClientsIndexRoute: CoachClientsIndexRoute,

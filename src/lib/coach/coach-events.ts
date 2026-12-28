@@ -43,6 +43,34 @@ export const MARK_COACH_EVENTS_READ = `
   }
 `
 
+/** Arrivées et départs récents, lus ou non : historique du fil d'actualité. */
+export const LIST_COACH_RELATION_EVENTS = `
+  query ListCoachRelationEvents($since: timestamptz!) {
+    coach_events(
+      where: { kind: { _in: ["accepted", "relation_ended"] }, created_at: { _gte: $since } }
+      order_by: { created_at: desc }
+      limit: 100
+    ) {
+      id
+      coach_id
+      athlete_id
+      kind
+      workout_id
+      created_at
+      read_at
+    }
+  }
+`
+
+/** `where` : événements visés (quelques identifiants, ou tous les non lus). */
+export const MARK_COACH_EVENTS_READ_WHERE = `
+  mutation MarkCoachEventsReadWhere($where: coach_events_bool_exp!, $readAt: timestamptz!) {
+    update_coach_events(where: $where, _set: { read_at: $readAt }) {
+      affected_rows
+    }
+  }
+`
+
 export type CoachEventSummary = {
   unread: number
   accepted: boolean
