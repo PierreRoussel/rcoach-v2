@@ -52,7 +52,7 @@ Constat sur la base `a308d29` (17/12/2026), mis à jour sur `chore/nightly-qol-2
 
 ### SPEC-DISP-001 — Objectif de disponibilité
 
-- **Priorité** : P2 | **Statut** : à faire
+- **Priorité** : P2 | **Statut** : partiel — sonde GitHub Actions quatre fois par heure sur `/`, `/legal/privacy`, l'authentification, GraphQL et les fonctions, alerte par e-mail (`.github/workflows/uptime.yml`, `scripts/check-uptime.mjs`, test `src/lib/ci/check-uptime.test.ts`). Restent : fréquence de 5 minutes et calcul du taux mensuel (sonde externe), page de statut. Limites : [exploitation.md](../exploitation.md#surveillance).
 - **Critères d'acceptation** :
   - [ ] Objectif de 99,5 % par mois pour l'API (Hasura) et le site, mesuré par une sonde externe toutes les 5 minutes sur `/`, `/legal/privacy` et le endpoint GraphQL. Toute indisponibilité déclenche une alerte.
   - [ ] Page ou section « statut » communiquée au support (`support@rcoach.fr`).
@@ -94,7 +94,7 @@ Constat sur la base `a308d29` (17/12/2026), mis à jour sur `chore/nightly-qol-2
 
 ### SPEC-OBS-001 — Suivi des erreurs
 
-- **Priorité** : P1 | **Statut** : à faire (aucun Sentry ni équivalent ; 13 `console.*` dans `functions/`)
+- **Priorité** : P1 | **Statut** : partiel — erreurs non gérées de la SPA et du shell Android collectées sans service tiers (`src/lib/monitoring/`, fonction `client-error`, table `client_errors` en accès admin, carte « Erreurs de l'app » de l'admin, e2e `e2e/public/client-errors.spec.ts` et `e2e/admin/client-errors.spec.ts`). Aucun identifiant utilisateur, même pseudonymisé ; purge à 30 jours. Restent : plantages natifs (Android vitals) et erreurs des fonctions (journaux Nhost).
 - **Critères d'acceptation** :
   - [ ] Les erreurs non gérées de la SPA, de l'application Android (crash natif) et des fonctions sont collectées par un outil hébergé dans l'UE, ou auto-hébergé. Il est ajouté au registre des sous-traitants (SPEC-RGPD-007).
   - [ ] Avant l'envoi, sont retirés : email, jetons, corps des requêtes GraphQL, contenu soumis à l'IA. Seul un identifiant utilisateur pseudonymisé est conservé (test unitaire sur la fonction de nettoyage).
@@ -118,7 +118,7 @@ Constat sur la base `a308d29` (17/12/2026), mis à jour sur `chore/nightly-qol-2
 
 ### SPEC-BKP-001 — Sauvegardes de la base
 
-- **Priorité** : P0 | **Statut** : à faire, vérification hors dépôt (aucune configuration dans le dépôt ; dépend du plan Nhost)
+- **Priorité** : P0 | **Statut** : partiel — plan Pro : sauvegarde quotidienne, 7 jours, PITR en option payante ; procédures de restauration et d'essai dans [exploitation.md](../exploitation.md#sauvegardes-de-la-base). Restent, hors dépôt : contrôle de la rétention effective, copie externe chiffrée, premier essai de restauration daté.
 - **Critères d'acceptation** :
   - [ ] Sauvegardes quotidiennes de Postgres, conservées au moins 7 jours, avec restauration à un instant donné (PITR) si le plan le permet. Le plan Nhost et la rétention effective sont documentés.
   - [ ] Une copie hebdomadaire chiffrée est stockée hors de Nhost (bucket UE), conservée 30 jours, dans la limite de la durée de conservation annoncée (SPEC-RGPD-006).
@@ -127,7 +127,7 @@ Constat sur la base `a308d29` (17/12/2026), mis à jour sur `chore/nightly-qol-2
 
 ### SPEC-BKP-002 — Stockage de fichiers
 
-- **Priorité** : P2 | **Statut** : à faire, vérification hors dépôt
+- **Priorité** : P2 | **Statut** : partiel — documenté : les fichiers ne sont **pas** dans les sauvegardes Nhost ([exploitation.md](../exploitation.md#sauvegardes-de-la-base)). Reste : une copie des avatars et des photos.
 - **Critères d'acceptation** :
   - [ ] La politique de sauvegarde des buckets (`avatars`, `feed-photos`, `exercise-illustrations`, `exercise-demos`, `catalog-media`) est documentée. Les médias du catalogue sont reconstructibles à partir du dépôt ou d'une source.
 
@@ -145,7 +145,7 @@ Exigences principales : [conformite-stores-et-accessibilite.md §7](conformite-s
 
 ### SPEC-NFSEC-002 — Revue de sécurité périodique
 
-- **Priorité** : P1 | **Statut** : à faire
+- **Priorité** : P1 | **Statut** : partiel — dépendances mises à jour chaque semaine (`.github/dependabot.yml`) ; `npm audit` du 28/12/2026 : 74 → 6 alertes, toutes modérées et limitées aux outils de build. Reste : la revue trimestrielle datée.
 - **Critères d'acceptation** :
   - [ ] Revue trimestrielle :
     - permissions Hasura (rôle `public` et accès des amis) ;
