@@ -11,7 +11,7 @@ import { NutritionOnboardingWizard } from '@/components/nutrition/NutritionOnboa
 import { NutritionSyncFailedBanner } from '@/components/nutrition/NutritionSyncFailedBanner'
 import { GoalsHomeSummaryTile } from '@/components/goals/GoalsHomeSummaryTile'
 import { Button } from '@/components/ui/button'
-import { AnimateIn, ListSkeleton } from '@/design-system'
+import { AnimateIn, ListSkeleton, QueryErrorState } from '@/design-system'
 import { useDietEntranceAnimation } from '@/hooks/useDietEntranceAnimation'
 import { runNutritionSync } from '@/hooks/useNutritionSync'
 import { useNutritionSettings } from '@/hooks/useNutritionSettings'
@@ -44,9 +44,13 @@ function DietPage() {
   const urlDate = search.date ?? toDateKey(new Date())
   const [activeDate, setActiveDate] = useState(urlDate)
   const [isRetryingSync, setIsRetryingSync] = useState(false)
-  const { data: settings, isLoading: settingsLoading, isFetched: settingsFetched } =
-    useNutritionSettings()
-  const { data: weightGoal, isFetched: weightGoalFetched } = useWeightGoal()
+  const {
+    data: settings,
+    isLoading: settingsLoading,
+    error: settingsError,
+    refetch: refetchSettings,
+  } = useNutritionSettings()
+  const { data: weightGoal } = useWeightGoal()
   const { streak, isFrozen, validatedToday } = useNutritionStreak(settings?.daily_calorie_target ?? 0)
   const { reconcileOnDietPageOpen, isStreakDataReady } = useNutritionStreakGamificationActions()
   const reconcileOnDietPageOpenRef = useRef(reconcileOnDietPageOpen)
@@ -65,7 +69,8 @@ function DietPage() {
     setActiveDate(urlDate)
   }, [urlDate])
 
-  const setupStatusReady = settingsFetched && weightGoalFetched
+  // `undefined` = lecture jamais aboutie (erreur, hors ligne) : ne pas redemander la configuration.
+  const setupStatusReady = settings !== undefined && weightGoal !== undefined
   const hasSetup = hasNutritionSetup(settings, weightGoal)
   const needsOnboarding = setupStatusReady && !settingsLoading && !hasSetup
   const showWizard = needsOnboarding && !wizardDismissed
@@ -207,6 +212,12 @@ function DietPage() {
               animateEntrance={shouldAnimateEntrance && day === activeDate}
             />
           )}
+        />
+      ) : settings === undefined ? (
+        <QueryErrorState
+          error={settingsError}
+          onRetry={() => void refetchSettings()}
+          fallbackMessage="Impossible de charger vos réglages nutrition."
         />
       ) : null}
 

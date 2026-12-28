@@ -52,6 +52,18 @@ export function useResolvedWeightGoal() {
     ...goalQuery,
     data,
     isLoading: goalQuery.isLoading || entriesQuery.isLoading,
+    /** Lecture jamais aboutie (erreur, hors ligne) : à ne pas confondre avec « aucun objectif ». */
+    isUnavailable:
+      !goalQuery.isLoading &&
+      !entriesQuery.isLoading &&
+      (goalQuery.data === undefined || entriesQuery.data === undefined),
+    error: goalQuery.error ?? entriesQuery.error,
+    refetch: () =>
+      Promise.all(
+        [goalQuery, entriesQuery]
+          .filter((query) => query.data === undefined)
+          .map((query) => query.refetch()),
+      ),
   }
 }
 

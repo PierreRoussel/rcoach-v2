@@ -27,7 +27,7 @@ import {
 } from '@/components/ui/card'
 import { FormMessage } from '@/components/ui/form'
 import { Progress } from '@/components/ui/progress'
-import { EstimateNotice, PageHeader, Pill } from '@/design-system'
+import { EstimateNotice, PageHeader, Pill, QueryErrorState } from '@/design-system'
 import { useAdjustWeightGoal } from '@/hooks/useAdjustWeightGoal'
 import {
   useNutritionSettings,
@@ -49,6 +49,7 @@ import {
   type WeightGoal,
   WEIGHT_GOAL_TYPE_LABELS,
 } from '@/lib/goals/weight-goal'
+import { readGoalSetupDraft } from '@/lib/goals/goal-setup-draft'
 import { GOALS_FIRST_RUN_COPY } from '@/lib/app/athlete-first-run'
 import { getLatestWeightLoggedAt } from '@/lib/measurements/current-weight'
 import { useUserMeasurements } from '@/hooks/useUserMeasurements'
@@ -76,7 +77,13 @@ export function GoalsPage({
   previewWeightMilestone = null,
 }: GoalsPageProps) {
   const { user } = useAuth()
-  const { data: goal, isLoading: goalLoading } = useResolvedWeightGoal()
+  const {
+    data: goal,
+    isLoading: goalLoading,
+    isUnavailable: goalUnavailable,
+    error: goalError,
+    refetch: refetchGoal,
+  } = useResolvedWeightGoal()
   const { data: nutritionSettings } = useNutritionSettings()
   const { data: userMeasurements } = useUserMeasurements()
   const { data: weightEntries = [], isLoading: entriesLoading } =
@@ -181,9 +188,26 @@ export function GoalsPage({
 
   const showWaistChart = userMeasurements?.waist_cm != null
 
+  // Relu à chaque rendu : l'assistant qui se ferme laisse (ou efface) son brouillon.
+  const hasSetupDraft = !wizardOpen && !goal && readGoalSetupDraft(user?.id) != null
+
   if (goalLoading) {
     return (
       <p className="text-sm text-muted-foreground">Chargement de l’objectif…</p>
+    )
+  }
+
+  // Retour anticipé : monter l'assistant ou les cartes relancerait la lecture en échec, en boucle.
+  if (goalUnavailable) {
+    return (
+      <>
+        <PageHeader eyebrow="Progression" title="Objectif poids" />
+        <QueryErrorState
+          error={goalError}
+          onRetry={() => void refetchGoal()}
+          fallbackMessage="Impossible de charger votre objectif."
+        />
+      </>
     )
   }
 
@@ -212,7 +236,7 @@ export function GoalsPage({
                 setWizardOpen(true)
               }}
             >
-              Définir un objectif
+              {hasSetupDraft ? 'Reprendre la configuration' : 'Définir un objectif'}
             </Button>
           }
         >

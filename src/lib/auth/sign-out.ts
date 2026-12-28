@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import type { NhostClient } from '@nhost/nhost-js'
 
 import { db } from '@/lib/db/dexie'
+import { GOAL_SETUP_DRAFT_PREFIX } from '@/lib/goals/goal-setup-draft'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 
 type SignOutDeps = {
@@ -46,6 +47,8 @@ export const USER_SCOPED_LOCAL_STORAGE_PREFIXES = [
   'adaptive-calorie-target:',
   // Dernière dépense annoncée (kcal) : donnée de santé propre au compte.
   'metabolism-announcement:',
+  // Première configuration en cours (poids, taille, âge…).
+  GOAL_SETUP_DRAFT_PREFIX,
 ]
 
 export function purgeUserScopedLocalStorage(
