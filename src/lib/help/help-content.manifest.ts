@@ -8,11 +8,15 @@ export type HelpContentManifestEntry = {
 
 export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
   "athlete/ajouter-un-aliment": {
-    "readingMinutes": 5,
+    "readingMinutes": 6,
     "headings": [
       {
         "id": "rechercher-un-aliment",
         "title": "Rechercher un aliment"
+      },
+      {
+        "id": "comprendre-les-pastilles",
+        "title": "Comprendre les pastilles"
       },
       {
         "id": "retrouver-vos-aliments-habituels",

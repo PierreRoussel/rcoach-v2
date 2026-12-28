@@ -2,12 +2,14 @@ import { Link } from '@tanstack/react-router'
 import { Barcode, Camera, Clock, History, Leaf, Plus, Sparkles, Star, Utensils } from 'lucide-react'
 
 import { FoodCookingStatePill } from '@/components/nutrition/FoodCookingStatePill'
+import { FoodInsightPills } from '@/components/nutrition/FoodInsightPills'
 import { Button } from '@/components/ui/button'
 import { QuickAddIconButton } from '@/components/ui/quick-add-icon-button'
 import type { FoodSearchResult } from '@/hooks/useFoodSearch'
 import {
   COMMUNITY_FOOD_LABEL,
   RCOACH_FOOD_LABEL,
+  foodSearchResultInsightSource,
   foodSearchResultPreviewFood,
   formatFoodDisplayName,
   formatPer100gPreview,
@@ -172,6 +174,11 @@ export function FoodSearchList({
                   {RCOACH_FOOD_LABEL}
                 </div>
               ) : null}
+              <FoodInsightPills
+                food={foodSearchResultInsightSource(result)}
+                max={2}
+                className="mt-1.5"
+              />
             </button>
             {onToggleFavorite && favoriteId ? (
               <Button

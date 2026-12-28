@@ -343,6 +343,7 @@ function MealDetailPage() {
                     quantityG={entry.quantity_g}
                     servings={entry.servings}
                     servingLabel={entry.food?.serving_label ?? '100 g'}
+                    food={entry.food}
                     onSelect={() => setDetailEntry(entry)}
                     onEdit={
                       isQuickMealEntry(entry) || !entry.food
