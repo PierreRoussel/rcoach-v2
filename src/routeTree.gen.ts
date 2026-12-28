@@ -36,6 +36,7 @@ import { Route as AuthResetPasswordRouteImport } from './routes/auth/reset-passw
 import { Route as AuthRegisterRouteImport } from './routes/auth/register'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthForgotPasswordRouteImport } from './routes/auth/forgot-password'
+import { Route as AppWeekRecapRouteImport } from './routes/app/week-recap'
 import { Route as AppStatsRouteImport } from './routes/app/stats'
 import { Route as AppOnboardingRouteImport } from './routes/app/onboarding'
 import { Route as AppImportRouteImport } from './routes/app/import'
@@ -242,6 +243,11 @@ const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
   id: '/auth/forgot-password',
   path: '/auth/forgot-password',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppWeekRecapRoute = AppWeekRecapRouteImport.update({
+  id: '/week-recap',
+  path: '/week-recap',
+  getParentRoute: () => AppRouteRoute,
 } as any)
 const AppStatsRoute = AppStatsRouteImport.update({
   id: '/stats',
@@ -641,6 +647,7 @@ export interface FileRoutesByFullPath {
   '/app/import': typeof AppImportRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/stats': typeof AppStatsRouteWithChildren
+  '/app/week-recap': typeof AppWeekRecapRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
@@ -735,6 +742,7 @@ export interface FileRoutesByTo {
   '/app/import': typeof AppImportRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/stats': typeof AppStatsRouteWithChildren
+  '/app/week-recap': typeof AppWeekRecapRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
@@ -837,6 +845,7 @@ export interface FileRoutesById {
   '/app/import': typeof AppImportRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/stats': typeof AppStatsRouteWithChildren
+  '/app/week-recap': typeof AppWeekRecapRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
@@ -940,6 +949,7 @@ export interface FileRouteTypes {
     | '/app/import'
     | '/app/onboarding'
     | '/app/stats'
+    | '/app/week-recap'
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/register'
@@ -1034,6 +1044,7 @@ export interface FileRouteTypes {
     | '/app/import'
     | '/app/onboarding'
     | '/app/stats'
+    | '/app/week-recap'
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/register'
@@ -1135,6 +1146,7 @@ export interface FileRouteTypes {
     | '/app/import'
     | '/app/onboarding'
     | '/app/stats'
+    | '/app/week-recap'
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/register'
@@ -1431,6 +1443,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth/forgot-password'
       preLoaderRoute: typeof AuthForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/app/week-recap': {
+      id: '/app/week-recap'
+      path: '/week-recap'
+      fullPath: '/app/week-recap'
+      preLoaderRoute: typeof AppWeekRecapRouteImport
+      parentRoute: typeof AppRouteRoute
     }
     '/app/stats': {
       id: '/app/stats'
@@ -2047,6 +2066,7 @@ interface AppRouteRouteChildren {
   AppImportRoute: typeof AppImportRoute
   AppOnboardingRoute: typeof AppOnboardingRoute
   AppStatsRoute: typeof AppStatsRouteWithChildren
+  AppWeekRecapRoute: typeof AppWeekRecapRoute
   AppIndexRoute: typeof AppIndexRoute
   AppCatalogueSlugRoute: typeof AppCatalogueSlugRoute
   AppFriendsFriendIdRoute: typeof AppFriendsFriendIdRoute
@@ -2072,6 +2092,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppImportRoute: AppImportRoute,
   AppOnboardingRoute: AppOnboardingRoute,
   AppStatsRoute: AppStatsRouteWithChildren,
+  AppWeekRecapRoute: AppWeekRecapRoute,
   AppIndexRoute: AppIndexRoute,
   AppCatalogueSlugRoute: AppCatalogueSlugRoute,
   AppFriendsFriendIdRoute: AppFriendsFriendIdRoute,
