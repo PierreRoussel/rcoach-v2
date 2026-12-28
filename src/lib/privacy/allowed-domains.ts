@@ -341,6 +341,15 @@ export const ALLOWED_DOMAINS: readonly AllowedDomain[] = [
     inPrivacyPolicy: false,
   },
   {
+    pattern: 'developers.google.com',
+    usage: 'reference',
+    processor: null,
+    purpose: "Lien de documentation de l'API Google Play en commentaire",
+    surfaces: ['functions'],
+    privacyPolicyName: null,
+    inPrivacyPolicy: false,
+  },
+  {
     pattern: 'capacitorjs.com',
     usage: 'reference',
     processor: null,
