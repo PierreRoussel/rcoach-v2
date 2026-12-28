@@ -4,6 +4,7 @@ import { App } from '@capacitor/app'
 import { useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
+import { groupClassPathFromUrl } from '@/lib/group-class/urls'
 import { parseOAuthCallbackUrl } from '@/lib/auth/oauth-callback-url'
 
 export function OAuthCallbackListener() {
@@ -19,6 +20,8 @@ export function OAuthCallbackListener() {
     const handleCallbackUrl = async (url: string) => {
       const callback = parseOAuthCallbackUrl(url)
       if (!callback) {
+        const path = groupClassPathFromUrl(url)
+        if (path) router.history.push(path)
         return
       }
 

@@ -175,12 +175,15 @@ export function WorkoutShareDialog({
         </DrawerHeader>
 
         <div className="flex min-h-0 flex-1 flex-col items-center gap-4 overflow-y-auto px-4 pb-4">
-          <StoryTabs
-            label="Type de story"
-            value={kind}
-            options={STORY_KINDS}
-            onChange={setKind}
-          />
+          {/* Un cours sans série notée n'a ni tonnage ni records à montrer. */}
+          {model.setsCount > 0 ? (
+            <StoryTabs
+              label="Type de story"
+              value={kind}
+              options={STORY_KINDS}
+              onChange={setKind}
+            />
+          ) : null}
 
           <StoryPreview>
             {kind === 'photo' ? (

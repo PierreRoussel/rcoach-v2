@@ -13,10 +13,12 @@ import {
   CoachNextStepsCard,
   CoachProfileBanner,
 } from '@/components/coach-onboarding/CoachDashboardOnboarding'
+import { TodayClassCards } from '@/components/group-class/coach/TodayClassCards'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { PageHeader, StatCard } from '@/design-system'
 import { useCoachPortfolio } from '@/hooks/useCoachClientInsights'
+import { useTodayClasses } from '@/hooks/useTodayClasses'
 import { useMyProfile } from '@/hooks/useProfile'
 import { RISK_LABELS, type RiskLevel } from '@/lib/coach/client-insights'
 import { summarizePortfolio } from '@/lib/coach/client-portfolio'
@@ -38,6 +40,7 @@ function CoachHomePage() {
   const isAdmin = isAdminProfile(profile)
   const { rows, pendingCount, watchlist, refetch, isLoading, error } = useCoachPortfolio()
   const summary = summarizePortfolio(rows)
+  const todayClasses = useTodayClasses()
   const [filter, setFilter] = useState<RiskLevel | null>(null)
   const toggle = (level: RiskLevel | null) => setFilter((current) => (current === level ? null : level))
   const visibleRows = filter ? rows.filter((row) => !row.isSelf && row.risk.level === filter) : rows
@@ -80,12 +83,13 @@ function CoachHomePage() {
               </Link>
             </Button>
           )}
-          <Button variant="pill" asChild>
+          <Button variant={todayClasses.length > 0 ? 'tonal' : 'pill'} asChild>
             <Link to="/coach/clients">Gérer les clients</Link>
           </Button>
         </div>
       </div>
 
+      <TodayClassCards sessions={todayClasses} />
       <CoachProfileBanner />
       <CoachSharingNoticeBanner />
 

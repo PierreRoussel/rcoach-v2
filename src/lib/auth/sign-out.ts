@@ -3,6 +3,7 @@ import type { NhostClient } from '@nhost/nhost-js'
 
 import { db } from '@/lib/db/dexie'
 import { GOAL_SETUP_DRAFT_PREFIX } from '@/lib/goals/goal-setup-draft'
+import { syncClassReminders } from '@/lib/group-class/reminders'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 
 type SignOutDeps = {
@@ -47,6 +48,8 @@ export const USER_SCOPED_LOCAL_STORAGE_PREFIXES = [
   'adaptive-calorie-target:',
   // Dernière dépense annoncée (kcal) : donnée de santé propre au compte.
   'metabolism-announcement:',
+  // Bandeaux de cours déjà lus et premier rappel d'ajout du cardio.
+  'group-class:',
   // Première configuration en cours (poids, taille, âge…).
   GOAL_SETUP_DRAFT_PREFIX,
 ]
@@ -91,6 +94,8 @@ export async function clearLocalUserData({
     .getState()
     .cancelWorkout()
     .catch(() => undefined)
+
+  await syncClassReminders([]).catch(() => undefined)
 
   await Promise.all([
     // Une séance terminée en attente d'enregistrement (« saving ») est conservée :

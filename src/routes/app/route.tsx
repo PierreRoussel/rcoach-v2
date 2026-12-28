@@ -16,6 +16,7 @@ import { NutritionStreakGamificationProvider } from '@/components/nutrition/Nutr
 import { SubscriptionLifecycleProvider } from '@/components/subscription/SubscriptionLifecycleProvider'
 import { AccentEntitlementGuard } from '@/components/app/AccentEntitlementGuard'
 import { PendingMarkerErase } from '@/components/cycle/PendingMarkerErase'
+import { GroupClassBackgroundSync } from '@/components/group-class/GroupClassBackgroundSync'
 import { AppWelcomeHeader } from '@/components/app/AppWelcomeHeader'
 import { ActiveWorkoutProgressBar } from '@/components/workout/ActiveWorkoutProgressBar'
 import { ActiveWorkoutResumeFab } from '@/components/workout/ActiveWorkoutResumeFab'
@@ -179,6 +180,7 @@ function AppLayout() {
               {!isActiveWorkout ? <PendingWorkoutSyncBanner /> : null}
               <GlobalConfirmDialog />
       <PendingMarkerErase />
+      <GroupClassBackgroundSync />
               <Outlet />
             </main>
 

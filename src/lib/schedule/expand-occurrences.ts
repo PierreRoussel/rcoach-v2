@@ -48,6 +48,8 @@ export type ScheduleOccurrence = {
     program: Pick<Program, 'id' | 'name'>
     session: ProgramSession
   } | null
+  /** Cours collectif réservé : un appui ouvre la réservation, jamais le suivi. */
+  groupClass?: { status: 'confirmed' | 'waitlisted'; position: number | null; detail: string } | null
 }
 
 function parseDateOnly(value: string): Date {

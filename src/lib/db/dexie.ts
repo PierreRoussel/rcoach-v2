@@ -122,6 +122,7 @@ export type ActiveWorkoutDraft = {
   sourceTemplateId?: string | null
   coachProgramId?: string | null
   programSessionId?: string | null
+  groupClassSessionId?: string | null
   sourceTemplateExerciseLineup?: Array<{
     exerciseId: string
     exerciseName: string

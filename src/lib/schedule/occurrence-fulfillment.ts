@@ -69,6 +69,11 @@ export function workoutFulfillsOccurrence(
     return false
   }
 
+  // Un cours n'est fait que si une séance y est rattachée : il quitte alors le planifié.
+  if (occurrence.groupClass) {
+    return false
+  }
+
   // Séance coach : liée explicitement, quel que soit le jour de réalisation.
   if (occurrence.coachProgram) {
     return workout.program_session_id === occurrence.coachProgram.session.id

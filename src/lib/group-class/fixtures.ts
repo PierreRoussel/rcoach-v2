@@ -1,0 +1,40 @@
+import type { MyBooking } from '@/lib/group-class/types'
+
+/** Mardi 12 janvier 2027, 19 h à 20 h à Paris, annulation libre jusqu'à 7 h. */
+export function buildMyBooking(overrides: Partial<MyBooking> = {}): MyBooking {
+  return {
+    id: 'session',
+    starts_at: '2027-01-12T18:00:00Z',
+    ends_at: '2027-01-12T19:00:00Z',
+    time_zone: 'Europe/Paris',
+    capacity: 20,
+    confirmed: 20,
+    waitlisted: 0,
+    venue: 'Studio Rivage',
+    venue_address: '8 rue des Tanneurs, Lyon',
+    online: false,
+    status: 'scheduled',
+    cancel_reason: null,
+    my_status: 'confirmed',
+    title: 'Cardio chorégraphié',
+    coach_name: 'Léa',
+    price_label: '12 €',
+    share_token: 'jeton',
+    position: null,
+    promoted: false,
+    late_cancel: false,
+    free_cancel_until: '2027-01-12T06:00:00Z',
+    changed_at: null,
+    previous_starts_at: null,
+    online_url: null,
+    content_snapshot: null,
+    attendance: null,
+    attendance_source: null,
+    history_opt_out: false,
+    history_dismissed: false,
+    recap_opened: false,
+    workout: null,
+    merge_candidate: null,
+    ...overrides,
+  }
+}

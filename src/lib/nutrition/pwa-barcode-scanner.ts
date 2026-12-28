@@ -7,6 +7,8 @@ const PWA_BARCODE_FORMATS = [
   'code_39',
 ] as const
 
+export type ScanMode = 'food' | 'qr'
+
 export type PwaBarcodeScanSession = {
   stop: () => void
 }
@@ -51,9 +53,10 @@ export async function isPwaBarcodeScanSupported() {
 export async function startPwaBarcodeScan(
   video: HTMLVideoElement,
   onDetected: (barcode: string) => void,
+  mode: ScanMode = 'food',
 ): Promise<PwaBarcodeScanSession> {
   const BarcodeDetectorClass = await ensureBarcodeDetector()
-  const detector = new BarcodeDetectorClass({ formats: [...PWA_BARCODE_FORMATS] })
+  const detector = new BarcodeDetectorClass({ formats: mode === 'qr' ? ['qr_code'] : [...PWA_BARCODE_FORMATS] })
 
   const stream = await navigator.mediaDevices.getUserMedia({
     video: {

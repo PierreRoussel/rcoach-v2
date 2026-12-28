@@ -69,11 +69,15 @@ export const WorkoutStoryPhoto = forwardRef<HTMLDivElement, WorkoutStoryPhotoPro
     const stats: Array<[string, string]> = wear
       ? [
           [formatClock(model.durationSeconds), 'Durée'],
-          [formatTonnes(model.tonnageKg), 'Tonnage'],
+          ...(model.setsCount > 0
+            ? [[formatTonnes(model.tonnageKg), 'Tonnage'] as [string, string]]
+            : []),
           [String(model.heart?.avgBpm ?? '—'), 'bpm moy.'],
           [formatScore(model.effort!.score), 'Effort'],
         ]
-      : [
+      : model.setsCount === 0
+        ? [[formatClock(model.durationSeconds), 'Durée']]
+        : [
           [formatClock(model.durationSeconds), 'Durée'],
           [formatTonnes(model.tonnageKg), 'Tonnage'],
           model.isEmom
@@ -134,7 +138,7 @@ export const WorkoutStoryPhoto = forwardRef<HTMLDivElement, WorkoutStoryPhotoPro
                   style={{
                     fontSize: 19,
                     fontWeight: 800,
-                    color: index === 3 ? (wear ? RC.orange : RC.gold) : undefined,
+                    color: index === stats.length - 1 && stats.length > 1 ? (wear ? RC.orange : RC.gold) : undefined,
                   }}
                 >
                   {value}
@@ -143,7 +147,7 @@ export const WorkoutStoryPhoto = forwardRef<HTMLDivElement, WorkoutStoryPhotoPro
               </div>
             ))}
           </div>
-          {storyTimeline(model, 300, 54)}
+          {wear || model.setsCount > 0 ? storyTimeline(model, 300, 54) : null}
           <div
             style={{
               display: 'flex',

@@ -85,6 +85,8 @@ export type StartWorkoutOptions = {
   sessionMode?: SessionMode
   coachProgramId?: string | null
   programSessionId?: string | null
+  /** Contenu d'un cours collectif réservé : la séance suivie remplacera l'automatique. */
+  groupClassSessionId?: string | null
   /** Version de la séance choisie avant de démarrer. */
   sessionLevel?: SessionLevel
   emom?: {
@@ -182,6 +184,7 @@ type PersistableState = Pick<
   | 'sourceTemplateExerciseLineup'
   | 'coachProgramId'
   | 'programSessionId'
+  | 'groupClassSessionId'
   | 'coachPrescriptionId'
   | 'exercises'
   | 'activeStepIndex'
@@ -199,6 +202,7 @@ type ActiveWorkoutState = {
   sourceTemplateExerciseLineup: TemplateExerciseLineSnapshot[] | null
   coachProgramId: string | null
   programSessionId: string | null
+  groupClassSessionId: string | null
   coachPrescriptionId: string | null
   /** Identifiant généré au démarrage : rend l'enregistrement idempotent (RS-P0-01). */
   clientId: string | null
@@ -440,6 +444,7 @@ async function persistDraft(
     | 'sourceTemplateExerciseLineup'
     | 'coachProgramId'
     | 'programSessionId'
+    | 'groupClassSessionId'
     | 'coachPrescriptionId'
     | 'sessionMode'
     | 'emom'
@@ -491,6 +496,7 @@ async function persistDraft(
     sourceTemplateExerciseLineup,
     coachProgramId,
     programSessionId,
+    groupClassSessionId: get().groupClassSessionId,
     coachPrescriptionId,
     clientId: (state.clientId !== undefined ? state.clientId : get().clientId) ?? undefined,
     ...(draftOwnerUserId ? { userId: draftOwnerUserId } : {}),
@@ -600,6 +606,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
   sourceTemplateExerciseLineup: null,
   coachProgramId: null,
   programSessionId: null,
+  groupClassSessionId: null,
   coachPrescriptionId: null,
   clientId: null,
   exercises: [],
@@ -692,6 +699,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       sourceTemplateExerciseLineup: draft.sourceTemplateExerciseLineup ?? null,
       coachProgramId: draft.coachProgramId ?? null,
       programSessionId: draft.programSessionId ?? null,
+      groupClassSessionId: draft.groupClassSessionId ?? null,
       coachPrescriptionId: draft.coachPrescriptionId ?? null,
       clientId: draft.clientId ?? createWorkoutClientId(),
       exercises,
@@ -728,6 +736,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       sourceTemplateExerciseLineup: null,
       coachProgramId: null,
       programSessionId: null,
+      groupClassSessionId: null,
       coachPrescriptionId: null,
       clientId,
       exercises: [],
@@ -789,6 +798,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       sourceTemplateExerciseLineup,
       coachProgramId,
       programSessionId,
+      groupClassSessionId: options?.groupClassSessionId ?? null,
       coachPrescriptionId: null,
       clientId,
       exercises,
@@ -846,6 +856,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       sourceTemplateExerciseLineup: null,
       coachProgramId: null,
       programSessionId: null,
+      groupClassSessionId: null,
       coachPrescriptionId,
       clientId,
       exercises,
@@ -1830,6 +1841,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       sourceTemplateExerciseLineup,
       coachProgramId,
       programSessionId,
+      groupClassSessionId,
       coachPrescriptionId,
       clientId,
     } = get()
@@ -1853,6 +1865,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       sourceTemplateExerciseLineup,
       coachProgramId,
       programSessionId,
+      groupClassSessionId,
       coachPrescriptionId,
       exercises,
     }
@@ -1870,6 +1883,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       sourceTemplateExerciseLineup: null,
       coachProgramId: null,
       programSessionId: null,
+      groupClassSessionId: null,
       coachPrescriptionId: null,
       clientId: null,
       exercises: [],
@@ -1902,6 +1916,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       sourceTemplateExerciseLineup: null,
       coachProgramId: null,
       programSessionId: null,
+      groupClassSessionId: null,
       coachPrescriptionId: null,
       clientId: null,
       exercises: [],
