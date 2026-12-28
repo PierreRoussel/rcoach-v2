@@ -352,6 +352,21 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
   - [x] Un record de reps, de lest ou de durée apparaît au récapitulatif ; les badges ne changent pas (`personal-records.test.ts`).
   - [x] Le coach voit les records de reps, jamais l'estimation tirée du lest (`client-weekly-review.test.ts`).
 
+### SPEC-ATH-025 — Récap de la semaine à partager
+
+- **Priorité** : P1 | **Statut** : fait, sauf le contrôle sur un appareil Android réel
+  - Calcul : `src/lib/stats/recap-week.ts` (semaine), `week-recap.ts` (séances, records, repas, poids), `week-recap-card.ts` (carte d'accueil) ; lecture : `src/hooks/useWeekRecap.ts`
+  - Écrans : `src/routes/app/week-recap.tsx`, `WeekRecapView`, carte `HomeWeekRecapCard` du lundi au mercredi, lien « Ma semaine » dans `StatsDashboard`
+  - Image : `week-story.ts` (contenu exact), `WeekStory`, `WeekShareDialog` ; fenêtre commune avec le niveau de force : `StoryShareDrawer`
+- **Description** : l'athlète retrouve sa semaine, du lundi au dimanche, et partage une image de ses séances. Gratuit pour la semaine en cours et les 3 précédentes. Aucune migration : le récap est calculé sur l'appareil et n'est pas enregistré. Distinct du check-in (SPEC-ATH-017) et des rappels (SPEC-ATH-013).
+- **Critères d'acceptation** :
+  - [x] Les records comparent la semaine à tout l'historique d'avant le lundi, un par exercice et équipement (`week-recap.test.ts`).
+  - [x] Un compte gratuit voit et partage la semaine en cours et les 3 précédentes (`e2e/athlete/week-recap.spec.ts`).
+  - [x] Aucune donnée manquante ou en erreur n'est présentée comme un zéro (e2e).
+  - [x] L'alimentation n'est sur l'image qu'après un choix fait à ce partage ; poids, calories et fréquence cardiaque jamais (`week-story.test.ts`).
+  - [x] L'accueil ne fait qu'une petite requête de plus, du lundi au mercredi seulement (e2e).
+  - [ ] Sur un téléphone Android, l'image arrive bien dans WhatsApp ou Instagram (contrôle manuel).
+
 ### SPEC-ATH-026 — Annonce du métabolisme estimé
 
 - **Priorité** : P1 | **Statut** : fait

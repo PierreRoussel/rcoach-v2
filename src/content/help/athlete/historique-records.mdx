@@ -1,12 +1,13 @@
 export const meta = {
   title: 'Historique, records personnels et statistiques',
-  description: 'Retrouver ses séances passées, comprendre les records, le 1RM estimé, le max de reps et le niveau de force, et suivre sa progression par exercice dans RCoach.',
-  updatedAt: '2026-12-25',
+  description: 'Retrouver ses séances et sa semaine, comprendre les records, le 1RM estimé, le max de reps et le niveau de force, et suivre sa progression dans RCoach.',
+  updatedAt: '2026-12-28',
   section: 'entrainement',
   order: 5,
   screens: [
     { label: 'Historique', path: '/app/sessions?tab=history' },
     { label: 'Statistiques', path: '/app/sessions?tab=stats' },
+    { label: 'Ma semaine', path: '/app/week-recap' },
     { label: 'Importer un historique', path: '/app/import' },
   ],
   howTo: {
@@ -21,6 +22,7 @@ export const meta = {
     { question: 'Comment RCoach calcule-t-il le 1RM estimé ?', answer: 'Avec la formule d’Epley : charge × (1 + répétitions ÷ 30), à partir de vos séries de travail. Les séries d’échauffement ne comptent pas.' },
     { question: 'Comment RCoach estime-t-il mon max de reps ?', answer: 'À partir de vos séries au poids du corps des 42 derniers jours dont l’effort est connu : une série à l’échec, ou un RPE de 7 à 10. Douze reps à RPE 8 donnent environ 14 reps. Sans effort connu, RCoach affiche seulement « Au moins » avec vos reps réelles.' },
     { question: 'Mon poids apparaît-il quand je partage mon niveau de force ?', answer: 'Non. L’image montre vos niveaux et, au choix, vos charges ou votre classement. Votre poids, votre sexe, votre âge et votre nom n’y figurent jamais. Elle est créée sur votre appareil, sans lien public.' },
+    { question: 'Pourquoi le nombre de records de ma semaine diffère-t-il de mes récapitulatifs de séance ?', answer: 'Le récap de la semaine compare toute la semaine à ce que vous aviez fait avant le lundi. Un exercice battu deux fois compte une fois, avec son meilleur résultat. Une première fois et un simple record de volume ne comptent pas.' },
     { question: 'Pourquoi je ne vois que mes dernières semaines ?', answer: 'Sans abonnement Premium, l’historique affiche les quatre dernières semaines. Premium débloque l’historique illimité et les statistiques avancées.' },
     { question: 'Puis-je récupérer mes séances Hevy ou Strong ?', answer: 'Oui. Exportez votre historique en CSV depuis Hevy ou Strong, puis ouvrez Profil → Paramètres → Importer mon historique. RCoach rapproche chaque exercice du catalogue, y compris les noms anglais, et vous montre ce qu’il n’a pas reconnu : vous choisissez, créez un exercice perso ou ignorez, rien n’est écarté sans vous.' },
     { question: 'Que se passe-t-il si j’importe deux fois le même fichier ?', answer: 'Les séances déjà présentes dans votre historique (même heure de début, à la minute près) sont repérées et ignorées : elles ne sont pas recréées. Vous pouvez tout de même les importer en activant Les importer quand même avant de lancer l’import.' },
@@ -52,6 +54,25 @@ RCoach suit vos records par exercice, sur vos séries de travail :
 Pour les reps et la durée, il faut déjà avoir fait l’exercice : une première fois n’est pas un record.
 
 Un nouveau record est mis en avant dans le récapitulatif de fin de séance.
+
+## Le récap de votre semaine
+
+Dans l’onglet **Stats**, touchez **Voir** à côté de **Ma semaine**. Du lundi au mercredi, l’accueil propose aussi le récap de la semaine passée. Il réunit, du lundi au dimanche :
+
+- vos **Séances** : nombre, jours, durée et volume, comparé à la semaine d’avant quand la semaine est finie ;
+- vos **Records** et vos **muscles les plus travaillés** ;
+- votre **Alimentation** : jours suivis, calories et protéines moyennes ;
+- votre **Poids** : la dernière pesée de la semaine et l’écart avec la dernière d’avant.
+
+La semaine en cours et les 3 précédentes sont gratuites. Premium ouvre toutes vos semaines.
+
+### Les règles de calcul
+
+- Une séance compte le jour où elle a commencé.
+- Un jour est suivi dès qu’un repas avec des calories est enregistré. Les moyennes portent sur ces jours, sans la journée en cours.
+- Les records de la semaine sont comparés à tout ce que vous avez fait avant le lundi. Un exercice battu deux fois compte une fois. Une première fois et un simple record de volume ne comptent pas : le total peut donc différer des récapitulatifs de séance, et du bilan que voit votre coach.
+
+Pour l’envoyer en image, voir [Partager une image de sa semaine](/help/athlete/social-partage).
 
 ## Votre niveau de force
 
