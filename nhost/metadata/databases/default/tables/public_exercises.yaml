@@ -105,12 +105,18 @@ select_permissions:
               template:
                 share_token:
                   _is_null: false
-          # Compat APK <= version actuelle, retirer en phase 2 (docs/deploiement-securite-2026-12.md).
-          # Exercices des séances partagées lues directement par l'ancien front.
-          - workout_exercises:
-              workout:
-                share_token:
-                  _is_null: false
+          # Pages publiques /modeles-seance : exercices du catalogue des séances publiées
+          # et gratuites (même règle que la lecture publique de workout_template_exercises).
+          - _and:
+              - is_public:
+                  _eq: true
+              - workout_template_exercises:
+                  template:
+                    catalog_session_templates:
+                      is_published:
+                        _eq: true
+                      is_premium:
+                        _eq: false
 insert_permissions:
   - role: user
     permission:

@@ -20,7 +20,7 @@ D'où un déploiement en **deux phases**.
 
 Cette branche est fusionnée dans `chore/nightly-qol-2026-12-18` : la phase 1 correspond à l'état final de cette branche. Procédure complète, avec les migrations du catalogue d'aliments et les actions manuelles : [`docs/release-notes/2026-12-18-nightly.md`](release-notes/2026-12-18-nightly.md).
 
-La metadata garde les droits de compatibilité, réduits au strict nécessaire pour l'ancien front. Chacun porte le commentaire « Compat APK <= version actuelle, retirer en phase 2 ». Le test `src/lib/permissions/security-compat-phase1.test.ts` les fige.
+La metadata garde les droits de compatibilité, réduits au strict nécessaire pour l'ancien front. Chacun porte le commentaire « Compat APK <= version actuelle, retirer en phase 2 ». Le test `security-compat-phase1.test.ts` les figeait jusqu'à la phase 2.
 
 | # | Droit gardé | Restriction |
 |---|---|---|
@@ -32,13 +32,23 @@ Le nouveau front n'utilise aucun de ces droits. Il passe par `get_shared_workout
 
 Les autres correctifs (S1, F12, S2, C1, H3, H4 côté utilisateur connecté…) s'appliquent dès la phase 1.
 
-## Phase 2 : branche `nightly/security-phase2`
+## Phase 2 : fermeture des droits de compatibilité
 
-Un seul commit, qui retire les droits de compatibilité et le test associé. C'est l'état strict visé par l'audit.
+Décidée par le propriétaire le 28/12/2026. **Un seul commit** (« phase 2 ») retire R1, R2 et R3 de la metadata. La branche `nightly/security-phase2` est abandonnée. L'état strict est figé par `src/lib/permissions/security-phase2.test.ts`.
 
-**Elle part de `1c109ed7`**, avant la fin de la nuit : elle ne contient ni le check `feed_posts.photo_file_id` (`53cd0dc2`) ni la metadata du catalogue d'aliments (`118c0f00`). La mettre à jour sur l'état final avant de la déployer (fusion sans conflit constatée le 18/12/2026).
+**Effet sur les APK antérieures à la 1.3.0**, sans plantage : photos du fil absentes, « Code ami introuvable » à l'ajout d'un ami, anciens liens `/share/workout/…` illisibles dans l'application (ils marchent sur le web). La 1.3.0 et les suivantes n'utilisent aucun de ces droits.
 
-À déployer **quelques semaines après** la publication de la nouvelle APK, quand la Play Console montre que la grande majorité des installations actives a la nouvelle version. Les APK restées en arrière perdent alors les photos du fil, l'ajout d'ami par code et l'ancienne page de partage. Ils ne plantent pas.
+Vérifié sur le front actuel :
+
+- séance partagée (page web, story, aperçu des robots) : `get_shared_workout` ;
+- ajout d'ami : `find_friend_profile` ;
+- photos du fil : téléchargées avec la session ;
+- partage de modèle (`/share/template/…`) : droits `public` sur les modèles, inchangés ;
+- pages `/modeles-seance` : elles lisaient une partie des noms d'exercices par le droit R3. Ce droit est remplacé par une règle explicite, limitée aux exercices du catalogue des séances publiées et gratuites.
+
+Effet accepté : dans la revue admin des exercices modifiés et la validation des noms d'aliments, le nom de l'auteur n'apparaît plus s'il n'est ni ami ni client (« Modifié par un utilisateur »).
+
+Retour arrière : annuler ce seul commit (`git revert`) et redéployer la metadata. Aucune migration n'est liée.
 
 ## Ordre de déploiement
 
@@ -48,7 +58,7 @@ Un seul commit, qui retire les droits de compatibilité et le test associé. C'e
    - Front avant metadata : `find_friend_profile`, `get_shared_workout` et `record_health_data_consent` sont introuvables. Le nouveau front a un repli pour les deux premiers.
    - Metadata avant front : sans effet, grâce aux droits de compatibilité.
 4. **APK et Wear** : publication sur le Play Store dès que possible.
-5. **Quelques semaines plus tard : metadata de phase 2** (`nightly/security-phase2`).
+5. **Metadata de phase 2** : appliquée au merge sur `main` (voir ci-dessus).
 
 Retour arrière : la metadata de phase 1 se réapplique sans risque. Les migrations ont un `down.sql`, mais il n'y a pas de raison d'y revenir.
 
@@ -71,7 +81,7 @@ Retour arrière : la metadata de phase 1 se réapplique sans risque. Les migrati
 ## Points résiduels acceptés
 
 - **Oracle d'existence d'email** : `find_friend_profile` renvoie l'identifiant d'un compte trouvé par email exact. L'existence du compte reste donc déductible, dans la limite de 30 recherches par heure et par compte. Nom, avatar et code ami ne sont plus renvoyés. À mentionner dans le registre RGPD.
-- **Phase 1** : l'annuaire des profils (R2) et les photos du fil rattachées à une publication (R1) restent lisibles comme avant le correctif, jusqu'à la phase 2.
+- **Modèles de séance partagés** : lus directement par le rôle `public`. À passer par une fonction dédiée, comme les séances, dans une version compatible avec les APK installées.
 
 ## Revue adverse du 18/12/2026 (code ajouté après l'audit)
 

@@ -308,7 +308,7 @@ Module Wear (`android/wear/src/main/AndroidManifest.xml`) : `WAKE_LOCK`, `VIBRAT
 
 ### SPEC-SEC-005 — Correctifs de l'audit de sécurité de décembre 2026
 
-- **Priorité** : P0 | **Statut** : partiel — phase 1 dans `chore/nightly-qol-2026-12-18`, phase 2 sur la branche `nightly/security-phase2` (non déployée). Procédure : `docs/deploiement-securite-2026-12.md`, `docs/release-notes/2026-12-18-nightly.md`.
+- **Priorité** : P0 | **Statut** : partiel — phase 1 déployée, phase 2 livrée le 28/12/2026 (metadata, un seul commit). Procédure : `docs/deploiement-securite-2026-12.md`, `docs/release-notes/2026-12-18-nightly.md`.
 - **Description** : corriger les constats de l'audit du 17/12/2026 et de la revue adverse du 18/12/2026 sans casser l'APK déjà installé, qui embarque l'ancien front.
 - **Fait (phase 1, vérifié dans le code)** :
   - amitié acceptée seulement par la personne invitée : trigger `guard_friendship_changes` (migration `1766190000000_friendships_status_guard`) ;
@@ -320,9 +320,9 @@ Module Wear (`android/wear/src/main/AndroidManifest.xml`) : `WAKE_LOCK`, `VIBRAT
   - invitations coach plafonnées, nom affiché assaini ; fiches Open Food Facts partagées liées à un produit identifié ;
   - en-têtes HSTS, `Permissions-Policy`, CSP Report-Only. L'introspection anonyme n'est **pas** fermée : voir l'état constaté de la section 7 ;
   - données locales du compte (consentement santé, historique de recherche d'aliments, décision d'objectif adaptatif) purgées à la déconnexion (`src/lib/auth/sign-out.ts`).
-  - Droits de compatibilité gardés pour l'ancien APK, figés par `src/lib/permissions/security-compat-phase1.test.ts`.
+  - Droits de compatibilité de l'ancien APK retirés (phase 2), état figé par `src/lib/permissions/security-phase2.test.ts`.
 - **Critères d'acceptation** :
-  - [ ] Phase 2 déployée quelques semaines après la nouvelle APK, quand la Play Console montre que la grande majorité des installations actives l'utilise. **La branche `nightly/security-phase2` part d'un état antérieur** (`1c109ed7`) : il faut la remettre à jour sur l'état final avant de la déployer, sinon sa metadata ferait perdre le check `feed_posts.photo_file_id` et la metadata du catalogue d'aliments `rcoach` (fusion sans conflit constatée le 18/12/2026).
+  - [x] Phase 2 : droits de compatibilité retirés, sur décision du propriétaire (28/12/2026).
   - [ ] Ré-authentification récente exigée par `account-delete` ; `delete_my_account` retiré du rôle `user` en phase 2.
   - [x] « Restaurer » un client archivé ne rouvre plus son profil au coach (SPEC-COACH-002).
   - [x] Liens `mailto:` du bilan de la semaine et de « Qui a besoin de vous » : adresse encodée.
