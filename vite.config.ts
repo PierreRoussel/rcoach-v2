@@ -108,7 +108,7 @@ export default defineConfig(({ mode }) => {
         // Workbox (avertissement au build). Le chunk d'entrée doit rester en dessous.
         maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/sitemap\.xml$/, /^\/robots\.txt$/, /^\/llms\.txt$/],
+        navigateFallbackDenylist: [/^\/sitemap\.xml$/, /^\/robots\.txt$/, /^\/llms\.txt$/, /^\/materiel(\/|$)/],
         runtimeCaching: [
           {
             // Fichiers hachés (immuables) non précachés : servis depuis le cache

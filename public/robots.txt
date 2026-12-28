@@ -12,3 +12,4 @@ Disallow: /oauth/
 # https://rcoach.fr/llms-full.txt
 
 Sitemap: https://rcoach.fr/sitemap.xml
+Sitemap: https://rcoach.fr/materiel/sitemap.xml
