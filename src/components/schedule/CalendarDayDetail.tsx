@@ -520,7 +520,8 @@ export function WorkoutCalendarPanel({
         month={visibleMonth}
         onMonthChange={setVisibleMonth}
         selected={selected}
-        onSelect={setSelected}
+        // Planning : un jour est ouvert dès l'arrivée, le toucher de nouveau ne le referme pas.
+        onSelect={(date) => setSelected(date ?? (mode === 'full' ? selected : undefined))}
       />
       {selected && mode === 'full' ? (
         <>

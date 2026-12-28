@@ -91,6 +91,7 @@ Vérifié dans le code de `chore/nightly-qol-2026-12-18`. Détail et déploiemen
 | Calories d'un repas par photo (ajouté le 22/12/2026) | SPEC-ATH-022 | fait (précision réelle à mesurer) |
 | Stats au poids du corps et max de reps (ajouté le 25/12/2026) | SPEC-ATH-024 | fait |
 | Récap de la semaine à partager (ajouté le 28/12/2026) | SPEC-ATH-025 | fait, sauf le contrôle sur un appareil Android réel |
+| Annonce plein écran du métabolisme estimé (ajouté le 28/12/2026) | SPEC-ATH-026 | fait |
 | Bloc « Qui a besoin de vous » (watchlist coach) | SPEC-COACH-011 | partiel (sans alertes envoyées) |
 | Bilan de la semaine sur la fiche client et vue « Bilans de la semaine » multi-clients | SPEC-COACH-010 | partiel (pas de commentaire envoyé à l'athlète) |
 | Section Rétention des statistiques coach | SPEC-COACH-015 | partiel (CA, cohortes) |
