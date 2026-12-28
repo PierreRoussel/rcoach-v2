@@ -24,7 +24,7 @@ const PUBLISH_SHORTCUT_LABEL =
     ? '⌘ + Entrée pour publier'
     : 'Ctrl + Entrée pour publier'
 
-/** Dashboard coach : publier un message dans le fil de tous ses athlètes actifs. */
+/** Fil d'actualité coach : publier un message dans le fil de tous ses athlètes actifs. */
 export function CoachPostComposer() {
   const { user } = useAuth()
   const posts = useCoachPosts()

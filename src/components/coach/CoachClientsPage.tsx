@@ -2,12 +2,14 @@ import { Link } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import {
   ClipboardCheck,
+  ChevronRight,
   Archive,
   ArchiveRestore,
   Mail,
   Search,
   Send,
   Trash2,
+  UserPlus,
   X,
 } from 'lucide-react'
 
@@ -21,6 +23,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { UserAvatar } from '@/components/profile/UserAvatar'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -58,6 +61,9 @@ import {
 import type { CoachClient } from '@/lib/graphql/operations'
 import { useCoachEvents, useMarkCoachEventsRead } from '@/hooks/useCoachEvents'
 import { coachEventBadgeLabel } from '@/lib/coach/coach-events'
+import { useMyProfile } from '@/hooks/useProfile'
+import { useAuth } from '@/lib/nhost/AuthProvider'
+import { cn } from '@/lib/utils'
 import { countLabel } from '@/lib/i18n/plural'
 import { CoachHelpLink } from '@/components/help/CoachHelpLink'
 import { describeActionError } from '@/lib/ui/query-error'
@@ -103,8 +109,14 @@ function formatDate(value: string | null | undefined): string | null {
   })
 }
 
+function focusInviteEmail() {
+  document.getElementById('clientEmail')?.focus()
+}
+
 /** Page « Clients » de l'espace coach (P2-12 : sortie du fichier de route). */
 export function CoachClientsPage() {
+  const { user } = useAuth()
+  const { data: profile } = useMyProfile()
   const { data: clients, isLoading, error, refetch } = useCoachClients()
   const { byAthlete: coachEvents } = useCoachEvents()
   const markEventsRead = useMarkCoachEventsRead()
@@ -139,6 +151,8 @@ export function CoachClientsPage() {
   )
   const showClientSearch = allClients.length >= CLIENT_SEARCH_MIN_COUNT
   const archivedCount = countArchivedClients(allClients)
+  // La liste passe devant l'invitation dès qu'il y a quelqu'un à suivre.
+  const hasActiveClient = allClients.some((client) => client.status === 'active')
   const duplicate = email.trim() ? findLiveClientByEmail(allClients, email) : null
 
   async function handleInvite() {
@@ -278,6 +292,80 @@ export function CoachClientsPage() {
   const pendingCopy = pendingAction ? PENDING_ACTION_COPY[pendingAction.kind] : null
   const pendingName = pendingAction ? clientLabel(pendingAction.client) : ''
 
+  const inviteCard = (
+    <Card className="rounded-2xl border-0">
+      <CardHeader>
+        <CardTitle className="font-display font-black">
+          Inviter un client
+        </CardTitle>
+        <CardDescription>
+          L'athlète reçoit un email pour créer son compte avec cette adresse.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form
+          className="space-y-3"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault()
+            void handleInvite()
+          }}
+        >
+          <div className="space-y-2">
+            <Label htmlFor="clientEmail">Email</Label>
+            <Input
+              id="clientEmail"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              enterKeyHint="send"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="prenom.nom@exemple.fr"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </div>
+          {duplicate ? (
+            <div
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface2 p-3 text-sm"
+              data-testid="invite-duplicate"
+            >
+              <span>
+                {duplicate.status === 'pending'
+                  ? 'Ce client est déjà invité.'
+                  : 'Ce client est déjà dans votre liste.'}
+              </span>
+              {duplicate.status === 'pending' ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="soft"
+                  disabled={resendInvite.isPending}
+                  onClick={() => void handleResend(duplicate)}
+                >
+                  <Send className="size-4" />
+                  Renvoyer l'invitation
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+          <Button
+            type="submit"
+            variant="pill"
+            disabled={inviteClient.isPending || Boolean(duplicate)}
+          >
+            {inviteClient.isPending ? 'Envoi…' : 'Inviter'}
+          </Button>
+          {successMessage ? (
+            <FeedbackMessage variant="success">{successMessage}</FeedbackMessage>
+          ) : null}
+          {formError ? <FeedbackMessage variant="error">{formError}</FeedbackMessage> : null}
+        </form>
+      </CardContent>
+    </Card>
+  )
+
   return (
     <div className="space-y-4">
       <CoachPageTitle title={'Clients'} />
@@ -288,84 +376,22 @@ export function CoachClientsPage() {
         description="Invitez des athlètes et suivez le statut de la relation coach-client."
       />
       {/* La barre du bas mobile n'a pas d'onglet « Bilans » : accès depuis Clients. */}
-      <Button variant="tonal" className="w-full sm:w-auto" asChild>
-        <Link to="/coach/reviews" data-testid="coach-clients-weekly-reviews-link">
-          <ClipboardCheck className="size-4" aria-hidden />
-          Bilans de la semaine
-        </Link>
-      </Button>
-
-      <Card className="rounded-2xl border-0">
-        <CardHeader>
-          <CardTitle className="font-display font-black">
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Button variant="tonal" className="w-full sm:w-auto" asChild>
+          <Link to="/coach/reviews" data-testid="coach-clients-weekly-reviews-link">
+            <ClipboardCheck className="size-4" aria-hidden />
+            Bilans de la semaine
+          </Link>
+        </Button>
+        {hasActiveClient ? (
+          <Button type="button" variant="tonal" className="w-full sm:w-auto" onClick={focusInviteEmail}>
+            <UserPlus className="size-4" aria-hidden />
             Inviter un client
-          </CardTitle>
-          <CardDescription>
-            L'athlète reçoit un email pour créer son compte avec cette adresse.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form
-            className="space-y-3"
-            noValidate
-            onSubmit={(event) => {
-              event.preventDefault()
-              void handleInvite()
-            }}
-          >
-            <div className="space-y-2">
-              <Label htmlFor="clientEmail">Email</Label>
-              <Input
-                id="clientEmail"
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                enterKeyHint="send"
-                autoCapitalize="none"
-                spellCheck={false}
-                placeholder="prenom.nom@exemple.fr"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-            </div>
-            {duplicate ? (
-              <div
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface2 p-3 text-sm"
-                data-testid="invite-duplicate"
-              >
-                <span>
-                  {duplicate.status === 'pending'
-                    ? 'Ce client est déjà invité.'
-                    : 'Ce client est déjà dans votre liste.'}
-                </span>
-                {duplicate.status === 'pending' ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="soft"
-                    disabled={resendInvite.isPending}
-                    onClick={() => void handleResend(duplicate)}
-                  >
-                    <Send className="size-4" />
-                    Renvoyer l'invitation
-                  </Button>
-                ) : null}
-              </div>
-            ) : null}
-            <Button
-              type="submit"
-              variant="pill"
-              disabled={inviteClient.isPending || Boolean(duplicate)}
-            >
-              {inviteClient.isPending ? 'Envoi…' : 'Inviter'}
-            </Button>
-            {successMessage ? (
-              <FeedbackMessage variant="success">{successMessage}</FeedbackMessage>
-            ) : null}
-            {formError ? <FeedbackMessage variant="error">{formError}</FeedbackMessage> : null}
-          </form>
-        </CardContent>
-      </Card>
+          </Button>
+        ) : null}
+      </div>
+
+      {hasActiveClient ? null : inviteCard}
 
       <Card className="rounded-2xl border-0">
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
@@ -434,7 +460,29 @@ export function CoachClientsPage() {
               onShowArchived={() => setShowArchived(true)}
             />
           ) : null}
+          {user?.id && !clientQuery.trim() ? (
+            <Link
+              to="/coach/clients/$athleteId"
+              params={{ athleteId: user.id }}
+              className="flex min-h-14 items-center gap-3 rounded-xl bg-surface2 p-3 transition-colors hover:bg-muted focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
+              data-testid="coach-self-row"
+            >
+              <UserAvatar
+                displayName={profile?.display_name ?? 'Moi-même'}
+                avatarUrl={profile?.avatar_url}
+                size="md"
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-display font-bold">
+                  {profile?.display_name || 'Moi-même'}
+                </span>
+                <span className="block text-xs text-text2">Mon profil sportif</span>
+              </span>
+              <ChevronRight className="size-4 shrink-0 text-text3" aria-hidden />
+            </Link>
+          ) : null}
           {visibleClients.map((client) => {
+            const recordId = client.status === 'active' ? client.athlete_id : null
             const invitedOn = formatDate(client.last_invited_at)
             const eventLabel = client.athlete_id
               ? coachEventBadgeLabel(coachEvents.get(client.athlete_id))
@@ -443,14 +491,20 @@ export function CoachClientsPage() {
               <div
                 key={client.id}
                 data-testid="coach-client-row"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface2 p-3"
+                className={cn(
+                  'relative flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface2 p-3',
+                  recordId && 'transition-colors hover:bg-muted',
+                )}
               >
-                <div className="space-y-1">
-                  {client.status === 'active' && client.athlete_id ? (
+                <div className="flex min-w-0 items-center gap-3">
+                  <UserAvatar displayName={clientLabel(client)} size="md" />
+                  <div className="min-w-0 space-y-1">
+                  {recordId ? (
+                    // Lien étendu à toute la ligne ; les autres actions passent au-dessus (z-10).
                     <Link
                       to="/coach/clients/$athleteId"
-                      params={{ athleteId: client.athlete_id }}
-                      className="font-display font-bold hover:underline"
+                      params={{ athleteId: recordId }}
+                      className="font-display font-bold outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-3 focus-visible:after:outline-offset-3 focus-visible:after:outline-focus"
                       data-testid="coach-client-detail-link"
                     >
                       {clientLabel(client)}
@@ -465,8 +519,9 @@ export function CoachClientsPage() {
                       ? ` · email envoyé le ${invitedOn}`
                       : ''}
                   </p>
+                  </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 [&_a]:relative [&_a]:z-10 [&_button]:relative [&_button]:z-10">
                   {coachDataSharingLabel(client) ? (
                     <span data-testid="coach-client-sharing">
                       <Pill tone="default">{coachDataSharingLabel(client)}</Pill>
@@ -545,6 +600,7 @@ export function CoachClientsPage() {
                       Archiver
                     </Button>
                   ) : null}
+                  {recordId ? <ChevronRight className="hidden size-4 text-text3 sm:block" aria-hidden /> : null}
                   {client.status === 'archived' ? (
                     <>
                       <Button
@@ -576,6 +632,8 @@ export function CoachClientsPage() {
           })}
         </CardContent>
       </Card>
+
+      {hasActiveClient ? inviteCard : null}
 
       <AlertDialog
         open={pendingAction !== null}
@@ -633,7 +691,7 @@ function ClientsEmptyState({
         type="button"
         variant="tonal"
         size="sm"
-        onClick={() => document.getElementById('clientEmail')?.focus()}
+        onClick={focusInviteEmail}
       >
         <Mail className="size-4" />
         Saisir un email

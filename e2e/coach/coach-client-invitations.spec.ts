@@ -25,12 +25,12 @@ test.describe('coach client invitations', () => {
     const email = `e2e-invite-${Date.now()}@example.test`
     const input = page.getByLabel('Email')
     await input.fill(email)
-    await page.getByRole('button', { name: 'Inviter' }).click()
+    await page.getByRole('button', { name: 'Inviter', exact: true }).click()
     await expect(page.getByText(`Invitation envoyée à ${email}.`)).toBeVisible()
 
     await input.fill(email.toUpperCase())
     await expect(page.getByTestId('invite-duplicate')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Inviter' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Inviter', exact: true })).toBeDisabled()
     await expect(
       page.getByTestId('invite-duplicate').getByRole('button', { name: "Renvoyer l'invitation" }),
     ).toBeVisible()

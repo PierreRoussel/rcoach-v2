@@ -1,7 +1,7 @@
 export const meta = {
   title: 'Inviter un client sur RCoach et gérer vos invitations',
   description: 'Inviter un athlète par email ou par code, relancer une invitation, archiver, restaurer ou supprimer un client depuis la page Clients de l’espace coach.',
-  updatedAt: '2026-12-17',
+  updatedAt: '2026-12-28',
   section: 'clients',
   order: 2,
   screens: [
@@ -15,7 +15,7 @@ export const meta = {
       { name: 'Ouvrir la page Clients', text: 'Dans l’espace coach, ouvrez Clients depuis la barre latérale ou la barre du bas sur mobile.' },
       { name: 'Saisir l’adresse email', text: 'Dans la carte Inviter un client, saisissez l’adresse email de l’athlète puis cliquez sur Inviter.' },
       { name: 'Attendre l’acceptation', text: 'Le client apparaît dans la liste avec le statut En attente. L’athlète reçoit un email pour créer son compte ou se connecter, puis accepte l’invitation sur l’accueil de son app.' },
-      { name: 'Ouvrir sa fiche', text: 'Une fois l’invitation acceptée, le statut passe à Actif et le nom du client devient un lien vers sa fiche.' },
+      { name: 'Ouvrir sa fiche', text: 'Une fois l’invitation acceptée, le statut passe à Actif : touchez la ligne du client pour ouvrir sa fiche.' },
     ],
   },
   faq: [
@@ -43,8 +43,10 @@ Le message **Invitation envoyée à** suivi de l’adresse confirme l’envoi. L
 Chaque ligne de la carte **Liste** affiche un statut :
 
 - **En attente** : l’invitation est partie, l’athlète n’a pas encore répondu. La date d’envoi est indiquée sous l’adresse.
-- **Actif** : l’athlète a accepté. Son nom devient un lien vers sa [fiche client](/help/coach/fiche-client).
+- **Actif** : l’athlète a accepté. Touchez sa ligne pour ouvrir sa [fiche client](/help/coach/fiche-client).
 - **Archivé** : le suivi est en pause, ou l’athlète a quitté le suivi de son côté.
+
+La première ligne, **Mon profil sportif**, ouvre votre propre fiche, si vous vous entraînez aussi avec RCoach.
 
 Pour un client actif, une étiquette indique aussi ce qu’il partage avec vous (par exemple **Santé non partagée** ou **Corps + nutrition partagés**). Le détail est expliqué dans [Données de santé : ce que vos clients partagent](/help/coach/partage-donnees).
 

@@ -1,15 +1,20 @@
+import { useBlocker } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
+import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { FeedbackMessage } from '@/components/ui/feedback-message'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { DisplayExerciseName } from '@/components/workout/DisplayExerciseName'
+import { ExerciseSetsEditor } from '@/components/workout/ExerciseSetsEditor'
 import { Pill } from '@/design-system'
 import {
+  useReplaceCoachPrescriptionSets,
   useUpdateCoachPrescriptionExercise,
-  useUpdateCoachPrescriptionSetTargetRpe,
 } from '@/hooks/useCoachPrescription'
+import { useAthleteLastLoads } from '@/hooks/useAthleteLastLoads'
 import { useExerciseContent } from '@/hooks/useExerciseContent'
 import {
   MAX_COACH_COMMENT_LENGTH,
@@ -18,9 +23,11 @@ import {
 } from '@/lib/coach/prescription-types'
 import { uploadCoachIllustration } from '@/lib/storage/upload-coach-illustration'
 import { useAuth } from '@/lib/nhost/AuthProvider'
-import { isRpeValue } from '@/lib/workout/rpe-values'
+import { prescriptionToPlannedLine } from '@/lib/coach/prescription-sets'
+import { samePlannedSets, type PlannedSet } from '@/lib/schedule/planned-loads'
+import { requestConfirm } from '@/lib/ui/confirm-store'
+import { describeActionError } from '@/lib/ui/query-error'
 import { ambiguousExerciseIds } from '@/lib/workout/exercise-labels'
-import { Input } from '@/components/ui/input'
 
 type CoachPrescriptionEditorProps = {
   prescription: CoachPrescription
@@ -85,8 +92,9 @@ function IllustrationSelector({
         >
           Poster catalogue
         </Button>
-        <Label className="inline-flex cursor-pointer items-center">
-          <Input
+        <Label className="relative inline-flex cursor-pointer items-center">
+          {/* Champ natif : la largeur du composant Input annule `sr-only` et fait déborder la page. */}
+          <input
             type="file"
             accept="image/*"
             className="sr-only"
@@ -107,7 +115,11 @@ export function CoachPrescriptionEditor({
   prescription,
 }: CoachPrescriptionEditorProps) {
   const updateExercise = useUpdateCoachPrescriptionExercise()
-  const updateSetRpe = useUpdateCoachPrescriptionSetTargetRpe()
+  const replaceSets = useReplaceCoachPrescriptionSets()
+  /** Séries modifiées et pas encore enregistrées, par ligne d'exercice. */
+  const [drafts, setDrafts] = useState<Record<string, PlannedSet[]>>({})
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
 
   const lines = useMemo(
     () =>
@@ -117,10 +129,53 @@ export function CoachPrescriptionEditor({
     [prescription.coach_prescription_exercises],
   )
   const ambiguousIds = useMemo(() => ambiguousExerciseIds(lines), [lines])
+  const savedLines = useMemo(() => lines.map(prescriptionToPlannedLine), [lines])
+  const plannedLines = savedLines.map((line, index) => ({
+    ...line,
+    sets: drafts[lines[index]!.id ?? ''] ?? line.sets,
+  }))
+  const lastLoadsFor = useAthleteLastLoads(prescription.athlete_id, savedLines)
+  const dirtyIds = lines.flatMap((line, index) =>
+    line.id && !samePlannedSets(plannedLines[index]!.sets, savedLines[index]!.sets) ? [line.id] : [],
+  )
+
+  async function saveSets() {
+    setSaving(true)
+    setSaveError(null)
+    try {
+      for (const id of dirtyIds) {
+        await replaceSets.mutateAsync({ exerciseLineId: id, sets: drafts[id]! })
+      }
+      // Une série modifiée pendant l'envoi reste à enregistrer.
+      setDrafts((current) =>
+        Object.fromEntries(Object.entries(current).filter(([id, sets]) => sets !== drafts[id])),
+      )
+      toast.success('Séries enregistrées')
+    } catch (error) {
+      setSaveError(describeActionError(error, 'Les séries n’ont pas pu être enregistrées.'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  useBlocker({
+    shouldBlockFn: async ({ current, next }) => {
+      if (dirtyIds.length === 0 || current.pathname === next.pathname) return false
+      const leave = await requestConfirm({
+        title: 'Quitter sans enregistrer ?',
+        description: 'Les séries modifiées de cette prescription seront perdues.',
+        confirmLabel: 'Quitter',
+        cancelLabel: 'Rester',
+        destructive: true,
+      })
+      return !leave
+    },
+    enableBeforeUnload: () => dirtyIds.length > 0,
+  })
 
   return (
     <div className="space-y-4">
-      {lines.map((line) => (
+      {lines.map((line, index) => (
         <Card key={line.id ?? `${line.exercise_id}-${line.sort_order}`} className="rounded-[20px]">
           <CardHeader className="pb-2">
             <CardTitle className="text-base font-bold">
@@ -134,6 +189,19 @@ export function CoachPrescriptionEditor({
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
+            {line.id ? (
+              <div className="max-w-2xl space-y-2">
+                <h3 className="text-sm font-semibold">Séries, répétitions et charges</h3>
+                <ExerciseSetsEditor
+                  line={plannedLines[index]!}
+                  position={index}
+                  withTargetRpe
+                  lastLoads={lastLoadsFor(plannedLines[index]!)}
+                  onChange={(sets) => setDrafts((current) => ({ ...current, [line.id!]: sets }))}
+                />
+              </div>
+            ) : null}
+
             <div className="space-y-2">
               <Label htmlFor={`comment-${line.id}`}>Commentaire coach</Label>
               <Textarea
@@ -171,41 +239,18 @@ export function CoachPrescriptionEditor({
                 }}
               />
             ) : null}
-
-            <div className="space-y-2">
-              <Label>RPE cible par série</Label>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {(line.coach_prescription_sets ?? []).map((set) => (
-                  <div key={set.id ?? set.set_index} className="flex items-center gap-2">
-                    <span className="w-10 text-sm text-text2">S{set.set_index + 1}</span>
-                    <Input
-                      type="number"
-                      step="0.5"
-                      min={6}
-                      max={10}
-                      defaultValue={set.target_rpe ?? ''}
-                      placeholder="—"
-                      className="h-10"
-                      onBlur={(event) => {
-                        if (!set.id) return
-                        const raw = event.target.value.trim()
-                        const parsed = raw === '' ? null : Number(raw)
-                        if (parsed != null && !isRpeValue(parsed)) {
-                          return
-                        }
-                        void updateSetRpe.mutateAsync({
-                          id: set.id,
-                          targetRpe: parsed,
-                        })
-                      }}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
           </CardContent>
         </Card>
       ))}
+
+      {dirtyIds.length > 0 ? (
+        <div className="sticky bottom-[calc(4.5rem+var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))] z-30 -mx-4 space-y-2 bg-background px-4 py-3 md:bottom-0 md:mx-0 md:px-0">
+          {saveError ? <FeedbackMessage variant="error">{saveError}</FeedbackMessage> : null}
+          <Button type="button" variant="pill" className="md:w-auto" disabled={saving} onClick={() => void saveSets()}>
+            {saving ? 'Enregistrement…' : 'Enregistrer les séries'}
+          </Button>
+        </div>
+      ) : null}
     </div>
   )
 }

@@ -55,7 +55,7 @@ type ProgramEditorProps = {
   /** Erreur de validation ou d'API renvoyée par la page. */
   error?: string | null
   onSubmit: (values: ProgramEditorHeaderValues) => void
-  workspace: Omit<ProgramBuilderWorkspaceProps, 'programName' | 'startDate' | 'durationWeeks'>
+  workspace: Omit<ProgramBuilderWorkspaceProps, 'athleteId' | 'programName' | 'startDate' | 'durationWeeks'>
 }
 
 /**
@@ -294,6 +294,7 @@ export function ProgramEditor({
 
       <ProgramBuilderWorkspace
         {...workspace}
+        athleteId={athleteId}
         programName={name.trim() || 'Programme'}
         startDate={startDate}
         durationWeeks={durationWeeks}

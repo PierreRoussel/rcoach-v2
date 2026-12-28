@@ -8,7 +8,7 @@ const account = readLocalCoachTestAccount()
 test.describe('message du coach à ses athlètes', () => {
   test.skip(!account, 'Pas de compte coach local — skip messages coach')
 
-  test('le coach publie un message depuis son dashboard', async ({ page }) => {
+  test('le coach publie un message depuis le fil d’actualité', async ({ page }) => {
     const sent: string[] = []
     // Les messages sont simulés : les autres requêtes partent vers le vrai backend.
     await page.route(NHOST_GRAPHQL_URL, async (route) => {
@@ -31,7 +31,7 @@ test.describe('message du coach à ses athlètes', () => {
 
     await loginWithLocalCoachAccount(page, account!)
     await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
-    await page.goto('/coach')
+    await page.goto('/coach/activity')
 
     const composer = page.getByTestId('coach-post-composer')
     const submit = composer.getByTestId('coach-post-submit')
@@ -94,7 +94,7 @@ test.describe('message du coach à ses athlètes', () => {
 
     await loginWithLocalCoachAccount(page, account!)
     await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
-    await page.goto('/coach')
+    await page.goto('/coach/activity')
 
     const recent = page.getByTestId('coach-post-recent')
     await expect(recent).toContainText('Message E2E à retirer', { timeout: 30_000 })

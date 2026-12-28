@@ -26,8 +26,8 @@ export const CLIENT_MEAL_DAYS = 366
 export const CLIENT_WEIGHT_DAYS = 366
 export const PORTFOLIO_WORKOUT_DAYS = 56
 export const PORTFOLIO_MEAL_DAYS = 35
-const RECENT_SESSIONS_LIMIT = 8
 const NO_PROGRAMS: PortfolioResponse['programs'] = []
+const NO_WORKOUTS: PortfolioResponse['workouts'] = []
 
 export type CoachClientInsightsData = {
   profile: { id: string; display_name: string } | null
@@ -136,18 +136,6 @@ export function useCoachPortfolio() {
     [activeClients, portfolioQuery.data, selfId, myProfile?.display_name],
   )
 
-  // Activité récente dérivée de la même requête (plus de second appel ListClientWorkouts).
-  const recentWorkouts = useMemo(() => {
-    const labels = new Map(activeClients.map((c) => [c.athlete_id!, getClientLabel(c)]))
-    return [...(portfolioQuery.data?.workouts ?? [])]
-      .filter((workout) => labels.has(workout.user_id))
-      .sort((a, b) => b.started_at.localeCompare(a.started_at))
-      .slice(0, RECENT_SESSIONS_LIMIT).map((workout) => ({
-      ...workout,
-      user: { id: workout.user_id, display_name: labels.get(workout.user_id) ?? 'Client' },
-    }))
-  }, [activeClients, portfolioQuery.data])
-
   // « Qui a besoin de vous » : mêmes données, aucune requête supplémentaire.
   const watchlist = useMemo(
     () =>
@@ -162,7 +150,6 @@ export function useCoachPortfolio() {
 
   return {
     clients: clientsQuery.data ?? [],
-    recentWorkouts,
     watchlist,
     refetch: () => {
       void clientsQuery.refetch()
@@ -172,6 +159,7 @@ export function useCoachPortfolio() {
     rows,
     /** Programmes datés des clients (séances prévues), même requête que la watchlist. */
     programs: portfolioQuery.data?.programs ?? NO_PROGRAMS,
+    workouts: portfolioQuery.data?.workouts ?? NO_WORKOUTS,
     selfId,
     isLoading: clientsQuery.isLoading || portfolioQuery.isLoading,
     error: clientsQuery.error ?? portfolioQuery.error ?? null,
