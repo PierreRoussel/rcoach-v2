@@ -17,8 +17,9 @@ Constat du 28/12/2026 sur `feat/materiel-rack-plafond` (PR 80). Conventions : vo
 | SPEC-AFF-005 | Liens avec le reste de RCoach | P1 | à faire |
 | SPEC-AFF-006 | Accessibilité et poids de page | P1 | partiel |
 | SPEC-AFF-007 | Mesure | P2 | à faire |
-| SPEC-AFF-008 | Entretien | P2 | à faire |
-| SPEC-AFF-009 | Règles pour toute nouvelle page matériel | P1 | à faire |
+| SPEC-AFF-008 | Entretien | P2 | partiel |
+| SPEC-AFF-009 | Règles pour toute nouvelle page matériel | P1 | partiel |
+| SPEC-AFF-010 | Calculateur haltères réglables | P1 | partiel |
 
 ## 1. Page rack
 
@@ -63,7 +64,7 @@ Constat du 28/12/2026 sur `feat/materiel-rack-plafond` (PR 80). Conventions : vo
   - [x] Un lien rémunéré porte `rel="sponsored nofollow noopener"` et la mention « lien affilié » à côté du lien.
   - [x] Une mention « Publicité » apparaît en haut de page dès qu'un lien est affilié, et seulement dans ce cas (testé).
   - [x] L'ordre suit la hauteur des racks. La commission n'intervient ni dans l'ordre, ni dans le calcul.
-  - [ ] Le build échoue si `liens.json` cite un identifiant inconnu ou une adresse qui n'est pas en `https`.
+  - [x] Le build échoue si `liens.json` cite un identifiant inconnu ou une adresse qui n'est pas en `https` (`src/lib/seo/materiel-halteres.test.ts`).
   - [ ] Le lien mène au modèle exact cité, contrôlé à la main à chaque ajout.
   - [ ] Aucun prix n'est écrit en dur : il devient faux sans prévenir.
   - [ ] ⚖️ À valider par un juriste / DPO : obligations d'un site qui compare des produits (critères de classement, rémunérations) et mentions légales.
@@ -121,9 +122,9 @@ Constat du 28/12/2026 sur `feat/materiel-rack-plafond` (PR 80). Conventions : vo
 
 ### SPEC-AFF-008 — Entretien
 
-- **Priorité** : P2 | **Statut** : à faire
+- **Priorité** : P2 | **Statut** : partiel
 - **Critères d'acceptation** :
-  - [ ] `public/materiel/` est identique à ce que produit `node scripts/materiel/build.cjs` : un test le vérifie, pour qu'aucune page générée ne soit modifiée à la main.
+  - [x] `public/materiel/` est identique à ce que produit `node scripts/materiel/build.cjs` : un test le vérifie (`src/lib/seo/materiel-halteres.test.ts`), pour qu'aucune page générée ne soit modifiée à la main.
   - [ ] La date affichée vient des données, pas d'une constante du script.
   - [ ] Vérification des fiches et des liens tous les trois mois, à la main.
 
@@ -131,7 +132,7 @@ Constat du 28/12/2026 sur `feat/materiel-rack-plafond` (PR 80). Conventions : vo
 
 ### SPEC-AFF-009 — Règles pour toute nouvelle page matériel
 
-- **Priorité** : P1 | **Statut** : à faire
+- **Priorité** : P1 | **Statut** : partiel — première application : SPEC-AFF-010
 - **Une page n'est créée que si** :
   1. elle répond à une question que se pose une personne qui s'entraîne ;
   2. un calcul ou un croisement de données apporte une réponse absente des fiches produits ;
@@ -144,16 +145,41 @@ Constat du 28/12/2026 sur `feat/materiel-rack-plafond` (PR 80). Conventions : vo
   - tout ciblage à partir des données de santé ou d'entraînement d'un utilisateur.
 - **Critères d'acceptation** :
   - [ ] Mêmes exigences que SPEC-AFF-002 à SPEC-AFF-006.
-  - [ ] Test unitaire du calcul et parcours e2e dans la même PR.
+  - [x] Test unitaire du calcul et parcours e2e dans la même PR.
   - [ ] Une seule nouvelle page à la fois, relue avant la suivante.
 
-**Candidats à étudier** :
+**Candidats étudiés le 28/12/2026** :
 
-| Question | Apport propre à RCoach | Risque |
-|----------|------------------------|--------|
-| Quels haltères réglables pour continuer à progresser ? | Calculer les paliers de charge disponibles et le saut en pourcentage d'un palier à l'autre, lié à la surcharge progressive | Paliers réels parfois mal documentés |
-| Combien de disques acheter pour mes charges ? | Charges possibles avec un jeu de disques donné, et charges manquantes | Panier faible |
-| Quelle montre pour suivre ses séances ? | Croiser versions de Wear OS et besoins de l'app montre | Compatibilité à tester avant de l'affirmer |
+| Question | Décision | Raison |
+|----------|----------|--------|
+| Quels haltères réglables pour continuer à progresser ? | Retenu, SPEC-AFF-010 | Paliers publiés par les fabricants ; les comparatifs trouvés donnent la charge maximale, pas le saut en pourcentage |
+| Combien de disques acheter pour mes charges ? | Écarté | Panier faible, et des calculateurs de disques existent déjà en français |
+| Quelle montre pour suivre ses séances ? | Écarté | Aucune montre réelle testée avec l'application (SPEC-WEAR-001) : la compatibilité serait une supposition |
+
+### SPEC-AFF-010 — Calculateur haltères réglables
+
+- **Priorité** : P1 | **Statut** : partiel — `scripts/materiel/halteres.cjs`, `scripts/materiel/halteres-calc.cjs`, `scripts/materiel/halteres.json` (6 modèles), `public/materiel/halteres-reglables.html`
+- **Description** : à partir de la charge actuelle par haltère et d'une fourchette de répétitions, la page donne pour chaque modèle le palier suivant, le saut en pourcentage et les répétitions à atteindre avant de monter. Adresse : `/materiel/halteres-reglables`.
+- **Règles de calcul** (charges en kg, par haltère) :
+
+  | Résultat | Formule |
+  |----------|---------|
+  | Palier actuel | palier le plus proche de la charge saisie |
+  | Saut | palier suivant / palier actuel − 1 |
+  | Répétitions à atteindre | 30 × (palier suivant / palier actuel × (1 + bas de fourchette / 30) − 1), arrondi au-dessus (formule d'Epley, déjà utilisée dans l'application) |
+  | Verdict | « Passe » jusqu'au haut de la fourchette, « Passe à N répétitions » jusqu'à 2 de plus, « Grand saut » au-delà |
+
+- Les modèles conçus en livres (BowFlex, PowerBlock) sont calculés en livres : les kilos de la molette sont arrondis et faussent le saut (27 % affichés pour 20 % réels entre 11 et 14 kg).
+- **Critères d'acceptation** :
+  - [x] Calcul, bornes des données, source et date de vérification testés (`src/lib/seo/materiel-halteres.test.ts`).
+  - [x] Tableaux, échelle des paliers et réponses présents dans le HTML sans JavaScript (`e2e/public/materiel-halteres.spec.ts`).
+  - [x] Parcours bureau et mobile, audit axe-core WCAG 2.1 AA sans violation, aucun débordement horizontal (même e2e).
+  - [x] Aucun prix. La mention « Publicité » n'apparaît que si un lien de cette page est affilié (testé).
+  - [x] Un lien vers la page rack et inverse, un seul bloc RCoach après la réponse.
+  - [ ] Relire à la main la fiche Tunturi Rapid et les listes en livres de BowFlex et PowerBlock : lues dans des extraits de recherche, pas sur la page complète.
+  - [ ] Ironmaster Quick-Lock : à ajouter si le fabricant publie la liste complète des paliers.
+  - [ ] Seuil de 2 répétitions au-dessus de la fourchette : choix de RCoach inspiré de l'ACSM (2009), à relire avec les recommandations de 2026.
+  - [ ] Image de partage, entrée dans `/outils` et `llms.txt` : mêmes restes que SPEC-AFF-004 et SPEC-AFF-005.
 
 ## 3. Mise en ligne
 
