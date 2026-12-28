@@ -37,7 +37,7 @@ async function mockCommunityFoodSearch(page: Page) {
       await route.fulfill({ json: { data: { foods: [communityFood] } } })
       return
     }
-    await route.continue()
+    await route.fallback()
   })
   // Pas d'appel OFF live réel pendant le test.
   await page.route(/openfoodfacts\.org|\/api\/off/, (route) =>

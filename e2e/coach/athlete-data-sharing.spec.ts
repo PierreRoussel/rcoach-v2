@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 import { loginWithLocalCoachAccount, readLocalCoachTestAccount } from '../helpers/auth'
-import { forceCoachClientSharing } from '../helpers/coach-sharing'
+import { mockCoachPortfolio, PORTFOLIO_CLIENT } from '../helpers/coach-portfolio'
 import { dismissAccountDialogs, prepareStablePage } from '../helpers/stable'
 
 /**
@@ -68,9 +68,11 @@ test.describe('partage des données de santé avec le coach', () => {
   })
 
   test('sans partage, la fiche coach masque poids, diète et maintien', async ({ page }) => {
-    const activeAthleteIds = await forceCoachClientSharing(page, {
-      share_body_metrics: false,
-      share_nutrition: false,
+    await mockCoachPortfolio(page, {
+      client: {
+        share_body_metrics: false,
+        share_nutrition: false,
+      },
     })
     await prepareStablePage(page)
     await loginWithLocalCoachAccount(page, account!)
@@ -80,10 +82,9 @@ test.describe('partage des données de santé avec le coach', () => {
 
     await expect(page.getByRole('heading', { name: 'Clients' })).toBeVisible()
     await expect(page.getByTestId('coach-client-row').first()).toBeVisible()
-    test.skip(activeAthleteIds.length === 0, 'Aucun client actif sur le compte coach')
     await expect(page.getByTestId('coach-client-sharing').first()).toHaveText('Santé non partagée')
 
-    await page.goto(`/coach/clients/${activeAthleteIds[0]}`)
+    await page.goto(`/coach/clients/${PORTFOLIO_CLIENT.athleteId}`)
     await expect(page.getByTestId('client-tile-adherence')).toBeVisible()
     for (const tile of ['diet', 'weight', 'maintenance']) {
       await expect(page.getByTestId(`client-tile-${tile}-not-shared`)).toContainText('Non partagé par l’athlète')
@@ -92,9 +93,11 @@ test.describe('partage des données de santé avec le coach', () => {
   })
 
   test('le cockpit prévient le coach et la fiche permet de demander le partage', async ({ page }) => {
-    const activeAthleteIds = await forceCoachClientSharing(page, {
-      share_body_metrics: false,
-      share_nutrition: false,
+    await mockCoachPortfolio(page, {
+      client: {
+        share_body_metrics: false,
+        share_nutrition: false,
+      },
     })
     const requests: Array<{ action: string; clientId?: string }> = []
     await page.route(/\/v1\/coach-invite-respond$/, async (route) => {
@@ -121,10 +124,6 @@ test.describe('partage des données de santé avec le coach', () => {
     await dismissAccountDialogs(page)
 
     const notice = page.getByTestId('coach-sharing-notice')
-    test.skip(
-      !(await notice.isVisible({ timeout: 15_000 }).catch(() => false)),
-      'Aucun client actif sur le compte coach',
-    )
     await expect(notice.getByTestId('coach-sharing-notice-count')).toContainText('0 client sur')
     if ((page.viewportSize()?.width ?? 1280) < 640) {
       // Mobile : le bouton passe sous le texte (pas de colonne de texte écrasée) et la
@@ -142,7 +141,7 @@ test.describe('partage des données de santé avec le coach', () => {
     await expect(page.getByRole('heading', { name: 'Tableau de bord', exact: true })).toBeVisible()
     await expect(page.getByTestId('coach-sharing-notice')).toHaveCount(0)
 
-    await page.goto(`/coach/clients/${activeAthleteIds[0]}`)
+    await page.goto(`/coach/clients/${PORTFOLIO_CLIENT.athleteId}`)
     const card = page.getByTestId('client-sharing-request')
     await expect(card).toContainText('Non partagé par l’athlète : poids, mensurations et nutrition')
     await expect(card).toContainText('Social › Mon cercle › Mon coach')
@@ -154,18 +153,19 @@ test.describe('partage des données de santé avec le coach', () => {
   })
 
   test('une demande récente bloque la relance pendant 7 jours', async ({ page }) => {
-    const activeAthleteIds = await forceCoachClientSharing(page, {
-      share_body_metrics: true,
-      share_nutrition: false,
-      sharing_requested_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+    await mockCoachPortfolio(page, {
+      client: {
+        share_body_metrics: true,
+        share_nutrition: false,
+        sharing_requested_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+      },
     })
     await loginWithLocalCoachAccount(page, account!)
     await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
     await page.goto('/coach/clients')
     await expect(page.getByTestId('coach-client-row').first()).toBeVisible()
-    test.skip(activeAthleteIds.length === 0, 'Aucun client actif sur le compte coach')
 
-    await page.goto(`/coach/clients/${activeAthleteIds[0]}`)
+    await page.goto(`/coach/clients/${PORTFOLIO_CLIENT.athleteId}`)
     const card = page.getByTestId('client-sharing-request')
     await expect(card).toContainText('Non partagé par l’athlète : nutrition')
     await expect(card).toContainText('relance possible le')

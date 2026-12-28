@@ -38,7 +38,7 @@ test.describe('exercise catalog SEO', () => {
         return
       }
 
-      await route.continue()
+      await route.fallback()
     })
   })
 
@@ -161,7 +161,7 @@ test.describe('exercise sheet enrichment', () => {
         return
       }
 
-      await route.continue()
+      await route.fallback()
     })
   })
 

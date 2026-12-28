@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 import { loginWithLocalCoachAccount, readLocalCoachTestAccount } from '../helpers/auth'
+import { mockCoachPortfolio, PORTFOLIO_CLIENT } from '../helpers/coach-portfolio'
 
 const coachAccount = readLocalCoachTestAccount()
 
@@ -8,11 +9,13 @@ test.describe('fiche client : identité et facturation', () => {
   test('le coach complète l’identité et suit une échéance', async ({ page }) => {
     test.skip(!coachAccount, 'Pas de compte coach dans .local/test-account.md')
 
+    // Client simulé : ni la fiche ni la facturation ne sont écrites en base.
+    const mutations = await mockCoachPortfolio(page)
     await loginWithLocalCoachAccount(page, coachAccount!)
     await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
     await page.goto('/coach')
-    const firstClient = page.locator('a[href^="/coach/clients/"]').first()
-    test.skip((await firstClient.count()) === 0, 'Aucun client actif sur le compte coach de test')
+    // La ligne « Moi-même » (profil sportif du coach) n'a ni identité ni facturation.
+    const firstClient = page.getByTestId('coach-portfolio-row').filter({ hasText: PORTFOLIO_CLIENT.name })
     await firstClient.click()
 
     const identity = page.getByTestId('client-tile-identity')
@@ -38,5 +41,20 @@ test.describe('fiche client : identité et facturation', () => {
     page.once('dialog', (d) => void d.accept())
     await row.getByRole('button', { name: `Supprimer ${label}` }).click()
     await expect(row).toHaveCount(0)
+
+    const [identityUpdate, insert, paid, removed] = mutations.filter((m) => /CoachClient(Identity|Charge)$/.test(m.name))
+    expect(identityUpdate).toMatchObject({
+      name: 'UpdateCoachClientIdentity',
+      variables: { id: PORTFOLIO_CLIENT.relationId, set: { phone: '06 12 34 56 78', birth_date: '1990-05-12' } },
+    })
+    expect(insert).toMatchObject({
+      name: 'InsertCoachClientCharge',
+      variables: { object: { coach_client_id: PORTFOLIO_CLIENT.relationId, label, amount_cents: 4500, paid_at: null } },
+    })
+    expect(paid).toMatchObject({
+      name: 'UpdateCoachClientCharge',
+      variables: { set: { paid_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) } },
+    })
+    expect(removed?.name).toBe('DeleteCoachClientCharge')
   })
 })

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { loginWithLocalCoachAccount, readLocalCoachTestAccount } from '../helpers/auth'
+import { mockCoachPortfolio } from '../helpers/coach-portfolio'
 import { NHOST_GRAPHQL_URL } from '../helpers/stable'
 
 const coachAccount = readLocalCoachTestAccount()
@@ -14,6 +15,7 @@ test.describe('liste clients coach — UX', () => {
 
   test('Entrée envoie l’invitation et le code se copie en un tap', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await mockCoachPortfolio(page)
     // Jamais de vrai email depuis l'e2e.
     await page.route(/\/v1\/coach-invite$/, (route) =>
       route.fulfill({ status: 200, json: { ok: true, sentAt: new Date().toISOString() } }),
@@ -47,6 +49,7 @@ test.describe('liste clients coach — UX', () => {
   })
 
   test('archiver depuis la liste demande confirmation', async ({ page }) => {
+    const mutations = await mockCoachPortfolio(page)
     await loginWithLocalCoachAccount(page, coachAccount!)
     await page.waitForURL(/\/(app|coach)(\/|$)/, { timeout: 45_000 })
     await page.goto('/coach/clients')
@@ -55,22 +58,20 @@ test.describe('liste clients coach — UX', () => {
       .getByTestId('coach-client-row')
       .filter({ has: page.getByTestId('coach-client-detail-link') })
       .first()
-    await expect(page.getByTestId('coach-client-row').first().or(page.getByTestId('coach-clients-empty'))).toBeVisible({
-      timeout: 30_000,
-    })
-    test.skip((await activeRow.count()) === 0, 'Aucun client actif sur le compte coach')
+    await expect(activeRow).toBeVisible({ timeout: 30_000 })
 
     const name = (await activeRow.getByTestId('coach-client-detail-link').innerText()).trim()
     await activeRow.getByRole('button', { name: 'Archiver' }).click()
     const dialog = page.getByRole('alertdialog')
     await expect(dialog).toContainText(`Archiver ${name} ?`)
     await expect(dialog).toContainText('programme en cours sera clôturé')
-    // On renonce : rien n'est archivé (données du compte de test préservées).
+    // On renonce : rien n'est archivé (ni mutation envoyée).
     await dialog.getByRole('button', { name: 'Retour' }).click()
     await expect(dialog).toHaveCount(0)
     await expect(
       page.getByTestId('coach-client-row').filter({ hasText: name }).getByRole('button', { name: 'Archiver' }),
     ).toBeVisible()
+    expect(mutations.filter((m) => m.name === 'UpdateCoachClientStatus')).toEqual([])
   })
 
   test('recherche dans la liste à partir de quelques clients', async ({ page }) => {

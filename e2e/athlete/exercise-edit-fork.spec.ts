@@ -47,7 +47,7 @@ test.describe('catalogue exercices : modifier un exercice public', () => {
         })
         return
       }
-      await route.continue()
+      await route.fallback()
     })
 
     await loginWithLocalAccount(page, account!)
@@ -81,7 +81,7 @@ test.describe('catalogue exercices : modifier un exercice public', () => {
         })
         return
       }
-      await route.continue()
+      await route.fallback()
     })
 
     await loginWithLocalAccount(page, account!)
