@@ -9,6 +9,7 @@ import {
   adaptiveCooldownUntil,
   adaptiveMaxStepKcal,
   computeAdaptiveCalorieTarget,
+  expectedWeeklyChangeLabel,
   formatWeeklyKg,
   readAdaptiveDecision,
   writeAdaptiveDecision,
@@ -293,5 +294,14 @@ describe('formatWeeklyKg', () => {
     expect(formatWeeklyKg(-0.5)).toBe('−0,5 kg/sem')
     expect(formatWeeklyKg(0.25)).toBe('+0,25 kg/sem')
     expect(formatWeeklyKg(0.01)).toBe('stable')
+  })
+})
+
+describe('expectedWeeklyChangeLabel', () => {
+  it('traduit une cible en variation de poids par semaine, arrondie à 100 g', () => {
+    expect(expectedWeeklyChangeLabel(2890, 2050)).toBe('≈\u00a0−0,8\u00a0kg/sem')
+    expect(expectedWeeklyChangeLabel(2550, 2000)).toBe('≈\u00a0−0,5\u00a0kg/sem')
+    expect(expectedWeeklyChangeLabel(2550, 2880)).toBe('≈\u00a0+0,3\u00a0kg/sem')
+    expect(expectedWeeklyChangeLabel(2550, 2520)).toBe('≈\u00a0stable')
   })
 })

@@ -9,7 +9,11 @@ import { EstimateNotice, Pill } from '@/design-system'
 import { useAdaptiveDecision } from '@/hooks/useAdaptiveDecision'
 import { useCountUp } from '@/hooks/useCountUp'
 import { trackEvent } from '@/lib/analytics/track-event'
-import { formatWeeklyKg, goalRateLabel } from '@/lib/goals/adaptive-calorie-target'
+import {
+  expectedWeeklyChangeLabel,
+  formatWeeklyKg,
+  goalRateLabel,
+} from '@/lib/goals/adaptive-calorie-target'
 import {
   METABOLISM_MIN_CHANGE_KCAL,
   type MetabolismInsight,
@@ -129,6 +133,7 @@ function EstimateSlide({ insight }: { insight: MetabolismInsight }) {
 function TargetSlide({ insight, onClose }: MetabolismInsightOverlayProps) {
   const { accept, isPending } = useAdaptiveDecision()
   const suggests = insight.hasGoal && insight.status === 'suggest'
+  const { maintenance } = insight.observation
 
   async function handleAccept() {
     if (await accept(insight.suggestedCalories)) {
@@ -175,18 +180,27 @@ function TargetSlide({ insight, onClose }: MetabolismInsightOverlayProps) {
 
       <div className="rounded-[20px] bg-surface p-5" data-testid="metabolism-insight-target">
         {suggests ? (
-          <div className="flex items-center justify-center gap-4 tabular-nums">
+          <div className="flex items-end justify-center gap-4 tabular-nums">
             <div>
               <p className="text-xs text-text2">Aujourd’hui</p>
               <p className="font-display text-xl font-bold text-text2">
                 {formatCalories(insight.currentCalories)}
               </p>
+              <p className="mt-1 text-sm text-text2">
+                {expectedWeeklyChangeLabel(maintenance, insight.currentCalories)}
+              </p>
             </div>
-            <ArrowRight className="size-5 text-text3" aria-hidden />
+            <ArrowRight className="mb-7 size-5 text-text3" aria-hidden />
             <div>
               <p className="text-xs text-text2">Proposé</p>
               <p className="font-display text-4xl font-black text-brand-accent">
                 {formatCalories(insight.suggestedCalories)}
+              </p>
+              <p
+                className="mt-1 text-sm font-semibold text-foreground"
+                data-testid="metabolism-insight-expected-change"
+              >
+                {expectedWeeklyChangeLabel(maintenance, insight.suggestedCalories)}
               </p>
             </div>
           </div>
@@ -195,7 +209,11 @@ function TargetSlide({ insight, onClose }: MetabolismInsightOverlayProps) {
             {formatCalories(insight.currentCalories)}
           </p>
         )}
-        <p className="mt-2 text-sm text-text2">kcal par jour</p>
+        <p className="mt-2 text-xs text-text2">
+          {suggests
+            ? 'kcal par jour et variation de poids estimée par semaine'
+            : `kcal par jour, soit ${expectedWeeklyChangeLabel(maintenance, insight.currentCalories)}`}
+        </p>
       </div>
 
       {suggests ? (

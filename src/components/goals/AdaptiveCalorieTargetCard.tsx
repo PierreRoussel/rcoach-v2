@@ -25,6 +25,7 @@ import {
   adaptiveCooldownUntil,
   adaptiveGoalType,
   computeAdaptiveCalorieTarget,
+  expectedWeeklyChangeLabel,
   formatWeeklyKg,
   goalRateLabel,
   type AdaptiveCalorieTarget,
@@ -274,6 +275,14 @@ export function AdaptiveCalorieTargetCard({
             </span>{' '}
             par jour au lieu de {kcal(currentCalories)} ({result.delta > 0 ? '+' : '−'}
             {formatCalories(Math.abs(result.delta))} kcal).
+          </p>
+          <p>
+            Variation de poids estimée avec cette cible :{' '}
+            <span className="font-semibold tabular-nums">
+              {expectedWeeklyChangeLabel(observation.maintenance, result.suggestedCalories)}
+            </span>
+            , contre {expectedWeeklyChangeLabel(observation.maintenance, currentCalories)} avec
+            l’actuelle.
           </p>
           <AdaptiveProposalNotes proposal={result} />
           <div className="flex flex-col gap-2 sm:flex-row">

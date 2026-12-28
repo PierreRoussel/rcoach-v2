@@ -381,5 +381,6 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
 - **Critères d'acceptation** :
   - [x] Une pesée qui rend l'estimation possible ouvre l'annonce ; accepter enregistre la cible et met la carte « Ajuster mon objectif » en pause (`e2e/athlete/metabolism-announcement.spec.ts`).
   - [x] « Plus tard » ne change rien, et l'annonce ne revient pas au rechargement.
+  - [x] La variation de poids estimée par semaine est affichée pour la cible actuelle et la cible proposée, dans l'annonce et dans la carte : (cible − dépense) × 7 / 7 700, arrondie à 100 g.
   - [x] Sans objectif de poids, l'estimation est annoncée sans proposer de cible.
   - [x] Objectif de poids atteint : la cible proposée vise le maintien, dans l'annonce comme dans la carte (`metabolism-announcement.test.ts`).

@@ -46,6 +46,8 @@ test.describe('annonce du métabolisme estimé', () => {
     await overlay.getByRole('button', { name: 'Suivant' }).click()
     await expect(overlay.getByRole('heading', { name: 'On ajuste votre objectif ?' })).toBeInViewport()
     await expect(overlay.getByTestId('metabolism-insight-target')).toContainText(/1\s900/)
+    // 2 050 kcal pour une dépense d'environ 2 890 : −0,8 kg par semaine.
+    await expect(overlay.getByTestId('metabolism-insight-expected-change')).toHaveText(/−0,8\skg\/sem/)
     const accept = overlay.getByRole('button', { name: /Passer à .*kcal/ })
     await expect(accept).toBeInViewport({ ratio: 1 })
     await page.waitForTimeout(700)
