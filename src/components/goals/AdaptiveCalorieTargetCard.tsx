@@ -2,9 +2,9 @@ import { Link } from '@tanstack/react-router'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { Crown, Gauge } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { toast } from 'sonner'
+import { useMemo } from 'react'
 
+import { AdaptiveProposalNotes } from '@/components/goals/AdaptiveProposalNotes'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -16,25 +16,21 @@ import {
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Pill } from '@/design-system'
-import { useMyCoaches } from '@/hooks/useCoachInvitations'
+import { useAdaptiveDecision } from '@/hooks/useAdaptiveDecision'
 import { useNutritionLogHistory } from '@/hooks/useNutritionStreak'
-import { useUpsertNutritionSettings } from '@/hooks/useNutritionSettings'
 import { useSubscriptionSummary } from '@/hooks/useSubscription'
 import { useUserMeasurements } from '@/hooks/useUserMeasurements'
 import {
-  ADAPTIVE_MAX_STEP_KCAL,
   ADAPTIVE_WINDOW_DAYS,
   adaptiveCooldownUntil,
+  adaptiveGoalType,
   computeAdaptiveCalorieTarget,
   formatWeeklyKg,
-  readAdaptiveDecision,
-  writeAdaptiveDecision,
+  goalRateLabel,
   type AdaptiveCalorieTarget,
-  type AdaptiveDecision,
 } from '@/lib/goals/adaptive-calorie-target'
 import type { WeightGoal } from '@/lib/goals/weight-goal'
 import { countLabel } from '@/lib/i18n/plural'
-import { useAuth } from '@/lib/nhost/AuthProvider'
 import { TDEE_CONFIDENCE_LABELS, type WeighInEntry } from '@/lib/nutrition/adaptive-tdee'
 import { addDays, toDateKey } from '@/lib/nutrition/dates'
 import { formatCalories } from '@/lib/nutrition/nutrient-math'
@@ -50,10 +46,6 @@ type AdaptiveCalorieTargetCardProps = {
 
 function kcal(value: number) {
   return `${formatCalories(value)}\u00a0kcal`
-}
-
-function goalRateLabel(rateKg: number) {
-  return rateKg === 0 ? 'maintien du poids' : formatWeeklyKg(rateKg)
 }
 
 function weightTrendSentence(weeklyChangeKg: number) {
@@ -163,10 +155,8 @@ export function AdaptiveCalorieTargetCard({
   weightEntries,
   nutritionSettings,
 }: AdaptiveCalorieTargetCardProps) {
-  const { user } = useAuth()
   const { isPremium, isLoading: subscriptionLoading } = useSubscriptionSummary()
-  const { data: coaches = [] } = useMyCoaches()
-  const upsertNutrition = useUpsertNutritionSettings()
+  const { decision, accept, dismiss, isPending } = useAdaptiveDecision()
   const { data: measurements } = useUserMeasurements()
   const sex = measurements?.sex ?? null
   const currentCalories = nutritionSettings.daily_calorie_target
@@ -175,10 +165,7 @@ export function AdaptiveCalorieTargetCard({
   const from = addDays(today, -(ADAPTIVE_WINDOW_DAYS - 1))
   const history = useNutritionLogHistory(from, today, currentCalories, isPremium)
 
-  const [decision, setDecision] = useState<AdaptiveDecision | null>(() =>
-    user?.id ? readAdaptiveDecision(user.id) : null,
-  )
-
+  const goalType = adaptiveGoalType(goal)
   const result = useMemo(
     () =>
       history.data
@@ -186,12 +173,12 @@ export function AdaptiveCalorieTargetCard({
             meals: history.data,
             weights: weightEntries,
             currentCalories,
-            goalType: goal.goal_type,
+            goalType,
             sex,
             currentWeightKg: goal.current_weight_kg,
           })
         : null,
-    [currentCalories, goal.goal_type, goal.current_weight_kg, history.data, sex, weightEntries],
+    [currentCalories, goalType, goal.current_weight_kg, history.data, sex, weightEntries],
   )
 
   if (subscriptionLoading) return null
@@ -264,21 +251,6 @@ export function AdaptiveCalorieTargetCard({
   const { observation } = result
   const explanation = `Ces ${Math.round(observation.windowDays / 7)} dernières semaines, vous avez mangé en moyenne ${kcal(observation.avgIntake)} par jour et ${weightTrendSentence(observation.weeklyChangeKg)} : votre dépense estimée est de ${kcal(observation.maintenance)} par jour.`
 
-  async function decide(next: AdaptiveDecision['decision']) {
-    if (!user?.id || result?.status !== 'suggest') return
-    if (next === 'accepted') {
-      try {
-        await upsertNutrition.mutateAsync({ daily_calorie_target: result.suggestedCalories })
-      } catch {
-        toast.error('Objectif non enregistré. Réessayez.')
-        return
-      }
-      toast(`Objectif calorique : ${kcal(result.suggestedCalories)} par jour`, { duration: 3000 })
-    }
-    writeAdaptiveDecision(user.id, next)
-    setDecision(readAdaptiveDecision(user.id))
-  }
-
   return (
     <CardShell>
       <div className="flex flex-wrap gap-2">
@@ -303,34 +275,14 @@ export function AdaptiveCalorieTargetCard({
             par jour au lieu de {kcal(currentCalories)} ({result.delta > 0 ? '+' : '−'}
             {formatCalories(Math.abs(result.delta))} kcal).
           </p>
-          {result.capped ? (
-            <p className="text-xs text-muted-foreground">
-              Chaque ajustement est limité (au plus {ADAPTIVE_MAX_STEP_KCAL} kcal ou 10 % par
-              semaine) : la cible visée est d’environ {kcal(result.idealCalories)}.
-            </p>
-          ) : null}
-          {result.floored ? (
-            <p className="text-xs text-muted-foreground">
-              RCoach ne propose jamais moins de {kcal(result.floorKcal)} par jour.
-            </p>
-          ) : null}
-          {observation.confidence === 'low' ? (
-            <p className="text-xs text-muted-foreground">
-              Estimation peu fiable : des pesées plus régulières l’affineront.
-            </p>
-          ) : null}
-          {coaches.length > 0 ? (
-            <p className="text-xs text-muted-foreground">
-              Vous êtes suivi par un coach : parlez-lui de cette proposition avant de l’accepter.
-            </p>
-          ) : null}
+          <AdaptiveProposalNotes proposal={result} />
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button
               type="button"
               variant="pill"
               className="sm:flex-1"
-              disabled={upsertNutrition.isPending}
-              onClick={() => void decide('accepted')}
+              disabled={isPending}
+              onClick={() => void accept(result.suggestedCalories)}
             >
               Accepter {kcal(result.suggestedCalories)}
             </Button>
@@ -338,8 +290,8 @@ export function AdaptiveCalorieTargetCard({
               type="button"
               variant="soft"
               className="sm:flex-1"
-              disabled={upsertNutrition.isPending}
-              onClick={() => void decide('dismissed')}
+              disabled={isPending}
+              onClick={dismiss}
             >
               Ignorer
             </Button>

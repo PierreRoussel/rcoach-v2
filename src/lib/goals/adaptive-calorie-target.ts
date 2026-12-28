@@ -10,7 +10,7 @@ import {
 import { boundWeeklyRateKg, calorieFloorForSex } from '@/lib/nutrition/health-guards'
 import type { NutritionGoal, NutritionSex } from '@/lib/nutrition/types'
 
-import { CALORIE_SUGGESTION_THRESHOLD } from './weight-goal'
+import { CALORIE_SUGGESTION_THRESHOLD, isWeightGoalReached, type WeightGoal } from './weight-goal'
 
 /**
  * Objectif calorique adaptatif (athlète) : à partir de la dépense observée
@@ -41,6 +41,13 @@ export const ADAPTIVE_GOAL_WEEKLY_RATE_KG: Record<NutritionGoal, number> = {
   lose: -0.5,
   maintain: 0,
   gain: 0.25,
+}
+
+/** Objectif atteint : on vise le maintien, plus la perte ou la prise. */
+export function adaptiveGoalType(
+  goal: Pick<WeightGoal, 'goal_type' | 'current_weight_kg' | 'target_weight_kg'>,
+): NutritionGoal {
+  return goal.goal_type !== 'maintain' && isWeightGoalReached(goal) ? 'maintain' : goal.goal_type
 }
 
 export type AdaptiveObservation = {
@@ -252,4 +259,9 @@ export function formatWeeklyKg(value: number) {
   if (Math.abs(rounded) < 0.05) return 'stable'
   const sign = rounded > 0 ? '+' : '−'
   return `${sign}${Math.abs(rounded).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} kg/sem`
+}
+
+/** « maintien du poids » ou « −0,5 kg/sem ». */
+export function goalRateLabel(rateKg: number) {
+  return rateKg === 0 ? 'maintien du poids' : formatWeeklyKg(rateKg)
 }

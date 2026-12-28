@@ -351,3 +351,20 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
   - [x] La réponse sur les reps restantes enregistre le RPE de la série et met l'estimation à jour (`e2e/athlete/bodyweight-stats.spec.ts`).
   - [x] Un record de reps, de lest ou de durée apparaît au récapitulatif ; les badges ne changent pas (`personal-records.test.ts`).
   - [x] Le coach voit les records de reps, jamais l'estimation tirée du lest (`client-weekly-review.test.ts`).
+
+### SPEC-ATH-026 — Annonce du métabolisme estimé
+
+- **Priorité** : P1 | **Statut** : fait
+  - Déclenchement : `src/lib/goals/metabolism-announcement.ts`, `src/components/goals/MetabolismInsightAnnouncer.tsx` (monté dans `src/routes/app/route.tsx`)
+  - Écran : `src/components/goals/MetabolismInsightOverlay.tsx` ; décision partagée avec la carte de SPEC-ATH-015 : `src/hooks/useAdaptiveDecision.ts`
+- **Description** : dès que le journal et les pesées suffisent, le plus souvent juste après une pesée, l'app annonce en plein écran la dépense quotidienne estimée, puis propose la nouvelle cible calorique. Calcul, seuils et garde-fous sont ceux de SPEC-ATH-015. Premium. Aucune migration : la dernière annonce est mémorisée sur l'appareil et effacée à la déconnexion.
+- **Règles d'affichage** :
+  - dernière pesée de moins de 8 jours, estimation « Fiable » ou « Indicative » (jamais « Peu fiable ») ;
+  - au plus une annonce tous les 14 jours, après une nouvelle pesée, et seulement avec une proposition ou une dépense qui a bougé de 100 kcal ou plus ;
+  - pas d'annonce pendant la pause de 7 jours qui suit une décision, ni si les rappels de coaching d'objectif sont coupés ;
+  - seulement sur l'accueil, la diète et Objectif poids, jamais pendant une séance ni par-dessus une autre fenêtre.
+- **Critères d'acceptation** :
+  - [x] Une pesée qui rend l'estimation possible ouvre l'annonce ; accepter enregistre la cible et met la carte « Ajuster mon objectif » en pause (`e2e/athlete/metabolism-announcement.spec.ts`).
+  - [x] « Plus tard » ne change rien, et l'annonce ne revient pas au rechargement.
+  - [x] Sans objectif de poids, l'estimation est annoncée sans proposer de cible.
+  - [x] Objectif de poids atteint : la cible proposée vise le maintien, dans l'annonce comme dans la carte (`metabolism-announcement.test.ts`).
