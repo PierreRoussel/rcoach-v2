@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
-import { BigNumbers, clock, FigureStage, PanelButton, SimpleHeader, TimerPanel } from '@/components/workout/simple/SimpleParts'
+import { BigNumbers, FigureStage, SimpleHeader } from '@/components/workout/simple/SimpleParts'
+import { clock, PanelButton, TimerPanel } from '@/components/workout/simple/TimerPanel'
 import { Button } from '@/components/ui/button'
 import { useExerciseLocale } from '@/hooks/useExerciseLocale'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'

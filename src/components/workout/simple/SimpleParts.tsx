@@ -4,7 +4,6 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { ExerciseBodyMap } from '@/components/workout/ExerciseBodyMap'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { getExerciseIllustration } from '@/lib/workout/exercise-illustrations'
-import { SAFE_AREA_BOTTOM } from '@/lib/workout/fab-layout'
 import { cn } from '@/lib/utils'
 
 import './simple-view.css'
@@ -138,7 +137,7 @@ const EFFORTS = [
   { rpe: 10, label: 'À fond', reserve: 'plus aucune répétition possible', look: 'h-full bg-fat text-bg' },
 ] as const
 
-/** Échelle d'effort : la hauteur et la couleur montent avec la difficulté. */
+/** Échelle d'effort : hauteur et couleur montent avec la difficulté. Le chiffre (RPE) est enregistré, pas affiché. */
 export function EffortScale({ onPick }: { onPick: (rpe: number) => void }) {
   return (
     <div className="simple-effort flex items-end gap-2">
@@ -146,12 +145,11 @@ export function EffortScale({ onPick }: { onPick: (rpe: number) => void }) {
         <button
           key={rpe}
           type="button"
-          aria-label={`Effort ${rpe} sur 10, ${label.toLowerCase()} : ${reserve}`}
+          aria-label={`${label} : ${reserve}`}
           className={cn('flex min-w-0 flex-1 flex-col items-center justify-end gap-1 rounded-2xl pb-2.5', look, press, focusRing)}
           onClick={() => onPick(rpe)}
         >
-          <span className="text-2xl font-bold leading-none tabular-nums">{rpe}</span>
-          <span className="whitespace-nowrap text-xs font-semibold leading-none">{label}</span>
+          <span className="whitespace-nowrap text-sm font-bold leading-none">{label}</span>
         </button>
       ))}
     </div>
@@ -179,45 +177,3 @@ export function SetPills({ sets, current, onUndo }: { sets: { setIndex: number; 
     </div>
   )
 }
-
-const R = 88
-
-/** Panneau de chrono en couleur : vert au repos, orange à l'effort. */
-export function TimerPanel({ tone, label, title, value, ratio, children }: { tone: 'rest' | 'work'; label: string; title: string; value: string; ratio: number; children: ReactNode }) {
-  return (
-    <div role="region" aria-label={label} className={cn('sticky bottom-0 z-20 rounded-t-[32px] px-5 pt-5', tone === 'rest' ? 'simple-rest' : 'simple-work')} style={{ paddingBottom: `calc(20px + ${SAFE_AREA_BOTTOM})` }}>
-      <div className="simple-ring relative mx-auto">
-        <svg viewBox="0 0 200 200" className="size-full -rotate-90" aria-hidden>
-          <circle cx="100" cy="100" r={R} fill="none" stroke="currentColor" strokeOpacity="0.2" strokeWidth="12" />
-          <circle
-            cx="100" cy="100" r={R} fill="none" stroke="currentColor" strokeWidth="12" strokeLinecap="round"
-            strokeDasharray={2 * Math.PI * R}
-            strokeDashoffset={2 * Math.PI * R * (1 - Math.max(0, Math.min(1, ratio)))}
-            className="simple-ring-progress transition-[stroke-dashoffset] duration-1000 ease-linear motion-reduce:transition-none"
-          />
-        </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <p className="simple-ring-value font-bold leading-none tracking-[-0.04em] tabular-nums">{value}</p>
-          <p className="mt-1 text-sm font-semibold">{title}</p>
-        </div>
-      </div>
-      <div className="mt-4 flex items-center justify-center gap-3">{children}</div>
-    </div>
-  )
-}
-
-export function PanelButton({ round, className, ...props }: React.ComponentProps<'button'> & { round?: boolean }) {
-  return (
-    <button
-      type="button"
-      className={cn(
-        'flex h-14 items-center justify-center gap-2 rounded-full font-bold disabled:opacity-60',
-        round ? 'simple-panel-round w-16 shrink-0 text-[15px] tabular-nums' : 'simple-panel-action flex-1 text-base',
-        press, focusRing, className,
-      )}
-      {...props}
-    />
-  )
-}
-
-export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.max(0, seconds) % 60).padStart(2, '0')}`

@@ -159,7 +159,7 @@ test.describe('notification de séance en cours', () => {
     await expect(page).toHaveURL(/\/app\/workout\/active/)
 
     // Séance abandonnée : la notification est retirée.
-    await page.getByRole('button', { name: "Plus d'options" }).click()
+    await page.getByRole('button', { name: 'Menu de la séance' }).click()
     await page.getByRole('menuitem', { name: 'Abandonner la séance' }).click()
     await page.getByRole('alertdialog').getByRole('button', { name: /Abandonner/ }).click()
     await expect

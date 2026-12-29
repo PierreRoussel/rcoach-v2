@@ -1,5 +1,5 @@
 import { HoldTimerBar } from '@/components/workout/HoldTimerBar'
-import { clock, PanelButton, TimerPanel } from '@/components/workout/simple/SimpleParts'
+import { clock, PanelButton, TimerPanel } from '@/components/workout/simple/TimerPanel'
 import { useExerciseDisplayName } from '@/hooks/useExerciseDisplayName'
 import { useTimerAnnouncement } from '@/hooks/useTimerAnnouncement'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'

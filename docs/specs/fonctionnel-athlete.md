@@ -439,6 +439,19 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
   - [ ] Testé sur un vrai téléphone, écran verrouillé, avec un repos de plus de 3 minutes.
 - **Limites** : EMOM et séance vide sans bouton (texte seul). Pas d'équivalent dans la version web.
 
+### SPEC-ATH-033 — Vue simplifiée de la séance
+
+- **Priorité** : P1 | **Statut** : fait (voix native Android à faire)
+  - Vues : `src/components/workout/simple/` ; menu commun : `SessionMenu.tsx` ; annonces : `SetAnnouncer.tsx`, `src/lib/workout/set-announcement.ts`
+  - Contrat entre les deux vues : `src/lib/workout/session-view-parity.ts`, règle `.cursor/rules/62-rcoach-workout-vues.mdc`
+- **Description** : un exercice à la fois, avec sa démonstration, une phrase d'exécution et les chiffres prévus en lecture seule. La dernière série se valide en touchant son ressenti. Le menu passe d'une vue à l'autre ; la vue complète reste celle par défaut.
+- **Critères d'acceptation** :
+  - [x] Une série validée dans une vue l'est dans l'autre, avec le même effort ; le repos continue (`e2e/athlete/simple-workout-view.spec.ts`).
+  - [x] Un chiffre non prévu est demandé au moment de valider (e2e) ; aucun chiffre prévu n'est modifiable.
+  - [x] Annonces vocales à la fin du repos, coupées par défaut (e2e, `set-announcement.test.ts`).
+  - [ ] Annonces dans l'app Android, par la voix du téléphone, écran éteint compris.
+  - [ ] Testé sur un vrai téléphone, avec la montre et la notification.
+
 ### SPEC-ATH-032 — Suivi de tous les sports, base commune
 
 - **Priorité** : P1 | **Statut** : base faite ; chaque format s'approfondit à part

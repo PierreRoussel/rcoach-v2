@@ -1,22 +1,22 @@
-const KEY = 'workout-voice'
+const keyOf = (userId: string | undefined) => (userId ? `workout-voice:${userId}` : 'workout-voice')
 
-export function readVoiceEnabled(): boolean {
+export function readVoiceEnabled(userId?: string): boolean {
   try {
-    return localStorage.getItem(KEY) === 'on'
+    return localStorage.getItem(keyOf(userId)) === 'on'
   } catch {
     return false
   }
 }
 
-export function saveVoiceEnabled(enabled: boolean) {
+export function saveVoiceEnabled(enabled: boolean, userId?: string) {
   try {
-    localStorage.setItem(KEY, enabled ? 'on' : 'off')
+    localStorage.setItem(keyOf(userId), enabled ? 'on' : 'off')
   } catch {
     // Stockage indisponible : le choix vaut pour cet écran seulement.
   }
 }
 
-/** Prototype : voix du navigateur. La WebView Android n'en a pas, voir la spec (voix native). */
+/** Voix du navigateur. La WebView Android n'en a pas : le réglage y reste masqué (voix native à venir). */
 export const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window
 
 export function stopSpeaking() {

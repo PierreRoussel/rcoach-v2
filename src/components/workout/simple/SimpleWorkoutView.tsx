@@ -5,17 +5,18 @@ import { ActiveWorkoutHoldTimerOverlay } from '@/components/workout/ActiveWorkou
 import { ActiveWorkoutRestTimerOverlay } from '@/components/workout/ActiveWorkoutRestTimerOverlay'
 import { ExerciseDetailDrawer } from '@/components/workout/ExerciseDetailDrawer'
 import { SetAnnouncer } from '@/components/workout/SetAnnouncer'
-import { BigNumbers, EffortScale, FigureStage, FigureThumb, PanelButton, SetPills, SimpleHeader } from '@/components/workout/simple/SimpleParts'
+import { BigNumbers, EffortScale, FigureStage, FigureThumb, SetPills, SimpleHeader } from '@/components/workout/simple/SimpleParts'
+import { PanelButton } from '@/components/workout/simple/TimerPanel'
 import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
 import { UnitInput } from '@/components/ui/unit-input'
-import { useExerciseContent } from '@/hooks/useExerciseContent'
+import { useExerciseContent, usePrefetchExerciseContents } from '@/hooks/useExerciseContent'
 import { useExerciseLocale } from '@/hooks/useExerciseLocale'
 import { useActiveWorkoutStore, type ActiveExerciseEntry } from '@/lib/workout/active-store'
 import { getSupersetMemberIndices } from '@/lib/workout/exercise-superset'
 import { getExerciseTrackingKind, isHoldCapableExercise } from '@/lib/workout/exercise-tracking'
 import { SAFE_AREA_BOTTOM } from '@/lib/workout/fab-layout'
-import { missingField, setMetrics, type SetMetric } from '@/lib/workout/session-view'
+import { missingField, needsEffort, readableSet, setMetrics, type SetMetric } from '@/lib/workout/session-view'
 import { formatSetTargetHints } from '@/lib/workout/set-prescription'
 import { getLastSetSummary, historyLineKeys, type TemplateSetHistory } from '@/lib/workout/template-set-history'
 import { vibrateSoftTick } from '@/lib/workout/timer-haptics'
@@ -80,6 +81,7 @@ export function SimpleWorkoutView({ voice, menu, history, listOpen, onListOpenCh
   const exercise = step ? exercises[step.exerciseIndex] : undefined
   const set = step ? exercise?.sets[step.setIndex] : undefined
   const { data: content } = useExerciseContent(exercise?.exerciseId)
+  usePrefetchExerciseContents(exercises.map((line) => line.exerciseId))
 
   const ratios = exercises.map((line) => line.sets.filter((entry) => entry.completedAt).length / Math.max(1, line.sets.length))
   const header = (
@@ -130,8 +132,7 @@ export function SimpleWorkoutView({ voice, menu, history, listOpen, onListOpenCh
   const heldLine = lastCompletedStep ? exercises[lastCompletedStep.exerciseIndex] : undefined
   const heldSet = lastCompletedStep ? heldLine?.sets[lastCompletedStep.setIndex] : undefined
   const askEffortAfterHold =
-    (isResting || !step) && heldLine && heldSet && heldSet.rpe == null &&
-    isHoldCapableExercise(trackingOf(heldLine)) && lastCompletedStep?.setIndex === heldLine.sets.length - 1
+    (isResting || !step) && heldLine && heldSet && isHoldCapableExercise(trackingOf(heldLine)) && needsEffort(heldLine.sets, heldSet)
   const heldEffort = askEffortAfterHold ? (
     <section className="space-y-4">
       <p className="text-[22px] font-bold leading-tight">
@@ -203,8 +204,7 @@ export function SimpleWorkoutView({ voice, menu, history, listOpen, onListOpenCh
   const kind = getExerciseTrackingKind(trackingOf(exercise))
   const hold = isHoldCapableExercise(trackingOf(exercise))
   const metrics = setMetrics(set, kind)
-  const isLast = setIndex === exercise.sets.length - 1
-  const askEffort = isLast && set.rpe == null && !hold
+  const askEffort = !hold && needsEffort(exercise.sets, set)
   const previous = history ? getLastSetSummary(history, historyLineKeys(exercises)[exerciseIndex], setIndex) : null
   const hints = formatSetTargetHints(set)
   const advice = exercise.coachOverlay?.coachComment || exercise.notes
@@ -257,9 +257,9 @@ export function SimpleWorkoutView({ voice, menu, history, listOpen, onListOpenCh
                 <Info className="size-5" aria-hidden />
               </button>
             </div>
-            {busy ? null : (
+            {busy || !content?.coaching_cues?.execution ? null : (
               <p className={cn('mt-1.5 line-clamp-3 text-[15px] leading-snug text-text2', askEffort ? '[@media(max-height:700px)]:line-clamp-1' : '[@media(max-height:700px)]:line-clamp-2')}>
-                {content?.coaching_cues?.execution ?? 'Touchez le « i » pour voir la technique.'}
+                {content.coaching_cues.execution}
               </p>
             )}
             {advice ? (
@@ -287,7 +287,7 @@ export function SimpleWorkoutView({ voice, menu, history, listOpen, onListOpenCh
                 <div className="mt-2 flex items-end justify-between gap-3">
                   <BigNumbers items={metrics} />
                   {previous ? (
-                    <p className="shrink-0 text-right text-[13px] leading-tight text-text2">La dernière fois<br /><span className="text-[15px] font-semibold text-foreground">{previous}</span></p>
+                    <p className="shrink-0 text-right text-[13px] leading-tight text-text2">La dernière fois<br /><span className="text-[15px] font-semibold text-foreground">{readableSet(previous)}</span></p>
                   ) : null}
                 </div>
                 {target ? <p className="mt-2 text-sm font-semibold text-text2">{target}</p> : null}

@@ -5,17 +5,19 @@ export type SessionView = 'full' | 'simple'
 
 const KEY = 'workout-view'
 
-export function readSessionView(): SessionView {
+const keyOf = (userId: string | undefined) => (userId ? `${KEY}:${userId}` : KEY)
+
+export function readSessionView(userId?: string): SessionView {
   try {
-    return localStorage.getItem(KEY) === 'simple' ? 'simple' : 'full'
+    return localStorage.getItem(keyOf(userId)) === 'simple' ? 'simple' : 'full'
   } catch {
     return 'full'
   }
 }
 
-export function saveSessionView(view: SessionView) {
+export function saveSessionView(view: SessionView, userId?: string) {
   try {
-    localStorage.setItem(KEY, view)
+    localStorage.setItem(keyOf(userId), view)
   } catch {
     // Stockage indisponible : le choix vaut pour cet écran seulement.
   }
@@ -53,4 +55,15 @@ export function setMetrics(set: ActiveSet, kind: ExerciseKind): SetMetric[] {
 export function missingField(set: ActiveSet, kind: ExerciseKind): SetMetric['field'] | null {
   if (set.isAmrap) return 'reps'
   return setMetrics(set, kind).find((metric) => metric.value === '?')?.field ?? null
+}
+
+/** L'effort se note à la dernière série de l'exercice, s'il ne l'est pas déjà (autre vue, montre). */
+export function needsEffort(sets: readonly ActiveSet[], set: ActiveSet): boolean {
+  return set.setIndex === sets.length - 1 && set.rpe == null
+}
+
+/** « 10x40kg » (colonne Préc.) devient « 40 kg × 10 ». Tout autre format passe tel quel. */
+export function readableSet(summary: string): string {
+  const match = /^(\d+)x([\d.,]+)kg$/.exec(summary)
+  return match ? `${match[2]!.replace('.', ',')} kg × ${match[1]}` : summary
 }

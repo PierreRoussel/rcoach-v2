@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { ArrowLeft, ChevronUp, ListOrdered, Smartphone, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useShallow } from 'zustand/react/shallow'
 
@@ -15,8 +15,6 @@ import { ActiveWorkoutSummaryTile } from '@/components/workout/ActiveWorkoutSumm
 import { ActiveWorkoutTimerDrivers } from '@/components/workout/ActiveWorkoutTimerDrivers'
 import { SetAnnouncer } from '@/components/workout/SetAnnouncer'
 import { SessionMenu } from '@/components/workout/SessionMenu'
-import { SimpleEmomView } from '@/components/workout/simple/SimpleEmomView'
-import { SimpleWorkoutView } from '@/components/workout/simple/SimpleWorkoutView'
 import { canSpeak, readVoiceEnabled, saveVoiceEnabled } from '@/lib/workout/voice'
 import { readSessionView, saveSessionView, type SessionView } from '@/lib/workout/session-view'
 import { ExercisePicker } from '@/components/workout/ExercisePicker'
@@ -145,6 +143,11 @@ import {
 import { describeActionError } from '@/lib/ui/query-error'
 
 const PREVIEW_FEED_WORKOUT_ID = '00000000-0000-4000-8000-000000000000'
+
+const loadSimpleWorkoutView = () => import('@/components/workout/simple/SimpleWorkoutView')
+const loadSimpleEmomView = () => import('@/components/workout/simple/SimpleEmomView')
+const SimpleWorkoutView = lazy(() => loadSimpleWorkoutView().then((module) => ({ default: module.SimpleWorkoutView })))
+const SimpleEmomView = lazy(() => loadSimpleEmomView().then((module) => ({ default: module.SimpleEmomView })))
 
 export const Route = createFileRoute('/app/workout/active')({
   validateSearch: (search: Record<string, unknown>) => {
@@ -374,8 +377,12 @@ function ActiveWorkoutPage() {
   const [finishConfirmOpen, setFinishConfirmOpen] = useState(false)
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false)
   const [adjustOpen, setAdjustOpen] = useState(false)
-  const [view, setView] = useState<SessionView>(readSessionView)
-  const [voice, setVoice] = useState(readVoiceEnabled)
+  const [view, setView] = useState<SessionView>(() => readSessionView(user?.id))
+  // Changer de vue doit marcher même si le réseau tombe pendant la séance.
+  useEffect(() => {
+    void Promise.all([loadSimpleWorkoutView(), loadSimpleEmomView()]).catch(() => undefined)
+  }, [])
+  const [voice, setVoice] = useState(() => readVoiceEnabled(user?.id))
   const [listOpen, setListOpen] = useState(false)
   const sessionLevel = useActiveWorkoutStore((state) => state.sessionLevel)
   const fromCoachProgram = useActiveWorkoutStore((state) => state.programSessionId != null)
@@ -927,7 +934,7 @@ function ActiveWorkoutPage() {
     setFinishConfirmOpen(true)
   }
   function changeView(next: SessionView) {
-    saveSessionView(next)
+    saveSessionView(next, user?.id)
     setView(next)
     window.scrollTo({ top: 0 })
   }
@@ -938,7 +945,7 @@ function ActiveWorkoutPage() {
       onViewChange={changeView}
       voice={voice}
       onVoiceChange={canSpeak() ? (enabled) => {
-        saveVoiceEnabled(enabled)
+        saveVoiceEnabled(enabled, user?.id)
         setVoice(enabled)
       } : undefined}
       onAdjust={canAdjust ? () => setAdjustOpen(true) : undefined}
@@ -981,18 +988,22 @@ function ActiveWorkoutPage() {
         }}
         onSkip={() => setReasonExerciseIndex(null)}
       />
-      {simple && isEmomSession ? (
-        <SimpleEmomView menu={sessionMenu} onFinish={requestFinish} onOpenFull={() => changeView('full')} />
-      ) : simple ? (
-        <SimpleWorkoutView
-          voice={voice}
-          menu={sessionMenu}
-          history={setHistory}
-          listOpen={listOpen}
-          onListOpenChange={setListOpen}
-          onFinish={requestFinish}
-          onOpenFull={() => changeView('full')}
-        />
+      {simple ? (
+        <Suspense fallback={<div className="min-h-svh" aria-busy="true" />}>
+          {isEmomSession ? (
+            <SimpleEmomView menu={sessionMenu} onFinish={requestFinish} onOpenFull={() => changeView('full')} />
+          ) : (
+            <SimpleWorkoutView
+              voice={voice}
+              menu={sessionMenu}
+              history={setHistory}
+              listOpen={listOpen}
+              onListOpenChange={setListOpen}
+              onFinish={requestFinish}
+              onOpenFull={() => changeView('full')}
+            />
+          )}
+        </Suspense>
       ) : (
       <>
       {wearSyncEnabled ? (

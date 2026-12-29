@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 
 import { RestTimerBar } from '@/components/workout/RestTimerBar'
-import { clock, PanelButton, TimerPanel } from '@/components/workout/simple/SimpleParts'
+import { clock, PanelButton, TimerPanel } from '@/components/workout/simple/TimerPanel'
 import { useExerciseLocale } from '@/hooks/useExerciseLocale'
 import { useTimerAnnouncement } from '@/hooks/useTimerAnnouncement'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
