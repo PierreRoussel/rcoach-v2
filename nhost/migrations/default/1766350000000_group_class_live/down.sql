@@ -1001,6 +1001,8 @@ DROP FUNCTION IF EXISTS public.group_class_sessions_close_live();
 DROP FUNCTION IF EXISTS public.group_class_bookings_close_live();
 DROP FUNCTION IF EXISTS public.group_class_live(uuid, text, uuid, jsonb);
 DROP FUNCTION IF EXISTS public.group_class_live_act(uuid, text, jsonb, text);
+DROP FUNCTION IF EXISTS public.gc_live(uuid, text, uuid, jsonb);
+DROP FUNCTION IF EXISTS public.gc_live_act(uuid, text, jsonb, text);
 DROP FUNCTION IF EXISTS public.claim_group_class_guest(text);
 DROP FUNCTION IF EXISTS public.group_class_guest(text, jsonb);
 DROP FUNCTION IF EXISTS public.group_class_live_media(text, jsonb);

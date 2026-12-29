@@ -1500,7 +1500,7 @@ $$;
  * Appelée toutes les 3 secondes par chaque appareil, et une première fois sans connexion pour la
  * page d'attente. Compte la durée et renvoie ce que cette personne a le droit de savoir.
  */
-CREATE OR REPLACE FUNCTION public.group_class_live(
+CREATE OR REPLACE FUNCTION public.gc_live(
   p_session_id uuid,
   p_guest_token text DEFAULT NULL,
   p_connection_id uuid DEFAULT NULL,
@@ -1656,7 +1656,7 @@ END;
 $$;
 
 /* Toutes les actions du live qui ne touchent pas à la vidéo. */
-CREATE OR REPLACE FUNCTION public.group_class_live_act(
+CREATE OR REPLACE FUNCTION public.gc_live_act(
   p_session_id uuid,
   p_action text,
   p_input jsonb DEFAULT '{}'::jsonb,
@@ -1856,6 +1856,30 @@ EXCEPTION
   WHEN data_exception OR check_violation OR not_null_violation THEN
     RETURN public.gc_error('invalid_input');
 END;
+$$;
+
+-- Exposées au rôle public : leur type de retour doit être lisible sans compte, ce que
+-- graphql_jsonb_result (fonctions d'administration comprises) ne doit pas devenir.
+CREATE OR REPLACE FUNCTION public.group_class_live(
+  p_session_id uuid,
+  p_guest_token text DEFAULT NULL,
+  p_connection_id uuid DEFAULT NULL,
+  p_report jsonb DEFAULT '{}'::jsonb
+)
+RETURNS public.public_catalog_jsonb_result
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = public AS $$
+  SELECT r.value FROM public.gc_live(p_session_id, p_guest_token, p_connection_id, p_report) r;
+$$;
+
+CREATE OR REPLACE FUNCTION public.group_class_live_act(
+  p_session_id uuid,
+  p_action text,
+  p_input jsonb DEFAULT '{}'::jsonb,
+  p_guest_token text DEFAULT NULL
+)
+RETURNS public.public_catalog_jsonb_result
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = public AS $$
+  SELECT r.value FROM public.gc_live_act(p_session_id, p_action, p_input, p_guest_token) r;
 $$;
 
 /* Compte créé après coup : la réservation de l'invité rejoint le compte, puis son historique. */
