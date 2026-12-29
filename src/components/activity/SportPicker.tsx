@@ -2,7 +2,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { Dumbbell, X } from 'lucide-react'
 import { type CSSProperties, useState } from 'react'
 
-import { activityFormat } from '@/components/activity/formats/registry'
+import { activityFormat, needsSetup } from '@/components/activity/formats/registry'
 import { SportIcon } from '@/components/activity/SportIcon'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -50,14 +50,14 @@ export function SportPicker() {
       await navigate({ to: '/app/sport/past', search })
       return
     }
-    if (activityFormat(sport.format).Setup) {
+    if (needsSetup(sport)) {
       await navigate({ to: '/app/sport', search })
       return
     }
     setBusy(true)
     try {
       if (!(await confirmReplaceActiveWorkout())) return
-      await start(sport)
+      await start(sport, activityFormat(sport.format).defaultSetup?.(sport.key))
       await navigate({ to: '/app/sport/live' })
     } finally {
       setBusy(false)
