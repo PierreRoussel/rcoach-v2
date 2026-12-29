@@ -208,7 +208,15 @@ adb('root')
 await sleep(3000)
 adb('wait-for-device')
 const killApp = async (label) => {
-  shell(`kill -9 ${shell(`pidof ${PKG}`).trim()}`)
+  const pid = tryShell(`pidof ${PKG}`).trim()
+  if (pid) {
+    shell(`kill -9 ${pid}`)
+  } else {
+    // Déjà tué par Android faute de mémoire : même situation, à condition que ce ne soit pas un crash.
+    const died = shell('logcat -b events -d').split('\n').filter((l) => /am_(kill|proc_died|crash)/.test(l) && l.includes(PKG))
+    console.log(`  déjà arrêté par le système :\n${died.slice(-3).join('\n')}`)
+    assertNoCrash('arrêt sans crash')
+  }
   await sleep(1500)
   console.log(`  processus tué ${label}`)
 }
