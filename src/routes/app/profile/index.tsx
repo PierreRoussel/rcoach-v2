@@ -35,7 +35,7 @@ import { ProfileIdentitySection } from '@/components/profile/ProfileIdentitySect
 import { ThemePicker, ThemeSetting } from '@/design-system'
 import { themeSupportsColorModePreference } from '@/design-system/themes'
 import { useTheme } from '@/design-system/theme-provider'
-import { useMyProfile, useUpdateProfile } from '@/hooks/useProfile'
+import { useMyProfile, useSetRpeEnabled } from '@/hooks/useProfile'
 import { setPrivate, usePrivateStore } from '@/lib/cycle/private-store'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { askKeepPrivateData } from '@/lib/cycle/actions'
@@ -54,7 +54,7 @@ function RpePreferenceToggle({
 }: {
   profile: NonNullable<ReturnType<typeof useMyProfile>['data']>
 }) {
-  const updateProfile = useUpdateProfile()
+  const setRpeEnabled = useSetRpeEnabled()
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -63,10 +63,7 @@ function RpePreferenceToggle({
     setError(null)
 
     try {
-      await updateProfile.mutateAsync({
-        profileId: profile.id,
-        changes: { rpe_enabled: checked },
-      })
+      await setRpeEnabled.mutateAsync(checked)
       setSuccessMessage(checked ? 'Suivi RPE activé.' : 'Suivi RPE désactivé.')
     } catch (saveError) {
       setError(
@@ -80,7 +77,7 @@ function RpePreferenceToggle({
       <div className="space-y-1">
         <Label htmlFor="rpeEnabled">Suivi du RPE</Label>
         <p className="text-sm text-text2">
-          Évaluez l&apos;effort perçu de 1 à 10 à chaque série.
+          Évaluez l&apos;effort perçu de 6 à 10 à chaque série.
         </p>
         {successMessage ? (
           <FeedbackMessage variant="success">{successMessage}</FeedbackMessage>
@@ -90,7 +87,6 @@ function RpePreferenceToggle({
       <Switch
         id="rpeEnabled"
         checked={profile.rpe_enabled}
-        disabled={updateProfile.isPending}
         onCheckedChange={(checked) => void handleToggle(checked)}
       />
     </div>

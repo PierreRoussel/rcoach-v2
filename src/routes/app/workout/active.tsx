@@ -14,6 +14,7 @@ import { ActiveWorkoutRestTimerOverlay } from '@/components/workout/ActiveWorkou
 import { ActiveWorkoutSummaryTile } from '@/components/workout/ActiveWorkoutSummaryTile'
 import { ActiveWorkoutTimerDrivers } from '@/components/workout/ActiveWorkoutTimerDrivers'
 import { ExercisePicker } from '@/components/workout/ExercisePicker'
+import { SessionRpeSwitch } from '@/components/workout/SessionRpeSwitch'
 import { StartWorkoutForm } from '@/components/workout/StartWorkoutForm'
 import { useApplyExercisePickerNavigationState } from '@/hooks/useApplyExercisePickerNavigationState'
 import { useExercisePickerConsumer } from '@/hooks/useExercisePickerConsumer'
@@ -297,9 +298,10 @@ function ActiveWorkoutPage() {
   }, [activeExercises, oneRmByInstance, sessionMode, startedAt, updatePlannedSet])
 
   // Une cible RPE (coach ou modèle) affiche la colonne RPE même si le profil l'a masquée.
-  const rpeEnabled =
-    (profile?.rpe_enabled ?? false) ||
-    activeExercisesHaveCoachTargetRpe(activeExercises)
+  const hasTargetRpe = activeExercisesHaveCoachTargetRpe(activeExercises)
+  const rpeEnabled = (profile?.rpe_enabled ?? false) || hasTargetRpe
+  // Avec une cible, la colonne reste affichée : l'interrupteur n'aurait aucun effet.
+  const showRpeSwitch = profile != null && !hasTargetRpe
 
   const setExerciseDeviationReason = useActiveWorkoutStore(
     (state) => state.setExerciseDeviationReason,
@@ -1035,33 +1037,37 @@ function ActiveWorkoutPage() {
         <ActiveWorkoutEmomView />
       ) : (
       <>
-        <div className="flex items-start gap-3 rounded-[20px] bg-surface py-3.5 pl-5 pr-3">
-          <ListOrdered
-            className="mt-0.5 size-5 shrink-0 text-brand-accent"
-            strokeWidth={1.75}
-            aria-hidden
-          />
-          <div className="min-w-0 flex-1">
-            <h2 className="text-base font-bold text-foreground">Circuit</h2>
-            {circuitIntroOpen ? (
-              <p className="mt-0.5 text-[13px] leading-[1.45] text-text2">
-                Validez les séries dans l'ordre qui vous convient. Les supersets alternent automatiquement.
-              </p>
-            ) : null}
-          </div>
-          <button
-            type="button"
-            aria-label={circuitIntroOpen ? 'Réduire' : 'Développer'}
-            aria-expanded={circuitIntroOpen}
-            className="flex size-11 shrink-0 items-center justify-center text-text2 outline-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
-            onClick={() => setCircuitIntroOpen((open) => !open)}
-          >
-            <ChevronUp
-              className={circuitIntroOpen ? 'size-5' : 'size-5 rotate-180'}
+        <div className="rounded-[20px] bg-surface py-1.5 pl-5 pr-3">
+          <div className="flex items-center gap-3">
+            <ListOrdered
+              className="size-5 shrink-0 text-brand-accent"
               strokeWidth={1.75}
               aria-hidden
             />
-          </button>
+            <h2 className="min-w-0 flex-1 text-base font-bold text-foreground">Circuit</h2>
+            {showRpeSwitch ? <SessionRpeSwitch checked={rpeEnabled} /> : null}
+            <button
+              type="button"
+              aria-label={circuitIntroOpen ? 'Réduire' : 'Développer'}
+              aria-expanded={circuitIntroOpen}
+              className="flex size-11 shrink-0 items-center justify-center text-text2 outline-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus"
+              onClick={() => setCircuitIntroOpen((open) => !open)}
+            >
+              <ChevronUp
+                className={circuitIntroOpen ? 'size-5' : 'size-5 rotate-180'}
+                strokeWidth={1.75}
+                aria-hidden
+              />
+            </button>
+          </div>
+          {circuitIntroOpen ? (
+            <div className="space-y-1 pb-2 pr-2 text-[13px] leading-[1.45] text-text2">
+              <p>
+                Validez les séries dans l'ordre qui vous convient. Les supersets alternent automatiquement.
+              </p>
+              {showRpeSwitch ? <p>RPE : notez l'effort de chaque série, de 6 à 10.</p> : null}
+            </div>
+          ) : null}
         </div>
 
         {activeExercises.length > 1 && reorderTip.visible ? (
