@@ -20,6 +20,7 @@ import {
   useWorkoutTemplates,
 } from '@/hooks/useWorkoutTemplates'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
+import { confirmReplaceActiveWorkout } from '@/lib/workout/replace-active-workout'
 import {
   getDefaultFreeWorkoutTitle,
   isLegacyFreeWorkoutTitle,
@@ -140,6 +141,7 @@ export function StartWorkoutForm({ initialTemplateId }: StartWorkoutFormProps) {
   }
 
   async function handleStart() {
+    if (!(await confirmReplaceActiveWorkout())) return
     setFormError(null)
     setIsStarting(true)
 

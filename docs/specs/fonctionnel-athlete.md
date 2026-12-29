@@ -423,3 +423,18 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
   - [x] Une valeur absente ou incohérente ne donne aucune pastille (`food-insights.test.ts`).
   - [x] Les légumes verts ne sont pas annoncés « bonne source de protéines », ni les frites « riche en bonnes graisses » (`food-insights.test.ts`).
   - [x] Pastilles visibles dans la recherche, la fiche de portion et le repas (`e2e/nutrition/food-insights.spec.ts`).
+
+### SPEC-ATH-032 — Suivi de tous les sports, base commune
+
+- **Priorité** : P1 | **Statut** : base faite ; chaque format s'approfondit à part
+  - Calcul : `src/lib/activity/` (journal horodaté, effort, enregistrement) ; brouillon : table Dexie `activityDraft`
+  - Écrans : `/app/sport`, `/app/sport/live`, `/app/sport/past`, récap dans `/app/workouts/$workoutId`
+  - Formats : `src/components/activity/formats/<format>/`, contrat dans `contract.ts`
+  - Base : table `workout_activities`, liée à la séance et lisible par l'athlète seul ; ressenti dans `workout_feedback`
+- **Description** : 42 sports rangés en cinq formats (distance, WOD, cours, match, libre). Un même cadre chronomètre, met en pause, note le ressenti et garde la séance hors ligne. L'EMOM des séances de musculation n'est pas touché.
+- **Critères d'acceptation** :
+  - [x] Une séance survit à la fermeture de l'app, pauses déduites (`session.test.ts`, `e2e/athlete/other-sports.spec.ts`).
+  - [x] Terminée sans réseau, elle est envoyée une seule fois au retour (e2e).
+  - [x] Une seule séance à la fois, musculation comprise (e2e).
+  - [x] Un ami ou un coach ne lit ni le détail ni le ressenti (`workout-activities-permissions.test.ts`, vérifié sur un vrai Hasura).
+  - [x] Si la table n'est pas encore déployée, l'entrée reste cachée et rien d'autre ne change (e2e).
