@@ -439,6 +439,19 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
   - [ ] Testé sur un vrai téléphone, écran verrouillé, avec un repos de plus de 3 minutes.
 - **Limites** : EMOM et séance vide sans bouton (texte seul). Pas d'équivalent dans la version web.
 
+### SPEC-ATH-033 — Vue simplifiée de la séance
+
+- **Priorité** : P1 | **Statut** : fait (voix native Android à faire)
+  - Vues : `src/components/workout/simple/` ; menu commun : `SessionMenu.tsx` ; annonces : `SetAnnouncer.tsx`, `src/lib/workout/set-announcement.ts`
+  - Contrat entre les deux vues : `src/lib/workout/session-view-parity.ts`, règle `.cursor/rules/62-rcoach-workout-vues.mdc`
+- **Description** : un exercice à la fois, avec sa démonstration, une phrase d'exécution et les chiffres prévus en lecture seule. La dernière série se valide en touchant son ressenti. Le menu passe d'une vue à l'autre ; la vue complète reste celle par défaut.
+- **Critères d'acceptation** :
+  - [x] Une série validée dans une vue l'est dans l'autre, avec le même effort ; le repos continue (`e2e/athlete/simple-workout-view.spec.ts`).
+  - [x] Un chiffre non prévu est demandé au moment de valider (e2e) ; aucun chiffre prévu n'est modifiable.
+  - [x] Annonces vocales à la fin du repos, coupées par défaut (e2e, `set-announcement.test.ts`).
+  - [ ] Annonces dans l'app Android, par la voix du téléphone, écran éteint compris.
+  - [ ] Testé sur un vrai téléphone, avec la montre et la notification.
+
 ### SPEC-ATH-032 — Suivi de tous les sports, base commune
 
 - **Priorité** : P1 | **Statut** : base faite ; chaque format s'approfondit à part
@@ -446,6 +459,7 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
   - Écrans : `/app/sport`, `/app/sport/live`, `/app/sport/past`, récap dans `/app/workouts/$workoutId`
   - Formats : `src/components/activity/formats/<format>/`, contrat dans `contract.ts`
   - Départ : un format qui fournit `Setup` ouvre l'écran « Préparer » (`/app/sport?sport=…`), prérempli avec le dernier réglage du sport sur l'appareil ; compte à rebours facultatif
+  - Matchs : `formats/match/` ; `rules.ts` rejoue le score depuis les appuis (sets, sets au point, buts, rounds), `details` en version 2 ; la boxe et les arts martiaux utilisent ce format
   - Libre (`formats/free/`) : un geste par sport. Escalade : cotation et résultat de chaque essai ; ski et surf : descentes et vagues ; golf : coups par trou ; sport ajouté à la main : compteur ; équitation : durée seule. Note privée dans `details.note`, jamais dans `workouts.notes`, lisible par les amis
   - Base : table `workout_activities`, liée à la séance et lisible par l'athlète seul ; ressenti dans `workout_feedback`
 - **Description** : 42 sports rangés en cinq formats (distance, WOD, cours, match, libre). Un même cadre chronomètre, met en pause, note le ressenti et garde la séance hors ligne. L'EMOM des séances de musculation n'est pas touché.
@@ -455,3 +469,26 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
   - [x] Une seule séance à la fois, musculation comprise (e2e).
   - [x] Un ami ou un coach ne lit ni le détail ni le ressenti (`workout-activities-permissions.test.ts`, vérifié sur un vrai Hasura).
   - [x] Si la table n'est pas encore déployée, l'entrée reste cachée et rien d'autre ne change (e2e).
+
+#### Format « cours » (yoga, Pilates, barre, étirements, danse, step, aquagym)
+
+- Code : `src/components/activity/formats/class/` ; tests : `logic.test.ts`, `e2e/athlete/sport-class.spec.ts`
+- Pendant : un pétale toutes les 10 minutes, moments marqués et annulables, écran tamisé.
+- À la fin, tout est facultatif : style, six zones de 0 à 3, noms des moments, prof, lieu, ressorts, note. « Comme la dernière fois » ne remplace jamais ce qui est saisi.
+- Récap : fleur des zones, moments, régularité sur 30 jours, zone la moins travaillée (au moins trois cours notés sur les cinq derniers).
+- `details` version 2 ; la version 1 reste lue. Aucune question d'humeur, de douleur ou de grossesse.
+
+### SPEC-ATH-032-WOD — Suivi WOD : cross-training, HIIT, Tabata, Hyrox
+
+- **Priorité** : P1 | **Statut** : fait
+  - Code : `src/components/activity/formats/wod/` (`plan.ts` réglage, `logic.ts` score et comparaison)
+- **Description** : AMRAP, For time, Tabata ou chrono libre, avec mouvements facultatifs. Le récap montre le score puis l'écart avec la dernière fois sur le même WOD.
+- **Critères d'acceptation** (`wod.test.ts`, `e2e/athlete/wod.spec.ts`) :
+  - [x] Un AMRAP de 12 min dure 12:00, même si le téléphone se rallume plus tard.
+  - [x] 7 tours de 5, 10 et 15 reps, plus 12 reps, font 222 reps.
+  - [x] « 21-15-9 » fixe trois tours ; le dernier appui arrête le chrono.
+  - [x] For time à un seul tour : chaque appui valide un mouvement (Hyrox, chipper).
+  - [x] Deux WOD ne se comparent qu'à réglages, mouvements et version (prescrite ou adaptée) identiques.
+  - [x] « EMOM » ouvre la séance EMOM existante.
+  - [x] Les séances enregistrées avec `details.v = 1` restent lisibles.
+- **Limites** : les reps ne comptent pas dans le volume par muscle ; bips non garantis écran éteint ; comparaison sur les 20 dernières séances du sport.

@@ -1,106 +1,71 @@
-import type { ActivityFormatDefinition, LiveProps, RecapProps } from '@/components/activity/formats/contract'
-import { buildWodResult, ROUND, roundDurations, wodSummary } from '@/components/activity/formats/wod/logic'
-import { LiveActionButton, RecapCard } from '@/components/activity/parts'
-import { formatClock } from '@/lib/activity/format'
-import { activityMarks, splitDurations } from '@/lib/activity/session'
-import type { ActivityView } from '@/lib/activity/types'
-import { countLabel } from '@/lib/i18n/plural'
+import { lazy, Suspense } from 'react'
 
-const RADIUS = 42
-const LENGTH = 2 * Math.PI * RADIUS
+import type { ActivityFormatDefinition, FieldsProps, SetupProps } from '@/components/activity/formats/contract'
+import { Live, LiveAction } from '@/components/activity/formats/wod/live'
+import { buildWodResult, wodFieldsError, wodScore, wodSummary } from '@/components/activity/formats/wod/logic'
+import { defaultPlan, planError, planLabel, readPlan } from '@/components/activity/formats/wod/plan'
+import { Headline, Recap } from '@/components/activity/formats/wod/recap'
+import { WodImprint } from '@/components/activity/formats/wod/WodImprint'
 
-/** Anneau : un arc par tour, long comme sa durée. Le tour en cours est plus pâle. */
-function RoundRing({ rounds, total }: { rounds: readonly number[]; total: number }) {
-  const done = rounds.reduce((sum, round) => sum + round, 0)
-  const scale = LENGTH / Math.max(total, done, 1)
-  const gap = rounds.length > 0 ? 1.5 : 0
-  const arcs = [...rounds.map((round) => ({ length: round, opacity: 1 })), { length: total - done, opacity: 0.4 }]
+// La saisie ne sert qu'avant et après : elle ne pèse pas sur l'écran en direct.
+const LazySetup = lazy(() => import('@/components/activity/formats/wod/setup'))
+const LazyFields = lazy(() => import('@/components/activity/formats/wod/fields'))
+
+function Setup(props: SetupProps) {
   return (
-    <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden>
-      <circle cx="50" cy="50" r={RADIUS} fill="none" stroke="var(--surface2)" strokeWidth="14" />
-      {arcs.map(({ length, opacity }, index) => {
-        const start = arcs.slice(0, index).reduce((sum, arc) => sum + arc.length, 0) * scale
-        const visible = length * scale - gap
-        return visible > 0 ? (
-          <circle
-            key={index}
-            cx="50"
-            cy="50"
-            r={RADIUS}
-            fill="none"
-            stroke="var(--sport)"
-            strokeOpacity={opacity}
-            strokeWidth="14"
-            strokeDasharray={`${visible} ${LENGTH}`}
-            strokeDashoffset={-start}
-          />
-        ) : null
-      })}
-    </svg>
+    <Suspense fallback={null}>
+      <LazySetup {...props} />
+    </Suspense>
   )
 }
 
-function Live({ draft, seconds }: LiveProps) {
-  const rounds = splitDurations(activityMarks(draft.events, ROUND))
-  const current = seconds - rounds.reduce((sum, round) => sum + round, 0)
+function Fields(props: FieldsProps) {
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-[290px]">
-      <RoundRing rounds={rounds} total={seconds} />
-      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <p className="text-[56px] font-bold leading-none tracking-[-0.04em]">{formatClock(seconds)}</p>
-        <p className="mt-2 text-xl font-bold text-(--sport)">{countLabel(rounds.length, 'tour', 'tours')}</p>
-        <p className="mt-1 text-sm text-text2">ce tour : {formatClock(current)}</p>
-      </div>
-    </div>
+    <Suspense fallback={null}>
+      <LazyFields {...props} />
+    </Suspense>
   )
 }
 
-function LiveAction({ mark, paused }: LiveProps) {
-  return (
-    <LiveActionButton disabled={paused} onClick={() => mark(ROUND)}>
-      Tour fini
-    </LiveActionButton>
-  )
-}
-
-function Imprint({ activity, size }: { activity: ActivityView; size: number }) {
-  return (
-    <div style={{ width: size, height: size }}>
-      <RoundRing rounds={roundDurations(activity)} total={activity.moving_seconds} />
-    </div>
-  )
-}
-
-function Recap({ activity }: RecapProps) {
-  const rounds = roundDurations(activity)
-  if (rounds.length === 0) return null
-  return (
-    <RecapCard title="Tes tours">
-      <dl className="grid grid-cols-2 gap-3">
-        <div>
-          <dt className="text-sm text-text2">Le plus rapide</dt>
-          <dd className="text-xl font-bold">{formatClock(Math.min(...rounds))}</dd>
-        </div>
-        <div>
-          <dt className="text-sm text-text2">Le plus lent</dt>
-          <dd className="text-xl font-bold">{formatClock(Math.max(...rounds))}</dd>
-        </div>
-      </dl>
-    </RecapCard>
-  )
-}
+const COUNTDOWN_SECONDS = 10
 
 export const wodFormat: ActivityFormatDefinition = {
   format: 'wod',
   color: 'var(--flame)',
+  Setup,
+  defaultSetup: defaultPlan,
+  setupError: (setup) => planError(readPlan(setup)),
+  countdownSeconds: () => COUNTDOWN_SECONDS,
+  externalStart: (setup) => {
+    const plan = readPlan(setup)
+    if (plan.type !== 'emom') return null
+    return {
+      label: 'Ouvrir l’EMOM',
+      run: async () => {
+        const { useActiveWorkoutStore } = await import('@/lib/workout/active-store')
+        await useActiveWorkoutStore.getState().startWorkout(planLabel(plan), {
+          sessionMode: 'emom',
+          emom: {
+            totalMinutes: plan.minutes,
+            intervalSeconds: plan.interval,
+            countdownSeconds: COUNTDOWN_SECONDS,
+          },
+        })
+        return '/app/workout/active'
+      },
+    }
+  },
   Live,
   LiveAction,
-  Imprint,
+  Fields,
+  fieldsError: wodFieldsError,
+  Imprint: WodImprint,
+  Headline,
   Recap,
   buildResult: buildWodResult,
   summary: wodSummary,
   stats: (activity) => {
-    const count = roundDurations(activity).length
-    return count > 0 ? [{ label: 'Tours', value: count }] : []
+    const { reps } = wodScore(activity)
+    return reps === null ? [] : [{ label: 'Reps', value: reps.toLocaleString('fr-FR') }]
   },
 }

@@ -18,6 +18,7 @@ Ce dépôt utilise des **Cursor rules** dans [`.cursor/rules/`](.cursor/rules/).
 | `50-rcoach-capacitor-pwa-android.mdc` | PWA, Android, bridges | Capacitor 8, plugins |
 | `60-rcoach-nutrition-offline.mdc` | Nutrition, diet | Cache Dexie, sync queue, policy |
 | `61-rcoach-workout-active.mdc` | Séance active | Zustand, circuit, Dexie draft |
+| `62-rcoach-workout-vues.mdc` | Séance active, `lib/workout` | Vue complète et vue simplifiée : modifier l'une oblige à vérifier l'autre |
 | `70-rcoach-coach.mdc` | `/coach` | ERP, rôles, layout |
 | `80-rcoach-tests.mdc` | **Toujours** | Vitest + Playwright — **unit + e2e obligatoires** par nouvelle feature |
 

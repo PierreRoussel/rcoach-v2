@@ -184,14 +184,15 @@ test.describe('suivi des autres sports', () => {
     const inserted = await mockBackend(page, { offline: () => offline })
     await open(page)
     await page.goto('/app/sport')
-    await page.getByRole('button', { name: 'Padel', exact: true }).click()
+    await page.getByRole('searchbox', { name: 'Chercher un sport' }).fill('Handball')
+    await page.getByRole('button', { name: 'Handball', exact: true }).click()
     const live = page.getByTestId('activity-live')
     await live.getByRole('button', { name: /^Nous/ }).click()
     await live.getByRole('button', { name: /^Nous/ }).click()
     await live.getByRole('button', { name: /^Eux/ }).click()
     await live.getByRole('button', { name: 'Annuler' }).click()
-    await expect(live.getByRole('button', { name: 'Nous, 2. Ajouter un point' })).toBeVisible()
-    await expect(live.getByRole('button', { name: 'Eux, 0. Ajouter un point' })).toBeVisible()
+    await expect(live.getByRole('button', { name: 'Nous 2 Ajouter un but' })).toBeVisible()
+    await expect(live.getByRole('button', { name: 'Eux 0 Ajouter un but' })).toBeVisible()
     await expect(live.getByRole('button', { name: 'Terminer' })).toBeInViewport({ ratio: 1 })
     offline = true
     await live.getByRole('button', { name: 'Terminer' }).click()
@@ -201,14 +202,13 @@ test.describe('suivi des autres sports', () => {
     offline = false
     await page.reload()
     await expect.poll(() => inserted.length).toBe(1)
-    expect(inserted[0]!.activity!.data).toMatchObject({ details: { v: 1, points: ['us', 'us'], score: { us: 2, them: 0 } } })
+    expect(inserted[0]!.activity!.data).toMatchObject({ details: { v: 2, points: ['us', 'us'], score: { us: 2, them: 0 } } })
   })
 
-  test('WOD et cours : le geste du format, puis suppression sans enregistrer', async ({ page }) => {
+  test('cours : le geste du format, puis suppression sans enregistrer', async ({ page }) => {
     const inserted = await mockBackend(page)
     await open(page)
     for (const [sport, action, result] of [
-      ['CrossFit', 'Tour fini', '1 tour'],
       ['Yoga', 'Marquer', '1 moment marqué'],
     ] as const) {
       await page.goto('/app/sport')

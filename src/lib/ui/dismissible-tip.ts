@@ -5,6 +5,7 @@ export type TipStorage = Pick<Storage, 'getItem' | 'setItem'>
 export type TipId =
   | 'meal-swipe-delete'
   | 'workout-reorder-set-options'
+  | 'workout-simple-view'
   | 'diet-quick-add'
   | 'coach-next-steps'
   | 'home-first-steps'
