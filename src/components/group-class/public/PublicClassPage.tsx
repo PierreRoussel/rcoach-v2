@@ -26,6 +26,7 @@ import {
 import { HistorySwitch } from '@/components/group-class/HistorySwitch'
 import { BookingDone } from '@/components/group-class/public/BookingDone'
 import { PublicClassShell } from '@/components/group-class/public/PublicClassShell'
+import { GuestBookingSheet, GuestDone, type GuestBooked } from '@/components/group-class/public/GuestBooking'
 import { SignUpSheet } from '@/components/group-class/public/SignUpSheet'
 import { SeatsBox } from '@/components/group-class/SeatsBox'
 import { Button } from '@/components/ui/button'
@@ -36,6 +37,7 @@ import { endOf, findOverlap, freeSeats, startOf } from '@/lib/group-class/bookin
 import { GroupClassError, describeClassError } from '@/lib/group-class/errors'
 import { formatDay, formatDayShort, formatTimeRange } from '@/lib/group-class/format'
 import { formatDuration, placeLine, plural, seatsLeft, slotDay, slotHours } from '@/lib/group-class/labels'
+import { readGuestToken } from '@/lib/group-class/live/guest-link'
 import { requestReminderPermission } from '@/lib/group-class/reminders'
 import type { BookingResult, OpenGroupClass, PublicSession } from '@/lib/group-class/types'
 import { useAuth } from '@/lib/nhost/AuthProvider'
@@ -161,7 +163,8 @@ function OpenClassPage({
   const { isAuthenticated } = useAuth()
   const now = useNow(30_000)
   const [optOut, setOptOut] = useState(false)
-  const [sheet, setSheet] = useState<'sign-up' | 'conflict' | null>(null)
+  const [sheet, setSheet] = useState<'sign-up' | 'guest' | 'conflict' | null>(null)
+  const [guestDone, setGuestDone] = useState<GuestBooked | null>(null)
   const [done, setDone] = useState<{ session: PublicSession; result: BookingResult } | null>(null)
   const [refusal, setRefusal] = useState<string | null>(null)
   const bookings = useMyGroupClassBookings()
@@ -187,6 +190,8 @@ function OpenClassPage({
       />
     )
   }
+
+  if (guestDone) return <GuestDone groupClass={groupClass} booked={guestDone} returnTo={returnTo} />
 
   const closedNotice = requestedClosed ? (
     requested.status === 'cancelled' ? (
@@ -245,6 +250,9 @@ function OpenClassPage({
   const removed = status === 'removed_by_coach'
   const nextDates = upcoming.filter((item) => item.id !== session.id)
   const canBook = !booked && !removed && (free > 0 || (!waiting && groupClass.waitlist_enabled))
+  // Live ouvert aux personnes sans compte. La liste d'attente, elle, demande un compte.
+  const guest = !isAuthenticated && session.live === true && groupClass.guest_allowed === true && free > 0
+  const guestBooked = !isAuthenticated && readGuestToken(session.id) !== null
   const overlap = findOverlap(bookings.data?.bookings ?? [], session)
   const failure = refusal ?? (book.error ? describeClassError(book.error) : null)
 
@@ -268,7 +276,7 @@ function OpenClassPage({
   }
 
   function press() {
-    if (!isAuthenticated) setSheet('sign-up')
+    if (!isAuthenticated) setSheet(guest ? 'guest' : 'sign-up')
     else if (overlap) setSheet('conflict')
     else confirm(session!)
   }
@@ -296,11 +304,18 @@ function OpenClassPage({
         C’est votre cours : vous ne pouvez pas y réserver une place.
       </p>
     </>
+  ) : guestBooked ? (
+    <Button variant="pill" asChild>
+      <Link to="/live/$sessionId" params={{ sessionId: session.id }}>
+        Voir ma réservation
+      </Link>
+    </Button>
   ) : canBook ? (
     <>
       <Button variant="pill" disabled={book.isPending} onClick={press}>
         {bookLabel}
       </Button>
+      {guest ? <p className="text-center text-[13px] text-text2">Sans compte à créer.</p> : null}
       {free === 0 ? (
         <p className="text-center text-[13px] text-text2">
           Si une place se libère, elle est à toi et tu reçois un email.
@@ -342,7 +357,7 @@ function OpenClassPage({
           <p className="text-[15px] text-text2">
             {slotHours(session)}
             <br />
-            {session.online ? 'En visio' : placeLine(session)}
+            {session.live ? 'En direct dans RCoach' : session.online ? 'En visio' : placeLine(session)}
           </p>
           <SeatsBox session={session} waitlist={groupClass.waitlist_enabled} />
         </section>
@@ -351,7 +366,11 @@ function OpenClassPage({
           <SessionInfoRows
             session={session}
             online={session.online}
-            onlineNote="Le lien apparaît dans RCoach une fois ta place confirmée."
+            onlineNote={
+              session.live
+                ? 'Dans ton navigateur, rien à installer.'
+                : 'Le lien apparaît dans RCoach une fois ta place confirmée.'
+            }
           />
           <LevelRow level={groupClass.level} />
           <PriceRow
@@ -363,7 +382,7 @@ function OpenClassPage({
           <SeatsBox session={session} waitlist={groupClass.waitlist_enabled} />
         </section>
       )}
-      {canBook && !groupClass.is_coach ? (
+      {canBook && !groupClass.is_coach && !guest && !guestBooked ? (
         <section className={CARD}>
           <HistorySwitch id="book-history" optOut={optOut} onChange={setOptOut} />
         </section>
@@ -373,6 +392,20 @@ function OpenClassPage({
         <Notice role="alert" tone="warning" icon={AlertCircle}>
           {failure}
         </Notice>
+      ) : null}
+      {sheet === 'guest' ? (
+        <GuestBookingSheet
+          token={token}
+          session={session}
+          coachName={groupClass.coach_name}
+          onAccount={() => setSheet('sign-up')}
+          onClose={() => setSheet(null)}
+          onBooked={(booked) => {
+            setSheet(null)
+            setGuestDone(booked)
+            window.scrollTo({ top: 0 })
+          }}
+        />
       ) : null}
       {sheet === 'sign-up' ? (
         <SignUpSheet session={session} returnTo={returnTo} onClose={() => setSheet(null)} />

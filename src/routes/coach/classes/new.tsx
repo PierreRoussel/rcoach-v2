@@ -20,7 +20,7 @@ import {
 } from '@/lib/group-class/class-form'
 import { describeCoachError } from '@/lib/group-class/errors'
 import { formatClock } from '@/lib/group-class/format'
-import { plural } from '@/lib/group-class/labels'
+import { onlineLabel, plural } from '@/lib/group-class/labels'
 import { formatDateKey, formatWeekdays } from '@/lib/group-class/recurrence'
 
 export const Route = createFileRoute('/coach/classes/new')({
@@ -28,12 +28,15 @@ export const Route = createFileRoute('/coach/classes/new')({
 })
 
 function NewClassPage() {
-  const [values, setValues] = useState(emptyClassForm)
+  const [form, setForm] = useState(emptyClassForm)
   const [submitted, setSubmitted] = useState(false)
   /** Mobile : les dates sont relues sur leur propre écran avant de publier. */
   const [reviewing, setReviewing] = useState(false)
   const topRef = useRef<HTMLDivElement>(null)
   const overview = useCoachGroupClassesToday()
+  const liveRight = overview.data?.live_right
+  // Le choix « Live » ne compte que si le coach y a droit.
+  const values = useMemo(() => ({ ...form, live: form.live && liveRight === 'ok' }), [form, liveRight])
   const templatesQuery = useCoachSessionTemplates()
   const templates = templatesQuery.data
   const publish = usePublishGroupClass()
@@ -70,6 +73,7 @@ function NewClassPage() {
           title={values.title}
           token={publish.data.share_token}
           clientsOnly={values.access === 'clients'}
+          guests={values.online && values.live && values.guestAllowed}
           summary={`${values.title}, ${dates.length > 1 ? `${plural(dates.length, 'séance')} ` : ''}${span}, ${plural(values.capacity, 'place')}.`}
         />
       </div>
@@ -115,7 +119,7 @@ function NewClassPage() {
         <PageHeader
           eyebrow="Avant de publier"
           title={heading}
-          description={`${span.charAt(0).toUpperCase()}${span.slice(1)}. ${plural(values.capacity, 'place')} par séance, ${values.online ? 'en visio' : values.venue}.`}
+          description={`${span.charAt(0).toUpperCase()}${span.slice(1)}. ${plural(values.capacity, 'place')} par séance, ${values.online ? onlineLabel(values) : values.venue}.`}
         />
         <section className="rounded-[20px] bg-surface p-4">
           <DateList dates={dates} />
@@ -144,7 +148,7 @@ function NewClassPage() {
         ) : null}
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <ClassForm values={values} errors={errors} onChange={setValues} templates={templates} />
+        <ClassForm values={form} errors={errors} onChange={setForm} templates={templates} liveRight={liveRight} />
         <aside className="hidden lg:sticky lg:top-8 lg:block">
           <section className={CARD}>
             <div>

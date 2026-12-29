@@ -7,7 +7,6 @@ import type { LivePerson } from '@/lib/group-class/live/types'
 /** État d'une personne en quelques mots. */
 function personNote(person: LivePerson): string {
   return [
-    person.guest ? 'Sans compte' : '',
     person.mic ? 'Micro ouvert' : person.mic_open ? 'Micro autorisé' : '',
     person.camera_blocked ? 'Caméra coupée par vous' : person.camera ? '' : 'Sans caméra',
   ]
@@ -47,6 +46,7 @@ export function PeoplePanel({
             <PersonRow
               key={person.booking_id}
               name={person.name}
+              guest={person.guest}
               note={
                 person.hand_at ? (
                   <span className="font-semibold text-brand-accent">Main levée</span>

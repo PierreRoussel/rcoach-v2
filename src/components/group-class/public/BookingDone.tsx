@@ -12,7 +12,7 @@ import { useBookGroupClass } from '@/hooks/useGroupClassBookings'
 import { freeSeats, isPromotionFrozen, promotionLimitLabel } from '@/lib/group-class/booking'
 import { describeClassError } from '@/lib/group-class/errors'
 import { formatTimeRange } from '@/lib/group-class/format'
-import { seatsLeft, slotDay } from '@/lib/group-class/labels'
+import { onlineLabel, seatsLeft, slotDay } from '@/lib/group-class/labels'
 import type { BookingResult, OpenGroupClass, PublicSession } from '@/lib/group-class/types'
 
 const RESULT_LABELS: Record<BookingResult['status'], string> = {
@@ -60,7 +60,7 @@ const PlanningButton = () => (
 const hoursAndPlace = (session: PublicSession) =>
   [
     formatTimeRange(session.starts_at, session.ends_at, session.time_zone),
-    session.online ? 'en visio' : session.venue,
+    session.online ? onlineLabel(session) : session.venue,
   ]
     .filter(Boolean)
     .join(', ')

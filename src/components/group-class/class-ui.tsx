@@ -6,6 +6,7 @@ import {
   MapPin,
   Minus,
   Plus,
+  Radio,
   Signal,
   Video,
   Wallet,
@@ -161,6 +162,7 @@ type SessionInfo = {
   time_zone: string
   venue: string
   venue_address: string
+  live?: boolean
 }
 
 /** Date et lieu d'une séance, barrés si elle est annulée. */
@@ -189,7 +191,7 @@ export function SessionInfoRows({
         </InfoRow>
       ) : null}
       {online ? (
-        <InfoRow icon={Video} title="En visio">
+        <InfoRow icon={session.live ? Radio : Video} title={session.live ? 'En direct dans RCoach' : 'En visio'}>
           {onlineNote}
         </InfoRow>
       ) : null}

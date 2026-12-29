@@ -11,7 +11,6 @@ import { ListSkeleton, Pill, QueryErrorState, StatCard } from '@/design-system'
 import { useCoachSession, useSetAttendance, useSetGroupClassPayment } from '@/hooks/useCoachGroupClasses'
 import type { LiveSnapshot } from '@/hooks/useLiveRoom'
 import { describeCoachError } from '@/lib/group-class/errors'
-import { plural } from '@/lib/group-class/labels'
 import { liveMinutes } from '@/lib/group-class/live/summary'
 import type { Attendance, Attendee } from '@/lib/group-class/types'
 import { cn } from '@/lib/utils'
@@ -45,7 +44,6 @@ export function CoachSummary({ state }: { state: LiveSnapshot }) {
       { bookingIds: [item.booking_id], attendance: value },
       { onError: (error) => toast.error(describeCoachError(error)) },
     )
-  const guestPill = (item: Attendee) => (item.guest ? 'Invité. ' : '')
 
   return (
     <CoachLiveShell
@@ -95,7 +93,8 @@ export function CoachSummary({ state }: { state: LiveSnapshot }) {
                       <PersonRow
                         key={item.booking_id}
                         name={item.name}
-                        note={`${guestPill(item)}${total > 0 ? `${plural(minutesOf(item), 'min', 'min')} sur ${total}` : 'Durée inconnue'}`}
+                        guest={item.guest}
+                        note={total > 0 ? `${minutesOf(item)} min sur ${total}` : 'Durée inconnue'}
                       >
                         <div className="flex shrink-0 gap-2">
                           {(['present', 'absent'] as const).map((value) => (
@@ -134,12 +133,8 @@ export function CoachSummary({ state }: { state: LiveSnapshot }) {
                       <PersonRow
                         key={item.booking_id}
                         name={item.name}
-                        note={
-                          <>
-                            {guestPill(item)}
-                            {paymentNote(item)}
-                          </>
-                        }
+                        guest={item.guest}
+                        note={paymentNote(item)}
                       >
                         <PaidButton
                           attendee={item}
@@ -168,7 +163,8 @@ export function CoachSummary({ state }: { state: LiveSnapshot }) {
                     <PersonRow
                       key={item.booking_id}
                       name={item.name}
-                      note={`${guestPill(item)}${item.live_seconds ? plural(minutesOf(item), 'min', 'min') : ''}`}
+                      guest={item.guest}
+                      note={item.live_seconds ? `${minutesOf(item)} min` : undefined}
                     >
                       <Pill tone="secondary">
                         <Check className="size-3.5" aria-hidden />

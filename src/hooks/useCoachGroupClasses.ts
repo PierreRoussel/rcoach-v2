@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { groupClassApi } from '@/lib/group-class/api'
+import { liveApi } from '@/lib/group-class/live/api'
 import { GroupClassError } from '@/lib/group-class/errors'
 import type {
   Attendance,
@@ -126,6 +127,17 @@ export const useUpdateGroupClassSessions = () =>
 export const useRemoveParticipant = () =>
   useCoachMutation((nhost, bookingId: string) => groupClassApi.removeParticipant(nhost, bookingId))
 
+/** Lève un blocage posé pendant un live. */
+export const useUnblockParticipant = () =>
+  useCoachMutation((nhost, input: { sessionId: string; bookingId: string }) =>
+    liveApi.act(nhost, {
+      sessionId: input.sessionId,
+      guestToken: null,
+      action: 'unblock',
+      input: { booking_id: input.bookingId },
+    }),
+  )
+
 export const useSetGroupClassPayment = () =>
   useCoachMutation((nhost, input: { bookingId: string; paid: boolean }) =>
     groupClassApi.setPayment(nhost, input.bookingId, input.paid),
@@ -179,10 +191,23 @@ export function useSetAttendance(sessionId: string) {
   })
 }
 
+/** Interrupteur du live, consommation du mois et signalements. */
+export function useLiveAdmin() {
+  const { nhost } = useAuth()
+  const queryClient = useQueryClient()
+  const queryKey = ['group-classes', 'admin', 'live']
+  const query = useQuery({ queryKey, retry: retryGroupClass, queryFn: () => liveApi.admin(nhost) })
+  const update = useMutation({
+    mutationFn: (input: { enabled?: boolean; handled_report?: string }) => liveApi.admin(nhost, input),
+    onSuccess: (data) => queryClient.setQueryData(queryKey, data),
+  })
+  return { query, update }
+}
+
 export function useGroupClassAdminAccess(enabled: boolean) {
   const { nhost } = useAuth()
   const queryClient = useQueryClient()
-  const queryKey = ['group-classes', 'admin']
+  const queryKey = ['group-classes', 'admin', 'access']
   const query = useQuery({
     queryKey,
     enabled,

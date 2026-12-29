@@ -30,6 +30,8 @@ export const privacyPolicyDocument: LegalDocument = {
         `Coaching (optionnel) : si vous acceptez l’invitation d’un coach, celui-ci consulte, tant que la relation est active, vos séances (exercices, séries, charges, notes), la fréquence cardiaque de vos séances, votre profil et vos programmes. Il ne voit vos mesures corporelles (poids, tour de taille, mensurations) que si vous activez le partage des mesures, et votre journal alimentaire et vos objectifs nutritionnels que si vous activez le partage de la nutrition. Vous pouvez désactiver ces partages à tout moment ; ils sont désactivés quand la relation prend fin.`,
         // À valider DPO : cours collectifs (group_class_bookings, workout_feedback).
         `Cours collectifs (optionnel) : quand vous réservez, le coach du cours voit votre nom affiché, votre réservation et votre présence, pas votre email ni votre historique. Réserver ne crée pas de relation de suivi. La séance s’ajoute à votre historique, sauf si vous le refusez. Si le coach demande un paiement, il vous donne son propre moyen de payer, hors de RCoach : RCoach ne reçoit ni le montant ni vos données bancaires et garde seulement l’état « payé » ou « signalé comme payé », que le coach voit. Votre ressenti n’est visible que de vous. Votre email sert à confirmer la réservation, à la rappeler et à annoncer un changement ou une annulation.`,
+        // À valider DPO : cours en direct et entrée sans compte (group_class_guests, group_class_live_visits).
+        `Cours en direct (optionnel) : votre caméra et votre micro ne s’allument que si vous le demandez. Seul le coach peut vous voir et vous entendre ; les autres participants voient le coach, pas vous. RCoach n’enregistre ni l’image ni le son. RCoach garde votre heure d’arrivée, votre temps de présence, votre main levée et un éventuel signalement. Sans compte, seul votre prénom est demandé pour entrer pendant un cours ; votre email s’y ajoute si vous réservez à l’avance. Le coach voit votre prénom, pas votre email.`,
         // À valider DPO : données de la fiche client tenue par le coach (coach_clients, coach_client_charges).
         `Données saisies par votre coach (optionnel) : un coach peut renseigner dans sa fiche client votre prénom, votre nom, votre date de naissance, votre téléphone, un email de contact et le suivi des montants qu’il vous facture. Ces informations ne sont visibles que de ce coach et de vous.`,
         `Technique : jetons de session, préférences d’affichage, logs techniques limités.`,
@@ -67,6 +69,8 @@ export const privacyPolicyDocument: LegalDocument = {
       paragraphs: [
         `Nhost (authentification, base de données, fonctions) — région UE configurée pour le projet.`,
         // À valider DPO : mesure d'audience Cloudflare Web Analytics (static.cloudflareinsights.com).
+        // À valider DPO : Cloudflare Realtime (SFU et TURN), appelé par la fonction group-class-live.
+        `Cloudflare, Inc. (États-Unis) — transport de l’image et du son des cours en direct (Cloudflare Realtime). Les flux passent par ses serveurs le temps du cours, sans enregistrement par RCoach ; Cloudflare reçoit l’adresse IP de votre appareil.`,
         `Cloudflare, Inc. (États-Unis) — hébergement web/PWA (Cloudflare Pages) et mesure d’audience du site (Cloudflare Web Analytics). La mesure repose sur un script chargé depuis static.cloudflareinsights.com ; comme pour toute requête web, Cloudflare reçoit l’adresse IP de votre appareil.`,
         `Google (connexion OAuth, Google Play Billing sur Android, Health Connect si activé).`,
         `Stripe (paiement web, le cas échéant).`,
@@ -88,6 +92,7 @@ export const privacyPolicyDocument: LegalDocument = {
         `Données de compte et d’activité : tant que le compte est actif.`,
         `Après suppression du compte : suppression ou anonymisation sous 30 jours, sauf obligation légale contraire.`,
         `Données de facturation : selon les obligations comptables applicables.`,
+        `Cours en direct : prénom et email d’un invité sans compte, et détail des connexions, effacés 30 jours après le cours. La présence d’une personne qui a un compte reste avec sa réservation.`,
         `Mesure d’audience du site (Cloudflare Web Analytics) : mesures détaillées conservées 7 jours par Cloudflare, puis réduites à un échantillon d’environ 10 %.`,
         `Journaux techniques : durée limitée (quelques semaines à quelques mois).`,
       ],

@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Check, HeartPulse, Hourglass, Merge } from 'lucide-react'
+import { Check, HeartPulse, Hourglass, Merge, Radio } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 
@@ -13,15 +13,15 @@ import {
   useMyGroupClassBookings,
 } from '@/hooks/useGroupClassBookings'
 import { useNow } from '@/hooks/useNow'
-import { cancelledKey, changedKey, homeCards, type HomeCard } from '@/lib/group-class/booking'
+import { canEnterLive, cancelledKey, changedKey, homeCards, type HomeCard } from '@/lib/group-class/booking'
 import { describeClassError } from '@/lib/group-class/errors'
 import { formatDay, formatTime, formatTimeRange } from '@/lib/group-class/format'
-import { slotDay } from '@/lib/group-class/labels'
+import { onlineLabel, slotDay } from '@/lib/group-class/labels'
 import type { MyBooking } from '@/lib/group-class/types'
 
 const onError = (error: unknown) => toast.error(describeClassError(error))
 const withCoach = (booking: MyBooking) => (booking.coach_name ? `avec ${booking.coach_name}` : '')
-const where = (booking: MyBooking) => (booking.online ? 'en visio' : booking.venue)
+const where = (booking: MyBooking) => (booking.online ? onlineLabel(booking) : booking.venue)
 const join = (...parts: string[]) => parts.filter(Boolean).join(', ')
 
 /** Cours du jour, changements et suites d'un cours. Rien quand il n'y a rien à dire. */
@@ -102,7 +102,16 @@ function ClassCard({
           {confirmed ? <Check className="size-3.5" aria-hidden /> : <Hourglass className="size-3.5" aria-hidden />}
           {confirmed ? 'Place confirmée' : `Liste d’attente${booking.position ? `, rang ${booking.position}` : ''}`}
         </Pill>
-        <BookingLink variant={variant} booking={booking} label="Voir ma réservation" />
+        {confirmed && canEnterLive(booking, now) ? (
+          <Button variant={variant} asChild>
+            <Link to="/live/$sessionId" params={{ sessionId: booking.id }}>
+              <Radio className="size-5" aria-hidden />
+              Rejoindre le live
+            </Link>
+          </Button>
+        ) : (
+          <BookingLink variant={variant} booking={booking} label="Voir ma réservation" />
+        )}
       </Hero>
     )
   }

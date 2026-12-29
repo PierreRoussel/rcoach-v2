@@ -202,7 +202,8 @@ export function CoachPrepare({
                   <PersonRow
                     key={person.booking_id}
                     name={person.name}
-                    note={person.guest ? 'Sans compte' : 'Prêt'}
+                    guest={person.guest}
+                    note="Prêt"
                   />
                 )}
               </FoldedPeople>

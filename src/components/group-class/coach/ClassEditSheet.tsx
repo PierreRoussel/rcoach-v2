@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 
 import { ClassSheet } from '@/components/group-class/ClassSheet'
 import { Notice, SwitchRow } from '@/components/group-class/class-ui'
-import { CancelDeadlineField } from '@/components/group-class/coach/ClassForm'
+import { CancelDeadlineField, GuestSwitch } from '@/components/group-class/coach/ClassForm'
 import { PaymentFields } from '@/components/group-class/coach/PaymentFields'
 import { SegmentedChoice } from '@/components/group-class/SegmentedChoice'
 import { Field, LevelChoice } from '@/components/group-class/coach/fields'
@@ -25,6 +25,7 @@ export function ClassEditSheet({ groupClass, onClose }: { groupClass: CoachGroup
     description: groupClass.description,
     level: groupClass.level,
     access: groupClass.access,
+    guest_allowed: groupClass.guest_allowed ?? true,
     cancel_deadline_minutes: groupClass.cancel_deadline_minutes,
     waitlist_enabled: groupClass.waitlist_enabled,
     price: groupClass.price_label ?? '',
@@ -37,6 +38,7 @@ export function ClassEditSheet({ groupClass, onClose }: { groupClass: CoachGroup
   const titleError = values.title.trim() ? undefined : 'Le titre est obligatoire.'
   const urlError = paymentUrlError(values.url) ?? undefined
   const online = groupClass.sessions.at(-1)?.online_url != null
+  const live = groupClass.sessions.some((session) => session.live)
 
   return (
     <ClassSheet
@@ -76,6 +78,9 @@ export function ClassEditSheet({ groupClass, onClose }: { groupClass: CoachGroup
           <p className="text-[13px] text-text2">Les réservations déjà prises restent valables.</p>
         ) : null}
       </div>
+      {live && values.access === 'link' ? (
+        <GuestSwitch checked={values.guest_allowed} onChange={(guest_allowed) => set({ guest_allowed })} />
+      ) : null}
       <CancelDeadlineField
         value={values.cancel_deadline_minutes}
         onChange={(cancel_deadline_minutes) => set({ cancel_deadline_minutes })}
@@ -87,7 +92,7 @@ export function ClassEditSheet({ groupClass, onClose }: { groupClass: CoachGroup
         checked={values.waitlist_enabled}
         onChange={(waitlist_enabled) => set({ waitlist_enabled })}
       />
-      <PaymentFields online={online} urlError={urlError} values={values} onChange={set} />
+      <PaymentFields online={online} live={live} urlError={urlError} values={values} onChange={set} />
       {update.error ? (
         <Notice role="alert" tone="warning" icon={AlertCircle}>
           {describeCoachError(update.error)}
@@ -105,6 +110,7 @@ export function ClassEditSheet({ groupClass, onClose }: { groupClass: CoachGroup
                 description: values.description.trim(),
                 level: values.level,
                 access: values.access,
+                ...(live && { guest_allowed: values.guest_allowed }),
                 cancel_deadline_minutes: values.cancel_deadline_minutes,
                 waitlist_enabled: values.waitlist_enabled,
                 price_label: values.price.trim() || null,
