@@ -19,30 +19,41 @@ async function fakeAndroid(page: Page) {
     const fake = { plans: [], cleared: 0, events: JSON.parse(sessionStorage.getItem('fake-events') ?? '[]'), opened: false }
     const w = window as unknown as Record<string, unknown>
     w.__fake = fake
-    w.CapacitorCustomPlatform = {
-      name: 'android',
-      plugins: {
-        SessionNotification: {
-          update: async ({ planJson }: { planJson: string }) => {
-            if (fake.events.length > 0) return { accepted: false }
-            ;(fake.plans as unknown[]).push(JSON.parse(planJson))
-            return { accepted: true }
-          },
-          drain: async () => {
-            const opened = fake.opened
-            fake.opened = false
-            return { eventsJson: JSON.stringify(fake.events), opened }
-          },
-          ack: async ({ upTo }: { upTo: number }) => {
-            fake.events = fake.events.filter((event: { id: number }) => event.id > upTo)
-            sessionStorage.removeItem('fake-events')
-          },
-          clear: async () => {
-            fake.cleared += 1
-          },
-          addListener: async () => ({ remove: async () => {} }),
-        },
+    const methods: Record<string, (options: Record<string, never>) => unknown> = {
+      update: ({ planJson }) => {
+        if (fake.events.length > 0) return { accepted: false }
+        ;(fake.plans as unknown[]).push(JSON.parse(planJson))
+        return { accepted: true }
       },
+      drain: () => {
+        const opened = fake.opened
+        fake.opened = false
+        return { eventsJson: JSON.stringify(fake.events), opened }
+      },
+      ack: ({ upTo }) => {
+        fake.events = fake.events.filter((event: { id: number }) => event.id > upTo)
+        sessionStorage.removeItem('fake-events')
+      },
+      clear: () => {
+        fake.cleared += 1
+      },
+    }
+    // Même entrée que le pont Android : en-têtes de plugins et `nativePromise`.
+    w.CapacitorCustomPlatform = { name: 'android' }
+    w.Capacitor = {
+      PluginHeaders: [
+        {
+          name: 'SessionNotification',
+          methods: [
+            ...Object.keys(methods).map((name) => ({ name, rtype: 'promise' })),
+            { name: 'addListener', rtype: 'callback' },
+            { name: 'removeListener', rtype: 'callback' },
+          ],
+        },
+      ],
+      nativePromise: async (_plugin: string, method: string, options: Record<string, never>) =>
+        methods[method]!(options ?? {}),
+      nativeCallback: async () => 'listener',
     }
   })
 }

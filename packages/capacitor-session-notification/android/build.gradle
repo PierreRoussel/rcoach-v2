@@ -28,6 +28,8 @@ repositories {
 dependencies {
     implementation project(':capacitor-android')
     implementation "androidx.core:core:$rootProject.ext.androidxCoreVersion"
+    // Type d'activité exposé par Capacitor.
+    implementation "androidx.appcompat:appcompat:$rootProject.ext.androidxAppCompatVersion"
     testImplementation "junit:junit:$rootProject.ext.junitVersion"
     // org.json du SDK n'est qu'une coquille dans les tests JVM.
     testImplementation 'org.json:json:20240303'
