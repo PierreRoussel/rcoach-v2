@@ -1,3 +1,6 @@
+# select, rôle public : auteurs des modèles partagés seulement. Les séances partagées passent par la fonction
+# get_shared_workout (audit sécurité H2). Commentaire gardé ici : après la liste de colonnes, le CLI Hasura
+# refuse toute la metadata (scripts/check-hasura-metadata.sh).
 table:
   name: profiles
   schema: public
@@ -148,8 +151,6 @@ select_permissions:
       columns:
         - id
         - display_name
-      # Auteurs des modèles partagés. Les séances partagées passent par la fonction
-      # get_shared_workout (audit sécurité H2).
       filter:
         workout_templates:
           share_token:
