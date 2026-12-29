@@ -1,0 +1,16 @@
+/* La fleur respire lentement pendant un cours ; immobile si les animations sont réduites. */
+@keyframes class-breath {
+  0%,
+  100% {
+    transform: scale(0.92);
+  }
+  45% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .class-breath {
+    animation: class-breath 9s ease-in-out infinite;
+  }
+}

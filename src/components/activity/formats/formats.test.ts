@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildClassResult, classMoments } from '@/components/activity/formats/class/logic'
 import {
   buildDistanceResult,
   distanceFieldsError,
@@ -54,12 +53,6 @@ describe('wod', () => {
   it('compte les tours', () => {
     expect(wodSummary(view(buildWodResult({ draft: draft([[90, 'round'], [190, 'round']]) }), 720))).toBe('2 tours en 12 min')
     expect(wodSummary(view(buildWodResult({}), 720))).toBe('12 min')
-  })
-})
-
-describe('cours', () => {
-  it('garde les moments marqués', () => {
-    expect(classMoments(view(buildClassResult({ draft: draft([[760, 'moment']]) }), 3_000))).toEqual([760])
   })
 })
 

@@ -455,3 +455,11 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
   - [x] Une seule séance à la fois, musculation comprise (e2e).
   - [x] Un ami ou un coach ne lit ni le détail ni le ressenti (`workout-activities-permissions.test.ts`, vérifié sur un vrai Hasura).
   - [x] Si la table n'est pas encore déployée, l'entrée reste cachée et rien d'autre ne change (e2e).
+
+#### Format « cours » (yoga, Pilates, barre, étirements, danse, step, aquagym)
+
+- Code : `src/components/activity/formats/class/` ; tests : `logic.test.ts`, `e2e/athlete/sport-class.spec.ts`
+- Pendant : un pétale toutes les 10 minutes, moments marqués et annulables, écran tamisé.
+- À la fin, tout est facultatif : style, six zones de 0 à 3, noms des moments, prof, lieu, ressorts, note. « Comme la dernière fois » ne remplace jamais ce qui est saisi.
+- Récap : fleur des zones, moments, régularité sur 30 jours, zone la moins travaillée (au moins trois cours notés sur les cinq derniers).
+- `details` version 2 ; la version 1 reste lue. Aucune question d'humeur, de douleur ou de grossesse.
