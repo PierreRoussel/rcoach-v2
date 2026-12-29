@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
-import { ArrowLeft, ChevronUp, Home, ListOrdered, MoreHorizontal, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { ArrowLeft, ChevronUp, ListOrdered, Smartphone, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useShallow } from 'zustand/react/shallow'
@@ -13,6 +13,10 @@ import { ActiveWorkoutHoldTimerOverlay } from '@/components/workout/ActiveWorkou
 import { ActiveWorkoutRestTimerOverlay } from '@/components/workout/ActiveWorkoutRestTimerOverlay'
 import { ActiveWorkoutSummaryTile } from '@/components/workout/ActiveWorkoutSummaryTile'
 import { ActiveWorkoutTimerDrivers } from '@/components/workout/ActiveWorkoutTimerDrivers'
+import { SessionMenu } from '@/components/workout/SessionMenu'
+import { SimpleEmomView } from '@/components/workout/simple/SimpleEmomView'
+import { SimpleWorkoutView } from '@/components/workout/simple/SimpleWorkoutView'
+import { readSessionView, saveSessionView, type SessionView } from '@/lib/workout/session-view'
 import { ExercisePicker } from '@/components/workout/ExercisePicker'
 import { StartWorkoutForm } from '@/components/workout/StartWorkoutForm'
 import { useApplyExercisePickerNavigationState } from '@/hooks/useApplyExercisePickerNavigationState'
@@ -56,13 +60,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { FormMessage } from '@/components/ui/form'
 import { PageHeader, Pill, TipCard } from '@/design-system'
 import { useLastTemplateSetHistory } from '@/hooks/useLastTemplateSetHistory'
@@ -330,6 +327,7 @@ function ActiveWorkoutPage() {
   const isHolding = useActiveWorkoutStore((state) => state.isHolding)
   // Écran allumé pendant la séance (repos compris) : pas de déverrouillage entre deux séries.
   useScreenWakeLock(Boolean(startedAt))
+  const simpleTip = useDismissibleTip('workout-simple-view')
   const reorderTip = useDismissibleTip('workout-reorder-set-options')
 
   const exerciseLocale = useExerciseLocale()
@@ -374,6 +372,8 @@ function ActiveWorkoutPage() {
   const [finishConfirmOpen, setFinishConfirmOpen] = useState(false)
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false)
   const [adjustOpen, setAdjustOpen] = useState(false)
+  const [view, setView] = useState<SessionView>(readSessionView)
+  const [listOpen, setListOpen] = useState(false)
   const sessionLevel = useActiveWorkoutStore((state) => state.sessionLevel)
   const fromCoachProgram = useActiveWorkoutStore((state) => state.programSessionId != null)
   const applySessionLevel = useActiveWorkoutStore((state) => state.applySessionLevel)
@@ -914,10 +914,37 @@ function ActiveWorkoutPage() {
   // EMOM : une fois la première minute faite, la cible ne change plus.
   const canAdjust = activeExercises.length > 0 && !(isEmomSession && Object.keys(emom?.minuteLogs ?? {}).length > 0)
 
+  const simple = view === 'simple'
+  function requestFinish() {
+    if (!isEmomSession && completedCount === 0) {
+      setError('Validez au moins une série avant de terminer.')
+      return
+    }
+    setError(null)
+    setFinishConfirmOpen(true)
+  }
+  function changeView(next: SessionView) {
+    saveSessionView(next)
+    setView(next)
+    window.scrollTo({ top: 0 })
+  }
+  const sessionMenu = (
+    <SessionMenu
+      view={view}
+      disabled={isSaving}
+      onViewChange={changeView}
+      onAdjust={canAdjust ? () => setAdjustOpen(true) : undefined}
+      onOpenList={simple && !isEmomSession ? () => setListOpen(true) : undefined}
+      onHome={() => void navigate({ to: '/app' })}
+      onFinish={simple ? requestFinish : undefined}
+      onCancel={() => setCancelConfirmOpen(true)}
+    />
+  )
+
   return (
     <div
       className={
-        isResting || isHolding ? 'space-y-3 pb-44' : 'space-y-3 pb-24'
+        simple ? 'space-y-3' : isResting || isHolding ? 'space-y-3 pb-44' : 'space-y-3 pb-24'
       }
     >
       <AdjustSessionSheet
@@ -946,6 +973,19 @@ function ActiveWorkoutPage() {
         }}
         onSkip={() => setReasonExerciseIndex(null)}
       />
+      {simple && isEmomSession ? (
+        <SimpleEmomView menu={sessionMenu} onFinish={requestFinish} />
+      ) : simple ? (
+        <SimpleWorkoutView
+          menu={sessionMenu}
+          history={setHistory}
+          listOpen={listOpen}
+          onListOpenChange={setListOpen}
+          onFinish={requestFinish}
+          onOpenFull={() => changeView('full')}
+        />
+      ) : (
+      <>
       {wearSyncEnabled ? (
         needsWearInstall ? (
           <Button
@@ -974,42 +1014,7 @@ function ActiveWorkoutPage() {
             {isEmomSession ? 'EMOM' : 'En cours'}
           </span>
         </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              disabled={isSaving}
-              aria-label="Plus d'options"
-              className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line-strong bg-surface text-foreground outline-none transition-transform active:scale-[0.97] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus disabled:opacity-50 motion-reduce:active:scale-100"
-            >
-              <MoreHorizontal className="size-5" aria-hidden />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
-            {canAdjust ? (
-              <DropdownMenuItem onClick={() => setAdjustOpen(true)}>
-                <SlidersHorizontal className="size-4" aria-hidden />
-                Ajuster la séance
-              </DropdownMenuItem>
-            ) : null}
-            <DropdownMenuItem
-              onClick={() => {
-                void navigate({ to: '/app' })
-              }}
-            >
-              <Home className="size-4" aria-hidden />
-              Accueil
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              variant="destructive"
-              onClick={() => setCancelConfirmOpen(true)}
-            >
-              <Trash2 className="size-4" aria-hidden />
-              Abandonner la séance
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {sessionMenu}
       </div>
 
       {startedAt ? (
@@ -1029,6 +1034,17 @@ function ActiveWorkoutPage() {
           levelLabel={sessionLevel === 'planned' ? null : sessionLevel === 'light' ? 'Version allégée' : 'Version douce'}
           onChangeLevel={canAdjust ? () => setAdjustOpen(true) : undefined}
         />
+      ) : null}
+
+      {simpleTip.visible ? (
+        <div className="flex items-center gap-3 rounded-[20px] bg-surface2 py-2 pl-4 pr-2" role="note">
+          <Smartphone className="size-5 shrink-0 text-accent-ui" aria-hidden />
+          <p className="min-w-0 flex-1 text-sm leading-snug">
+            <span className="font-semibold">Trop de chiffres ?</span> Un exercice à la fois, un seul bouton.
+          </p>
+          <Button type="button" variant="ghost" className="h-11 px-3 font-semibold text-brand-accent" onClick={() => { simpleTip.dismiss(); changeView('simple') }}>Essayer</Button>
+          <button type="button" aria-label="Fermer" className="flex size-11 items-center justify-center text-text2" onClick={simpleTip.dismiss}><X className="size-4" aria-hidden /></button>
+        </div>
       ) : null}
 
       {isEmomSession ? (
@@ -1235,6 +1251,9 @@ function ActiveWorkoutPage() {
         </Button>
       ) : null}
 
+      </>
+      )}
+
       <AlertDialog open={finishConfirmOpen} onOpenChange={setFinishConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -1368,7 +1387,7 @@ function ActiveWorkoutPage() {
       {!isEmomSession ? <ActiveWorkoutHoldTimerOverlay /> : null}
       {!isEmomSession ? <ActiveWorkoutRestTimerOverlay /> : null}
 
-      {!isEmomSession && allSetsComplete ? (
+      {!simple && !isEmomSession && allSetsComplete ? (
         <ActiveWorkoutFinishFab
           disabled={isSaving}
           onFinish={() => {
@@ -1378,7 +1397,7 @@ function ActiveWorkoutPage() {
         />
       ) : null}
 
-      {isEmomSession && emomComplete ? (
+      {!simple && isEmomSession && emomComplete ? (
         <ActiveWorkoutFinishFab
           disabled={isSaving}
           subtitle="Temps écoulé — enregistrez la séance"

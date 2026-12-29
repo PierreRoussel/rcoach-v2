@@ -1,0 +1,31 @@
+---
+description: Séance active — vue complète et vue simplifiée toujours synchronisées
+globs: src/routes/app/workout/active.tsx,src/components/workout/**,src/lib/workout/**,src/lib/db/dexie.ts,src/hooks/useWearWorkoutSync.ts,packages/capacitor-session-notification/**
+alwaysApply: false
+---
+
+# Séance active : deux vues, une seule séance
+
+La même séance s'affiche de deux façons :
+
+- **complète** : `ActiveWorkoutCircuit`, `ActiveWorkoutEmomView` ;
+- **simplifiée** : `src/components/workout/simple/` (un exercice à la fois, chiffres en lecture seule).
+
+## Règle
+
+**Toute modification d'une vue oblige à vérifier l'autre dans la même PR**, et à l'adapter si besoin.
+
+1. Les deux vues lisent et écrivent **uniquement** `active-store.ts`. Aucun état de séance (série, charge, effort, repos) dans un `useState` d'une vue.
+2. Une règle partagée (effort demandé, étape suivante, chiffre manquant, fin de séance) vit dans `src/lib/workout/`, jamais dans un composant.
+3. Nouvelle action du store, nouveau champ de série ou d'exercice : le classer dans `session-view-parity.ts` (`simple`, `commun` ou `complete: raison`). Sinon la compilation échoue. **Ne pas** mettre `complete` par facilité : la raison doit tenir devant l'athlète.
+4. La vue simplifiée ne modifie jamais un chiffre prévu. Elle demande seulement un chiffre absent.
+5. Menu, dialogues (terminer, abandonner, ajuster), repos et maintien : composants communs, jamais dupliqués.
+6. Changer de vue ne perd rien : ni série validée, ni effort, ni repos en cours.
+
+## Avant de livrer
+
+- [ ] Les deux vues ouvertes sur la même séance (circuit, superset, maintien, EMOM si concerné).
+- [ ] `session-view-parity.ts` à jour.
+- [ ] E2E `e2e/athlete/simple-workout-view.spec.ts` et `active-workout-ux.spec.ts` passés.
+- [ ] Description de PR : ligne « Autre vue : adaptée / rien à changer, parce que… ».
+- [ ] Aide `src/content/help/athlete/seance-active.mdx` à jour si l'écran change.
