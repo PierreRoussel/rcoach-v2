@@ -51,13 +51,13 @@ export function applyActivityCommand({ sessionId, action, at }: ActivityWatchCom
   if (!draft || draft.clientId !== sessionId) return
   const status = activityStatus(draft.events)
   if (status === 'finished') return
-  if (action === 'pause' || action === 'resume' || action === 'finish') return replay({ type: action, at })
+  if (action === 'pause' || action === 'resume' || action === 'finish') return replay([{ type: action, at }])
   if (status === 'paused') return
   formatOf(draft).act(action, {
     draft,
     seconds: secondsAt(draft, at),
-    mark: (kind, value) => replay({ type: 'mark', at, kind, ...(value === undefined ? {} : { value }) }),
+    mark: (kind, value) => replay([{ type: 'mark', at, kind, ...(value === undefined ? {} : { value }) }]),
     undoMark,
-    finish: () => replay({ type: 'finish', at }),
+    finish: () => replay([{ type: 'finish', at }]),
   })
 }

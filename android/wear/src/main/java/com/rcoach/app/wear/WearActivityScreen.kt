@@ -73,8 +73,10 @@ fun WearActivityScreen(
     var confirming by remember(activity.sessionId) { mutableStateOf(false) }
 
     WearScrollableScreen {
-        ActivityText(if (activity.paused) stringResource(R.string.wear_activity_paused) else activity.title, color, 14.sp)
         val value = activity.value
+        val heading = if (activity.paused) stringResource(R.string.wear_activity_paused) else activity.title
+        // Avec un score, le chrono tient sur la ligne du titre : les boutons restent à l'écran.
+        ActivityText(if (value == null) heading else "$heading · ${clock.text()}", color, 14.sp)
         if (value == null) {
             ActivityText(clock.text(), Color.White, 38.sp, FontWeight.Bold)
         } else {
@@ -84,9 +86,9 @@ fun WearActivityScreen(
             ActivityText(stringResource(R.string.wear_activity_get_ready), color, 14.sp)
         } else {
             activity.label?.let { ActivityText(it, color, 14.sp) }
-            activity.detail?.let { ActivityText(it, ActivityMuted, 12.sp) }
+            // Un message sur l'appui en cours prend la place du détail, sans pousser les boutons.
+            if (!commandFailed && !commandPending) activity.detail?.let { ActivityText(it, ActivityMuted, 12.sp) }
         }
-        if (value != null) ActivityText(clock.text(), Color.White, 18.sp)
         if (commandFailed) {
             ActivityText(stringResource(R.string.wear_command_failed), ActivityWarning, 12.sp)
         } else if (commandPending) {
@@ -95,14 +97,13 @@ fun WearActivityScreen(
 
         if (confirming) {
             ActivityText(stringResource(R.string.wear_activity_confirm_finish), Color.White, 14.sp)
-            ButtonRow {
-                ActivityButton(stringResource(R.string.wear_activity_keep), ActivityGrey, Color.White, Modifier.weight(1f)) {
-                    confirming = false
-                }
-                ActivityButton(stringResource(R.string.wear_activity_finish), color, Color.Black, Modifier.weight(1f)) {
-                    confirming = false
-                    onAction("finish")
-                }
+            // Un bouton par ligne : « Reprendre » et « Terminer » se coupent sur une demi-largeur.
+            ActivityButton(stringResource(R.string.wear_activity_keep), ActivityGrey, Color.White, Modifier.fillMaxWidth()) {
+                confirming = false
+            }
+            ActivityButton(stringResource(R.string.wear_activity_finish), color, Color.Black, Modifier.fillMaxWidth()) {
+                confirming = false
+                onAction("finish")
             }
         } else {
             if (!activity.paused && clock.kind != WearActivityClock.Kind.START) {
@@ -120,16 +121,14 @@ fun WearActivityScreen(
                     }
                 }
             }
-            ButtonRow {
-                ActivityButton(
-                    stringResource(if (activity.paused) R.string.wear_activity_resume else R.string.wear_activity_pause),
-                    ActivityGrey,
-                    Color.White,
-                    Modifier.weight(1f),
-                ) { onAction(if (activity.paused) "resume" else "pause") }
-                ActivityButton(stringResource(R.string.wear_activity_finish), ActivityGrey, Color.White, Modifier.weight(1f)) {
-                    confirming = true
-                }
+            ActivityButton(
+                stringResource(if (activity.paused) R.string.wear_activity_resume else R.string.wear_activity_pause),
+                if (activity.paused) color else ActivityGrey,
+                if (activity.paused) Color.Black else Color.White,
+                Modifier.fillMaxWidth(),
+            ) { onAction(if (activity.paused) "resume" else "pause") }
+            ActivityButton(stringResource(R.string.wear_activity_finish), ActivityGrey, Color.White, Modifier.fillMaxWidth()) {
+                confirming = true
             }
         }
     }
