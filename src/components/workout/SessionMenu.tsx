@@ -1,7 +1,8 @@
-import { Home, LayoutList, ListOrdered, Menu, SlidersHorizontal, Smartphone, Trash2, CircleCheckBig } from 'lucide-react'
+import { Home, LayoutList, ListOrdered, Menu, SlidersHorizontal, Smartphone, Trash2, CircleCheckBig, Volume2 } from 'lucide-react'
 
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -16,6 +17,9 @@ type SessionMenuProps = {
   view: SessionView
   disabled?: boolean
   onViewChange: (view: SessionView) => void
+  voice: boolean
+  /** Absent quand l'appareil n'a pas de voix. */
+  onVoiceChange?: (enabled: boolean) => void
   onAdjust?: () => void
   onOpenList?: () => void
   onHome: () => void
@@ -26,7 +30,7 @@ type SessionMenuProps = {
 const item = 'min-h-11 text-[15px]'
 
 /** Menu de séance, commun aux deux vues. */
-export function SessionMenu({ view, disabled, onViewChange, onAdjust, onOpenList, onHome, onFinish, onCancel }: SessionMenuProps) {
+export function SessionMenu({ view, disabled, onViewChange, voice, onVoiceChange, onAdjust, onOpenList, onHome, onFinish, onCancel }: SessionMenuProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -51,6 +55,15 @@ export function SessionMenu({ view, disabled, onViewChange, onAdjust, onOpenList
             Vue complète
           </DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>
+        {onVoiceChange ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuCheckboxItem checked={voice} onCheckedChange={onVoiceChange} className={item}>
+              <Volume2 className="size-4" aria-hidden />
+              Annonces vocales
+            </DropdownMenuCheckboxItem>
+          </>
+        ) : null}
         <DropdownMenuSeparator />
         {onOpenList ? (
           <DropdownMenuItem className={item} onClick={onOpenList}>

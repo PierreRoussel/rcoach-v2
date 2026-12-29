@@ -13,9 +13,11 @@ import { ActiveWorkoutHoldTimerOverlay } from '@/components/workout/ActiveWorkou
 import { ActiveWorkoutRestTimerOverlay } from '@/components/workout/ActiveWorkoutRestTimerOverlay'
 import { ActiveWorkoutSummaryTile } from '@/components/workout/ActiveWorkoutSummaryTile'
 import { ActiveWorkoutTimerDrivers } from '@/components/workout/ActiveWorkoutTimerDrivers'
+import { SetAnnouncer } from '@/components/workout/SetAnnouncer'
 import { SessionMenu } from '@/components/workout/SessionMenu'
 import { SimpleEmomView } from '@/components/workout/simple/SimpleEmomView'
 import { SimpleWorkoutView } from '@/components/workout/simple/SimpleWorkoutView'
+import { canSpeak, readVoiceEnabled, saveVoiceEnabled } from '@/lib/workout/voice'
 import { readSessionView, saveSessionView, type SessionView } from '@/lib/workout/session-view'
 import { ExercisePicker } from '@/components/workout/ExercisePicker'
 import { StartWorkoutForm } from '@/components/workout/StartWorkoutForm'
@@ -373,6 +375,7 @@ function ActiveWorkoutPage() {
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false)
   const [adjustOpen, setAdjustOpen] = useState(false)
   const [view, setView] = useState<SessionView>(readSessionView)
+  const [voice, setVoice] = useState(readVoiceEnabled)
   const [listOpen, setListOpen] = useState(false)
   const sessionLevel = useActiveWorkoutStore((state) => state.sessionLevel)
   const fromCoachProgram = useActiveWorkoutStore((state) => state.programSessionId != null)
@@ -933,6 +936,11 @@ function ActiveWorkoutPage() {
       view={view}
       disabled={isSaving}
       onViewChange={changeView}
+      voice={voice}
+      onVoiceChange={canSpeak() ? (enabled) => {
+        saveVoiceEnabled(enabled)
+        setVoice(enabled)
+      } : undefined}
       onAdjust={canAdjust ? () => setAdjustOpen(true) : undefined}
       onOpenList={simple && !isEmomSession ? () => setListOpen(true) : undefined}
       onHome={() => void navigate({ to: '/app' })}
@@ -977,6 +985,7 @@ function ActiveWorkoutPage() {
         <SimpleEmomView menu={sessionMenu} onFinish={requestFinish} />
       ) : simple ? (
         <SimpleWorkoutView
+          voice={voice}
           menu={sessionMenu}
           history={setHistory}
           listOpen={listOpen}
@@ -1384,6 +1393,7 @@ function ActiveWorkoutPage() {
         }}
       />
       <ActiveWorkoutTimerDrivers />
+      {!simple || isEmomSession ? <SetAnnouncer enabled={voice} /> : null}
       {!simple && !isEmomSession ? <ActiveWorkoutHoldTimerOverlay /> : null}
       {!simple && !isEmomSession ? <ActiveWorkoutRestTimerOverlay /> : null}
 

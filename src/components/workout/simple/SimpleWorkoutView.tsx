@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { ActiveWorkoutHoldTimerOverlay } from '@/components/workout/ActiveWorkoutHoldTimerOverlay'
 import { ActiveWorkoutRestTimerOverlay } from '@/components/workout/ActiveWorkoutRestTimerOverlay'
 import { ExerciseDetailDrawer } from '@/components/workout/ExerciseDetailDrawer'
+import { SetAnnouncer } from '@/components/workout/SetAnnouncer'
 import { BigNumbers, EffortScale, FigureStage, FigureThumb, PanelButton, SetPills, SimpleHeader } from '@/components/workout/simple/SimpleParts'
 import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
@@ -28,6 +29,7 @@ const FIELD_LABELS: Record<SetMetric['field'], { title: string; unit: string }> 
 }
 
 type Props = {
+  voice: boolean
   menu: ReactNode
   history?: TemplateSetHistory
   listOpen: boolean
@@ -52,7 +54,7 @@ function Dock({ children }: { children: ReactNode }) {
 }
 
 /** Vue simplifiée : un exercice à la fois, chiffres en lecture seule, même store que la vue complète. */
-export function SimpleWorkoutView({ menu, history, listOpen, onListOpenChange, onFinish, onOpenFull }: Props) {
+export function SimpleWorkoutView({ voice, menu, history, listOpen, onListOpenChange, onFinish, onOpenFull }: Props) {
   const exercises = useActiveWorkoutStore((state) => state.exercises)
   const lastCompletedStep = useActiveWorkoutStore((state) => state.lastCompletedStep)
   const isResting = useActiveWorkoutStore((state) => state.isResting)
@@ -143,6 +145,7 @@ export function SimpleWorkoutView({ menu, history, listOpen, onListOpenChange, o
     <>
       <ActiveWorkoutHoldTimerOverlay ring />
       <ActiveWorkoutRestTimerOverlay ring />
+      <SetAnnouncer enabled={voice} step={step} />
     </>
   )
 
