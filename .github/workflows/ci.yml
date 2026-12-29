@@ -86,9 +86,9 @@ jobs:
       - run: npm ci
       - run: npm run check:android-versions
       - run: npm run build:android
-      - name: Gradle assembleDebug + tests Wear
+      - name: Gradle assembleDebug + tests Wear et notification de séance
         working-directory: android
-        run: ./gradlew :app:assembleDebug :wear:assembleDebug :wear:testDebugUnitTest
+        run: ./gradlew :app:assembleDebug :wear:assembleDebug :wear:testDebugUnitTest :rcoach-capacitor-session-notification:testDebugUnitTest
 
   migrations:
     # Rejoue toutes les migrations sur un Postgres vide, puis vérifie que la metadata Hasura

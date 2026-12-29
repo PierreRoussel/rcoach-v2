@@ -91,6 +91,8 @@ export const groupClassApi = {
       p_attendance: input.attendance,
       p_only_pending: input.onlyPending ?? false,
     }),
+  setPayment: (nhost: NhostClient, bookingId: string, paid: boolean) =>
+    call<{ ok: true }>(nhost, 'setPayment', { p_booking_id: bookingId, p_paid: paid }),
   myClasses: (nhost: NhostClient, from: string, to: string) =>
     call<CoachGroupClasses>(nhost, 'myClasses', { p_from: from, p_to: to }),
   markSeen: (nhost: NhostClient) => call<{ ok: true }>(nhost, 'markSeen'),
@@ -117,6 +119,8 @@ export const groupClassApi = {
     sessionId: string,
     options: { history_opt_out?: boolean; recap_opened?: boolean },
   ) => call<{ ok: true }>(nhost, 'setOptions', { p_session_id: sessionId, p_options: options }),
+  declarePayment: (nhost: NhostClient, sessionId: string, declared: boolean) =>
+    call<{ ok: true }>(nhost, 'declarePayment', { p_session_id: sessionId, p_declared: declared }),
   setReminders: (nhost: NhostClient, enabled: boolean) =>
     call<{ ok: true }>(nhost, 'setReminders', { p_enabled: enabled }),
   myBookings: (nhost: NhostClient) => call<MyGroupClassBookings>(nhost, 'myBookings'),

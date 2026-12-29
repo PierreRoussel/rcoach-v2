@@ -379,7 +379,12 @@ function OpenClassPage({
             onlineNote="Le lien apparaît dans RCoach une fois ta place confirmée."
           />
           <LevelRow level={groupClass.level} />
-          <PriceRow price={groupClass.price_label} online={session.online} />
+          <PriceRow
+            price={groupClass.price_label}
+            session={session}
+            direct={groupClass.payment_direct}
+            required={groupClass.payment_required}
+          />
           <SeatsBox session={session} waitlist={groupClass.waitlist_enabled} />
         </section>
       )}

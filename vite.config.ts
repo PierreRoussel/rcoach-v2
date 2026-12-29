@@ -177,6 +177,10 @@ export default defineConfig(({ mode }) => {
         replacement: path.resolve(__dirname, './packages/capacitor-health-connect/src/index.ts'),
       },
       {
+        find: '@rcoach/capacitor-session-notification',
+        replacement: path.resolve(__dirname, './packages/capacitor-session-notification/src/index.ts'),
+      },
+      {
         find: '@rcoach/capacitor-wear-bridge',
         replacement: path.resolve(__dirname, './packages/capacitor-wear-bridge/src/index.ts'),
       },

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { CalendarX, ClipboardCheck, Pencil, Share2 } from 'lucide-react'
+import { CalendarX, ClipboardCheck, Pencil, Share2, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -15,22 +15,26 @@ import { CoachInviteButton } from '@/components/group-class/coach/CoachInviteBut
 import { OccupancyBar } from '@/components/group-class/coach/OccupancyBar'
 import {
   FoldedPeople,
+  PaidButton,
   PeopleList,
   PersonRow,
   RemoveButton,
   bookedNote,
+  formerPaymentNote,
   leftNote,
+  paymentNote,
 } from '@/components/group-class/coach/people'
 import { SessionCancelSheet } from '@/components/group-class/coach/SessionCancelSheet'
 import { SessionEditSheet } from '@/components/group-class/coach/SessionEditSheet'
 import { Button } from '@/components/ui/button'
 import { Pill } from '@/design-system'
-import { useCoachSession, useRemoveParticipant } from '@/hooks/useCoachGroupClasses'
+import { useCoachSession, useRemoveParticipant, useSetGroupClassPayment } from '@/hooks/useCoachGroupClasses'
 import { useNow } from '@/hooks/useNow'
 import { useShareClassLink } from '@/hooks/useShareClassLink'
 import { checkInState, endOf, freeSeats, isPromotionFrozen, promotionLimitLabel, startOf } from '@/lib/group-class/booking'
 import { describeCoachError } from '@/lib/group-class/errors'
 import { formatDay } from '@/lib/group-class/format'
+import { paymentSummary } from '@/lib/group-class/payment'
 import { plural } from '@/lib/group-class/labels'
 import type { Attendee, CoachSessionDetail } from '@/lib/group-class/types'
 import { requestConfirm } from '@/lib/ui/confirm-store'
@@ -62,6 +66,8 @@ function Session({ session }: { session: CoachSessionDetail }) {
   const [sheet, setSheet] = useState<'edit' | 'cancel' | null>(null)
   const share = useShareClassLink()
   const remove = useRemoveParticipant()
+
+  const payment = useSetGroupClassPayment()
 
   const booked = session.attendees.filter((item) => item.status === 'confirmed')
   const waiting = session.attendees
@@ -190,10 +196,34 @@ function Session({ session }: { session: CoachSessionDetail }) {
           <h2 className="text-base font-bold">
             Inscrits <span className="text-sm font-normal text-text2">{booked.length}</span>
           </h2>
+          {session.payment_tracked && booked.length > 0 ? (
+            <p className="text-[13px] text-text2">{paymentSummary(booked)}</p>
+          ) : null}
           {booked.length > 0 ? (
             <PeopleList columns>
               {booked.map((person) => (
-                <PersonRow key={person.booking_id} name={person.name} note={bookedNote(person, session.time_zone)}>
+                <PersonRow
+                  key={person.booking_id}
+                  name={person.name}
+                  note={
+                    <>
+                      {session.payment_tracked ? <span className="block">{paymentNote(person)}</span> : null}
+                      {bookedNote(person, session.time_zone)}
+                    </>
+                  }
+                >
+                  {session.payment_tracked ? (
+                    <PaidButton
+                      attendee={person}
+                      disabled={payment.isPending && payment.variables.bookingId === person.booking_id}
+                      onChange={(paid) =>
+                        payment.mutate(
+                          { bookingId: person.booking_id, paid },
+                          { onError: (error) => toast.error(describeCoachError(error)) },
+                        )
+                      }
+                    />
+                  ) : null}
                   {removeButton(person)}
                 </PersonRow>
               ))}
@@ -238,7 +268,11 @@ function Session({ session }: { session: CoachSessionDetail }) {
           {left.length > 0 ? (
             <PeopleList>
               {left.map((person) => (
-                <PersonRow key={person.booking_id} name={person.name} note={leftNote(person, session.time_zone)} />
+                <PersonRow
+                  key={person.booking_id}
+                  name={person.name}
+                  note={`${leftNote(person, session.time_zone)} ${formerPaymentNote(person)}`.trim()}
+                />
               ))}
             </PeopleList>
           ) : (
@@ -254,7 +288,11 @@ function Session({ session }: { session: CoachSessionDetail }) {
 }
 
 function CancelledSession({ session }: { session: CoachSessionDetail }) {
-  const warned = session.attendees.filter((item) => item.status === 'cancelled_by_coach')
+  const payment = useSetGroupClassPayment()
+  const everyone = session.attendees.filter((item) => item.status === 'cancelled_by_coach')
+  const toRefund = everyone.filter((item) => item.payment_status)
+  // Les personnes à rembourser d'abord : la suite de la liste est repliée.
+  const warned = [...toRefund, ...everyone.filter((item) => !item.payment_status)]
   const action = (
     <Button variant="pill" asChild className="md:w-auto md:px-6">
       <Link to="/coach/classes/$classId" params={{ classId: session.class_id }}>
@@ -284,13 +322,42 @@ function CancelledSession({ session }: { session: CoachSessionDetail }) {
       <section className={CARD}>
         <SessionInfoRows session={session} online={session.online_url !== null} cancelled />
       </section>
+      {toRefund.length > 0 ? (
+        <Notice icon={Wallet} title={`${plural(toRefund.length, 'personne')} à rembourser`}>
+          Le remboursement se fait hors de RCoach, avec votre outil de paiement.
+        </Notice>
+      ) : null}
       {warned.length > 0 ? (
         <section className={cn(CARD, 'gap-1.5')}>
           <h2 className="text-base font-bold">
             Personnes prévenues <span className="text-sm font-normal text-text2">{warned.length}</span>
           </h2>
           <FoldedPeople items={warned} moreLabel={`Voir les ${warned.length} personnes`}>
-            {(person) => <PersonRow key={person.booking_id} name={person.name} note="Annulée par le coach" />}
+            {(person) => (
+              <PersonRow
+                key={person.booking_id}
+                name={person.name}
+                note={formerPaymentNote(person) || 'Annulée par le coach'}
+              >
+                {person.payment_status ? (
+                  <Button
+                    variant="tonal"
+                    size="sm"
+                    className="shrink-0"
+                    aria-label={`${person.name} : remboursé`}
+                    disabled={payment.isPending}
+                    onClick={() =>
+                      payment.mutate(
+                        { bookingId: person.booking_id, paid: false },
+                        { onError: (error) => toast.error(describeCoachError(error)) },
+                      )
+                    }
+                  >
+                    Remboursé
+                  </Button>
+                ) : null}
+              </PersonRow>
+            )}
           </FoldedPeople>
         </section>
       ) : null}

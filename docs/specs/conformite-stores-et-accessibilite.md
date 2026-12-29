@@ -28,9 +28,11 @@ Source : `android/app/build/intermediates/merged_manifests/debug/processDebugMan
 | `health.READ_HEART_RATE` | `android/app` | Fin de séance → `readHeartRateSummary` (`readHeartRateSummary` / `readHeartRateSamples` natifs) ; affichage : récapitulatif de séance, fiche client coach, publication du fil, lien de partage | FC moyenne, max, par minute et zones de la séance. Lecture bornée à la plage début → fin de la séance. |
 | `INTERNET` | `android/app`, `transport-backend-cct` (ML Kit) | Toute l'application (Nhost, Stripe, Open Food Facts) | Service en ligne. |
 | `CAMERA` | `android/app` | Diète → ajout d'aliment → scan code-barres (`NativeBarcodeScannerOverlay`) | Lecture du code-barres d'un produit. |
-| `POST_NOTIFICATIONS` | `android/app`, `@capacitor/local-notifications` | Rappels de fin d'essai Premium (`trial-reminder-scheduler.ts`, `useNotificationPermissions`) | Notifications locales, demandées à l'usage. |
+| `POST_NOTIFICATIONS` | `android/app`, `@capacitor/local-notifications` | Rappels de fin d'essai Premium (`trial-reminder-scheduler.ts`, `useNotificationPermissions`) | Notifications locales, demandées à l'usage. Aussi : notification de séance en cours (SPEC-ATH-030), demandée au démarrage de la première séance. |
 | `RECEIVE_BOOT_COMPLETED` | `@capacitor/local-notifications` | Idem | Replanifie les notifications locales après redémarrage. |
 | `WAKE_LOCK` | `android/app` (miroir du module Wear), `@capacitor/local-notifications` | Notifications locales | Déclarée aussi par le plugin : la ligne du manifest app est redondante mais sans effet (voir ci-dessous). |
+| `FOREGROUND_SERVICE` | `capacitor-session-notification` | Repos en cours, app en arrière-plan (`SessionTimerService`, type `shortService`, 3 min au plus) | Prévenir à l'heure de la fin du repos. Aucune permission de type (`FOREGROUND_SERVICE_*`). À déclarer si la Play Console le demande. |
+| `POST_PROMOTED_NOTIFICATIONS` | `capacitor-session-notification` | Notification de séance en cours, Android 16+ | « Live Update » dans la barre d'état. Normale, sans dialogue. |
 | `VIBRATE` | `android/app`, `@capacitor/haptics`, `capacitor-wear-bridge` | Retours haptiques (`@capacitor/haptics`) | Normale, sans dialogue. |
 | `com.android.vending.BILLING` | `billing:9.0.0` (plugin d'achat Cordova) | Profil → Abonnement (Google Play Billing) | Abonnement Premium. |
 | `ACCESS_NETWORK_STATE` | `transport-runtime` / `transport-backend-cct` (ML Kit) | Scan code-barres (télémétrie interne ML Kit) | Ajoutée par la dépendance, non utilisée par le code RCoach. |
