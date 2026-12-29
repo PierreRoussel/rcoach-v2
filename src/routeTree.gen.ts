@@ -24,6 +24,7 @@ import { Route as MarketingIndexRouteImport } from './routes/_marketing/index'
 import { Route as ObjectifRepriseRouteImport } from './routes/objectif/reprise'
 import { Route as ObjectifPerteDePoidsRouteImport } from './routes/objectif/perte-de-poids'
 import { Route as ObjectifForceRouteImport } from './routes/objectif/force'
+import { Route as LiveSessionIdRouteImport } from './routes/live/$sessionId'
 import { Route as LegalTermsRouteImport } from './routes/legal/terms'
 import { Route as LegalSuppressionCompteRouteImport } from './routes/legal/suppression-compte'
 import { Route as LegalPrivacyRouteImport } from './routes/legal/privacy'
@@ -194,6 +195,11 @@ const ObjectifForceRoute = ObjectifForceRouteImport.update({
   id: '/force',
   path: '/force',
   getParentRoute: () => ObjectifRouteRoute,
+} as any)
+const LiveSessionIdRoute = LiveSessionIdRouteImport.update({
+  id: '/live/$sessionId',
+  path: '/live/$sessionId',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const LegalTermsRoute = LegalTermsRouteImport.update({
   id: '/legal/terms',
@@ -729,6 +735,7 @@ export interface FileRoutesByFullPath {
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/suppression-compte': typeof LegalSuppressionCompteRoute
   '/legal/terms': typeof LegalTermsRoute
+  '/live/$sessionId': typeof LiveSessionIdRoute
   '/objectif/force': typeof ObjectifForceRoute
   '/objectif/perte-de-poids': typeof ObjectifPerteDePoidsRoute
   '/objectif/reprise': typeof ObjectifRepriseRoute
@@ -835,6 +842,7 @@ export interface FileRoutesByTo {
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/suppression-compte': typeof LegalSuppressionCompteRoute
   '/legal/terms': typeof LegalTermsRoute
+  '/live/$sessionId': typeof LiveSessionIdRoute
   '/objectif/force': typeof ObjectifForceRoute
   '/objectif/perte-de-poids': typeof ObjectifPerteDePoidsRoute
   '/objectif/reprise': typeof ObjectifRepriseRoute
@@ -949,6 +957,7 @@ export interface FileRoutesById {
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/suppression-compte': typeof LegalSuppressionCompteRoute
   '/legal/terms': typeof LegalTermsRoute
+  '/live/$sessionId': typeof LiveSessionIdRoute
   '/objectif/force': typeof ObjectifForceRoute
   '/objectif/perte-de-poids': typeof ObjectifPerteDePoidsRoute
   '/objectif/reprise': typeof ObjectifRepriseRoute
@@ -1064,6 +1073,7 @@ export interface FileRouteTypes {
     | '/legal/privacy'
     | '/legal/suppression-compte'
     | '/legal/terms'
+    | '/live/$sessionId'
     | '/objectif/force'
     | '/objectif/perte-de-poids'
     | '/objectif/reprise'
@@ -1170,6 +1180,7 @@ export interface FileRouteTypes {
     | '/legal/privacy'
     | '/legal/suppression-compte'
     | '/legal/terms'
+    | '/live/$sessionId'
     | '/objectif/force'
     | '/objectif/perte-de-poids'
     | '/objectif/reprise'
@@ -1283,6 +1294,7 @@ export interface FileRouteTypes {
     | '/legal/privacy'
     | '/legal/suppression-compte'
     | '/legal/terms'
+    | '/live/$sessionId'
     | '/objectif/force'
     | '/objectif/perte-de-poids'
     | '/objectif/reprise'
@@ -1383,6 +1395,7 @@ export interface RootRouteChildren {
   LegalPrivacyRoute: typeof LegalPrivacyRoute
   LegalSuppressionCompteRoute: typeof LegalSuppressionCompteRoute
   LegalTermsRoute: typeof LegalTermsRoute
+  LiveSessionIdRoute: typeof LiveSessionIdRoute
   CoursPresenceTokenRoute: typeof CoursPresenceTokenRoute
   OauthAgentAuthorizeRoute: typeof OauthAgentAuthorizeRoute
   ShareTemplateShareTokenRoute: typeof ShareTemplateShareTokenRoute
@@ -1495,6 +1508,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/objectif/force'
       preLoaderRoute: typeof ObjectifForceRouteImport
       parentRoute: typeof ObjectifRouteRoute
+    }
+    '/live/$sessionId': {
+      id: '/live/$sessionId'
+      path: '/live/$sessionId'
+      fullPath: '/live/$sessionId'
+      preLoaderRoute: typeof LiveSessionIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/legal/terms': {
       id: '/legal/terms'
@@ -2447,6 +2467,7 @@ const rootRouteChildren: RootRouteChildren = {
   LegalPrivacyRoute: LegalPrivacyRoute,
   LegalSuppressionCompteRoute: LegalSuppressionCompteRoute,
   LegalTermsRoute: LegalTermsRoute,
+  LiveSessionIdRoute: LiveSessionIdRoute,
   CoursPresenceTokenRoute: CoursPresenceTokenRoute,
   OauthAgentAuthorizeRoute: OauthAgentAuthorizeRoute,
   ShareTemplateShareTokenRoute: ShareTemplateShareTokenRoute,

@@ -15,3 +15,14 @@ export function useForcedAccent(accentId: AccentId) {
     return () => setForcedAccentId(null)
   }, [accentId, setForcedAccentId])
 }
+
+/** Écran toujours sombre tant que `enabled` : la vidéo est la lumière de l'écran. */
+export function useForcedDark(enabled: boolean) {
+  const { setForcedDark } = useTheme()
+
+  useEffect(() => {
+    if (!enabled) return
+    setForcedDark(true)
+    return () => setForcedDark(false)
+  }, [enabled, setForcedDark])
+}

@@ -12,13 +12,35 @@ import { supportMailto } from '@/lib/legal/config'
 /** Payer le coach avec son propre lien, puis le lui signaler. Lui seul confirme. */
 export function PaymentCard({ booking }: { booking: MyBooking }) {
   const declare = useDeclareGroupClassPayment()
+  return (
+    <PaymentCardView
+      booking={booking}
+      pending={declare.isPending}
+      onDeclare={(declared) =>
+        declare.mutate(
+          { sessionId: booking.id, declared },
+          { onError: (error) => toast.error(describeClassError(error)) },
+        )
+      }
+    />
+  )
+}
+
+/** Aussi affichée à un invité sans compte, qui signale son paiement avec son lien personnel. */
+export function PaymentCardView({
+  booking,
+  pending,
+  onDeclare: setDeclared,
+}: {
+  booking: Pick<
+    MyBooking,
+    'id' | 'coach_name' | 'price_label' | 'payment_status' | 'payment_url' | 'payment_note'
+  >
+  pending: boolean
+  onDeclare: (declared: boolean) => void
+}) {
   const coach = booking.coach_name || 'Le coach'
   const host = paymentHost(booking.payment_url)
-  const setDeclared = (declared: boolean) =>
-    declare.mutate(
-      { sessionId: booking.id, declared },
-      { onError: (error) => toast.error(describeClassError(error)) },
-    )
 
   if (booking.payment_status === 'paid') {
     return (
@@ -35,7 +57,7 @@ export function PaymentCard({ booking }: { booking: MyBooking }) {
         <InfoRow icon={Hourglass} title="Paiement signalé">
           {coach} doit encore le vérifier.
         </InfoRow>
-        <Button variant="tonal" disabled={declare.isPending} onClick={() => setDeclared(false)}>
+        <Button variant="tonal" disabled={pending} onClick={() => setDeclared(false)}>
           Je n’ai pas encore payé
         </Button>
       </section>
@@ -70,7 +92,7 @@ export function PaymentCard({ booking }: { booking: MyBooking }) {
           </p>
         </div>
       ) : null}
-      <Button variant="tonal" disabled={declare.isPending} onClick={() => setDeclared(true)}>
+      <Button variant="tonal" disabled={pending} onClick={() => setDeclared(true)}>
         <Check className="size-[18px]" aria-hidden />
         J’ai payé
       </Button>

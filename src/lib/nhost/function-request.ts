@@ -44,7 +44,8 @@ export class NhostFunctionError extends Error {
 }
 
 export async function postNhostFunction<T>(
-  accessToken: string,
+  /** `null` : fonction ouverte aux personnes sans compte. */
+  accessToken: string | null,
   functionName: string,
   body?: unknown,
 ): Promise<T> {
@@ -56,7 +57,7 @@ export async function postNhostFunction<T>(
   const response = await fetch(url, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${accessToken}`,
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       'Content-Type': 'application/json',
     },
     body: body ? JSON.stringify(body) : undefined,

@@ -129,6 +129,32 @@ export function StatusHero({
   )
 }
 
+/** Écran sans suite possible ici : ce qui se passe, et quoi faire. */
+export function DeadEnd({
+  icon: Icon,
+  eyebrow,
+  title,
+  children,
+}: {
+  icon: LucideIcon
+  eyebrow?: string
+  title: string
+  children?: ReactNode
+}) {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-3.5 px-3 py-10 text-center">
+      <span className="flex size-[88px] items-center justify-center rounded-full bg-surface text-accent-ui">
+        <Icon className="size-9" strokeWidth={1.5} aria-hidden />
+      </span>
+      {eyebrow ? (
+        <p className="text-xs font-bold tracking-[0.12em] text-brand-accent uppercase">{eyebrow}</p>
+      ) : null}
+      <h1 className="text-[28px] leading-[1.15] font-bold">{title}</h1>
+      {children ? <div className="text-[15px] text-text2">{children}</div> : null}
+    </div>
+  )
+}
+
 type SessionInfo = {
   starts_at: string
   ends_at: string

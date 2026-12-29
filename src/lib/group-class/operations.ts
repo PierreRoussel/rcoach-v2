@@ -72,7 +72,22 @@ export const GROUP_CLASS_OPERATIONS = {
   detachWorkout: call('mutation', 'detach_group_class_workout', { p_workout_id: 'uuid!' }),
   workoutContext: call('mutation', 'get_group_class_workout', { p_workout_id: 'uuid!' }),
   exportData: call('mutation', 'export_my_group_class_data', {}),
+  // Live, avec ou sans compte
+  live: call('mutation', 'group_class_live', {
+    p_session_id: 'uuid!',
+    p_guest_token: 'String',
+    p_connection_id: 'uuid',
+    p_report: 'jsonb',
+  }),
+  liveAct: call('mutation', 'group_class_live_act', {
+    p_session_id: 'uuid!',
+    p_action: 'String!',
+    p_input: 'jsonb',
+    p_guest_token: 'String',
+  }),
+  claimGuest: call('mutation', 'claim_group_class_guest', { p_guest_token: 'String!' }),
   // Admin
+  liveAdmin: call('mutation', 'admin_group_class_live', { p_input: 'jsonb' }),
   adminAccess: call('mutation', 'admin_group_class_access', {
     p_open_to_all: 'Boolean',
     p_email: 'String',

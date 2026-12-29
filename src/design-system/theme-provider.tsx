@@ -39,6 +39,8 @@ type ThemeContextValue = {
    * à la préférence enregistrée. `null` = accent choisi par l'utilisateur.
    */
   setForcedAccentId: (accentId: AccentId | null) => void
+  /** Écran toujours sombre (ex. un live), sans toucher à la préférence enregistrée. */
+  setForcedDark: (forced: boolean) => void
   availableThemes: typeof themes
 }
 
@@ -138,15 +140,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     () => resolveColorMode(preferences.colorModePreference),
   )
   const [forcedAccentId, setForcedAccentId] = useState<AccentId | null>(null)
+  const [forcedDark, setForcedDark] = useState(false)
   const appliedAccentId = forcedAccentId ?? preferences.accentId
 
   useEffect(() => {
-    const nextColorMode = resolveColorMode(preferences.colorModePreference)
+    const nextColorMode = forcedDark ? 'dark' : resolveColorMode(preferences.colorModePreference)
     setResolvedColorMode(nextColorMode)
     applyThemeToDocument(preferences.themeId, appliedAccentId, nextColorMode)
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences))
 
-    if (preferences.colorModePreference !== 'system') {
+    if (forcedDark || preferences.colorModePreference !== 'system') {
       return
     }
 
@@ -163,7 +166,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
     mediaQuery.addEventListener('change', handleChange)
     return () => mediaQuery.removeEventListener('change', handleChange)
-  }, [preferences, appliedAccentId])
+  }, [preferences, appliedAccentId, forcedDark])
 
   const value = useMemo<ThemeContextValue>(
     () => ({
@@ -215,6 +218,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         }))
       },
       setForcedAccentId,
+      setForcedDark,
       availableThemes: themes,
     }),
     [preferences, resolvedColorMode],

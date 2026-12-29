@@ -25,7 +25,7 @@ import type {
 type OperationName = keyof typeof GROUP_CLASS_OPERATIONS
 type JsonbRow = { value: unknown }
 
-async function call<T>(
+export async function callGroupClass<T>(
   nhost: NhostClient,
   operation: OperationName,
   variables: Record<string, unknown> = {},
@@ -50,6 +50,8 @@ async function call<T>(
   }
   return value as T
 }
+
+const call = callGroupClass
 
 export const groupClassApi = {
   publish: (nhost: NhostClient, input: PublishInput) =>
