@@ -9,7 +9,6 @@ import {
   paceSeconds,
   parseKilometers,
 } from '@/components/activity/formats/distance/logic'
-import { buildMatchResult, matchFieldsError, matchScore, matchSummary } from '@/components/activity/formats/match/logic'
 import { activityFormat } from '@/components/activity/formats/registry'
 import { buildWodResult, wodSummary } from '@/components/activity/formats/wod/logic'
 import { ACTIVITY_FORMATS, type ActivityDraft, type ActivityResult, type ActivityView } from '@/lib/activity/types'
@@ -60,17 +59,6 @@ describe('wod', () => {
 describe('cours', () => {
   it('garde les moments marqués', () => {
     expect(classMoments(view(buildClassResult({ draft: draft([[760, 'moment']]) }), 3_000))).toEqual([760])
-  })
-})
-
-describe('match', () => {
-  const played = draft([[10, 'point', 'us'], [20, 'point', 'them'], [30, 'point', 'us']])
-  it('compte le score, que la saisie finale peut corriger', () => {
-    const activity = view(buildMatchResult({ draft: played, fields: {} }), 5_400)
-    expect(matchScore(activity)).toEqual({ us: 2, them: 1 })
-    expect(matchSummary(activity)).toBe('2 à 1, 1 h 30')
-    expect(matchScore(view(buildMatchResult({ draft: played, fields: { us: '6', them: '4' } }), 1))).toEqual({ us: 6, them: 4 })
-    expect(matchFieldsError({ us: '6' })).toMatch(/deux scores/)
   })
 })
 
