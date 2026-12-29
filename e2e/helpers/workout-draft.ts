@@ -10,22 +10,42 @@ export async function writeActiveDraft(page: Page, draft: unknown | null): Promi
   await page.waitForFunction(async () =>
     (await indexedDB.databases()).some((base) => base.name === 'rcoach-v2' && (base.version ?? 0) > 1),
   )
+  // L'app recrée parfois sa base juste après la connexion : on réessaie au lieu d'attendre sans fin.
   await page.evaluate(async (value) => {
-    await new Promise<void>((resolve, reject) => {
-      const open = indexedDB.open('rcoach-v2')
-      open.onerror = () => reject(open.error)
-      open.onsuccess = () => {
-        const db = open.result
-        const tx = db.transaction('activeDraft', 'readwrite')
-        const store = tx.objectStore('activeDraft')
-        if (value) store.put(value)
-        else store.delete('current')
-        tx.oncomplete = () => {
-          db.close()
-          resolve()
+    const write = () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('rcoach-v2')
+        // Base absente à cet instant : ne pas la créer vide à la place de l'app.
+        open.onupgradeneeded = () => open.transaction?.abort()
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const db = open.result
+          try {
+            const tx = db.transaction('activeDraft', 'readwrite')
+            const store = tx.objectStore('activeDraft')
+            if (value) store.put(value)
+            else store.delete('current')
+            tx.oncomplete = () => {
+              db.close()
+              resolve()
+            }
+            tx.onabort = () => {
+              db.close()
+              reject(tx.error)
+            }
+          } catch (error) {
+            db.close()
+            reject(error)
+          }
         }
-        tx.onerror = () => reject(tx.error)
+      })
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await write()
+      } catch (error) {
+        if (attempt === 20) throw error
+        await new Promise((resolve) => setTimeout(resolve, 150))
       }
-    })
+    }
   }, draft)
 }

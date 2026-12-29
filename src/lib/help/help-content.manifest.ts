@@ -207,7 +207,7 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
     ]
   },
   "athlete/montre-health-connect": {
-    "readingMinutes": 3,
+    "readingMinutes": 4,
     "headings": [
       {
         "id": "installer-rcoach-sur-la-montre",
@@ -228,7 +228,7 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
     ]
   },
   "athlete/seance-active": {
-    "readingMinutes": 6,
+    "readingMinutes": 7,
     "headings": [
       {
         "id": "demarrer-une-seance",
@@ -237,6 +237,10 @@ export const helpContentManifest: Record<string, HelpContentManifestEntry> = {
       {
         "id": "valider-ses-series",
         "title": "Valider ses séries"
+      },
+      {
+        "id": "la-vue-simplifiee",
+        "title": "La vue simplifiée"
       },
       {
         "id": "organiser-les-exercices",
