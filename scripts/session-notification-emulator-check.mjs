@@ -84,10 +84,17 @@ async function findOnScreen(label) {
   return null
 }
 
-async function tap(label, shot) {
+let lastButton = null
+
+/**
+ * Pendant un décompte, l'écran change chaque seconde et uiautomator refuse de le lire
+ * (« could not get idle state ») : on appuie là où était le bouton précédent, au même endroit.
+ */
+async function tap(label, { shot, ticking = false } = {}) {
   shell('cmd statusbar expand-notifications')
   await sleep(1_500)
-  const at = await findOnScreen(label)
+  const at = ticking ? lastButton : await findOnScreen(label)
+  if (!ticking) lastButton = at
   if (shot) screenshot(shot)
   if (!at) fail(`« ${label} » introuvable à l'écran`)
   shell(`input tap ${at[0]} ${at[1]}`)
@@ -120,12 +127,16 @@ async function connect() {
 
 async function call(method, args = {}) {
   const socket = await connect()
-  const expression = `Capacitor.nativePromise('SessionNotification', '${method}', ${JSON.stringify(args)}).then((v) => JSON.stringify(v ?? null), (e) => 'ERREUR ' + (e?.message ?? e))`
+  // App relancée à froid : le pont Capacitor peut ne pas être encore là.
+  const expression = `(async () => {
+    while (!window.Capacitor?.nativePromise) await new Promise((r) => setTimeout(r, 200))
+    return window.Capacitor.nativePromise('SessionNotification', '${method}', ${JSON.stringify(args)}).then((v) => JSON.stringify(v ?? null), (e) => 'ERREUR ' + (e?.message ?? e))
+  })()`
   const answer = await new Promise((resolve) => {
     setTimeout(() => resolve('SANS RÉPONSE'), 15_000)
     socket.addEventListener('message', (event) => {
       const message = JSON.parse(event.data)
-      if (message.id === 1) resolve(message.result?.result?.value ?? JSON.stringify(message))
+      if (message.id === 1) resolve(message.result?.result?.value ?? `ERREUR ${JSON.stringify(message)}`)
     })
     socket.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } }))
   })
@@ -168,7 +179,7 @@ console.log("✓ rien d'affiché tant que l'app est ouverte")
 shell('input keyevent KEYCODE_HOME')
 await waitFor('app quittée : exercice en cours', (n) => n?.title === 'Squat' && n.text.includes('Série 1/3'))
 
-await tap('Valider la série', '1-exercice')
+await tap('Valider la série', { shot: '1-exercice' })
 const validatedAt = Date.now()
 await waitFor('série validée : repos', (n) => n?.title === 'Repos' && n.text.includes('Série 2/3'))
 if (!tryShell(`dumpsys activity services ${PKG}`).includes('SessionTimerService')) fail('service de repos absent')
@@ -183,7 +194,7 @@ screenshot('3-fin-du-repos')
 
 await tap('Valider la série')
 await waitFor('deuxième série validée', (n) => n?.title === 'Repos' && n.text.includes('Série 3/3'))
-await tap('Passer le repos')
+await tap('Passer le repos', { ticking: true })
 await waitFor('repos passé', (n) => n?.title === 'Squat' && n.text === 'Série 3/3 · 80 kg × 8')
 await sleep(1000)
 if (/SessionTimerService/.test(tryShell(`dumpsys activity services ${PKG}`))) fail('service encore actif hors repos')

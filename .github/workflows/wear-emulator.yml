@@ -142,8 +142,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 30 : alarmes exactes ; 34 : service limité à 3 min ; 36 : Live Update.
-        api: [30, 34, 36]
+        # 30 : alarmes exactes ; 34 : service limité à 3 min ; 36.1 : Live Update.
+        api: ['30', '34', '36', '36.1']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -171,5 +171,5 @@ jobs:
           path: captures
           if-no-files-found: ignore
       # TEMPORAIRE : captures lisibles depuis les logs, retiré avant merge.
-      - if: always() && matrix.api != 30
+      - if: always() && matrix.api != '30'
         run: for f in captures/*.png; do echo "BEGIN $f"; base64 -w 4000 "$f"; echo "END"; done

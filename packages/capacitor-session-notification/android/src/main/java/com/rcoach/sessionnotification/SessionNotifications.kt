@@ -20,6 +20,9 @@ internal object SessionNotifications {
     private const val CHANNEL_REST = "workout_rest_end"
     private const val PROMOTED_EXTRA = "android.requestPromotedOngoing"
 
+    /** Corail de la marque (`--accent-fill`). */
+    private const val BRAND_COLOR = 0xFFFF8868.toInt()
+
     /** Séance oubliée : la notification finit par partir d'elle-même. */
     private const val STALE_AFTER_MS = 4 * 60 * 60 * 1000L
 
@@ -73,7 +76,9 @@ internal object SessionNotifications {
             .setOnlyAlertOnce(!alert)
             .setSilent(!alert)
             .setShowWhen(false)
-            .setCategory(NotificationCompat.CATEGORY_WORKOUT)
+            .setColor(BRAND_COLOR)
+            // Fin de minuteur : « alarme », sinon Android 15+ baisse le son des alertes répétées.
+            .setCategory(if (alert) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_WORKOUT)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             // Avant Android 8 le canal n'existe pas ; ici elle ne sert qu'au tri.
             .setPriority(if (alert) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
