@@ -41,6 +41,18 @@ describe('publication', () => {
     expect(input).toMatchObject({ venue: '', online_url: 'https://visio.test/a', content_snapshot: null })
   })
 
+  it('contrôle le lien de paiement et ne ferme l’accès qu’à une visio', () => {
+    expect(validateClassForm({ ...valid, paymentUrl: 'http://paypal.me/lea' }, now).paymentUrl).toBeTruthy()
+    const paid = { ...valid, paymentUrl: ' https://paypal.me/lea ', paymentRequired: true }
+    expect(validateClassForm(paid, now)).toEqual({})
+    expect(toPublishInput(paid, undefined)).toMatchObject({
+      payment_url: 'https://paypal.me/lea',
+      payment_note: null,
+      payment_required: false,
+    })
+    expect(toPublishInput({ ...paid, online: true }, undefined).payment_required).toBe(true)
+  })
+
   it('compte une seule date sans répétition', () => {
     expect(classFormDates(valid)).toEqual(['2027-01-12'])
     expect(classFormDates({ ...valid, weekly: true, weekdays: [2], count: 3 })).toHaveLength(3)

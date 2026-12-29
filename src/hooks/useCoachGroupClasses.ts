@@ -126,6 +126,11 @@ export const useUpdateGroupClassSessions = () =>
 export const useRemoveParticipant = () =>
   useCoachMutation((nhost, bookingId: string) => groupClassApi.removeParticipant(nhost, bookingId))
 
+export const useSetGroupClassPayment = () =>
+  useCoachMutation((nhost, input: { bookingId: string; paid: boolean }) =>
+    groupClassApi.setPayment(nhost, input.bookingId, input.paid),
+  )
+
 export function useMarkGroupClassesSeen() {
   const { nhost } = useAuth()
   const queryClient = useQueryClient()
