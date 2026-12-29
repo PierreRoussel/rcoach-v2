@@ -1,9 +1,10 @@
 import { HoldTimerBar } from '@/components/workout/HoldTimerBar'
+import { clock, PanelButton, TimerPanel } from '@/components/workout/simple/TimerPanel'
 import { useExerciseDisplayName } from '@/hooks/useExerciseDisplayName'
 import { useTimerAnnouncement } from '@/hooks/useTimerAnnouncement'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 
-export function ActiveWorkoutHoldTimerOverlay() {
+export function ActiveWorkoutHoldTimerOverlay({ ring = false }: { ring?: boolean }) {
   const isHolding = useActiveWorkoutStore((state) => state.isHolding)
   const holdSecondsLeft = useActiveWorkoutStore((state) => state.holdSecondsLeft)
   const holdTargetSeconds = useActiveWorkoutStore((state) => state.holdTargetSeconds)
@@ -35,7 +36,17 @@ export function ActiveWorkoutHoldTimerOverlay() {
       <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {announcement}
       </span>
-      {isHolding ? (
+      {isHolding && ring ? (
+        <TimerPanel
+          tone="work"
+          label="Temps de maintien"
+          title="Tenez"
+          value={clock(holdSecondsLeft)}
+          ratio={holdTargetSeconds > 0 ? holdSecondsLeft / holdTargetSeconds : 0}
+        >
+          <PanelButton onClick={() => void stopHold()}>Stop</PanelButton>
+        </TimerPanel>
+      ) : isHolding ? (
         <HoldTimerBar
           holdSecondsLeft={holdSecondsLeft}
           holdTargetSeconds={holdTargetSeconds}
