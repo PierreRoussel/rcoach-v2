@@ -3,7 +3,16 @@ import { expect, test } from '@playwright/test'
 import { loginWithLocalCoachAccount, readLocalCoachTestAccount } from '../helpers/auth'
 import { expectNoAxeViolations } from '../helpers/axe'
 import { mockCoachPortfolio } from '../helpers/coach-portfolio'
-import { coachSession, eveningIn, mockGroupClasses, sessionDetail, startedAgo } from '../helpers/group-classes'
+import {
+  CLASS_ID,
+  coachClass,
+  coachClasses,
+  coachSession,
+  eveningIn,
+  mockGroupClasses,
+  sessionDetail,
+  startedAgo,
+} from '../helpers/group-classes'
 import { saveInviteImage } from '../helpers/invite'
 
 const account = readLocalCoachTestAccount()
@@ -32,6 +41,38 @@ test.describe('invitation créée par le coach', () => {
       await expect(story).toContainText(LONG_TITLE)
       const png = await saveInviteImage(page)
       await testInfo.attach(`invitation-longue-${style}`, { body: png, contentType: 'image/png' })
+    }
+  })
+
+  test('depuis l’accueil et la fiche du cours : enregistrer et partager', async ({ page }) => {
+    await page.addInitScript(() => {
+      const shared: ShareData[] = []
+      Object.assign(window, { shared })
+      Object.assign(navigator, {
+        canShare: () => true,
+        share: async (data: ShareData) => void shared.push(data),
+      })
+    })
+    // Dans 5 minutes : encore ouvert aux invitations, et bien aujourd'hui pour l'accueil.
+    const sessions = [coachSession(1, startedAgo(-5)), coachSession(2, eveningIn(7))]
+    await mockCoachPortfolio(page)
+    await mockGroupClasses(page, {
+      get_my_group_classes: () => coachClasses(sessions),
+      get_group_class: () => coachClass([...sessions].reverse()),
+    })
+    await loginWithLocalCoachAccount(page, account!)
+    for (const path of ['/coach', `/coach/classes/${CLASS_ID}`]) {
+      await page.goto(path)
+      await page.getByRole('button', { name: 'Créer une invitation' }).filter({ visible: true }).click()
+      await saveInviteImage(page)
+      await page.getByRole('dialog').getByRole('button', { name: 'Partager l\'image' }).click()
+      await expect
+        .poll(() =>
+          page.evaluate(() =>
+            (window as unknown as { shared: ShareData[] }).shared.map(({ text, files }) => [text, files?.[0].name]),
+          ),
+        )
+        .toEqual([[expect.stringContaining(`?seance=${sessions[0].id}`), 'rcoach-invitation.png']])
     }
   })
 
