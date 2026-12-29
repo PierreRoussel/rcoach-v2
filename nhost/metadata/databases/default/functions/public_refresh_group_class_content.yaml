@@ -1,0 +1,7 @@
+function:
+  name: refresh_group_class_content
+  schema: public
+configuration:
+  exposed_as: mutation
+permissions:
+  - role: user

@@ -1,0 +1,6 @@
+function:
+  name: claim_group_class_notifications
+  schema: public
+configuration:
+  exposed_as: mutation
+# Aucune permission de rôle : appelée par la tâche planifiée (admin secret).

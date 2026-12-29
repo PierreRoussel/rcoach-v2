@@ -235,6 +235,20 @@ describe('syncWorkoutDraft / flushSyncQueue', () => {
   })
 })
 
+describe('buildWorkoutInsertObject — cours collectif', () => {
+  it('n’envoie le lien que pour un cours, et le retire si la base ne le connaît pas', () => {
+    expect(buildWorkoutInsertObject(draft, 'x')).not.toHaveProperty('group_class_session_id')
+    const object = buildWorkoutInsertObject({ ...draft, groupClassSessionId: 'cours' }, 'x')
+    expect(object).toHaveProperty('group_class_session_id', 'cours')
+    expect(
+      stripUnknownWorkoutColumns(
+        object,
+        new Error("field 'group_class_session_id' not found in type: 'workouts_insert_input'"),
+      ),
+    ).not.toHaveProperty('group_class_session_id')
+  })
+})
+
 describe('buildWorkoutInsertObject — coach prescription link (P0-04)', () => {
   it('persists the coach prescription id', () => {
     const object = buildWorkoutInsertObject(

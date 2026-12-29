@@ -7,7 +7,7 @@ import type {
   HeartRateSummary,
 } from '@rcoach/capacitor-health-connect'
 
-function isAndroidNative() {
+export function isAndroidNative() {
   return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android'
 }
 

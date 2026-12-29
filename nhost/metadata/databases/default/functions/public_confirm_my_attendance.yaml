@@ -1,0 +1,7 @@
+function:
+  name: confirm_my_attendance
+  schema: public
+configuration:
+  exposed_as: mutation
+permissions:
+  - role: user

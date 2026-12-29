@@ -94,6 +94,13 @@ export function isCoachDowngradeBlockedError(error: unknown) {
   return message.includes('coach_has_active_clients')
 }
 
+export const COACH_HAS_GROUP_CLASSES_MESSAGE =
+  'Vous avez des cours à venir. Annulez-les depuis la page Cours avant de repasser en athlète.'
+
+export function hasUpcomingGroupClassesError(error: unknown) {
+  return (error instanceof Error ? error.message : String(error ?? '')).includes('coach_has_group_classes')
+}
+
 /** Garde-fou côté client avant de proposer le retour en athlète seul. */
 export function canLeaveCoachRole(activeClientCount: number) {
   return activeClientCount === 0

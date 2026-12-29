@@ -21,8 +21,10 @@ import {
 import { useMyProfile, useUpdateProfile } from '@/hooks/useProfile'
 import {
   COACH_DOWNGRADE_BLOCKED_MESSAGE,
+  COACH_HAS_GROUP_CLASSES_MESSAGE,
   coachLeaveState,
   COACH_WELCOME_PATH,
+  hasUpcomingGroupClassesError,
   isCoachDowngradeBlockedError,
 } from '@/lib/coach/coach-access'
 import { requestConfirm } from '@/lib/ui/confirm-store'
@@ -65,7 +67,9 @@ export function CoachRoleSection() {
       setError(
         isCoachDowngradeBlockedError(leaveError)
           ? COACH_DOWNGRADE_BLOCKED_MESSAGE
-          : 'Action impossible. Vérifiez votre connexion puis réessayez.',
+          : hasUpcomingGroupClassesError(leaveError)
+            ? COACH_HAS_GROUP_CLASSES_MESSAGE
+            : 'Action impossible. Vérifiez votre connexion puis réessayez.',
       )
     }
   }

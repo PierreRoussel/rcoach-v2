@@ -82,6 +82,8 @@ type Row = Record<string, unknown>
 export type RawExportData = {
   /** Forme du jour et suivi du cycle, lus sur cet appareil seulement. */
   local_private_data?: Row | null
+  /** Cours collectifs : mes réservations, et mes cours si je suis coach. */
+  group_classes?: Row | null
   account: ExportAccount
   profile: Row | null
   heart_rate_settings: Row | null

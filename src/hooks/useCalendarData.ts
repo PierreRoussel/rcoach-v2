@@ -1,9 +1,12 @@
 import { useMemo } from 'react'
 
 import { useCoachPlanOccurrences } from '@/hooks/useCoachPlanOccurrences'
+import { useMyGroupClassBookings } from '@/hooks/useGroupClassBookings'
+import { useNow } from '@/hooks/useNow'
 import { useNutritionCalendarMonth } from '@/hooks/useNutritionStreak'
 import { useScheduledSessions } from '@/hooks/useScheduledSessions'
 import { useMyWorkoutsInRange, useWorkoutStreakDates } from '@/hooks/useWorkouts'
+import { groupClassOccurrences } from '@/lib/group-class/occurrences'
 import type { NutritionDayAggregate } from '@/lib/nutrition/streak'
 import {
   buildCalendarMarkers,
@@ -18,6 +21,8 @@ export type CalendarDataOptions = {
   now?: Date
   visibleMonth?: Date
   nutritionDailyTarget?: number | null
+  /** Filtre « Cours » : seulement les cours réservés et les séances qui en viennent. */
+  onlyGroupClasses?: boolean
 }
 
 export function useCalendarData(options?: CalendarDataOptions) {
@@ -61,19 +66,40 @@ export function useCalendarData(options?: CalendarDataOptions) {
 
   const sessions = useMemo(() => sessionsResult?.sessions ?? [], [sessionsResult])
   const coachOccurrences = useCoachPlanOccurrences(monthRange.start, monthRange.end)
+  const { data: groupClasses } = useMyGroupClassBookings()
+  const classNow = useNow()
+  const bookings = groupClasses?.bookings
+  const classOccurrences = useMemo(() => groupClassOccurrences(bookings ?? [], classNow), [bookings, classNow])
+  const classWorkoutIds = useMemo(
+    () => new Set((bookings ?? []).map((booking) => booking.workout?.id)),
+    [bookings],
+  )
+  const onlyGroupClasses = options?.onlyGroupClasses ?? false
   const scheduleDeployed = sessionsResult?.deployed ?? true
 
   const markers: CalendarMarkers = useMemo(
     () =>
       buildCalendarMarkers(
-        monthWorkouts ?? [],
-        sessions as ScheduledSession[],
+        onlyGroupClasses
+          ? (monthWorkouts ?? []).filter((workout) => classWorkoutIds.has(workout.id))
+          : (monthWorkouts ?? []),
+        onlyGroupClasses ? [] : (sessions as ScheduledSession[]),
         monthRange.start,
         monthRange.end,
         now,
-        coachOccurrences,
+        onlyGroupClasses ? classOccurrences : [...coachOccurrences, ...classOccurrences],
       ),
-    [monthWorkouts, sessions, monthRange.start, monthRange.end, now, coachOccurrences],
+    [
+      monthWorkouts,
+      sessions,
+      monthRange.start,
+      monthRange.end,
+      now,
+      coachOccurrences,
+      classOccurrences,
+      classWorkoutIds,
+      onlyGroupClasses,
+    ],
   )
 
   const weeklyStreak = useMemo(
