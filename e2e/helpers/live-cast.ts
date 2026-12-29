@@ -12,7 +12,7 @@ export type Cast = { coach: Page; person: Page; guest: Page; server: LiveServer 
 /** `backend` : règles simulées par défaut. */
 export const liveTest = (backend: () => LiveBackend | Promise<LiveBackend> = () => memoryBackend({ karim: 'Karim' })) =>
   base.extend<{ cast: Cast }>({
-  cast: async ({ playwright, launchOptions, baseURL, viewport, isMobile, hasTouch }, use) => {
+  cast: async ({ playwright, launchOptions, baseURL, viewport, isMobile, hasTouch }, provide) => {
     const browser: Browser = await playwright.chromium.launch({
       ...launchOptions,
       args: [
@@ -42,7 +42,7 @@ export const liveTest = (backend: () => LiveBackend | Promise<LiveBackend> = () 
       await server.attach(page, user)
       return page
     }
-    await use({
+    await provide({
       coach: await open(COACH, { viewport, isMobile, hasTouch }),
       person: await open('karim', phone),
       guest: await open(null, phone),

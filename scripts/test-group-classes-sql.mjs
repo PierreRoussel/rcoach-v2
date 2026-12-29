@@ -129,7 +129,7 @@ before(async () => {
 after(() => pool.end())
 
 test('migration descendante puis montante', async () => {
-  const names = ['1766330000000_group_classes', '1766330100000_group_class_history', '1766340000000_group_class_payments', '1766350000000_group_class_live']
+  const names = ['1766330000000_group_classes', '1766330100000_group_class_history', '1766340000000_group_class_payments', '1766355000000_group_class_live']
   const run = (name, file) => pool.query(`BEGIN;${readFileSync(path.join(MIGRATIONS, name, file), 'utf8')};COMMIT;`)
   for (const name of names.toReversed()) await run(name, 'down.sql')
   const left = await sql(
