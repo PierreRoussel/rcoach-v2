@@ -45,6 +45,9 @@ export function useLiveRoom(sessionId: string, guestToken: string | null) {
     enabled: !isLoading,
     retry: retryGroupClass,
     networkMode: 'always',
+    // Jamais d'ancien état : en sortant du cours, la page reviendrait un instant à la salle d'attente.
+    staleTime: 0,
+    gcTime: 0,
     refetchInterval: ({ state }) => pollEvery(state.data, room !== null),
     // Le coach peut changer d'onglet pour sa musique : il reste dans le cours.
     refetchIntervalInBackground: room !== null,

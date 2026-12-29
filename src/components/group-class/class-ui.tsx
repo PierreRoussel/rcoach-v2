@@ -252,6 +252,7 @@ export function SwitchRow({
       </div>
       <Switch
         id={id}
+        className="dark:data-[state=unchecked]:bg-switch-background"
         checked={checked}
         onCheckedChange={onChange}
         disabled={disabled}

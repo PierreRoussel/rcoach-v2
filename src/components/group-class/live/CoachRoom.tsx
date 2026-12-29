@@ -472,36 +472,40 @@ function Tile({
 }) {
   const hand = person.hand_at !== null
   return (
-    <li className="min-h-0">
+    <li
+      className={cn(
+        'relative flex min-h-0 items-center justify-center overflow-hidden rounded-[18px] bg-surface2',
+        hand && 'ring-2 ring-accent-ui',
+      )}
+    >
+      {track ? (
+        <LiveVideo track={track} label={person.name} className="absolute inset-0" />
+      ) : (
+        <PersonAvatar name={person.name} className="size-14 bg-surface text-lg" />
+      )}
+      {hand ? (
+        <span className="absolute top-2 left-2 flex items-center gap-1 rounded-[12px] bg-cta px-2 py-1 text-[13px] font-bold text-cta-fg">
+          <Hand className="size-3.5" aria-hidden />
+          Main levée
+        </span>
+      ) : null}
+      <span
+        className={cn(
+          OVERLAY,
+          'absolute bottom-2 left-2 flex max-w-[calc(100%-1rem)] items-center gap-1.5 px-2 py-1 text-[13px] font-bold',
+        )}
+      >
+        {person.mic ? <Mic className="size-3.5 shrink-0 text-sage" aria-hidden /> : null}
+        <span className="truncate">{person.name}</span>
+        {track ? null : <VideoOff className="size-3.5 shrink-0" aria-hidden />}
+        {person.guest ? <span className="shrink-0 text-brand-accent">Invité</span> : null}
+      </span>
       <button
         type="button"
         onClick={onSelect}
-        aria-label={`${person.name}${person.guest ? ', invité' : ''}${hand ? ', main levée' : ''}. Actions`}
-        className={cn(
-          'relative flex size-full items-center justify-center overflow-hidden rounded-[18px] bg-surface2 outline-none focus-visible:outline-3 focus-visible:outline-focus',
-          hand && 'ring-2 ring-accent-ui',
-        )}
-      >
-        {track ? (
-          <LiveVideo track={track} label={person.name} className="absolute inset-0" />
-        ) : (
-          <PersonAvatar name={person.name} className="size-14 bg-surface text-lg" />
-        )}
-        {hand ? (
-          <span className="absolute top-2 left-2 flex items-center gap-1 rounded-[12px] bg-cta px-2 py-1 text-[13px] font-bold text-cta-fg">
-            <Hand className="size-3.5" aria-hidden />
-            Main levée
-          </span>
-        ) : null}
-        <span
-          className={cn(OVERLAY, 'absolute bottom-2 left-2 flex max-w-[calc(100%-1rem)] items-center gap-1.5 px-2 py-1 text-[13px] font-bold')}
-        >
-          {person.mic ? <Mic className="size-3.5 shrink-0 text-sage" aria-hidden /> : null}
-          <span className="truncate">{person.name}</span>
-          {track ? null : <VideoOff className="size-3.5 shrink-0" aria-hidden />}
-          {person.guest ? <span className="shrink-0 text-brand-accent">Invité</span> : null}
-        </span>
-      </button>
+        aria-label={`Actions pour ${person.name}`}
+        className="absolute inset-0 rounded-[18px] outline-none focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-focus"
+      />
     </li>
   )
 }
