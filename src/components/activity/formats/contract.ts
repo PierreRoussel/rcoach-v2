@@ -56,6 +56,8 @@ export type ActivityFormatDefinition = {
   color: string
   /** Écran « Préparer » avant le départ ; sans lui, le sport démarre aussitôt. */
   Setup?: ComponentType<SetupProps>
+  /** `false` : ce sport n'a rien à régler, il démarre aussitôt avec `defaultSetup`. */
+  hasSetup?: (sportKey: string) => boolean
   /** Réglages proposés la première fois ; ensuite, les derniers utilisés pour ce sport sont repris par-dessus. */
   defaultSetup?: (sportKey: string) => ActivitySetup
   /** Message si le réglage est inexploitable : il bloque le départ. */
