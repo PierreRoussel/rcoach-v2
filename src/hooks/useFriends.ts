@@ -31,7 +31,7 @@ import { graphqlRequestWithLineEquipmentFallback } from '@/lib/graphql/line-equi
 import { graphqlRequest } from '@/lib/graphql/request'
 import { summarizeFriendActivity } from '@/lib/social/friend-activity'
 import { findFriendProfile } from '@/lib/social/find-friend-profile'
-import { buildFriendRecapList, getFriendProfile } from '@/lib/social/friend-utils'
+import { buildFriendRecapList, findPendingInvitation, getFriendProfile } from '@/lib/social/friend-utils'
 import {
   NUTRITION_STREAK_LOOKBACK_DAYS,
   WORKOUT_STREAK_LOOKBACK_WEEKS,
@@ -42,6 +42,7 @@ import {
   type MotivationPresetKey,
 } from '@/lib/social/motivation-presets'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+import { NhostFunctionError, postNhostFunction } from '@/lib/nhost/function-request'
 import { buildHomeMotivationNotifications } from '@/lib/social/motivation-notifications'
 
 const FRIENDS_QUERY_KEY = ['friends']
@@ -439,6 +440,35 @@ async function invalidateSocialQueries(queryClient: ReturnType<typeof useQueryCl
   ])
 }
 
+export type FriendInviteEmailResult = { sent: true } | { sent: false; reason: string | null }
+
+/**
+ * Envoie l'email d'une demande déjà enregistrée. Un échec n'annule pas la demande : elle
+ * reste visible dans l'app du destinataire, `reason` ne porte que les limites d'envoi.
+ */
+async function sendFriendInviteEmail(
+  accessToken: string | null | undefined,
+  friendshipId: string,
+): Promise<FriendInviteEmailResult> {
+  if (!accessToken) return { sent: false, reason: null }
+  try {
+    await postNhostFunction<{ ok: true }>(accessToken, 'friend-invite', { friendshipId })
+    return { sent: true }
+  } catch (error) {
+    const limited = error instanceof NhostFunctionError && error.status === 429
+    return { sent: false, reason: limited ? error.message : null }
+  }
+}
+
+export function useResendFriendInvite() {
+  const { nhost } = useAuth()
+
+  return useMutation({
+    mutationFn: (friendshipId: string) =>
+      sendFriendInviteEmail(nhost.getUserSession()?.accessToken, friendshipId),
+  })
+}
+
 export function useInviteFriend() {
   const { nhost, user } = useAuth()
   const queryClient = useQueryClient()
@@ -450,7 +480,7 @@ export function useInviteFriend() {
     }: {
       email?: string
       friendCode?: string
-    }) => {
+    }): Promise<{ email: FriendInviteEmailResult | null }> => {
       const normalizedEmail = email?.trim().toLowerCase()
       const normalizedCode = friendCode?.trim().toUpperCase()
 
@@ -463,7 +493,7 @@ export function useInviteFriend() {
           throw new Error('Vous ne pouvez pas vous ajouter vous-même.')
         }
 
-        const data = await graphqlRequest<{ insert_friendships_one: Friendship }>(
+        await graphqlRequest<{ insert_friendships_one: Friendship }>(
           nhost,
           INSERT_FRIENDSHIP,
           {
@@ -473,7 +503,7 @@ export function useInviteFriend() {
             },
           },
         )
-        return data.insert_friendships_one
+        return { email: null }
       }
 
       if (!normalizedEmail) {
@@ -485,16 +515,28 @@ export function useInviteFriend() {
         throw new Error('Vous ne pouvez pas vous ajouter vous-même.')
       }
 
-      const data = await graphqlRequest<{ insert_friendships_one: Friendship }>(
-        nhost,
-        INSERT_FRIENDSHIP,
-        {
-          object: target
-            ? { addressee_id: target.id, status: 'pending' }
-            : { invited_email: normalizedEmail, status: 'pending' },
-        },
+      // Déjà invité : la base refuse un doublon, on relance seulement l'email.
+      const existing = findPendingInvitation(
+        queryClient.getQueryData<Friendship[]>(friendsQueryKey(user?.id)) ?? [],
+        { requesterId: user?.id, email: normalizedEmail, addresseeId: target?.id },
       )
-      return data.insert_friendships_one
+      let friendshipId = existing?.id
+      if (!friendshipId) {
+        const data = await graphqlRequest<{ insert_friendships_one: Friendship }>(
+          nhost,
+          INSERT_FRIENDSHIP,
+          {
+            object: target
+              ? { addressee_id: target.id, status: 'pending' }
+              : { invited_email: normalizedEmail, status: 'pending' },
+          },
+        )
+        friendshipId = data.insert_friendships_one.id
+      }
+
+      return {
+        email: await sendFriendInviteEmail(nhost.getUserSession()?.accessToken, friendshipId),
+      }
     },
     onSuccess: async () => {
       await invalidateSocialQueries(queryClient)
