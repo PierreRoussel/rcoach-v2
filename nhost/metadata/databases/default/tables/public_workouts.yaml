@@ -1,3 +1,5 @@
+# insert.group_class_session_id : arbitré par le trigger workouts_link_group_class. Jamais lisible ici : amis et
+# coachs lisent workouts. Ne pas commenter à la fin d'une liste : le CLI Hasura refuse alors toute la metadata.
 table:
   name: workouts
   schema: public
@@ -127,7 +129,6 @@ insert_permissions:
         - program_session_id
         - coach_prescription_id
         - client_id
-        # Arbitré par le trigger workouts_link_group_class. Jamais lisible ici : amis et coachs lisent workouts.
         - group_class_session_id
 update_permissions:
   - role: user
