@@ -22,4 +22,6 @@ regexes = [
   '''test-billing-jwt-secret''',
   # Jetons de partage factices des specs e2e (UUID nuls).
   '''00000000-0000-4000-8000-0{10}[0-9a-f]{2}''',
+  # Jeton d'invité factice (e2e/athlete/group-class-booking.spec.ts).
+  '''^jeton-de-test-0123456789$''',
 ]
