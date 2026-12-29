@@ -125,7 +125,7 @@ export const ALLOWED_DOMAINS: readonly AllowedDomain[] = [
     pattern: 'api.resend.com',
     usage: 'data',
     processor: 'Resend',
-    purpose: 'Emails transactionnels du coaching (invitation, acceptation, fin de suivi)',
+    purpose: 'Emails transactionnels : invitations d’amis et de coachs, acceptation, fin de suivi',
     surfaces: ['functions'],
     privacyPolicyName: 'Resend',
     inPrivacyPolicy: true,

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Play } from 'lucide-react'
@@ -13,7 +13,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { ActivityHomeHero } from '@/components/activity/ActivityResume'
 import { AdjustSessionSheet } from '@/components/cycle/AdjustSessionSheet'
 import { FeelingCheck } from '@/components/cycle/FeelingCheck'
 import { Button } from '@/components/ui/button'
@@ -37,6 +36,11 @@ import {
   findNextStepIndexAfter,
   getExerciseInstanceDisplayName,
 } from '@/lib/workout/workout-circuit'
+
+// Chargé seulement pendant une séance : tient l'entrée de l'app sous son budget.
+const ActivityHomeHero = lazy(() =>
+  import('@/components/activity/ActivityResume').then((module) => ({ default: module.ActivityHomeHero })),
+)
 
 type HomeSessionHeroProps = {
   todaySession: ScheduleOccurrence | null
@@ -173,7 +177,13 @@ export function HomeSessionHero({
     )
   }
 
-  if (hasActivity) return <ActivityHomeHero />
+  if (hasActivity) {
+    return (
+      <Suspense fallback={<div className="min-h-[220px] rounded-[20px] border-[1.5px] border-border bg-surface" />}>
+        <ActivityHomeHero />
+      </Suspense>
+    )
+  }
 
   if (todaySession) {
     return (

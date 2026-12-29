@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { CARD, NumberStepper, SwitchRow } from '@/components/group-class/class-ui'
 import { SegmentedChoice } from '@/components/group-class/SegmentedChoice'
 import { ClassSelect, Field, LevelChoice, WeekdayChoice } from '@/components/group-class/coach/fields'
+import { PaymentFields } from '@/components/group-class/coach/PaymentFields'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -244,7 +245,7 @@ export function ClassForm({
         ) : null}
       </section>
 
-      <Collapsible open={settingsOpen} onOpenChange={setSettingsOpen} className="rounded-[20px] bg-surface px-5">
+      <Collapsible open={settingsOpen || Boolean(errors.paymentUrl)} onOpenChange={setSettingsOpen} className="rounded-[20px] bg-surface px-5">
         <CollapsibleTrigger className="flex min-h-16 w-full items-center gap-3 py-2.5 text-left outline-none focus-visible:outline-3 focus-visible:outline-focus">
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-bold">Réglages</span>
@@ -261,7 +262,7 @@ export function ClassForm({
             </span>
           </span>
           <ChevronDown
-            className={cn('size-5 shrink-0 text-text2 transition-transform', settingsOpen && 'rotate-180')}
+            className={cn('size-5 shrink-0 text-text2 transition-transform', (settingsOpen || errors.paymentUrl) && 'rotate-180')}
             aria-hidden
           />
         </CollapsibleTrigger>
@@ -280,7 +281,24 @@ export function ClassForm({
             checked={values.waitlist}
             onChange={(waitlist) => set({ waitlist })}
           />
-          <PriceField online={values.online} value={values.price} onChange={(price) => set({ price })} />
+          <PaymentFields
+            online={values.online}
+            urlError={errors.paymentUrl}
+            values={{
+              price: values.price,
+              url: values.paymentUrl,
+              note: values.paymentNote,
+              required: values.paymentRequired,
+            }}
+            onChange={({ price, url, note, required }) =>
+              set({
+                ...(price !== undefined && { price }),
+                ...(url !== undefined && { paymentUrl: url }),
+                ...(note !== undefined && { paymentNote: note }),
+                ...(required !== undefined && { paymentRequired: required }),
+              })
+            }
+          />
           <Field id="class-zone" label="Fuseau horaire">
             <ClassSelect
               id="class-zone"
@@ -316,33 +334,6 @@ export function CancelDeadlineField({
           </option>
         ))}
       </ClassSelect>
-    </Field>
-  )
-}
-
-export function PriceField({
-  value,
-  online,
-  onChange,
-}: {
-  value: string
-  online: boolean
-  onChange: (price: string) => void
-}) {
-  return (
-    <Field
-      id="class-price"
-      label="Prix affiché"
-      optional
-      hint={online ? 'À régler directement à vous, hors RCoach.' : 'À régler sur place, hors RCoach.'}
-    >
-      <Input
-        id="class-price"
-        value={value}
-        maxLength={40}
-        placeholder="12 €"
-        onChange={(event) => onChange(event.target.value)}
-      />
     </Field>
   )
 }
