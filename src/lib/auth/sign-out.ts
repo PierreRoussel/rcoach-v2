@@ -2,6 +2,8 @@ import { Capacitor } from '@capacitor/core'
 import type { QueryClient } from '@tanstack/react-query'
 import type { NhostClient } from '@nhost/nhost-js'
 
+import { useActivityStore } from '@/lib/activity/activity-store'
+import { RECENT_SPORTS_KEY } from '@/lib/activity/recent-sports'
 import { db } from '@/lib/db/dexie'
 import { GOAL_SETUP_DRAFT_PREFIX } from '@/lib/goals/goal-setup-draft'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
@@ -37,6 +39,7 @@ export const USER_SCOPED_LOCAL_STORAGE_KEYS = [
   // Consentement aux données de santé (RGPD art. 9) : propre à la personne. Sans purge,
   // le compte suivant héritait de l'horodatage, repris dans son export RGPD.
   'rcoach:health_data_consent_at',
+  RECENT_SPORTS_KEY,
 ]
 export const USER_SCOPED_LOCAL_STORAGE_PREFIXES = [
   'trial-notification-opened:',
@@ -96,6 +99,7 @@ export async function clearLocalUserData({
     .getState()
     .cancelWorkout()
     .catch(() => undefined)
+  await useActivityStore.getState().discard()
 
   // Chargé à la demande : les rappels de cours n'existent que dans l'app Android.
   if (Capacitor.isNativePlatform()) {

@@ -18,7 +18,7 @@ export const privacyPolicyDocument: LegalDocument = {
       title: '2. Données collectées',
       paragraphs: [
         `Compte : email, nom affiché, photo de profil (optionnelle), identifiant technique.`,
-        `Entraînement : séances, exercices, charges, répétitions, notes, modèles de séance.`,
+        `Entraînement : séances, exercices, charges, répétitions, notes, modèles de séance. Pour les autres sports : sport pratiqué, durée, distance, tours ou score, et ressenti ; vous seul pouvez lire ce détail.`,
         `Nutrition : journal alimentaire, objectifs, mesures corporelles (poids, tour de taille).`,
         `Social : code ami, invitations, messages de motivation entre amis.`,
         `Abonnement Premium : statut d’abonnement, période d’essai, identifiants de facturation (Google Play ou Stripe).`,

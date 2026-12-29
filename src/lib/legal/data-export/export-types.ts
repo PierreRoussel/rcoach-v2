@@ -84,6 +84,8 @@ export type RawExportData = {
   local_private_data?: Row | null
   /** Cours collectifs : mes réservations, et mes cours si je suis coach. */
   group_classes?: Row | null
+  /** Séances d'autres sports : sport, durée active, distance, tours. */
+  activities?: Row[]
   account: ExportAccount
   profile: Row | null
   heart_rate_settings: Row | null

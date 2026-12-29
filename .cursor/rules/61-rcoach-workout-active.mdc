@@ -1,6 +1,6 @@
 ---
 description: Séance active — Zustand, circuit, persistance Dexie
-globs: src/lib/workout/active-store.ts,src/lib/workout/workout-circuit.ts,src/routes/app/workout/active.tsx,src/hooks/useStartPlannedSession.ts
+globs: src/lib/activity/**,src/components/activity/**,src/lib/workout/active-store.ts,src/lib/workout/workout-circuit.ts,src/routes/app/workout/active.tsx,src/hooks/useStartPlannedSession.ts
 alwaysApply: false
 ---
 
@@ -8,13 +8,21 @@ alwaysApply: false
 
 ## État : Zustand uniquement
 
-- Store : `src/lib/workout/active-store.ts` — **seul** usage Zustand du projet
+- Store : `src/lib/workout/active-store.ts` — séance de musculation (circuit et EMOM)
 - **Pas** React Query pour timer, step courant, ou sets en cours
 
 ## Persistance Dexie
 
 - Draft : `db.activeDraft` id `'current'` — hydratation au mount, debounce save
 - Fin de séance : mutation GraphQL workout + `flushSyncQueue` (`sync-queue.ts`)
+
+## Autres sports (course, WOD, cours, match, libre)
+
+- Store à part : `src/lib/activity/activity-store.ts`, brouillon `db.activityDraft`. Ne rien ajouter à `active-store.ts` pour eux.
+- Une seule séance à la fois : tout démarrage passe par `confirmReplaceActiveWorkout()`.
+- Un format ne modifie que son dossier `src/components/activity/formats/<format>/` et remplit le contrat `contract.ts`. Ses données vont dans `details` (JSON versionné par `v`), sans migration.
+- Changer `src/lib/activity/`, le contrat ou les écrans communs touche les cinq formats : PR à part, additive.
+- Pas de second moteur EMOM : le format WOD ouvre l'EMOM existant.
 
 ## Circuit & steps
 

@@ -44,6 +44,7 @@ import {
   useWorkoutTemplates,
 } from '@/hooks/useWorkoutTemplates'
 import { useMyProfile } from '@/hooks/useProfile'
+import { useActivitiesAvailable, useWorkoutActivities } from '@/hooks/useActivities'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { resolveDisplayName } from '@/lib/profile/resolve-display-name'
 import { useEntitlement } from '@/hooks/useSubscription'
@@ -58,6 +59,7 @@ import {
 import { waitForDialogClose } from '@/lib/router/dialog-navigation'
 import { buildNextOccurrenceByTemplateId } from '@/lib/schedule/expand-occurrences'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
+import { confirmReplaceActiveWorkout } from '@/lib/workout/replace-active-workout'
 import { templateExercisesToActive } from '@/lib/workout/template-mapper'
 import { DEFAULT_EMOM_COUNTDOWN_SECONDS } from '@/lib/workout/emom-store'
 import { toTemplateCreateError } from '@/lib/workout/template-create-errors'
@@ -196,6 +198,7 @@ function CatalogTab() {
     [scheduledResult?.sessions],
   )
 
+  const activitiesAvailable = useActivitiesAvailable()
   const templatesMissing = isGraphqlTemplatesMissingError(error)
 
   async function handleCreate(name: string, sessionConfig?: SessionNameDialogSessionConfig) {
@@ -232,6 +235,8 @@ function CatalogTab() {
   }
 
   async function handleStart(template: NonNullable<typeof templates>[number]) {
+    // La musculation en cours a déjà sa propre question (WorkoutSessionConflictDialog).
+    if (!(await confirmReplaceActiveWorkout())) return
     const draft = templateToDraft(template)
     await startWorkoutFromTemplate(
       template.name,
@@ -463,6 +468,11 @@ function CatalogTab() {
           Démarrer une séance
         </Link>
       </Button>
+      {activitiesAvailable ? (
+        <Button variant="tonal" className="w-full" asChild>
+          <Link to="/app/sport">Course, yoga, padel… un autre sport</Link>
+        </Button>
+      ) : null}
       <PrescribedCoachPrograms />
       <Card className="gap-0 overflow-hidden">
         <div className="flex items-center justify-between gap-4 p-5">
@@ -591,6 +601,13 @@ function HistoryTab() {
     const cutoff = subWeeks(new Date(), FREE_HISTORY_WEEKS).toISOString()
     return all.filter((workout) => workout.started_at >= cutoff)
   }, [data, hasUnlimitedHistory])
+  // Seules les séances sans exercice peuvent être un autre sport.
+  const { byWorkout: activities } = useWorkoutActivities(
+    useMemo(
+      () => workouts.filter((workout) => workout.workout_exercises.length === 0).map((workout) => workout.id),
+      [workouts],
+    ),
+  )
   const loadedCount = workouts.length
   const countLabel = historyCountLabel(loadedCount, Boolean(hasNextPage))
   const hasHiddenHistory =
@@ -672,6 +689,7 @@ function HistoryTab() {
                 workout={workout}
                 profile={profile}
                 allWorkouts={workouts}
+                activity={activities.get(workout.id)}
                 variant="embedded"
               />
             </li>

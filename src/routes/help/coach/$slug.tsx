@@ -1,11 +1,11 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 
 import { HelpArticleLayout } from '@/components/help/HelpArticleLayout'
-import { getHelpArticle } from '@/lib/help/help'
+import { loadHelpArticle } from '@/lib/help/help'
 
 export const Route = createFileRoute('/help/coach/$slug')({
-  loader: ({ params }) => {
-    const article = getHelpArticle('coach', params.slug)
+  loader: async ({ params }) => {
+    const article = await loadHelpArticle('coach', params.slug)
     if (!article) {
       throw notFound()
     }

@@ -9,6 +9,7 @@ import { normalizeInstanceEquipment } from '@/lib/workout/exercise-instance-key'
 import { isSyncItemOwnedBy, resolveSyncQueueUserId } from '@/lib/graphql/sync-queue-owner'
 import { isUnrecoverableNutritionSyncError } from '@/lib/graphql/nutrition-mutation-policy'
 import type { SyncQueueItem } from '@/lib/db/dexie'
+import type { WorkoutActivity } from '@/lib/activity/types'
 import {
   getCurrentExerciseMergeMap,
   remapExerciseIdsDeep,
@@ -25,6 +26,8 @@ export function classifyWorkoutSyncError(error: unknown): WorkoutSyncFailureKind
   // Message d'erreur serveur explicite : permanente même si le réseau vacille ensuite.
   if (isUnrecoverableNutritionSyncError(error)) return 'permanent'
   const message = (error instanceof Error ? error.message : String(error)).toLowerCase()
+  // Table des autres sports pas encore déployée : la séance attend, elle n'est jamais envoyée amputée.
+  if (/field '(activity|feedback)' not found in type/.test(message)) return 'retry'
   if (
     message.includes('violates') ||
     message.includes('constraint') ||
@@ -321,6 +324,10 @@ export type WorkoutDraftForSync = {
   endedAt?: string | null
   /** Séance allégée : marqueur lisible par la personne seule. */
   adjustmentLevel?: 'light' | 'easy' | null
+  /** Autre sport que la musculation : ligne `workout_activities`. */
+  activity?: Omit<WorkoutActivity, 'workout_id' | 'workout'> | null
+  /** Ressenti de 1 à 10, lisible par la personne seule. */
+  perceivedEffort?: number | null
   exercises: Array<{
     exerciseId: string
     equipment?: string | null
@@ -354,6 +361,16 @@ export function buildWorkoutInsertObject(draft: WorkoutDraftForSync, endedAt: st
     ...(draft.groupClassSessionId ? { group_class_session_id: draft.groupClassSessionId } : {}),
     ...(draft.clientId ? { client_id: draft.clientId } : {}),
     ...(draft.adjustmentLevel ? { adjustment: { data: { level: draft.adjustmentLevel } } } : {}),
+    ...(draft.activity ? { activity: { data: draft.activity } } : {}),
+    ...(draft.perceivedEffort
+      ? {
+          feedback: {
+            data: { perceived_effort: draft.perceivedEffort },
+            // Une séance de cours automatique a pu léguer son ressenti juste avant.
+            on_conflict: { constraint: 'workout_feedback_pkey', update_columns: ['perceived_effort'] },
+          },
+        }
+      : {}),
     workout_exercises: {
       data: draft.exercises.map((exercise, sortOrder) => ({
         sort_order: sortOrder,

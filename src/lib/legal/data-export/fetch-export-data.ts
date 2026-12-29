@@ -2,6 +2,7 @@ import type { NhostClient } from '@nhost/nhost-js'
 import type { StoredSession } from '@nhost/nhost-js/session'
 
 import {
+  EXPORT_MY_ACTIVITIES,
   EXPORT_MY_BADGES,
   EXPORT_MY_FEED_POSTS,
   EXPORT_MY_FOOD_FAVORITES,
@@ -18,6 +19,7 @@ import {
   GET_MY_HEART_RATE_SETTINGS,
 } from '@/lib/graphql/operations'
 import { fetchMyProfile } from '@/lib/graphql/profile-request'
+import { isGraphqlMissingFieldError } from '@/lib/graphql/schema-errors'
 import { readPrivateData } from '@/lib/cycle/private-store'
 import { requestWithAdjustmentFallback } from '@/lib/graphql/line-equipment-request'
 import { graphqlRequestWithPlannedLoads } from '@/lib/graphql/planned-loads-request'
@@ -79,6 +81,7 @@ type ListKey = Exclude<
   | 'local_health_data_consent_at'
   | 'local_private_data'
   | 'group_classes'
+  | 'activities'
 >
 
 const LIST_STEPS: Array<{
@@ -107,6 +110,23 @@ async function fetchGroupClasses(nhost: NhostClient) {
     return await groupClassApi.exportData(nhost)
   } catch (error) {
     if (error instanceof GroupClassError) return null
+    throw error
+  }
+}
+
+/** Autres sports (course, yoga…), reliés aux séances par `workout_id`. Table non déployée → rien. */
+async function fetchActivities(nhost: NhostClient, userId: string) {
+  try {
+    return await fetchAllPages(async (limit, offset) => {
+      const data = await graphqlRequest<{ rows: Array<Record<string, unknown>> }>(nhost, EXPORT_MY_ACTIVITIES, {
+        userId,
+        limit,
+        offset,
+      })
+      return data.rows
+    }, EXPORT_PAGE_SIZE)
+  } catch (error) {
+    if (isGraphqlMissingFieldError(error, 'workout_activities')) return []
     throw error
   }
 }
@@ -181,6 +201,7 @@ export async function fetchMyExportData(
     weight_goal: singletons.weight_goals[0] ?? null,
     nutrition_settings: singletons.nutrition_settings[0] ?? null,
     ...lists,
+    activities: await fetchActivities(nhost, userId),
     group_classes: await fetchGroupClasses(nhost),
     local_private_data: await readPrivateData(userId),
     local_health_data_consent_at: readLocalHealthDataConsentAt(),
