@@ -35,6 +35,7 @@ import { PendingWorkoutSyncBanner } from '@/components/workout/PendingWorkoutSyn
 import { recoverSavingDraft } from '@/lib/workout/finished-draft-sync'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
+import { startSessionNotification } from '@/lib/workout/session-notification'
 import { describeResumedWorkout } from '@/lib/workout/resumed-workout-message'
 import { useExerciseMergeRemap } from '@/hooks/useExerciseMergeRemap'
 import { useMyProfile } from '@/hooks/useProfile'
@@ -98,8 +99,12 @@ function AppLayout() {
   useRefreshFriendMotivationsOnAppResume()
 
   useEffect(() => {
-    void hydrate().then((restored) => {
-      if (!restored) return
+    void hydrate().then(async (restored) => {
+      // Android : rejoue d'abord ce qui a été fait depuis la notification, app fermée.
+      await startSessionNotification({
+        onOpen: () => void navigate({ to: '/app/workout/active' }),
+      }).catch(() => undefined)
+      if (!restored || !useActiveWorkoutStore.getState().startedAt) return
       // Séance restaurée après fermeture de l'app : rassurer et proposer d'y revenir.
       const { title, description } = describeResumedWorkout(
         useActiveWorkoutStore.getState().exercises,

@@ -100,11 +100,13 @@ type CompleteStepValues = {
   rpe?: number | null
   durationSeconds?: number | null
   setType?: ActiveSet['setType']
+  /** Série validée depuis la notification, app en arrière-plan : heure réelle (ISO). */
+  completedAt?: string
 }
 
-const DEFAULT_HOLD_SECONDS = 30
+export const DEFAULT_HOLD_SECONDS = 30
 
-function createRestTimerState(seconds: number) {
+function createRestTimerState(seconds: number, startedAtMs = Date.now()) {
   const normalized = Math.max(0, Math.round(seconds))
 
   if (normalized <= 0) {
@@ -115,7 +117,7 @@ function createRestTimerState(seconds: number) {
     isResting: true,
     restSecondsLeft: normalized,
     restTargetSeconds: normalized,
-    restEndsAt: Date.now() + normalized * 1_000,
+    restEndsAt: startedAtMs + normalized * 1_000,
   }
 }
 
@@ -128,14 +130,18 @@ function clearRestTimerState() {
   }
 }
 
-function createHoldTimerState(seconds: number, holdingStep: CircuitStep) {
+function createHoldTimerState(
+  seconds: number,
+  holdingStep: CircuitStep,
+  startedAtMs = Date.now(),
+) {
   const normalized = Math.max(1, Math.round(seconds))
 
   return {
     isHolding: true,
     holdSecondsLeft: normalized,
     holdTargetSeconds: normalized,
-    holdEndsAt: Date.now() + normalized * 1_000,
+    holdEndsAt: startedAtMs + normalized * 1_000,
     holdingStep,
   }
 }
@@ -315,8 +321,9 @@ type ActiveWorkoutState = {
   startRest: (seconds: number) => void
   adjustRest: (deltaSeconds: number) => void
   tickRest: () => void
-  skipRest: () => void
-  startHold: (exerciseIndex: number, setIndex: number) => void
+  /** `silent` : déjà signalé par la notification, ni bip ni vibration. */
+  skipRest: (options?: { silent?: boolean }) => void
+  startHold: (exerciseIndex: number, setIndex: number, options?: { startedAtMs?: number }) => void
   stopHold: () => Promise<void>
   tickHold: () => void
   /** RS-P2-02 : `endedAt` explicite (ex. heure de la dernière série), borné au début +24 h. */
@@ -557,9 +564,11 @@ function syncAfterExerciseStructureChange(exercises: ActiveExerciseEntry[]) {
 function advanceAfterRest(
   get: () => ActiveWorkoutState,
   set: (partial: Partial<ActiveWorkoutState>) => void,
-  options?: { naturalEnd?: boolean },
+  options?: { naturalEnd?: boolean; silent?: boolean },
 ) {
-  if (options?.naturalEnd) {
+  if (options?.silent) {
+    // Rien à signaler.
+  } else if (options?.naturalEnd) {
     notifyRestComplete()
   } else {
     void playRestCompleteBeep()
@@ -1452,7 +1461,8 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       return
     }
 
-    if (get().isHolding) {
+    const fromNotification = values?.completedAt != null
+    if (get().isHolding && !fromNotification) {
       return
     }
 
@@ -1461,9 +1471,14 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       return
     }
 
-    void warmUpRestTimerAudio()
+    if (fromNotification) {
+      // Le maintien s'est terminé dans la notification.
+      if (get().isHolding) set(clearHoldTimerState())
+    } else {
+      void warmUpRestTimerAudio()
+    }
 
-    const now = new Date().toISOString()
+    const now = values?.completedAt ?? new Date().toISOString()
     const exercises = get().exercises.map((exercise, index) => {
       if (index !== exerciseIndex) {
         return exercise
@@ -1527,7 +1542,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
         exercises,
         lastCompletedStep,
         activeStepIndex,
-        ...createRestTimerState(restSeconds),
+        ...createRestTimerState(restSeconds, Date.parse(now)),
       })
     } else {
       set({
@@ -1649,7 +1664,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
     }
   },
 
-  skipRest: () => {
+  skipRest: (options) => {
     if (get().sessionMode === 'emom') {
       return
     }
@@ -1658,10 +1673,10 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       return
     }
 
-    advanceAfterRest(get, set, { naturalEnd: false })
+    advanceAfterRest(get, set, { silent: options?.silent })
   },
 
-  startHold: (exerciseIndex, setIndex) => {
+  startHold: (exerciseIndex, setIndex, options) => {
     if (get().sessionMode === 'emom') {
       return
     }
@@ -1688,7 +1703,13 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
 
     void warmUpRestTimerAudio()
 
-    set(createHoldTimerState(targetSet.durationSeconds ?? DEFAULT_HOLD_SECONDS, { exerciseIndex, setIndex }))
+    set(
+      createHoldTimerState(
+        targetSet.durationSeconds ?? DEFAULT_HOLD_SECONDS,
+        { exerciseIndex, setIndex },
+        options?.startedAtMs,
+      ),
+    )
   },
 
   stopHold: async () => {

@@ -10,6 +10,7 @@
     "paths": {
       "@/*": ["./src/*"],
       "@rcoach/capacitor-health-connect": ["./packages/capacitor-health-connect/src/index.ts"],
+      "@rcoach/capacitor-session-notification": ["./packages/capacitor-session-notification/src/index.ts"],
       "@rcoach/capacitor-wear-bridge": ["./packages/capacitor-wear-bridge/src/index.ts"]
     },
 
