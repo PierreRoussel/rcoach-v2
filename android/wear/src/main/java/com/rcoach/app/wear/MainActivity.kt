@@ -160,8 +160,19 @@ fun WearApp(onSessionActive: () -> Unit = {}) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(state.sessionId) {
-        if (state.sessionActive) onSessionActive()
+    val activity = state.activity
+    LaunchedEffect(state.sessionId, activity?.sessionId) {
+        if (state.sessionActive || activity != null) onSessionActive()
+    }
+
+    if (activity != null) {
+        WearActivityScreen(
+            activity = activity,
+            commandFailed = state.commandFailed,
+            commandPending = state.commandPending,
+            onAction = viewModel::sendActivityAction,
+        )
+        return
     }
 
     if (!state.sessionActive) {

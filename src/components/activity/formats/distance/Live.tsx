@@ -14,7 +14,7 @@ import {
   secondsAtTarget,
   STEP,
 } from '@/components/activity/formats/distance/logic'
-import { buildPlan, IGNORE_SECONDS, planPosition, type PlanStep } from '@/components/activity/formats/distance/plan'
+import { buildPlan, IGNORE_SECONDS, planPosition, type PlanStep, stepName } from '@/components/activity/formats/distance/plan'
 import { distanceProfile, type DistanceProfile } from '@/components/activity/formats/distance/profile'
 import { type DistanceSetup, readSetup } from '@/components/activity/formats/distance/setup'
 import { BigNumber, LiveActionButton, LiveDuration } from '@/components/activity/parts'
@@ -131,12 +131,6 @@ function Laps({ draft, seconds, paused, undoMark, setup, profile }: ModeProps) {
       </div>
     </>
   )
-}
-
-const REST_NAMES = { warm: 'Échauffement', rest: 'Récup', cool: 'Retour au calme' } as const
-
-function stepName(step: PlanStep, reps: number): string {
-  return step.kind === 'fast' ? `Vite ${step.rep} sur ${reps}` : REST_NAMES[step.kind]
 }
 
 const stepSize = ({ meters, seconds = 0 }: PlanStep) => (meters ? formatLength(meters) : formatClock(seconds))

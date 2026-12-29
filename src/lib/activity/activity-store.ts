@@ -27,6 +27,8 @@ type ActivityState = {
   resume: () => void
   mark: (kind: string, value?: unknown) => void
   undoMark: (kind: string) => void
+  /** Geste fait à la montre, à son heure réelle : le téléphone a pu dormir entre-temps. */
+  replay: (event: ActivityEvent) => void
   /** À l'instant `at` (ms) s'il est donné, borné entre le dernier événement et maintenant. */
   finish: (at?: number) => void
   /** Revient de l'écran de fin à la séance, en pause. */
@@ -61,7 +63,7 @@ export const useActivityStore = create<ActivityState>((set, get) => {
   /** Avant le départ, seul « Terminer » agit. */
   const log = (event: ActivityEvent) =>
     update((draft) =>
-      event.type !== 'finish' && startsInSeconds(draft, Date.now()) > 0
+      event.type !== 'finish' && startsInSeconds(draft, event.at) > 0
         ? {}
         : { events: appendEvent(draft.events, event) },
     )
@@ -102,6 +104,7 @@ export const useActivityStore = create<ActivityState>((set, get) => {
     mark: (kind, value) =>
       log({ type: 'mark', at: Date.now(), kind, ...(value === undefined ? {} : { value }) }),
     undoMark: (kind) => update((draft) => ({ events: removeLastMark(draft.events, kind) })),
+    replay: (event) => log({ ...event, at: Math.min(event.at, Date.now()) }),
     finish: (at = Infinity) => log({ type: 'finish', at: Math.min(at, Date.now()) }),
     reopen: () => update((draft) => ({ events: reopenEvents(draft.events) })),
     setFields: (fields) => update((draft) => ({ fields: { ...draft.fields, ...fields } })),

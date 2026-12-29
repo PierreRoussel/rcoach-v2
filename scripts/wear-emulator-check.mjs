@@ -96,6 +96,7 @@ async function scroll(direction) {
 function screenshot(name) {
   const png = execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64 * 1024 * 1024 })
   writeFileSync(path.join(outDir, `${name}.png`), png)
+  if (name.includes('autre-sport')) console.log(`CAPTURE ${name} ${png.toString('base64')}`) // TEMPORAIRE
 }
 
 const launch = () => sh(`am start -W -n ${ACTIVITY}`)
@@ -267,6 +268,67 @@ await check('seance recue processus arrete', async () => {
   launch()
   await waitFor('Développé couché')
 })
+const sport = (overrides = {}) => ({
+  ...IDLE,
+  updatedAt: new Date().toISOString(),
+  activity: {
+    sessionId: 'sport-1',
+    title: 'Padel',
+    color: '#EC8F9B',
+    runningSinceMs: Date.now() - 125_000,
+    elapsedMs: 0,
+    countdownEndMs: null,
+    finished: false,
+    value: '4 - 3',
+    label: 'Nous - Eux',
+    detail: 'Changez de côté',
+    actions: [
+      { id: 'us:1', label: 'Nous' },
+      { id: 'them:1', label: 'Eux' },
+      { id: 'undo', label: 'Annuler le point' },
+    ],
+    ...overrides,
+  },
+})
+/** Appuie sur un bouton de l'écran sport, en défilant au besoin. */
+async function tapSport(text) {
+  for (let attempt = 0; attempt < 5 && !find(uiTexts(), text); attempt += 1) await scroll('down')
+  const { x, y } = await waitFor(text)
+  sh(`input tap ${x} ${y}`)
+  await sleep(700)
+}
+await check('autre sport score et chrono', async () => {
+  publish(sport())
+  launch()
+  await waitFor('4 - 3')
+  await waitFor(/2:[0-5]\d/)
+  await waitFor('Changez de côté')
+})
+await check('autre sport appui sans telephone', async () => {
+  await tapSport(/^\s*Nous\s*$/m)
+  await waitFor('Téléphone injoignable')
+})
+await check('autre sport decompte', async () => {
+  publish(sport({ value: null, label: 'Round 2 sur 6', detail: null, countdownEndMs: 131_000, actions: [{ id: 'skip', label: 'Finir ce round' }] }))
+  await waitFor('Round 2 sur 6')
+  await waitFor('0:00')
+})
+await check('autre sport pause', async () => {
+  publish(sport({ runningSinceMs: null, elapsedMs: 754_000, value: null, label: null, detail: null }))
+  await waitFor('En pause')
+  await waitFor('12:34')
+  await waitFor('Reprendre')
+})
+await check('autre sport terminer demande confirmation', async () => {
+  await tapSport('Terminer')
+  await tapSport('Continuer')
+  publish(sport({ runningSinceMs: null, elapsedMs: 754_000, finished: true, actions: [] }))
+  await waitFor('Enregistre-la')
+})
+await check('autre sport fin', async () => {
+  publish(IDLE)
+  await waitFor(IDLE_TEXT)
+})
 await check('messages illisibles ou incomplets', async () => {
   const weird = [
     '',
@@ -280,6 +342,10 @@ await check('messages illisibles ou incomplets', async () => {
     session({ title: '#title# 100% %s' }, { exerciseName: 'É'.repeat(400), prescriptionLabel: '#'.repeat(400) }),
     session({ isResting: true, restSecondsLeft: -5 }),
     session({ isResting: true, restSecondsLeft: 2147483647 }),
+    { ...IDLE, activity: {} },
+    { ...IDLE, activity: 'x' },
+    sport({ title: null, color: 'x', runningSinceMs: 'x', elapsedMs: null, actions: [null, {}, 'x'] }),
+    sport({ value: '9'.repeat(400), detail: 'É'.repeat(400), runningSinceMs: 1e300, countdownEndMs: -1 }),
   ]
   for (const payload of weird) {
     publish(payload)

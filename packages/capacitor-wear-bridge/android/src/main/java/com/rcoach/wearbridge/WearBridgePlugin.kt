@@ -11,7 +11,6 @@ import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.google.android.gms.wearable.CapabilityClient
-import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import com.google.common.util.concurrent.FutureCallback
 import com.google.common.util.concurrent.Futures
@@ -106,12 +105,7 @@ class WearBridgePlugin : Plugin() {
             return
         }
 
-        val request = PutDataMapRequest.create("/rcoach/workout_snapshot")
-        request.dataMap.putString("snapshotJson", snapshotJson)
-        request.dataMap.putLong("updatedAt", System.currentTimeMillis())
-
-        Wearable.getDataClient(appContext)
-            .putDataItem(request.asPutDataRequest().setUrgent())
+        WearSnapshotPublisher.publish(appContext, snapshotJson)
             .addOnSuccessListener {
                 Log.d(TAG, "Published workout snapshot to wear data layer")
                 call.resolve()
@@ -225,6 +219,17 @@ class WearBridgePlugin : Plugin() {
                 Log.w(TAG, "launchWearApp capability lookup failed", error)
                 call.resolve()
             }
+    }
+
+    @PluginMethod
+    fun drainActivityCommands(call: PluginCall) {
+        val result = JSObject()
+        result.put("commandsJson", ActivityCommandQueue.drain(appContext))
+        call.resolve(result)
+    }
+
+    fun emitActivityCommand() {
+        notifyListeners("activityCommand", JSObject())
     }
 
     fun emitWatchCommand(commandJson: String) {

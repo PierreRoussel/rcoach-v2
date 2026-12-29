@@ -2,17 +2,17 @@ import { useEffect } from 'react'
 
 import type { LiveProps } from '@/components/activity/formats/contract'
 import { useWodCues } from '@/components/activity/formats/wod/cues'
-import { DOUBLE_TAP_SECONDS, instantAt, ROUND } from '@/components/activity/formats/wod/logic'
+import { instantAt, pressRound, ROUND } from '@/components/activity/formats/wod/logic'
 import {
   endSeconds,
   formatAmount,
   intervalPhase,
   isStepped,
+  moveText,
   planLabel,
   readPlan,
   repsInRound,
   targetMarks,
-  type WodMove,
   type WodPlan,
 } from '@/components/activity/formats/wod/plan'
 import { RoundRing } from '@/components/activity/formats/wod/RoundRing'
@@ -28,13 +28,6 @@ function useWod(draft: ActivityDraft, seconds: number) {
   const plan = readPlan(draft.setup)
   const marks = activityMarks(draft.events, ROUND)
   return { plan, rounds: splitDurations(marks), current: seconds - (marks.at(-1)?.t ?? 0), target: targetMarks(plan) }
-}
-
-function moveText(move: WodMove, round: number): string {
-  const amount = formatAmount(repsInRound(move, round), move.unit)
-  // « 100 Wall balls », mais « SkiErg 1 000 m ».
-  const parts = move.unit === 'reps' ? [amount, move.name] : [move.name, amount]
-  return [...parts, move.kg ? `(${move.kg.toLocaleString('fr-FR')} kg)` : ''].filter(Boolean).join(' ')
 }
 
 function Moves({ plan, round }: { plan: WodPlan; round: number }) {
@@ -207,17 +200,8 @@ export function LiveAction({ draft, seconds, startsIn, paused, mark, finish }: L
   if (plan.type === 'tabata') return null
   const last = target !== null && rounds.length >= target - 1
 
-  function press() {
-    if (target === null || rounds.length < target) {
-      // Deux appuis rapprochés : le second est un rebond.
-      if (rounds.length > 0 && current < DOUBLE_TAP_SECONDS) return
-      mark(ROUND)
-    }
-    if (last) finish()
-  }
-
   return (
-    <LiveActionButton disabled={paused || startsIn > 0} onClick={press}>
+    <LiveActionButton disabled={paused || startsIn > 0} onClick={() => pressRound({ target, done: rounds.length, current }, () => mark(ROUND), finish)}>
       {last ? 'Fini !' : isStepped(plan) ? 'Étape finie' : 'Tour fini'}
     </LiveActionButton>
   )

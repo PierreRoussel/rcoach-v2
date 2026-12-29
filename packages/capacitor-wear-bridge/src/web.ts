@@ -11,6 +11,10 @@ export class WearBridgeWeb extends WebPlugin implements WearBridgePlugin {
     return
   }
 
+  async drainActivityCommands() {
+    return { commandsJson: '[]' }
+  }
+
   async launchWearApp() {
     return
   }

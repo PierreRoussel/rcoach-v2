@@ -118,6 +118,8 @@ test.describe('Mon cycle', () => {
     await signIn(page)
     const operations = async (data: Record<string, unknown>) => {
       await openWith(page, data, '/app/profile')
+      // Les dernières requêtes du profil ne doivent pas être comptées dans un seul des deux passages.
+      await waitForNetworkQuiet(page)
       // Demandée une seule fois par appareil : sans cet oubli, elle n'apparaît qu'au premier passage,
       // que le suivi soit actif ou non.
       await page.evaluate(() => localStorage.removeItem('rcoach:activities-available'))
