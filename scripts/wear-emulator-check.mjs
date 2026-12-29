@@ -96,7 +96,6 @@ async function scroll(direction) {
 function screenshot(name) {
   const png = execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64 * 1024 * 1024 })
   writeFileSync(path.join(outDir, `${name}.png`), png)
-  if (name.includes('autre-sport')) console.log(`CAPTURE ${name} ${png.toString('base64')}`) // TEMPORAIRE
 }
 
 const launch = () => sh(`am start -W -n ${ACTIVITY}`)
