@@ -117,12 +117,13 @@ class TrackTest {
     fun `affiche distance et allure sans changer a chaque seconde`() {
         val session = TrackerSession(config) {}
         session.setPaused(false, 0)
-        session.run(1..300)
+        // Loin d'un seuil d'arrondi : 4:04, affiché 4:05.
+        session.run(1..300, 4.1)
         val activity = JSONObject(WatchSnapshot.build(session, 300_000)).getJSONObject("activity")
-        assertEquals("1,15 km", activity.getString("value"))
-        assertEquals("4:10 /km", activity.getString("label"))
-        assertEquals("Km 1 en 4:11", activity.getString("detail"))
-        assertEquals(WatchSnapshot.build(session, 300_000), WatchSnapshot.build(session, 301_000))
+        assertEquals("1,20 km", activity.getString("value"))
+        assertEquals("4:05 /km", activity.getString("label"))
+        assertEquals("Km 1 en 4:05", activity.getString("detail"))
+        assertEquals(WatchSnapshot.build(session, 300_000), WatchSnapshot.build(session, 302_000))
     }
 
     @Test(expected = IllegalArgumentException::class)
