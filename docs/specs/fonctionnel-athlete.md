@@ -446,6 +446,7 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
   - Écrans : `/app/sport`, `/app/sport/live`, `/app/sport/past`, récap dans `/app/workouts/$workoutId`
   - Formats : `src/components/activity/formats/<format>/`, contrat dans `contract.ts`
   - Départ : un format qui fournit `Setup` ouvre l'écran « Préparer » (`/app/sport?sport=…`), prérempli avec le dernier réglage du sport sur l'appareil ; compte à rebours facultatif
+  - Matchs : `formats/match/` ; `rules.ts` rejoue le score depuis les appuis (sets, sets au point, buts, rounds), `details` en version 2 ; la boxe et les arts martiaux utilisent ce format
   - Libre (`formats/free/`) : un geste par sport. Escalade : cotation et résultat de chaque essai ; ski et surf : descentes et vagues ; golf : coups par trou ; sport ajouté à la main : compteur ; équitation : durée seule. Note privée dans `details.note`, jamais dans `workouts.notes`, lisible par les amis
   - Base : table `workout_activities`, liée à la séance et lisible par l'athlète seul ; ressenti dans `workout_feedback`
 - **Description** : 42 sports rangés en cinq formats (distance, WOD, cours, match, libre). Un même cadre chronomètre, met en pause, note le ressenti et garde la séance hors ligne. L'EMOM des séances de musculation n'est pas touché.
