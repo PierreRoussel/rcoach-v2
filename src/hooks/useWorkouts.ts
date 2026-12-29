@@ -279,6 +279,11 @@ export function useDeleteWorkout() {
 
   return useMutation({
     mutationFn: async (workoutId: string) => {
+      // Tracé GPS gardé sur ce téléphone : il disparaît avec la séance.
+      const eraseTrack =
+        import.meta.env.MODE === 'android'
+          ? await import('@/lib/activity/gps/files').then(({ trackEraser }) => trackEraser(nhost, workoutId))
+          : null
       const data = await graphqlRequest<{
         delete_workouts_by_pk: { id: string } | null
       }>(nhost, DELETE_WORKOUT, { id: workoutId })
@@ -286,6 +291,7 @@ export function useDeleteWorkout() {
       if (!data.delete_workouts_by_pk) {
         throw new Error('Séance introuvable ou déjà supprimée.')
       }
+      eraseTrack?.()
 
       return data.delete_workouts_by_pk
     },

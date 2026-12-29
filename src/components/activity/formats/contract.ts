@@ -70,6 +70,8 @@ export type ActivityFormatDefinition = {
   Live: ComponentType<LiveProps>
   /** Bouton central, entre Pause et Terminer. */
   LiveAction?: ComponentType<LiveProps>
+  /** `true` : aucun geste propre au format, « Pause » prend la place du bouton central. */
+  pauseIsMain?: (draft: ActivityDraft) => boolean
   /** Saisie facultative, à la fin et dans « Déjà faite » (distance, score…). */
   Fields?: ComponentType<FieldsProps>
   /** Message si la saisie est inexploitable : elle bloque l'enregistrement plutôt que de se perdre. */

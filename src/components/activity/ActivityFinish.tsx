@@ -18,7 +18,7 @@ import { describeActionError } from '@/lib/ui/query-error'
 export function ActivityFinish({ draft }: { draft: ActivityDraft }) {
   const { reopen, setFields, setPerceivedEffort, discard } = useActivityStore.getState()
   const navigate = useNavigate()
-  const save = useSaveActivity(discard)
+  const save = useSaveActivity(() => discard(true))
   const format = activityFormat(draft.format)
   const context = { sportKey: draft.sportKey, draft }
   const seconds = activeSeconds(draft.events, activityEndedAt(draft.events))

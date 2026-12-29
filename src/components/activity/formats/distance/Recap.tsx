@@ -1,11 +1,17 @@
+import { lazy, Suspense } from 'react'
+
 import type { RecapProps } from '@/components/activity/formats/contract'
 import { LapBars, PlanBars } from '@/components/activity/formats/distance/bars'
 import { comparable, compareRates, longestNote, regularity, sessionEfforts } from '@/components/activity/formats/distance/insights'
 import { formatDistance, formatLength, readDetails, repeatLabel } from '@/components/activity/formats/distance/logic'
 import { distanceProfile } from '@/components/activity/formats/distance/profile'
+import { TRACK_ELSEWHERE } from '@/components/activity/formats/distance/track-text'
 import { RecapCard } from '@/components/activity/parts'
 import { formatClock } from '@/lib/activity/format'
 import { formatWorkoutDateTime } from '@/lib/stats/workout-metrics'
+
+const TrackCard =
+  import.meta.env.MODE === 'android' ? lazy(() => import('@/components/activity/formats/distance/TrackCard')) : null
 
 /** Au-delà, la liste des tours n'apprend plus rien : les barres suffisent. */
 const MAX_LISTED = 15
@@ -40,7 +46,7 @@ function TimeRows({ name, times }: { name: string; times: readonly number[] }) {
 
 export default function Recap({ activity, previous }: RecapProps) {
   const profile = distanceProfile(activity.sport_key)
-  const { laps, lapM, steps, goal, climbM } = readDetails(activity)
+  const { laps, lapM, steps, goal, climbM, gps, track } = readDetails(activity)
   const measured = steps.flatMap(({ kind, m, s }) => (kind === 'fast' && m ? [s] : []))
   const pace = regularity(laps, lapM, profile)
   const efforts = sessionEfforts(activity, previous, profile)
@@ -55,6 +61,14 @@ export default function Recap({ activity, previous }: RecapProps) {
 
   return (
     <>
+      {track && TrackCard ? (
+        <Suspense fallback={null}>
+          <TrackCard key={track} id={track} activity={activity} />
+        </Suspense>
+      ) : track ? (
+        <p className="text-center text-sm text-text2">{TRACK_ELSEWHERE}</p>
+      ) : null}
+
       {steps.length > 0 ? (
         <RecapCard title={repeatLabel(steps) ?? 'Ton fractionné'}>
           {measured.length > 1 ? (
@@ -67,10 +81,10 @@ export default function Recap({ activity, previous }: RecapProps) {
       ) : null}
 
       {laps.length > 0 ? (
-        <RecapCard title={lapM ? `Tes tours de ${formatLength(lapM)}` : 'Tes tours'}>
+        <RecapCard title={gps ? 'Tes kilomètres' : lapM ? `Tes tours de ${formatLength(lapM)}` : 'Tes tours'}>
           <LapBars laps={laps} />
           {pace ? <p className="mt-3 text-sm text-text2">{pace}</p> : null}
-          <TimeRows name="Tour" times={laps} />
+          <TimeRows name={gps ? 'Km' : 'Tour'} times={laps} />
         </RecapCard>
       ) : null}
 

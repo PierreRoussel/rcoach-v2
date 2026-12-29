@@ -88,6 +88,12 @@ function AppLayout() {
   // Autres sports : écrans pleins, sans en-tête ni barre de navigation.
   const isSport = /^\/app\/sport(\/|$)/.test(pathname)
   const hasActivity = useActivityStore((state) => state.draft !== null)
+  const hasGps = useActivityStore((state) => state.draft?.setup?.gps === true)
+  useEffect(() => {
+    if (import.meta.env.MODE === 'android' && hasGps) {
+      void import('@/components/activity/formats/distance/gps-driver').then(({ startGpsDriver }) => startGpsDriver())
+    }
+  }, [hasGps])
   const isCatalogue = pathname.startsWith('/app/catalogue')
   // Fiche séance du catalogue : barre d'actions en bas à la place de la navigation.
   const isCatalogueDetail = /^\/app\/catalogue\/[^/]+\/?$/.test(pathname)

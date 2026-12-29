@@ -1,4 +1,5 @@
 import { Minus, Plus } from 'lucide-react'
+import { lazy, Suspense } from 'react'
 
 import { PlanBars } from '@/components/activity/formats/distance/bars'
 import type { SetupProps } from '@/components/activity/formats/contract'
@@ -8,7 +9,12 @@ import { distanceProfile } from '@/components/activity/formats/distance/profile'
 import { type DistanceSetup, LIMITS, presetSetup, readSetup } from '@/components/activity/formats/distance/setup'
 import { Button } from '@/components/ui/button'
 import { formatActivityDuration, formatClock } from '@/lib/activity/format'
+import { isGpsSport } from '@/lib/activity/gps/sports'
 import { cn } from '@/lib/utils'
+
+/** Android seulement : le site n'embarque rien du GPS. */
+const GpsChoice =
+  import.meta.env.MODE === 'android' ? lazy(() => import('@/components/activity/formats/distance/GpsChoice')) : null
 
 const MODES = [
   { value: 'free', label: 'Libre' },
@@ -130,6 +136,11 @@ export default function Setup({ sportKey, setup: raw, onChange }: SetupProps) {
 
   return (
     <>
+      {GpsChoice && isGpsSport(sportKey) ? (
+        <Suspense fallback={null}>
+          <GpsChoice setup={setup} onChange={(gps) => change({ gps })} />
+        </Suspense>
+      ) : null}
       <div role="group" aria-label="Type de séance" className="grid grid-cols-3 gap-1 rounded-2xl bg-surface p-1">
         {MODES.map(({ value, label }) => (
           <button
@@ -215,7 +226,7 @@ export default function Setup({ sportKey, setup: raw, onChange }: SetupProps) {
             <StepperRow label="Retour au calme" text={clockOrNone(setup.cool)} step={60} {...limited('cool')} />
           </section>
         </>
-      ) : (
+      ) : setup.gps ? null : (
         <section className="space-y-3 rounded-[20px] bg-surface p-5">
           <h2 className="text-base font-bold">Un tour mesure</h2>
           <Choices

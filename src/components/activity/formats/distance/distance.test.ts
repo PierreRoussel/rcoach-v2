@@ -197,12 +197,12 @@ describe('récap', () => {
 describe('relecture', () => {
   it('une séance de la version 1 garde ses tours', () => {
     const old = view('running', { distanceM: 2_000, details: { v: 1, laps: [300, 290] } }, 600)
-    expect(readDetails(old)).toEqual({ laps: [300, 290], lapM: null, steps: [], goal: null, climbM: null })
+    expect(readDetails(old)).toEqual({ laps: [300, 290], lapM: null, steps: [], goal: null, climbM: null, gps: false, track: null })
     expect(distanceSummary(old)).toBe('2 km en 10:00')
   })
   it('un détail abîmé est ignoré', () => {
     const broken = { v: 9, laps: 'x', lapM: -1, steps: [null, { kind: 'x', s: 3 }, { kind: 'fast' }], goal: 4, climbM: '3' }
-    expect(readDetails({ details: broken })).toEqual({ laps: [], lapM: null, steps: [], goal: null, climbM: null })
+    expect(readDetails({ details: broken })).toEqual({ laps: [], lapM: null, steps: [], goal: null, climbM: null, gps: false, track: null })
   })
   it('un réglage abîmé ou d’une autre version retombe sur des valeurs utilisables', () => {
     const setup = readSetup({ mode: 'gps', lapM: 333, reps: 999, warm: 'x', target: 1, workS: NaN }, 'running')

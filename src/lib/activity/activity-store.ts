@@ -15,6 +15,8 @@ import { getActiveDraftOwner } from '@/lib/workout/active-store'
 
 type ActivityState = {
   draft: ActivityDraft | null
+  /** Dernière séance enregistrée ici : les autres séances disparues ont été abandonnées. */
+  savedId: string | null
   /** `true` une fois le brouillon de l'appareil relu. */
   hydrated: boolean
   hydrate: () => Promise<void>
@@ -27,13 +29,16 @@ type ActivityState = {
   resume: () => void
   mark: (kind: string, value?: unknown) => void
   undoMark: (kind: string) => void
+  /** Gestes faits hors de l'app (notification, montre), avec leur heure réelle. */
+  replay: (events: readonly ActivityEvent[]) => void
   /** À l'instant `at` (ms) s'il est donné, borné entre le dernier événement et maintenant. */
   finish: (at?: number) => void
   /** Revient de l'écran de fin à la séance, en pause. */
   reopen: () => void
   setFields: (fields: ActivityFields) => void
   setPerceivedEffort: (value: number | null) => void
-  discard: () => Promise<void>
+  /** `saved` : la séance vient d'être enregistrée, elle n'est pas abandonnée. */
+  discard: (saved?: boolean) => Promise<void>
 }
 
 /** Écritures en série : la dernière demandée est toujours la dernière écrite. */
@@ -68,6 +73,7 @@ export const useActivityStore = create<ActivityState>((set, get) => {
 
   return {
     draft: null,
+    savedId: null,
     hydrated: false,
     hydrate: async () => {
       const stored = await db.activityDraft.get('current').catch(() => undefined)
@@ -102,12 +108,13 @@ export const useActivityStore = create<ActivityState>((set, get) => {
     mark: (kind, value) =>
       log({ type: 'mark', at: Date.now(), kind, ...(value === undefined ? {} : { value }) }),
     undoMark: (kind) => update((draft) => ({ events: removeLastMark(draft.events, kind) })),
+    replay: (events) => update((draft) => ({ events: events.reduce(appendEvent, draft.events) })),
     finish: (at = Infinity) => log({ type: 'finish', at: Math.min(at, Date.now()) }),
     reopen: () => update((draft) => ({ events: reopenEvents(draft.events) })),
     setFields: (fields) => update((draft) => ({ fields: { ...draft.fields, ...fields } })),
     setPerceivedEffort: (perceivedEffort) => update(() => ({ perceivedEffort })),
-    discard: async () => {
-      set({ draft: null })
+    discard: async (saved = false) => {
+      set(({ draft }) => ({ draft: null, savedId: saved ? (draft?.clientId ?? null) : null }))
       await persist(null)
     },
   }

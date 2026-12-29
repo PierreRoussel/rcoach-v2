@@ -26,6 +26,12 @@ export function buildPlan(setup: PlanSetup): PlanStep[] {
   return steps
 }
 
+const REST_NAMES = { warm: 'Échauffement', rest: 'Récup', cool: 'Retour au calme' } as const
+
+export function stepName(step: PlanStep, reps: number): string {
+  return step.kind === 'fast' ? `Vite ${step.rep} sur ${reps}` : REST_NAMES[step.kind]
+}
+
 export type PlanPosition = {
   /** Étape en cours ; égal à la longueur du plan quand tout est fait. */
   index: number

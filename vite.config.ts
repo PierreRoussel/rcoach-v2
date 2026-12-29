@@ -179,6 +179,10 @@ export default defineConfig(({ mode }) => {
         replacement: path.resolve(__dirname, './scripts/vite/unused-react-pdf-reconciler.ts'),
       },
       {
+        find: '@rcoach/capacitor-activity-tracker',
+        replacement: path.resolve(__dirname, './packages/capacitor-activity-tracker/src/index.ts'),
+      },
+      {
         find: '@rcoach/capacitor-health-connect',
         replacement: path.resolve(__dirname, './packages/capacitor-health-connect/src/index.ts'),
       },

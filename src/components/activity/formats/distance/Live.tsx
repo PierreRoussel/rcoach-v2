@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 
 import type { LiveProps } from '@/components/activity/formats/contract'
 import { LapBars, PlanBars } from '@/components/activity/formats/distance/bars'
@@ -14,7 +14,7 @@ import {
   secondsAtTarget,
   STEP,
 } from '@/components/activity/formats/distance/logic'
-import { buildPlan, IGNORE_SECONDS, planPosition, type PlanStep } from '@/components/activity/formats/distance/plan'
+import { buildPlan, IGNORE_SECONDS, planPosition, type PlanStep, stepName } from '@/components/activity/formats/distance/plan'
 import { distanceProfile, type DistanceProfile } from '@/components/activity/formats/distance/profile'
 import { type DistanceSetup, readSetup } from '@/components/activity/formats/distance/setup'
 import { BigNumber, LiveActionButton, LiveDuration } from '@/components/activity/parts'
@@ -22,24 +22,39 @@ import { Button } from '@/components/ui/button'
 import { useRestTimerAudio } from '@/hooks/useRestTimerAudio'
 import { formatClock } from '@/lib/activity/format'
 import { activeSeconds, activityMarks } from '@/lib/activity/session'
+import { gpsMode } from '@/lib/activity/gps/result'
+import { useGpsStore } from '@/lib/activity/gps/store'
 import { cn } from '@/lib/utils'
 import { notifyRestComplete } from '@/lib/workout/timer-haptics'
 
 /** Fenêtre pour annuler une étape passée par erreur. */
 const UNDO_SECONDS = 10
 
+const GpsLive =
+  import.meta.env.MODE === 'android' ? lazy(() => import('@/components/activity/formats/distance/GpsLive')) : null
+
 export default function Live(props: LiveProps) {
   const { draft } = props
   const setup = readSetup(draft.setup, draft.sportKey)
   const profile = distanceProfile(draft.sportKey)
   const Mode = setup.mode === 'intervals' ? Intervals : Laps
-  return <Mode {...props} setup={setup} profile={profile} />
+  const gps = GpsLive !== null && gpsMode(draft) !== 'none'
+  return (
+    <>
+      {gps && setup.mode !== 'intervals' ? null : <Mode {...props} setup={setup} profile={profile} />}
+      {gps ? (
+        <Suspense fallback={null}>
+          <GpsLive {...props} setup={setup} profile={profile} />
+        </Suspense>
+      ) : null}
+    </>
+  )
 }
 
-type ModeProps = LiveProps & { setup: DistanceSetup; profile: DistanceProfile }
+export type ModeProps = LiveProps & { setup: DistanceSetup; profile: DistanceProfile }
 
 /** Son et vibration quand `key` change pendant la séance, pas à l'ouverture de l'écran. */
-function useChangeCue(key: string | number | boolean) {
+export function useChangeCue(key: string | number | boolean) {
   const previous = useRef(key)
   useEffect(() => {
     if (previous.current === key) return
@@ -48,7 +63,7 @@ function useChangeCue(key: string | number | boolean) {
   }, [key])
 }
 
-function Figure({ value, label }: { value: string; label: string }) {
+export function Figure({ value, label }: { value: string; label: string }) {
   return (
     <div className="flex flex-1 flex-col-reverse">
       <dt className="text-sm text-text2">{label}</dt>
@@ -133,12 +148,6 @@ function Laps({ draft, seconds, paused, undoMark, setup, profile }: ModeProps) {
   )
 }
 
-const REST_NAMES = { warm: 'Échauffement', rest: 'Récup', cool: 'Retour au calme' } as const
-
-function stepName(step: PlanStep, reps: number): string {
-  return step.kind === 'fast' ? `Vite ${step.rep} sur ${reps}` : REST_NAMES[step.kind]
-}
-
 const stepSize = ({ meters, seconds = 0 }: PlanStep) => (meters ? formatLength(meters) : formatClock(seconds))
 
 function Intervals({ draft, seconds, paused, undoMark, setup, profile }: ModeProps) {
@@ -147,6 +156,12 @@ function Intervals({ draft, seconds, paused, undoMark, setup, profile }: ModePro
   const step = plan[index]
   const next = plan[index + 1]
   const left = step?.seconds === undefined ? null : step.seconds - elapsed
+  const track = useGpsStore((state) => (state.revision > 0 && gpsMode(draft) === 'on' ? state.track : null))
+  // En GPS, une étape en mètres se compte à rebours et finit seule.
+  const metersLeft =
+    track && step?.meters
+      ? Math.max(0, Math.ceil((step.meters - track.meters + track.metersAt(seconds - elapsed)) / 10) * 10)
+      : null
   useRestTimerAudio(!paused && left !== null, left ?? 0)
   useChangeCue(index)
 
@@ -177,9 +192,11 @@ function Intervals({ draft, seconds, paused, undoMark, setup, profile }: ModePro
           {step ? stepName(step, setup.reps) : 'Fractionné terminé'}
         </p>
         <p className="text-[clamp(72px,27vw,108px)] font-bold leading-none tracking-[-0.045em]">
-          {formatClock(step ? (left ?? elapsed) : seconds)}
+          {metersLeft ?? formatClock(step ? (left ?? elapsed) : seconds)}
         </p>
-        <p className="min-h-6 text-base font-semibold">{step ? detail : 'Durée totale'}</p>
+        <p className="min-h-6 text-base font-semibold">
+          {metersLeft !== null ? ['mètres restants', target].filter(Boolean).join(', ') : step ? detail : 'Durée totale'}
+        </p>
       </div>
       <div className="space-y-2 text-center">
         <PlanBars steps={plan} done={index} className="w-full" />
