@@ -34,7 +34,7 @@ export function usePublicGroupClass(token: string, sessionId: string | null) {
   return useQuery({
     // L'identité change la réponse : cours réservé aux clients, ma réservation, mon propre cours.
     queryKey: ['group-classes', 'public', token, sessionId, user?.id ?? null],
-    enabled: !isLoading,
+    enabled: !isLoading && token !== '',
     retry: retryGroupClass,
     staleTime: 15_000,
     refetchOnWindowFocus: true,

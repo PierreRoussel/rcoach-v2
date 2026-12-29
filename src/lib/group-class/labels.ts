@@ -46,6 +46,9 @@ export function slotHours(slot: Slot, options: { duration?: boolean } = {}): str
   ].join(', ')
 }
 
+/** « en direct » pour un live RCoach, « en visio » pour le lien du coach. */
+export const onlineLabel = (session: { live?: boolean }) => (session.live ? 'en direct' : 'en visio')
+
 export function placeLine(session: { venue: string; venue_address: string }): string {
   return [session.venue, session.venue_address].filter(Boolean).join(', ')
 }

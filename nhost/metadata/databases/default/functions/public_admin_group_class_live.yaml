@@ -1,0 +1,8 @@
+function:
+  name: admin_group_class_live
+  schema: public
+configuration:
+  exposed_as: mutation
+# Refus en base si la personne n’est pas administratrice.
+permissions:
+  - role: user

@@ -12,7 +12,10 @@ const MAX_REMINDERS = 40
 
 export type ClassReminder = { id: number; title: string; body: string; at: Date; route: string }
 
-/** Rappels des prochains cours confirmés, 2 h avant. */
+/** Live : l'entrée ouvre 15 min avant, sans trajet à prévoir. */
+const LIVE_LEAD_MS = 10 * 60_000
+
+/** Rappels des prochains cours confirmés, 2 h avant, et 10 min avant un live. */
 export function classReminders(
   bookings: readonly MyBooking[],
   enabled: boolean,
@@ -24,16 +27,24 @@ export function classReminders(
       (booking) =>
         isActiveBooking(booking) &&
         booking.my_status === 'confirmed' &&
-        startOf(booking) - LEAD_MS > now,
+        startOf(booking) > now,
     )
-    .sort((a, b) => startOf(a) - startOf(b))
+    .flatMap((booking) =>
+      (booking.live ? [LEAD_MS, LIVE_LEAD_MS] : [LEAD_MS]).map((lead) => ({
+        booking,
+        lead,
+        at: startOf(booking) - lead,
+      })),
+    )
+    .filter(({ at }) => at > now)
+    .sort((a, b) => a.at - b.at)
     .slice(0, MAX_REMINDERS)
-    .map((booking, index) => ({
+    .map(({ booking, lead, at }, index) => ({
       id: FIRST_ID + index,
       title: booking.title,
       // Le téléphone peut être resté fermé depuis une annulation : le rappel ne promet rien.
-      body: `Cours prévu à ${formatTime(booking.starts_at, booking.time_zone)}. Vérifie qu’il est maintenu.`,
-      at: new Date(startOf(booking) - LEAD_MS),
+      body: `${lead === LIVE_LEAD_MS ? 'Live prévu' : 'Cours prévu'} à ${formatTime(booking.starts_at, booking.time_zone)}. Vérifie qu’il est maintenu.`,
+      at: new Date(at),
       route: `/app/cours/${booking.id}`,
     }))
 }

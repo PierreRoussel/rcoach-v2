@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Check, ClipboardCheck } from 'lucide-react'
+import { Check, ClipboardCheck, Radio } from 'lucide-react'
 
 import { CoachInviteButton } from '@/components/group-class/coach/CoachInviteButton'
 import { Button } from '@/components/ui/button'
@@ -7,6 +7,7 @@ import { Pill } from '@/design-system'
 import type { TodayClass } from '@/hooks/useTodayClasses'
 import { CHECK_IN_OPENS_MS } from '@/lib/group-class/booking'
 import { formatTime, formatTimeRange } from '@/lib/group-class/format'
+import { onlineLabel } from '@/lib/group-class/labels'
 
 /** Jour de cours : l'accueil mène droit à l'appel. */
 export function TodayClassCards({ sessions }: { sessions: TodayClass[] }) {
@@ -29,7 +30,7 @@ export function TodayClassCards({ sessions }: { sessions: TodayClass[] }) {
           <p className="text-sm text-text2">
             {[
               formatTimeRange(session.starts_at, session.ends_at, session.time_zone),
-              session.venue || (session.online_url ? 'en visio' : ''),
+              session.venue || (session.online_url ? onlineLabel(session) : ''),
             ]
               .filter(Boolean)
               .join(', ')}
@@ -43,7 +44,14 @@ export function TodayClassCards({ sessions }: { sessions: TodayClass[] }) {
           </div>
         </div>
         <div className="flex shrink-0 flex-col gap-2 md:items-center">
-          {session.attendanceOpen ? (
+          {session.attendanceOpen && session.live && !session.live_ended_at ? (
+            <Button variant={variant} asChild className="md:px-6">
+              <Link to="/live/$sessionId" params={{ sessionId: session.id }}>
+                <Radio className="size-5" aria-hidden />
+                {session.live_started_at ? 'Revenir au live' : 'Préparer le live'}
+              </Link>
+            </Button>
+          ) : session.attendanceOpen ? (
             <Button variant={variant} asChild className="md:px-6">
               <Link to="/coach/classes/sessions/$sessionId/attendance" params={{ sessionId: session.id }}>
                 <ClipboardCheck className="size-5" aria-hidden />
@@ -61,7 +69,9 @@ export function TodayClassCards({ sessions }: { sessions: TodayClass[] }) {
             <CoachInviteButton session={session} title={session.title} token={session.inviteToken} />
           ) : null}
           <p className="text-center text-[13px] text-text2">
-            {session.attendanceOpen ? `L’appel est ouvert depuis ${opens}.` : `L’appel ouvre à ${opens}.`}
+            {session.live
+              ? 'Les présences du live se notent seules.'
+              : session.attendanceOpen ? `L’appel est ouvert depuis ${opens}.` : `L’appel ouvre à ${opens}.`}
           </p>
         </div>
       </section>

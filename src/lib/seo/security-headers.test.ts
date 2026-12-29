@@ -52,7 +52,7 @@ describe('public/_headers — en-têtes de sécurité', () => {
     // Caméra : scan de codes-barres en PWA.
     expect(permissions).toContain('camera=(self)')
     expect(permissions).toContain('geolocation=()')
-    expect(permissions).toContain('microphone=()')
+    expect(permissions).toContain('microphone=(self)')
   })
 
   it('CSP en Report-Only uniquement (jamais bloquante sans validation)', () => {

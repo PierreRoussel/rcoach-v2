@@ -41,7 +41,7 @@ describe('public/_redirects', () => {
   })
 
   /** Espaces rendus côté client : non prérendus, ils doivent rester servis par la coquille de l'app. */
-  const SPA_SECTIONS = ['/app', '/coach', '/auth', '/share', '/cours', '/oauth']
+  const SPA_SECTIONS = ['/app', '/coach', '/auth', '/share', '/cours', '/live', '/oauth']
 
   it('rewrites every client-rendered section to the app shell with a 200', () => {
     for (const section of SPA_SECTIONS) {

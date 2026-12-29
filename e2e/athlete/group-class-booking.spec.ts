@@ -66,8 +66,90 @@ test.describe('page publique d’un cours, sans compte', () => {
   })
 })
 
+test.describe('live, sans compte', () => {
+  test('réserver avec un prénom et un email, puis retrouver sa place', async ({ page }) => {
+    const live = session(1, eveningIn(3), { online: true, live: true, venue: '', venue_address: '' })
+    const requests: Array<Record<string, unknown>> = []
+    let answer: Record<string, unknown> = { error: 'invalid_email' }
+    await mockGroupClasses(page, {
+      get_public_group_class: () => publicClass([live, session(2, eveningIn(10))], { guest_allowed: true }),
+    })
+    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
+    await page.route(/\/v1\/group-class-guest$/, async (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
+      requests.push(route.request().postDataJSON() as Record<string, unknown>)
+      return route.fulfill({ headers, json: answer })
+    })
+    await page.goto(`/cours/${TOKEN}`)
+    await expect(page.getByText('En direct dans RCoach')).toBeVisible()
+    await expect(page.getByText('Sans compte à créer.')).toBeVisible()
+    await page.getByRole('button', { name: 'Réserver ma place' }).click()
+    const sheet = page.getByRole('dialog')
+    await sheet.getByLabel('Prénom').fill('Marc')
+    await sheet.getByLabel('Email').fill('marc@example.com')
+    await expectNoAxeViolations(page)
+    await sheet.getByRole('button', { name: 'Réserver sans compte' }).click()
+    await expect(sheet.getByRole('alert')).toBeVisible()
+
+    answer = { status: 'confirmed', guest_token: 'jeton-de-test-0123456789' }
+    await sheet.getByRole('button', { name: 'Réserver sans compte' }).click()
+    await expect(page.getByRole('heading', { name: 'Ta place est réservée' })).toBeVisible()
+    await expect(page.getByText(/marc@example\.com/)).toBeVisible()
+    expect(requests.at(-1)).toEqual({
+      action: 'book', session_id: live.id, share_token: TOKEN, first_name: 'Marc', email: 'marc@example.com',
+    })
+    await expectNoAxeViolations(page)
+
+    // La place reste dans ce navigateur, et l'adresse affichée ne contient pas le lien personnel.
+    await page.reload()
+    await expect(page.getByRole('link', { name: 'Voir ma réservation' })).toHaveAttribute('href', `/live/${live.id}`)
+  })
+
+  test('une adresse déjà inscrite ne révèle pas le lien, un compte reste possible', async ({ page }) => {
+    const live = session(1, eveningIn(3), { online: true, live: true, venue: '', venue_address: '' })
+    await mockGroupClasses(page, { get_public_group_class: () => publicClass([live], { guest_allowed: true }) })
+    await page.route(/\/v1\/group-class-guest$/, (route) =>
+      route.fulfill({
+        headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+        json: { status: 'already' },
+      }),
+    )
+    await page.goto(`/cours/${TOKEN}`)
+    await page.getByRole('button', { name: 'Réserver ma place' }).click()
+    await page.getByRole('button', { name: 'J’ai un compte RCoach' }).click()
+    await expect(page.getByRole('link', { name: 'J’ai déjà un compte' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Réserver ma place' }).click()
+    await page.getByLabel('Prénom').fill('Marc')
+    await page.getByLabel('Email').fill('marc@example.com')
+    await page.getByRole('button', { name: 'Réserver sans compte' }).click()
+    await expect(page.getByRole('heading', { name: 'Regarde tes emails' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Voir ma réservation' })).toHaveCount(0)
+  })
+
+  test('complet : la liste d’attente demande un compte', async ({ page }) => {
+    const live = session(1, eveningIn(3), { online: true, live: true, venue: '', confirmed: 20 })
+    await mockGroupClasses(page, { get_public_group_class: () => publicClass([live], { guest_allowed: true }) })
+    await page.goto(`/cours/${TOKEN}`)
+    await page.getByRole('button', { name: 'Rejoindre la liste d’attente' }).click()
+    await expect(page.getByRole('link', { name: 'Continuer avec mon email' })).toBeVisible()
+  })
+})
+
 test.describe('réserver et annuler', () => {
   test.skip(!account, 'Pas de compte de test')
+
+  test('un live réservé s’ouvre depuis la réservation et l’accueil', async ({ page }) => {
+    const live = session(1, startedAgo(2), { online: true, live: true, live_on: true, venue: '', venue_address: '' })
+    const mine = booking(live, { online_url: `https://rcoach.fr/live/${live.id}` })
+    await mockGroupClasses(page, { get_my_group_class_bookings: () => bookings([mine]) })
+    await loginWithLocalAccount(page, account!)
+    await expect(page.getByRole('link', { name: 'Rejoindre le live' })).toHaveAttribute('href', `/live/${live.id}`)
+    await page.goto(`/app/cours/${live.id}`)
+    await expect(page.getByText('En direct dans RCoach')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Rejoindre le live' })).toHaveAttribute('href', `/live/${live.id}`)
+    await expect(page.getByRole('link', { name: 'Rejoindre la visio' })).toHaveCount(0)
+  })
 
   test('réserver, retrouver sa place dans le planning, puis annuler', async ({ page }) => {
     const first = session(1, eveningIn(3))

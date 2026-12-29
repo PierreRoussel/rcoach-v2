@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 
 import { PersonAvatar } from '@/components/group-class/class-ui'
 import { Button } from '@/components/ui/button'
+import { Pill } from '@/design-system'
 import { formatDay, formatTime } from '@/lib/group-class/format'
 import type { Attendee } from '@/lib/group-class/types'
 import { cn } from '@/lib/utils'
@@ -12,6 +13,7 @@ const day = (iso: string, timeZone: string) => formatDay(iso, timeZone, { year: 
 
 export function bookedNote(attendee: Attendee, timeZone: string): string {
   if (attendee.attendance_source === 'qr') return 'Arrivée par QR'
+  if (attendee.live_seconds) return `${Math.round(attendee.live_seconds / 60)}\u00a0min dans le live`
   return attendee.promoted_at
     ? `Liste d’attente, place obtenue ${day(attendee.promoted_at, timeZone)}`
     : ''
@@ -31,9 +33,12 @@ export function leftNote(attendee: Attendee, timeZone: string): string {
 export function PersonRow({
   name,
   note,
+  guest = false,
   children,
 }: {
   name: string
+  /** Sans compte RCoach. */
+  guest?: boolean
   note?: ReactNode
   children?: ReactNode
 }) {
@@ -41,7 +46,14 @@ export function PersonRow({
     <li className="flex min-h-16 items-center gap-3 border-t border-line py-2">
       <PersonAvatar name={name} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[15px] font-bold">{name}</p>
+        <p className="flex items-center gap-2 text-[15px] font-bold">
+          <span className="truncate">{name}</span>
+          {guest ? (
+            <Pill tone="accent" className="shrink-0">
+              Invité
+            </Pill>
+          ) : null}
+        </p>
         {note ? <p className="text-[13px] leading-snug text-text2">{note}</p> : null}
       </div>
       {children}

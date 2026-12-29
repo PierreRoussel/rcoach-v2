@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input'
 import { useExtendGroupClass } from '@/hooks/useCoachGroupClasses'
 import { describeCoachError } from '@/lib/group-class/errors'
 import { formatTime, localDateKey } from '@/lib/group-class/format'
-import { deviceTimeZone, placeLine, plural } from '@/lib/group-class/labels'
+import { deviceTimeZone, onlineLabel, placeLine, plural } from '@/lib/group-class/labels'
 import { MAX_DATES_PER_PUBLICATION, extensionDates, isoWeekday } from '@/lib/group-class/recurrence'
 import type { CoachGroupClass } from '@/lib/group-class/types'
 
@@ -37,7 +37,7 @@ export function ExtendSheet({ groupClass, onClose }: { groupClass: CoachGroupCla
       title="Prolonger la série"
       description={
         last
-          ? `Même heure, même durée et même lieu que la dernière séance : ${[formatTime(last.starts_at, last.time_zone), placeLine(last) || 'en visio', plural(last.capacity, 'place')].join(', ')}.`
+          ? `Même heure, même durée et même lieu que la dernière séance : ${[formatTime(last.starts_at, last.time_zone), placeLine(last) || onlineLabel(last), plural(last.capacity, 'place')].join(', ')}.`
           : undefined
       }
     >

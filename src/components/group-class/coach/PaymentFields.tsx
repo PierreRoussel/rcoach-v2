@@ -9,11 +9,13 @@ export type PaymentValues = { price: string; url: string; note: string; required
 export function PaymentFields({
   values,
   online,
+  live = false,
   urlError,
   onChange,
 }: {
   values: PaymentValues
   online: boolean
+  live?: boolean
   urlError?: string
   onChange: (changes: Partial<PaymentValues>) => void
 }) {
@@ -70,7 +72,7 @@ export function PaymentFields({
         <SwitchRow
           id="class-payment-required"
           label="Paiement demandé pour entrer"
-          hint="Le lien de la visio reste caché tant que vous n’avez pas marqué la personne « Payé »."
+          hint={`${live ? 'Le live reste fermé' : 'Le lien de la visio reste caché'} tant que vous n’avez pas marqué la personne « Payé ».`}
           checked={values.required}
           onChange={(required) => onChange({ required })}
         />

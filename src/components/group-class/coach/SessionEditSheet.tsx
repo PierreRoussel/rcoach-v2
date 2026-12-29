@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 
 import { ClassSheet } from '@/components/group-class/ClassSheet'
 import { Notice, NumberStepper } from '@/components/group-class/class-ui'
-import { ClassSelect, Field } from '@/components/group-class/coach/fields'
+import { ClassSelect, Field, LiveChoice, OptionCards } from '@/components/group-class/coach/fields'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useUpdateGroupClassSessions } from '@/hooks/useCoachGroupClasses'
@@ -21,7 +21,6 @@ import {
 } from '@/lib/group-class/session-edit'
 import type { CoachSessionDetail, SessionScope } from '@/lib/group-class/types'
 import { fieldErrorProps } from '@/lib/ui/field-error'
-import { cn } from '@/lib/utils'
 
 /** Champs, puis portée si la série continue, puis refus éventuel avec les dates en cause. */
 export function SessionEditSheet({
@@ -158,38 +157,7 @@ export function SessionEditSheet({
             : 'Seuls les champs modifiés changent.'
         }
       >
-        <div role="radiogroup" aria-label="Séances concernées" className="flex flex-col gap-2.5">
-          {options.map((option) => {
-            const selected = scope === option.value
-            return (
-              <button
-                key={option.value}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                onClick={() => setScope(option.value)}
-                className={cn(
-                  'flex items-start gap-3 rounded-2xl border-2 border-transparent bg-surface2 px-4 py-3.5 text-left outline-none focus-visible:outline-3 focus-visible:outline-focus',
-                  selected && 'border-accent-ui',
-                )}
-              >
-                <span
-                  aria-hidden
-                  className={cn(
-                    'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-line-strong',
-                    selected && 'border-accent-ui',
-                  )}
-                >
-                  {selected ? <span className="size-2.5 rounded-full bg-accent-ui" /> : null}
-                </span>
-                <span>
-                  <span className="block text-[15px] font-bold">{option.title}</span>
-                  <span className="block text-[13px] text-text2">{option.text}</span>
-                </span>
-              </button>
-            )
-          })}
-        </div>
+        <OptionCards label="Séances concernées" value={scope} options={options} onChange={setScope} />
         {notifies ? (
           <Notice icon={Mail}>
             Chaque personne concernée reçoit un seul email avec toutes ses dates. Elle peut annuler sans
@@ -267,6 +235,9 @@ export function SessionEditSheet({
         </Field>
       </div>
       {online ? (
+        <LiveChoice live={values.live} right={session.live_right} onChange={(live) => set({ live })} />
+      ) : null}
+      {online && values.live ? null : online ? (
         <Field id="edit-url" label="Lien de la visio" error={errors.onlineUrl}>
           <Input
             id="edit-url"

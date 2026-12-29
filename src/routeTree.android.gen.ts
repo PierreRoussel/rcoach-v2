@@ -14,6 +14,7 @@ import { Route as CoachRouteRouteImport } from './routes/coach/route'
 import { Route as AppRouteRouteImport } from './routes/app/route'
 import { Route as CoachIndexRouteImport } from './routes/coach/index'
 import { Route as AppIndexRouteImport } from './routes/app/index'
+import { Route as LiveSessionIdRouteImport } from './routes/live/$sessionId'
 import { Route as LegalTermsRouteImport } from './routes/legal/terms'
 import { Route as LegalSuppressionCompteRouteImport } from './routes/legal/suppression-compte'
 import { Route as LegalPrivacyRouteImport } from './routes/legal/privacy'
@@ -115,6 +116,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AppRouteRoute,
+} as any)
+const LiveSessionIdRoute = LiveSessionIdRouteImport.update({
+  id: '/live/$sessionId',
+  path: '/live/$sessionId',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const LegalTermsRoute = LegalTermsRouteImport.update({
   id: '/legal/terms',
@@ -529,6 +535,7 @@ export interface FileRoutesByFullPath {
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/suppression-compte': typeof LegalSuppressionCompteRoute
   '/legal/terms': typeof LegalTermsRoute
+  '/live/$sessionId': typeof LiveSessionIdRoute
   '/app/': typeof AppIndexRoute
   '/coach/': typeof CoachIndexRoute
   '/app/catalogue/$slug': typeof AppCatalogueSlugRoute
@@ -608,6 +615,7 @@ export interface FileRoutesByTo {
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/suppression-compte': typeof LegalSuppressionCompteRoute
   '/legal/terms': typeof LegalTermsRoute
+  '/live/$sessionId': typeof LiveSessionIdRoute
   '/app': typeof AppIndexRoute
   '/coach': typeof CoachIndexRoute
   '/app/catalogue/$slug': typeof AppCatalogueSlugRoute
@@ -692,6 +700,7 @@ export interface FileRoutesById {
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/suppression-compte': typeof LegalSuppressionCompteRoute
   '/legal/terms': typeof LegalTermsRoute
+  '/live/$sessionId': typeof LiveSessionIdRoute
   '/app/': typeof AppIndexRoute
   '/coach/': typeof CoachIndexRoute
   '/app/catalogue/$slug': typeof AppCatalogueSlugRoute
@@ -777,6 +786,7 @@ export interface FileRouteTypes {
     | '/legal/privacy'
     | '/legal/suppression-compte'
     | '/legal/terms'
+    | '/live/$sessionId'
     | '/app/'
     | '/coach/'
     | '/app/catalogue/$slug'
@@ -856,6 +866,7 @@ export interface FileRouteTypes {
     | '/legal/privacy'
     | '/legal/suppression-compte'
     | '/legal/terms'
+    | '/live/$sessionId'
     | '/app'
     | '/coach'
     | '/app/catalogue/$slug'
@@ -939,6 +950,7 @@ export interface FileRouteTypes {
     | '/legal/privacy'
     | '/legal/suppression-compte'
     | '/legal/terms'
+    | '/live/$sessionId'
     | '/app/'
     | '/coach/'
     | '/app/catalogue/$slug'
@@ -1017,6 +1029,7 @@ export interface RootRouteChildren {
   LegalPrivacyRoute: typeof LegalPrivacyRoute
   LegalSuppressionCompteRoute: typeof LegalSuppressionCompteRoute
   LegalTermsRoute: typeof LegalTermsRoute
+  LiveSessionIdRoute: typeof LiveSessionIdRoute
   CoursPresenceTokenRoute: typeof CoursPresenceTokenRoute
   OauthAgentAuthorizeRoute: typeof OauthAgentAuthorizeRoute
   ShareTemplateShareTokenRoute: typeof ShareTemplateShareTokenRoute
@@ -1059,6 +1072,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/'
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRouteRoute
+    }
+    '/live/$sessionId': {
+      id: '/live/$sessionId'
+      path: '/live/$sessionId'
+      fullPath: '/live/$sessionId'
+      preLoaderRoute: typeof LiveSessionIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/legal/terms': {
       id: '/legal/terms'
@@ -1786,6 +1806,7 @@ const rootRouteChildren: RootRouteChildren = {
   LegalPrivacyRoute: LegalPrivacyRoute,
   LegalSuppressionCompteRoute: LegalSuppressionCompteRoute,
   LegalTermsRoute: LegalTermsRoute,
+  LiveSessionIdRoute: LiveSessionIdRoute,
   CoursPresenceTokenRoute: CoursPresenceTokenRoute,
   OauthAgentAuthorizeRoute: OauthAgentAuthorizeRoute,
   ShareTemplateShareTokenRoute: ShareTemplateShareTokenRoute,

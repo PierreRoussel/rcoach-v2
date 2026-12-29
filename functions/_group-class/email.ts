@@ -22,6 +22,8 @@ export type NotificationItem = {
   venue: string
   venue_address: string
   online: boolean
+  /** Live dans RCoach. Absent des messages mis en file avant la migration. */
+  live?: boolean
   price_label: string | null
   /** Absents des messages mis en file avant la migration des paiements. */
   payment_direct?: boolean
@@ -51,6 +53,7 @@ export function safeSubject(value: string): string {
 }
 
 function place(item: NotificationItem): string {
+  if (item.live) return 'En direct dans RCoach'
   if (item.online) return 'En visio (le lien est dans l’app)'
   return [item.venue, item.venue_address].filter(Boolean).join(', ')
 }
@@ -125,7 +128,11 @@ function describe(kind: NotificationKind, item: NotificationItem): string[] {
     if (item.payment_note) lines.push(`Paiement : ${item.payment_note}`)
     if (item.payment_url) lines.push(`Lien de paiement du coach : ${item.payment_url}`)
     if (item.online && item.payment_required) {
-      lines.push('Le lien de la visio apparaît quand le coach a validé ton paiement.')
+      lines.push(
+        item.live
+          ? 'Le live s’ouvre quand le coach a validé ton paiement.'
+          : 'Le lien de la visio apparaît quand le coach a validé ton paiement.',
+      )
     }
   }
   if (kind === 'booked' && item.status === 'waitlisted') lines.push('Liste d’attente')
@@ -142,14 +149,25 @@ export function buildGroupClassEmail(
   items: NotificationItem[],
   appOrigin: string,
   now: Date = new Date(),
+  /** Sans compte : le lien personnel remplace la page de réservation. */
+  guest: { token: string } | null = null,
 ): GroupClassEmail {
   const { subject, title, lead } = intro(kind, items)
   const [first] = items
   const closed = kind === 'cancelled' || kind === 'removed'
-  const url = closed ? `${appOrigin}/app/planning?filtre=cours` : `${appOrigin}/app/cours/${first.session_id}`
-  const action = closed ? 'Ouvrir mon planning' : 'Voir ma réservation'
+  // Après # : le jeton n'arrive jamais dans les journaux d'un serveur.
+  const bookingUrl = (sessionId: string) =>
+    guest ? `${appOrigin}/live/${sessionId}#i=${guest.token}` : `${appOrigin}/app/cours/${sessionId}`
+  const url = !closed
+    ? bookingUrl(first.session_id)
+    : guest
+      ? `${appOrigin}/cours/${first.share_token}`
+      : `${appOrigin}/app/planning?filtre=cours`
+  const action = !closed ? 'Voir ma réservation' : guest ? 'Voir les autres dates' : 'Ouvrir mon planning'
   const footer =
-    kind === 'reminder'
+    guest
+      ? 'Ce lien est personnel : il ouvre ta place, sans mot de passe. Ton prénom et ton email sont effacés 30 jours après le cours.'
+      : kind === 'reminder'
       ? 'Tu peux couper ces rappels dans RCoach, sur la page de ta réservation.'
       : 'Tu reçois ce message parce que tu as réservé ce cours sur RCoach.'
 
@@ -193,9 +211,9 @@ ${blocks
             title: item.title,
             startsAt: item.starts_at,
             endsAt: item.ends_at,
-            location: item.online ? 'En visio' : place(item),
-            description: `Avec ${item.coach_name}. Réservation : ${appOrigin}/app/cours/${item.session_id}`,
-            url: `${appOrigin}/app/cours/${item.session_id}`,
+            location: item.live ? place(item) : item.online ? 'En visio' : place(item),
+            description: `Avec ${item.coach_name}. Réservation : ${bookingUrl(item.session_id)}`,
+            url: bookingUrl(item.session_id),
           })),
           now,
         )

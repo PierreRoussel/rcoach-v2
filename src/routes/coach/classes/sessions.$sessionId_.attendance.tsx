@@ -15,7 +15,7 @@ import { ATTENDANCE_CLOSES_MS, CHECK_IN_OPENS_MS, checkInState, endOf, startOf }
 import { GroupClassError, describeCoachError } from '@/lib/group-class/errors'
 import { formatDay, formatTime } from '@/lib/group-class/format'
 import { slotDay, slotHours } from '@/lib/group-class/labels'
-import type { CoachSessionDetail } from '@/lib/group-class/types'
+import type { Attendee, CoachSessionDetail } from '@/lib/group-class/types'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/coach/classes/sessions/$sessionId_/attendance')({
@@ -75,7 +75,7 @@ function Attendance({ session }: { session: CoachSessionDetail }) {
           : 'Marquer le dernier présent'}
     </Button>
   )
-  const qrVisible = !cancelled && now <= endOf(session)
+  const qrVisible = !cancelled && !session.live && now <= endOf(session)
   const qrButton = (className?: string) =>
     qrVisible ? (
       <Button variant="ghost" size="sm" className={cn('bg-surface', className)} onClick={() => setQrOpen(true)}>
@@ -159,7 +159,9 @@ function Attendance({ session }: { session: CoachSessionDetail }) {
         </section>
       ) : (
         <p className="rounded-[20px] bg-surface p-5 text-[15px] text-text2">
-          Personne n’est inscrit. Affichez le QR code pour les personnes venues sans réserver.
+          {session.live
+            ? 'Personne n’est inscrit.'
+            : 'Personne n’est inscrit. Affichez le QR code pour les personnes venues sans réserver.'}
         </p>
       )}
 
@@ -170,14 +172,14 @@ function Attendance({ session }: { session: CoachSessionDetail }) {
               const note = unsaved ? (
                 <span className="font-semibold text-flame">Non enregistré</span>
               ) : attendance === 'present' ? (
-                attendee.attendance_source === 'qr' ? 'Arrivée par QR' : 'Présent'
+                attendee.attendance_source === 'qr' ? 'Arrivée par QR' : `Présent${liveNote(attendee)}`
               ) : attendance === 'absent' ? (
                 'Absent'
               ) : (
-                'À confirmer'
+                `À confirmer${liveNote(attendee)}`
               )
               return (
-                <PersonRow key={attendee.booking_id} name={attendee.name} note={note}>
+                <PersonRow key={attendee.booking_id} name={attendee.name} guest={attendee.guest} note={note}>
                   {editable ? (
                     <div className="flex shrink-0 gap-2">
                       <MarkButton
@@ -210,6 +212,10 @@ function Attendance({ session }: { session: CoachSessionDetail }) {
     </CoachClassPage>
   )
 }
+
+/** Temps passé dans le live, quand il y en a un. */
+const liveNote = ({ live_seconds }: Attendee) =>
+  live_seconds ? `, ${Math.round(live_seconds / 60)}\u00a0min dans le live` : ''
 
 function MarkButton({
   label,

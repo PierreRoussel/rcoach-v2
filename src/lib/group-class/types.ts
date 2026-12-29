@@ -15,6 +15,9 @@ export type BookingStatus =
 
 export type Attendance = 'present' | 'absent'
 
+/** `ok`, ou pourquoi le coach ne peut pas ouvrir de live. */
+export type LiveRight = 'ok' | 'not_ready' | 'closed' | 'subscription_required'
+
 /** Rien : à payer. « declared » : la personne dit avoir payé, le coach doit vérifier. */
 export type PaymentStatus = 'declared' | 'paid'
 
@@ -35,6 +38,11 @@ type SessionBase = {
 /** Séance vue par un participant ou un visiteur : ni inscrits, ni lien de visio. */
 export type PublicSession = SessionBase & {
   online: boolean
+  /** Cours en direct dans RCoach. Absent avant la mise à jour de la base. */
+  live?: boolean
+  /** Le coach a démarré le cours. */
+  live_on?: boolean
+  live_ended?: boolean
   my_status: BookingStatus | null
 }
 
@@ -49,6 +57,8 @@ export type OpenGroupClass = {
   payment_required: boolean
   coach_name: string
   waitlist_enabled: boolean
+  /** On peut entrer dans un live sans compte. */
+  guest_allowed?: boolean
   cancel_deadline_minutes: number
   is_coach: boolean
   /** La date du lien, même passée ou annulée. */
@@ -86,7 +96,8 @@ export type MyBooking = PublicSession & {
   payment_note: string | null
   content_snapshot: ProgramTemplateSnapshot | null
   attendance: Attendance | null
-  attendance_source: 'coach' | 'participant' | 'qr' | null
+  attendance_source: 'coach' | 'participant' | 'qr' | 'live' | null
+  live_seconds?: number | null
   history_opt_out: boolean
   history_dismissed: boolean
   recap_opened: boolean
@@ -117,6 +128,9 @@ export type CoachSession = SessionBase & {
   class_id: string
   series_id: string
   online_url: string | null
+  live?: boolean
+  live_started_at?: string | null
+  live_ended_at?: string | null
   present: number
   present_qr: number
   absent: number
@@ -127,6 +141,7 @@ export type CoachCalendarSession = CoachSession & { title: string }
 
 export type CoachGroupClasses = {
   can_publish: boolean
+  live_right?: LiveRight
   new_bookings: number
   classes: Array<{
     id: string
@@ -144,6 +159,7 @@ export type CoachGroupClass = {
   description: string
   level: GroupClassLevel | null
   access: GroupClassAccess
+  guest_allowed?: boolean
   share_token: string
   cancel_deadline_minutes: number
   waitlist_enabled: boolean
@@ -167,8 +183,12 @@ export type Attendee = {
   cancelled_at: string | null
   late_cancel: boolean
   attendance: Attendance | null
-  attendance_source: 'coach' | 'participant' | 'qr' | null
+  attendance_source: 'coach' | 'participant' | 'qr' | 'live' | null
   payment_status: PaymentStatus | null
+  /** Sans compte RCoach. */
+  guest?: boolean
+  live_seconds?: number | null
+  blocked?: boolean
 }
 
 export type CoachSessionDetail = CoachCalendarSession & {
@@ -177,6 +197,7 @@ export type CoachSessionDetail = CoachCalendarSession & {
   payment_tracked: boolean
   payment_required: boolean
   check_in_token: string
+  live_right?: LiveRight
   following: { count: number; last_starts_at: string | null }
   attendees: Attendee[]
 }
@@ -195,6 +216,8 @@ export type PublishInput = {
   venue: string
   venue_address: string
   online_url: string | null
+  live: boolean
+  guest_allowed: boolean
   workout_template_id: string | null
   content_snapshot: ProgramTemplateSnapshot | null
   cancel_deadline_minutes: number
@@ -218,6 +241,7 @@ export type ClassChanges = Partial<
     | 'payment_url'
     | 'payment_note'
     | 'payment_required'
+    | 'guest_allowed'
   >
 > & { archived?: boolean }
 
@@ -226,7 +250,7 @@ export type SessionScope = 'one' | 'following'
 export type SessionChanges = Partial<
   Pick<
     PublishInput,
-    'local_time' | 'duration_minutes' | 'venue' | 'venue_address' | 'online_url' | 'capacity'
+    'local_time' | 'duration_minutes' | 'venue' | 'venue_address' | 'online_url' | 'live' | 'capacity'
   >
 > & { date?: string; reason?: string }
 
