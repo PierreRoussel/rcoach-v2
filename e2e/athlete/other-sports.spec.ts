@@ -204,11 +204,10 @@ test.describe('suivi des autres sports', () => {
     expect(inserted[0]!.activity!.data).toMatchObject({ details: { v: 1, points: ['us', 'us'], score: { us: 2, them: 0 } } })
   })
 
-  test('WOD et cours : le geste du format, puis suppression sans enregistrer', async ({ page }) => {
+  test('cours : le geste du format, puis suppression sans enregistrer', async ({ page }) => {
     const inserted = await mockBackend(page)
     await open(page)
     for (const [sport, action, result] of [
-      ['CrossFit', 'Tour fini', '1 tour'],
       ['Yoga', 'Marquer', '1 moment marqué'],
     ] as const) {
       await page.goto('/app/sport')

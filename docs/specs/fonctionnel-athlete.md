@@ -454,3 +454,18 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
   - [x] Une seule séance à la fois, musculation comprise (e2e).
   - [x] Un ami ou un coach ne lit ni le détail ni le ressenti (`workout-activities-permissions.test.ts`, vérifié sur un vrai Hasura).
   - [x] Si la table n'est pas encore déployée, l'entrée reste cachée et rien d'autre ne change (e2e).
+
+### SPEC-ATH-032-WOD — Suivi WOD : cross-training, HIIT, Tabata, Hyrox
+
+- **Priorité** : P1 | **Statut** : fait
+  - Code : `src/components/activity/formats/wod/` (`plan.ts` réglage, `logic.ts` score et comparaison)
+- **Description** : AMRAP, For time, Tabata ou chrono libre, avec mouvements facultatifs. Le récap montre le score puis l'écart avec la dernière fois sur le même WOD.
+- **Critères d'acceptation** (`wod.test.ts`, `e2e/athlete/wod.spec.ts`) :
+  - [x] Un AMRAP de 12 min dure 12:00, même si le téléphone se rallume plus tard.
+  - [x] 7 tours de 5, 10 et 15 reps, plus 12 reps, font 222 reps.
+  - [x] « 21-15-9 » fixe trois tours ; le dernier appui arrête le chrono.
+  - [x] For time à un seul tour : chaque appui valide un mouvement (Hyrox, chipper).
+  - [x] Deux WOD ne se comparent qu'à réglages, mouvements et version (prescrite ou adaptée) identiques.
+  - [x] « EMOM » ouvre la séance EMOM existante.
+  - [x] Les séances enregistrées avec `details.v = 1` restent lisibles.
+- **Limites** : les reps ne comptent pas dans le volume par muscle ; bips non garantis écran éteint ; comparaison sur les 20 dernières séances du sport.
