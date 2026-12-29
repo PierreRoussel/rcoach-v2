@@ -1,7 +1,9 @@
+import { Capacitor } from '@capacitor/core'
 import type { QueryClient } from '@tanstack/react-query'
 import type { NhostClient } from '@nhost/nhost-js'
 
 import { db } from '@/lib/db/dexie'
+import { GOAL_SETUP_DRAFT_PREFIX } from '@/lib/goals/goal-setup-draft'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 
 type SignOutDeps = {
@@ -44,6 +46,14 @@ export const USER_SCOPED_LOCAL_STORAGE_PREFIXES = [
   // adaptatif : clés par compte, mais restées sur l'appareil après la déconnexion.
   'food-search-history:',
   'adaptive-calorie-target:',
+  // Dernière dépense annoncée (kcal) : donnée de santé propre au compte.
+  'metabolism-announcement:',
+  // Bandeaux de cours déjà lus et premier rappel d'ajout du cardio.
+  'group-class:',
+  // Étapes de l'objectif de poids déjà fêtées.
+  'weight-goal-step:',
+  // Première configuration en cours (poids, taille, âge…).
+  GOAL_SETUP_DRAFT_PREFIX,
 ]
 
 export function purgeUserScopedLocalStorage(
@@ -86,6 +96,13 @@ export async function clearLocalUserData({
     .getState()
     .cancelWorkout()
     .catch(() => undefined)
+
+  // Chargé à la demande : les rappels de cours n'existent que dans l'app Android.
+  if (Capacitor.isNativePlatform()) {
+    await import('@/lib/group-class/reminders')
+      .then(({ syncClassReminders }) => syncClassReminders([]))
+      .catch(() => undefined)
+  }
 
   await Promise.all([
     // Une séance terminée en attente d'enregistrement (« saving ») est conservée :

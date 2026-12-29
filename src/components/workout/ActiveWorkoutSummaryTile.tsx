@@ -19,6 +19,8 @@ type ActiveWorkoutSummaryTileProps = {
   sessionMode?: 'circuit' | 'emom'
   emomMinuteLabel?: string | null
   emomProgressPercent?: number | null
+  levelLabel?: string | null
+  onChangeLevel?: () => void
 }
 
 function WorkoutProgressRing({ percent }: { percent: number }) {
@@ -69,6 +71,8 @@ export function ActiveWorkoutSummaryTile({
   sessionMode = 'circuit',
   emomMinuteLabel,
   emomProgressPercent,
+  levelLabel,
+  onChangeLevel,
 }: ActiveWorkoutSummaryTileProps) {
   const elapsed = useActiveWorkoutElapsed(startedAt)
   const isEmom = sessionMode === 'emom'
@@ -119,6 +123,14 @@ export function ActiveWorkoutSummaryTile({
             : (currentExerciseLabel ?? 'Aucun exercice')}
         </span>
       </p>
+      {levelLabel ? (
+        <div className="-mb-2 flex min-h-11 items-center justify-between border-t border-line pt-1 text-sm">
+          <span className="font-semibold">{levelLabel}</span>
+          {onChangeLevel ? (
+            <button type="button" className="-mr-2 min-h-11 px-2 font-semibold text-brand-accent" onClick={onChangeLevel}>Changer</button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   )
 }

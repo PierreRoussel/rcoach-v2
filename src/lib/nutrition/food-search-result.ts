@@ -4,6 +4,7 @@ import {
   isGenericCatalogFoodSource,
   type FoodCookingState,
 } from '@/lib/nutrition/food-search-tokens'
+import type { FoodInsightSource } from '@/lib/nutrition/food-insights'
 import type { OffFoodDraft } from '@/lib/nutrition/open-food-facts'
 import type { PortionInput } from '@/lib/nutrition/nutrient-math'
 import type { Food } from '@/lib/nutrition/types'
@@ -265,6 +266,18 @@ export function foodSearchResultPreviewFood(
     serving_size_g: servingSizeG > 0 ? servingSizeG : 100,
     serving_label: result.servingLabel || '100 g',
   }
+}
+
+/** Valeurs pour les pastilles : fiche en base, sinon produit Open Food Facts en direct. */
+export function foodSearchResultInsightSource(result: FoodSearchResult): FoodInsightSource {
+  return (
+    result.food ?? {
+      ...foodSearchResultPreviewFood(result),
+      salt_g: result.offDraft?.saltG ?? null,
+      sugar_g: result.offDraft?.sugarG ?? null,
+      saturated_fat_g: result.offDraft?.saturatedFatG ?? null,
+    }
+  )
 }
 
 export function formatPer100gPreview(result: Pick<FoodSearchResult, 'calories' | 'proteinG'>) {

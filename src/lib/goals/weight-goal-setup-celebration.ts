@@ -1,12 +1,3 @@
-import {
-  addWeeks,
-  eachWeekOfInterval,
-  format,
-  startOfDay,
-  startOfWeek,
-} from 'date-fns'
-import { fr } from 'date-fns/locale'
-
 import type { StoredUserMeasurements } from '@/lib/measurements/types'
 import type { NutritionGoal, NutritionSettings } from '@/lib/nutrition/types'
 
@@ -39,12 +30,6 @@ export type WeightGoalSetupCelebrationInput = {
   goalType: NutritionGoal
 }
 
-export type ProjectionChartPoint = {
-  weekKey: string
-  weekLabel: string
-  weight: number
-}
-
 export type WeightGoalSetupCelebrationCopy = {
   title: string
   subtitle: string
@@ -57,10 +42,6 @@ export type WeightGoalSetupCelebrationCopy = {
   backgroundClass: string
   accentTextClass: string
 }
-
-const WEEK_OPTS = { weekStartsOn: 1 as const }
-const MIN_CHART_POINTS = 4
-const MAX_CHART_POINTS = 12
 
 export function shouldShowWeightGoalSetupCelebration(
   input: WeightGoalSetupCelebrationInput,
@@ -155,54 +136,6 @@ export function resolveSetupCelebrationProjection(
   )
 
   return { nutritionProjection, chartProjection }
-}
-
-export function buildWeightGoalProjectionChartData(
-  goal: Pick<WeightGoal, 'goal_type' | 'current_weight_kg' | 'target_weight_kg'>,
-  chartProjection: GoalChartProjection | null,
-  now: Date = new Date(),
-): ProjectionChartPoint[] {
-  const startWeight = clampWeightKg(goal.current_weight_kg)
-  const targetWeight = clampWeightKg(goal.target_weight_kg)
-  const today = startOfDay(now)
-
-  if (goal.goal_type === 'maintain' || startWeight === targetWeight) {
-    return [
-      {
-        weekKey: format(startOfWeek(today, WEEK_OPTS), 'yyyy-MM-dd'),
-        weekLabel: format(today, 'd MMM', { locale: fr }),
-        weight: startWeight,
-      },
-    ]
-  }
-
-  const projectedEnd = chartProjection?.projectedDate ?? addWeeks(today, 8)
-  const rangeStart = startOfWeek(today, WEEK_OPTS)
-  const rangeEnd = startOfWeek(projectedEnd, WEEK_OPTS)
-  const weeks = eachWeekOfInterval({ start: rangeStart, end: rangeEnd }, WEEK_OPTS)
-  const step = Math.max(1, Math.ceil(weeks.length / MAX_CHART_POINTS))
-  const sampledWeeks =
-    weeks.length <= MIN_CHART_POINTS
-      ? weeks
-      : weeks.filter((_, index) => index % step === 0 || index === weeks.length - 1)
-
-  const ensuredWeeks =
-    sampledWeeks.length >= MIN_CHART_POINTS
-      ? sampledWeeks
-      : weeks.slice(0, Math.min(weeks.length, MIN_CHART_POINTS))
-
-  return ensuredWeeks.map((weekStart, index) => {
-    const progress =
-      ensuredWeeks.length === 1 ? 1 : index / (ensuredWeeks.length - 1)
-    const weight =
-      Math.round((startWeight + (targetWeight - startWeight) * progress) * 10) / 10
-
-    return {
-      weekKey: format(weekStart, 'yyyy-MM-dd'),
-      weekLabel: format(weekStart, 'd MMM', { locale: fr }),
-      weight,
-    }
-  })
 }
 
 export function getWeightGoalSetupCelebrationCopy(

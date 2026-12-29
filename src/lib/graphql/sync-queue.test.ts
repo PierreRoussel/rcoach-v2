@@ -235,6 +235,20 @@ describe('syncWorkoutDraft / flushSyncQueue', () => {
   })
 })
 
+describe('buildWorkoutInsertObject — cours collectif', () => {
+  it('n’envoie le lien que pour un cours, et le retire si la base ne le connaît pas', () => {
+    expect(buildWorkoutInsertObject(draft, 'x')).not.toHaveProperty('group_class_session_id')
+    const object = buildWorkoutInsertObject({ ...draft, groupClassSessionId: 'cours' }, 'x')
+    expect(object).toHaveProperty('group_class_session_id', 'cours')
+    expect(
+      stripUnknownWorkoutColumns(
+        object,
+        new Error("field 'group_class_session_id' not found in type: 'workouts_insert_input'"),
+      ),
+    ).not.toHaveProperty('group_class_session_id')
+  })
+})
+
 describe('buildWorkoutInsertObject — coach prescription link (P0-04)', () => {
   it('persists the coach prescription id', () => {
     const object = buildWorkoutInsertObject(
@@ -354,5 +368,37 @@ describe('purge des entrées d’un autre compte (RS-P1-03)', () => {
     expect(isExpiredForeignSyncItem(item('u2', '2026-11-01T00:00:00Z'), 'u1', now)).toBe(true)
     expect(isExpiredForeignSyncItem(item('u2', '2026-12-10T00:00:00Z'), 'u1', now)).toBe(false)
     expect(isExpiredForeignSyncItem(item('u1', '2026-01-01T00:00:00Z'), 'u1', now)).toBe(false)
+  })
+})
+
+describe('marqueur « séance allégée »', () => {
+  const adjusted = { ...draft, clientId: 'c-1', adjustmentLevel: 'light' as const }
+
+  it('part avec la séance, et seulement si elle est allégée', () => {
+    expect(buildWorkoutInsertObject(adjusted, '2026-12-16T23:30:00.000Z')).toMatchObject({
+      adjustment: { data: { level: 'light' } },
+    })
+    expect(buildWorkoutInsertObject(draft, '2026-12-16T23:30:00.000Z')).not.toHaveProperty('adjustment')
+  })
+
+  it.each([
+    "field 'adjustment' not found in type: 'workouts_insert_input'",
+    'Check constraint violation. new row violates check constraint "workout_adjustments_level_check"',
+  ])('la séance est enregistrée même si le serveur refuse le marqueur (%s)', async (message) => {
+    insert.mockReset()
+    insert.mockRejectedValueOnce(new Error(message))
+    insert.mockResolvedValueOnce({ insert_workouts_one: { id: 'w-1' } })
+    await expect(syncWorkoutDraft(nhostFor('u-1'), adjusted)).resolves.toBe('w-1')
+    expect(insert.mock.calls[0]![2].object).toHaveProperty('adjustment')
+    expect(insert.mock.calls[1]![2].object).not.toHaveProperty('adjustment')
+    expect(insert.mock.calls[1]![2].object).toMatchObject({ client_id: 'c-1' })
+  })
+
+  it('hors ligne, la file garde le marqueur', async () => {
+    queue.reset()
+    insert.mockReset()
+    insert.mockRejectedValueOnce(new Error('Failed to fetch'))
+    await expect(syncWorkoutDraft(nhostFor('u-1'), adjusted)).rejects.toThrow()
+    expect(JSON.parse([...queue.rows.values()][0]!.payload)).toMatchObject({ adjustment: { data: { level: 'light' } } })
   })
 })

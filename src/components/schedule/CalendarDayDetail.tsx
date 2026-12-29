@@ -14,6 +14,8 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
+import { DayPeriodSection } from '@/components/cycle/DayPeriodSection'
+import { GroupClassOccurrenceRow } from '@/components/group-class/GroupClassOccurrenceRow'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useCalendarData } from '@/hooks/useCalendarData'
@@ -58,6 +60,8 @@ type CalendarDayDetailProps = {
   onStartPlanned?: (occurrence: ScheduleOccurrence) => void
   onPlanDate?: (date: Date) => void
   isStarting?: boolean
+  /** Faux sous le filtre « Cours » : on n'y ajoute pas d'activité libre. */
+  allowPastActivity?: boolean
 }
 
 function SimplePastActivityForm({ date }: { date: Date }) {
@@ -145,6 +149,7 @@ export function CalendarDayDetail({
   onStartPlanned,
   onPlanDate,
   isStarting = false,
+  allowPastActivity = true,
 }: CalendarDayDetailProps) {
   const marker = getDayMarker(markers, date)
   const [loadsOccurrence, setLoadsOccurrence] = useState<ScheduleOccurrence | null>(null)
@@ -220,6 +225,8 @@ export function CalendarDayDetail({
         </p>
       )}
 
+      {embedded ? <DayPeriodSection dateKey={dateKey} /> : null}
+
       {marker?.workouts.length ? (
         <section className="space-y-2">
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-text2">
@@ -254,6 +261,13 @@ export function CalendarDayDetail({
           </p>
           <ul className="space-y-2">
             {marker.planned.map((occurrence) => {
+              if (occurrence.groupClass) {
+                return (
+                  <li key={`${occurrence.sessionId}-${occurrence.date}`}>
+                    <GroupClassOccurrenceRow occurrence={occurrence} />
+                  </li>
+                )
+              }
               const fulfillmentKey = `${occurrence.sessionId}-${occurrence.date}`
               const { isFulfilled, fulfillingWorkout } =
                 plannedFulfillment.get(fulfillmentKey) ?? {
@@ -430,7 +444,7 @@ export function CalendarDayDetail({
       ) : null}
 
       {isPastDay ? (
-        <div className="space-y-2 rounded-[12px] bg-surface2 p-3">
+        !allowPastActivity ? null : <div className="space-y-2 rounded-[12px] bg-surface2 p-3">
           <p className="flex items-center gap-1.5 text-xs font-medium text-text2">
             <History className="size-3.5" />
             Ajouter une activité passée
@@ -464,6 +478,7 @@ type WorkoutCalendarPanelProps = Omit<WorkoutCalendarProps, 'markers' | 'streak'
   hideCalendarStreak?: boolean
   belowCalendar?: React.ReactNode
   initialSelectedDate?: Date
+  onlyGroupClasses?: boolean
 }
 
 export function WorkoutCalendarPanel({
@@ -473,6 +488,7 @@ export function WorkoutCalendarPanel({
   hideCalendarStreak = false,
   belowCalendar,
   initialSelectedDate,
+  onlyGroupClasses = false,
   mode = 'compact',
   className,
   ...calendarProps
@@ -487,6 +503,7 @@ export function WorkoutCalendarPanel({
   const { markers, nutritionDays, weeklyStreak, isLoading, error } = useCalendarData({
     visibleMonth,
     nutritionDailyTarget: nutritionConfigured ? dailyTarget : null,
+    onlyGroupClasses,
   })
 
   if (isLoading) {
@@ -511,13 +528,14 @@ export function WorkoutCalendarPanel({
         {...calendarProps}
         markers={markers}
         nutritionDays={nutritionDays}
-        showNutrition={nutritionConfigured}
+        showNutrition={nutritionConfigured && !onlyGroupClasses}
         mode={mode}
         streak={hideCalendarStreak ? undefined : weeklyStreak}
         month={visibleMonth}
         onMonthChange={setVisibleMonth}
         selected={selected}
-        onSelect={setSelected}
+        // Planning : un jour est ouvert dès l'arrivée, le toucher de nouveau ne le referme pas.
+        onSelect={(date) => setSelected(date ?? (mode === 'full' ? selected : undefined))}
       />
       {selected && mode === 'full' ? (
         <>
@@ -527,7 +545,8 @@ export function WorkoutCalendarPanel({
             date={selected}
             nutritionDay={selectedNutritionDay}
             dailyTarget={dailyTarget}
-            showNutrition={nutritionConfigured}
+            showNutrition={nutritionConfigured && !onlyGroupClasses}
+            allowPastActivity={!onlyGroupClasses}
             embedded
             onStartPlanned={onStartPlanned}
             onPlanDate={onPlanDate}

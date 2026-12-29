@@ -70,6 +70,7 @@ import {
   snapshotExerciseLineup,
   type TemplateExerciseLineSnapshot,
 } from '@/lib/workout/template-lineup'
+import { applyLevelToExercises, type SessionLevel } from '@/lib/workout/session-level'
 import {
   insertGeneratedWarmups,
   isWarmupGeneratorEligible,
@@ -84,6 +85,10 @@ export type StartWorkoutOptions = {
   sessionMode?: SessionMode
   coachProgramId?: string | null
   programSessionId?: string | null
+  /** Contenu d'un cours collectif réservé : la séance suivie remplacera l'automatique. */
+  groupClassSessionId?: string | null
+  /** Version de la séance choisie avant de démarrer. */
+  sessionLevel?: SessionLevel
   emom?: {
     intervalSeconds: number
     totalMinutes: number
@@ -179,6 +184,7 @@ type PersistableState = Pick<
   | 'sourceTemplateExerciseLineup'
   | 'coachProgramId'
   | 'programSessionId'
+  | 'groupClassSessionId'
   | 'coachPrescriptionId'
   | 'exercises'
   | 'activeStepIndex'
@@ -189,12 +195,14 @@ type ActiveWorkoutState = {
   title: string
   startedAt: string | null
   sessionMode: SessionMode
+  sessionLevel: SessionLevel
   emom: ActiveEmomState | null
   defaultRestSeconds: number
   sourceTemplateId: string | null
   sourceTemplateExerciseLineup: TemplateExerciseLineSnapshot[] | null
   coachProgramId: string | null
   programSessionId: string | null
+  groupClassSessionId: string | null
   coachPrescriptionId: string | null
   /** Identifiant généré au démarrage : rend l'enregistrement idempotent (RS-P0-01). */
   clientId: string | null
@@ -284,6 +292,8 @@ type ActiveWorkoutState = {
   tickEmom: () => void
   logEmomMinute: (minuteIndex?: number) => Promise<void>
   skipEmomMinute: () => Promise<void>
+  /** Change la version de la séance ; les séries validées ne bougent pas. */
+  applySessionLevel: (level: SessionLevel) => Promise<void>
   updatePlannedSet: (
     exerciseIndex: number,
     setIndex: number,
@@ -434,6 +444,7 @@ async function persistDraft(
     | 'sourceTemplateExerciseLineup'
     | 'coachProgramId'
     | 'programSessionId'
+    | 'groupClassSessionId'
     | 'coachPrescriptionId'
     | 'sessionMode'
     | 'emom'
@@ -478,12 +489,14 @@ async function persistDraft(
     title: state.title,
     startedAt: state.startedAt,
     sessionMode: state.sessionMode ?? get().sessionMode,
+    sessionLevel: get().sessionLevel,
     emom: (state.emom !== undefined ? state.emom : get().emom) ?? undefined,
     defaultRestSeconds: state.defaultRestSeconds,
     sourceTemplateId,
     sourceTemplateExerciseLineup,
     coachProgramId,
     programSessionId,
+    groupClassSessionId: get().groupClassSessionId,
     coachPrescriptionId,
     clientId: (state.clientId !== undefined ? state.clientId : get().clientId) ?? undefined,
     ...(draftOwnerUserId ? { userId: draftOwnerUserId } : {}),
@@ -586,12 +599,14 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
   title: '',
   startedAt: null,
   sessionMode: DEFAULT_SESSION_MODE,
+  sessionLevel: 'planned',
   emom: null,
   defaultRestSeconds: 90,
   sourceTemplateId: null,
   sourceTemplateExerciseLineup: null,
   coachProgramId: null,
   programSessionId: null,
+  groupClassSessionId: null,
   coachPrescriptionId: null,
   clientId: null,
   exercises: [],
@@ -677,12 +692,14 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       title: draft.title,
       startedAt: draft.startedAt,
       sessionMode: normalizeSessionMode(draft.sessionMode),
+      sessionLevel: draft.sessionLevel ?? 'planned',
       emom: draft.emom ? normalizeEmomState(draft.emom) : null,
       defaultRestSeconds: draft.defaultRestSeconds ?? 90,
       sourceTemplateId: draft.sourceTemplateId ?? null,
       sourceTemplateExerciseLineup: draft.sourceTemplateExerciseLineup ?? null,
       coachProgramId: draft.coachProgramId ?? null,
       programSessionId: draft.programSessionId ?? null,
+      groupClassSessionId: draft.groupClassSessionId ?? null,
       coachPrescriptionId: draft.coachPrescriptionId ?? null,
       clientId: draft.clientId ?? createWorkoutClientId(),
       exercises,
@@ -712,12 +729,14 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       title,
       startedAt,
       sessionMode,
+      sessionLevel: 'planned',
       emom,
       defaultRestSeconds: 90,
       sourceTemplateId: null,
       sourceTemplateExerciseLineup: null,
       coachProgramId: null,
       programSessionId: null,
+      groupClassSessionId: null,
       coachPrescriptionId: null,
       clientId,
       exercises: [],
@@ -750,7 +769,13 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
     sourceTemplateId = null,
     options,
   ) => {
-    exercises = ensureLineKeys(exercises)
+    const sessionLevel = options?.sessionLevel ?? 'planned'
+    exercises = applyLevelToExercises(
+      ensureLineKeys(exercises),
+      'planned',
+      sessionLevel,
+      options?.sessionMode,
+    )
     const startedAt = new Date().toISOString()
     const clientId = createWorkoutClientId()
     const { sessionMode, emom } = resolveStartWorkoutState(options)
@@ -766,12 +791,14 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       title,
       startedAt,
       sessionMode,
+      sessionLevel,
       emom,
       defaultRestSeconds,
       sourceTemplateId,
       sourceTemplateExerciseLineup,
       coachProgramId,
       programSessionId,
+      groupClassSessionId: options?.groupClassSessionId ?? null,
       coachPrescriptionId: null,
       clientId,
       exercises,
@@ -804,7 +831,13 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
     defaultRestSeconds = 90,
     options,
   ) => {
-    exercises = ensureLineKeys(exercises)
+    const sessionLevel = options?.sessionLevel ?? 'planned'
+    exercises = applyLevelToExercises(
+      ensureLineKeys(exercises),
+      'planned',
+      sessionLevel,
+      options?.sessionMode,
+    )
     const startedAt = new Date().toISOString()
     const clientId = createWorkoutClientId()
     const { sessionMode, emom } = resolveStartWorkoutState(options)
@@ -816,12 +849,14 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       title,
       startedAt,
       sessionMode,
+      sessionLevel,
       emom,
       defaultRestSeconds,
       sourceTemplateId: null,
       sourceTemplateExerciseLineup: null,
       coachProgramId: null,
       programSessionId: null,
+      groupClassSessionId: null,
       coachPrescriptionId,
       clientId,
       exercises,
@@ -1240,6 +1275,25 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
     })
   },
 
+  applySessionLevel: async (level) => {
+    const { exercises: current, sessionLevel, sessionMode, emom } = get()
+    if (level === sessionLevel) return
+    // EMOM : les minutes déjà faites relisent la cible de l'exercice, on ne la change plus.
+    if (sessionMode === 'emom' && Object.keys(emom?.minuteLogs ?? {}).length > 0) return
+
+    const exercises = applyLevelToExercises(current, sessionLevel, level, sessionMode)
+    const { activeStepIndex, lastCompletedStep } = syncAfterExerciseStructureChange(exercises)
+    set({ sessionLevel: level, exercises, activeStepIndex, lastCompletedStep, ...clearHoldTimerState() })
+    await persistDraft(get, {
+      title: get().title,
+      startedAt: get().startedAt,
+      defaultRestSeconds: get().defaultRestSeconds,
+      exercises,
+      activeStepIndex,
+      lastCompletedStep,
+    })
+  },
+
   updatePlannedSet: async (exerciseIndex, setIndex, patch) => {
     if (get().sessionMode === 'emom') {
       return
@@ -1293,6 +1347,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
             reps: inherited?.reps ?? null,
             durationSeconds: inherited?.durationSeconds ?? null,
             restSeconds: inherited?.restSeconds ?? exercise.defaultRestSeconds ?? get().defaultRestSeconds,
+            ...(inherited?.adjustedLevel ? { adjustedLevel: inherited.adjustedLevel } : {}),
             completedAt: null,
           },
         ],
@@ -1778,6 +1833,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       title,
       startedAt,
       sessionMode,
+      sessionLevel,
       emom,
       exercises,
       defaultRestSeconds,
@@ -1785,6 +1841,7 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       sourceTemplateExerciseLineup,
       coachProgramId,
       programSessionId,
+      groupClassSessionId,
       coachPrescriptionId,
       clientId,
     } = get()
@@ -1801,12 +1858,14 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       title,
       startedAt,
       sessionMode,
+      sessionLevel,
       emom: emom ?? undefined,
       defaultRestSeconds,
       sourceTemplateId,
       sourceTemplateExerciseLineup,
       coachProgramId,
       programSessionId,
+      groupClassSessionId,
       coachPrescriptionId,
       exercises,
     }
@@ -1817,12 +1876,14 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       title: '',
       startedAt: null,
       sessionMode: DEFAULT_SESSION_MODE,
+      sessionLevel: 'planned',
       emom: null,
       defaultRestSeconds: 90,
       sourceTemplateId: null,
       sourceTemplateExerciseLineup: null,
       coachProgramId: null,
       programSessionId: null,
+      groupClassSessionId: null,
       coachPrescriptionId: null,
       clientId: null,
       exercises: [],
@@ -1848,12 +1909,14 @@ export const useActiveWorkoutStore = create<ActiveWorkoutState>((set, get) => ({
       title: '',
       startedAt: null,
       sessionMode: DEFAULT_SESSION_MODE,
+      sessionLevel: 'planned',
       emom: null,
       defaultRestSeconds: 90,
       sourceTemplateId: null,
       sourceTemplateExerciseLineup: null,
       coachProgramId: null,
       programSessionId: null,
+      groupClassSessionId: null,
       coachPrescriptionId: null,
       clientId: null,
       exercises: [],

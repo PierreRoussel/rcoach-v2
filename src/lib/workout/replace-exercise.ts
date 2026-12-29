@@ -24,8 +24,11 @@ export function replaceActiveExercise(
     muscleGroup: exercise.muscle_group ?? null,
     equipment: exercise.equipment ?? null,
     trackingMode: exercise.tracking_mode ?? null,
+    plannedSets: undefined,
+    plannedTarget: undefined,
     sets: current.sets.map((set) => ({
       ...set,
+      plannedIndex: undefined,
       completedAt: null,
     })),
   }

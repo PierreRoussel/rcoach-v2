@@ -1,16 +1,20 @@
+import { FoodInsightPills } from '@/components/nutrition/FoodInsightPills'
+import type { FoodInsightId, FoodInsightSource } from '@/lib/nutrition/food-insights'
 import { formatNutrient } from '@/lib/nutrition/nutrient-math'
 import {
   getSaturatedFatQualityLevel,
   getSugarQualityLevel,
   type NutrientQualityLevel,
 } from '@/lib/nutrition/food-nutrient-quality'
-import type { Food } from '@/lib/nutrition/types'
 import { cn } from '@/lib/utils'
 
 type FoodNutrientBadgesProps = {
-  food: Pick<Food, 'sugar_g' | 'saturated_fat_g'>
+  food: FoodInsightSource
   className?: string
 }
+
+/** Déjà affichés ici avec leur valeur. */
+const DETAILED_INSIGHTS: readonly FoodInsightId[] = ['sugar', 'saturated-fat']
 
 const badgeToneClasses: Record<
   Extract<NutrientQualityLevel, 'low' | 'high'>,
@@ -70,12 +74,9 @@ export function FoodNutrientBadges({ food, className }: FoodNutrientBadgesProps)
     })
   }
 
-  if (badges.length === 0) {
-    return null
-  }
-
   return (
-    <div className={cn('flex flex-wrap gap-2', className)}>
+    <div className={cn('flex flex-wrap gap-2 empty:hidden', className)}>
+      <FoodInsightPills food={food} exclude={DETAILED_INSIGHTS} className="contents" />
       {badges.map((badge) => (
         <NutrientBadge
           key={badge.key}

@@ -12,6 +12,7 @@
 /auth/* / 200
 /oauth/* / 200
 /share/* / 200
+/cours/* / 200
 
 /cgu /legal/terms 301
 /cgu/ /legal/terms 301

@@ -47,6 +47,10 @@ export type ActiveSetDraft = {
   targetPercent1rm?: number | null
   isAmrap?: boolean
   distanceM?: number | null
+  /** Rang dans les séries prévues (séance dont le niveau a changé). */
+  plannedIndex?: number
+  /** Niveau appliqué à cette série (séance allégée). */
+  adjustedLevel?: 'light' | 'easy'
   completedAt: string | null
 }
 
@@ -81,6 +85,9 @@ export type ActiveExerciseDraft = {
   /** Séance coach : cible prescrite affichée en gris (« 3 × 80 kg × 8 »). */
   prescribedSummary?: string | null
   sets: ActiveSetDraft[]
+  /** Séance allégée : séries et cible EMOM d'origine. */
+  plannedSets?: ActiveSetDraft[]
+  plannedTarget?: { targetReps?: number | null; targetWeightKg?: number | null }
 }
 
 export type ActiveEmomDraft = {
@@ -108,11 +115,14 @@ export type ActiveWorkoutDraft = {
   title: string
   startedAt: string
   sessionMode?: SessionMode
+  /** Version choisie : comme prévu, allégée ou douce. */
+  sessionLevel?: 'planned' | 'light' | 'easy'
   emom?: ActiveEmomDraft
   defaultRestSeconds?: number
   sourceTemplateId?: string | null
   coachProgramId?: string | null
   programSessionId?: string | null
+  groupClassSessionId?: string | null
   sourceTemplateExerciseLineup?: Array<{
     exerciseId: string
     exerciseName: string

@@ -1,6 +1,12 @@
 import type { NhostClient } from '@nhost/nhost-js'
 
 import {
+  isAdjustmentSchemaAvailable,
+  isAdjustmentSchemaError,
+  markAdjustmentSchemaAvailable,
+  stripAdjustment,
+} from '@/lib/graphql/adjustment-schema'
+import {
   isLineEquipmentSchemaAvailable,
   isLineEquipmentSchemaError,
   isLineTrackingModeSchemaAvailable,
@@ -28,6 +34,23 @@ export {
   stripLineEquipmentSelection,
   stripLineEquipmentVariables,
 } from '@/lib/graphql/line-equipment-schema'
+
+/** Filtre et marqueur « séance allégée » retirés si la relation n'est pas déployée. */
+export async function requestWithAdjustmentFallback<T>(
+  run: (query: string, variables?: Record<string, unknown>) => Promise<T>,
+  query: string,
+  variables?: Record<string, unknown>,
+): Promise<T> {
+  if (!isAdjustmentSchemaAvailable()) return run(stripAdjustment(query), variables)
+  try {
+    return await run(query, variables)
+  } catch (error) {
+    const stripped = stripAdjustment(query)
+    if (!isAdjustmentSchemaError(error) || stripped === query) throw error
+    markAdjustmentSchemaAvailable(false)
+    return run(stripped, variables)
+  }
+}
 
 async function requestWithPrescriptionFallback<T>(
   run: (query: string, variables?: Record<string, unknown>) => Promise<T>,
@@ -78,7 +101,11 @@ async function requestWithFallback<T>(
   variables?: Record<string, unknown>,
 ): Promise<T> {
   const prescriptionRun = (nextQuery: string, nextVariables?: Record<string, unknown>) =>
-    requestWithPrescriptionFallback(rawRun, nextQuery, nextVariables)
+    requestWithPrescriptionFallback(
+      (rawQuery, rawVariables) => requestWithAdjustmentFallback(rawRun, rawQuery, rawVariables),
+      nextQuery,
+      nextVariables,
+    )
   const run = (nextQuery: string, nextVariables?: Record<string, unknown>) =>
     requestWithTrackingModeFallback(prescriptionRun, nextQuery, nextVariables)
 

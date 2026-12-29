@@ -16,6 +16,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { FormMessage } from '@/components/ui/form'
 import { LegalLinksRow } from '@/components/legal/LegalLinksRow'
 import { AccountDataExportSection } from '@/components/profile/AccountDataExportSection'
+import { clearPrivateData } from '@/lib/cycle/private-store'
 import { signOutAndClearLocalData } from '@/lib/auth/sign-out'
 import { queryClient } from '@/lib/query-client'
 import { PLAY_SUBSCRIPTIONS_URL } from '@/lib/billing/play-billing'
@@ -30,7 +31,7 @@ import { useAuth } from '@/lib/nhost/AuthProvider'
 import { describeActionError } from '@/lib/ui/query-error'
 
 export function AccountLegalSupportSection() {
-  const { nhost } = useAuth()
+  const { nhost, user } = useAuth()
   const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -42,7 +43,9 @@ export function AccountLegalSupportSection() {
     setIsDeleting(true)
 
     try {
+      const userId = user?.id
       await deleteMyAccount(nhost)
+      if (userId) await clearPrivateData(userId)
       await signOutAndClearLocalData({ nhost, queryClient, discardPendingSync: true })
       await navigate({ to: '/auth/login' })
     } catch (deleteError) {
@@ -87,7 +90,8 @@ export function AccountLegalSupportSection() {
               <AlertDialogTitle>Supprimer définitivement votre compte ?</AlertDialogTitle>
               <AlertDialogDescription>
                 Cette action est irréversible. Vos séances, nutrition, amis et abonnement seront
-                perdus.
+                perdus. Le suivi du cycle est effacé de cet appareil ; s’il existe sur un autre, effacez-le
+                là-bas.
               </AlertDialogDescription>
             </AlertDialogHeader>
             {billingNotice === 'play' ? (

@@ -6,16 +6,19 @@ import {
   mapPwaCameraError,
   startPwaBarcodeScan,
   type PwaBarcodeScanSession,
+  type ScanMode,
 } from '@/lib/nutrition/pwa-barcode-scanner'
 import { vibrateSoftTick } from '@/lib/workout/timer-haptics'
 
 type PwaBarcodeScannerOverlayProps = {
+  mode?: ScanMode
   open: boolean
   onDetected: (barcode: string) => void
   onClose: () => void
 }
 
 export function PwaBarcodeScannerOverlay({
+  mode = 'food',
   open,
   onDetected,
   onClose,
@@ -70,7 +73,7 @@ export function PwaBarcodeScannerOverlay({
           sessionRef.current?.stop()
           sessionRef.current = null
           onDetected(barcode)
-        })
+        }, mode)
 
         if (!cancelled) {
           setStatus('scanning')
@@ -93,7 +96,7 @@ export function PwaBarcodeScannerOverlay({
       sessionRef.current?.stop()
       sessionRef.current = null
     }
-  }, [onDetected, open, videoElement, attempt])
+  }, [onDetected, open, mode, videoElement, attempt])
 
   function handleClose() {
     sessionRef.current?.stop()
@@ -103,17 +106,22 @@ export function PwaBarcodeScannerOverlay({
 
   return (
     <BarcodeScannerShell
+      mode={mode}
       open={open}
       onClose={handleClose}
       status={status}
       errorMessage={errorMessage}
       onRetry={() => setAttempt((value) => value + 1)}
-      onManualSubmit={(barcode) => {
-        handledRef.current = true
-        sessionRef.current?.stop()
-        sessionRef.current = null
-        onDetected(barcode)
-      }}
+      onManualSubmit={
+        mode === 'qr'
+          ? undefined
+          : (barcode) => {
+              handledRef.current = true
+              sessionRef.current?.stop()
+              sessionRef.current = null
+              onDetected(barcode)
+            }
+      }
       video={
         <video
           ref={setVideoElement}

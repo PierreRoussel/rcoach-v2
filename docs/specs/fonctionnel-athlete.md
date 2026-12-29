@@ -106,7 +106,9 @@ La partie A récapitule l'existant de façon synthétique : une exigence par dom
   - Coaching d'objectif : `src/lib/goals/weight-goal.ts`
 - **Description** :
   - assistant de création d'objectif de poids ;
-  - projection (Premium) et jalons ;
+  - chemin vers l'objectif : départ, position du jour, 1 à 5 étapes à des poids ronds, cible, toujours visibles en entier (`src/lib/goals/goal-path.ts`, `WeightGoalPathCard.tsx`, e2e `e2e/athlete/weight-goal-path.spec.ts`) ;
+  - récap plein écran à chaque étape franchie, quelle que soit la façon de noter la pesée : chemin, durée, séances, jours de repas notés, étape suivante (`src/lib/goals/goal-step-recap.ts`, `GoalStepRecapAnnouncer.tsx`, e2e `e2e/athlete/goal-step-recap.spec.ts`). Il remplace le palier de 500 g quand les deux tombent ensemble ; gratuit ; mémorisé sur l'appareil ;
+  - dates projetées (Premium) et jalons ;
   - jauge de dérive en phase de maintien ;
   - coaching dynamique (Premium) : une nouvelle cible calorique est suggérée à partir de la tendance du poids, et l'utilisateur doit l'accepter ;
   - objectif calorique adaptatif (Premium) : carte « Ajuster mon objectif », voir SPEC-ATH-015.
@@ -366,3 +368,58 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
   - [x] L'alimentation n'est sur l'image qu'après un choix fait à ce partage ; poids, calories et fréquence cardiaque jamais (`week-story.test.ts`).
   - [x] L'accueil ne fait qu'une petite requête de plus, du lundi au mercredi seulement (e2e).
   - [ ] Sur un téléphone Android, l'image arrive bien dans WhatsApp ou Instagram (contrôle manuel).
+
+### SPEC-ATH-026 — Annonce du métabolisme estimé
+
+- **Priorité** : P1 | **Statut** : fait
+  - Déclenchement : `src/lib/goals/metabolism-announcement.ts`, `src/components/goals/MetabolismInsightAnnouncer.tsx` (monté dans `src/routes/app/route.tsx`)
+  - Écran : `src/components/goals/MetabolismInsightOverlay.tsx` ; décision partagée avec la carte de SPEC-ATH-015 : `src/hooks/useAdaptiveDecision.ts`
+- **Description** : dès que le journal et les pesées suffisent, le plus souvent juste après une pesée, l'app annonce en plein écran la dépense quotidienne estimée, puis propose la nouvelle cible calorique. Calcul, seuils et garde-fous sont ceux de SPEC-ATH-015. Premium. Aucune migration : la dernière annonce est mémorisée sur l'appareil et effacée à la déconnexion.
+- **Règles d'affichage** :
+  - dernière pesée de moins de 8 jours, estimation « Fiable » ou « Indicative » (jamais « Peu fiable ») ;
+  - au plus une annonce tous les 14 jours, après une nouvelle pesée, et seulement avec une proposition ou une dépense qui a bougé de 100 kcal ou plus ;
+  - pas d'annonce pendant la pause de 7 jours qui suit une décision, ni si les rappels de coaching d'objectif sont coupés ;
+  - seulement sur l'accueil, la diète et Objectif poids, jamais pendant une séance ni par-dessus une autre fenêtre.
+- **Critères d'acceptation** :
+  - [x] Une pesée qui rend l'estimation possible ouvre l'annonce ; accepter enregistre la cible et met la carte « Ajuster mon objectif » en pause (`e2e/athlete/metabolism-announcement.spec.ts`).
+  - [x] « Plus tard » ne change rien, et l'annonce ne revient pas au rechargement.
+  - [x] La variation de poids estimée par semaine est affichée pour la cible actuelle et la cible proposée, dans l'annonce et dans la carte : (cible − dépense) × 7 / 7 700, arrondie à 100 g.
+  - [x] Sans objectif de poids, l'estimation est annoncée sans proposer de cible.
+  - [x] Objectif de poids atteint : la cible proposée vise le maintien, dans l'annonce comme dans la carte (`metabolism-announcement.test.ts`).
+
+### SPEC-ATH-027 — Forme du jour et séance ajustée
+
+- **Priorité** : P1 | **Statut** : fait
+  - Calcul : `src/lib/workout/session-level.ts` ; réponse gardée sur l'appareil : `src/lib/cycle/feeling.ts`
+  - Écrans : `HomeSessionHero`, `AdjustSessionSheet`, rappel dans `/app/workout/active`
+  - Base : table `workout_adjustments`, liée à la séance et lisible par l'athlète seul
+- **Description** : avant sa séance, l'athlète dit comment il se sent. Si ce n'est pas la forme, il choisit une version allégée ou douce, modifiable en cours de séance. La raison n'est jamais enregistrée en ligne.
+- **Critères d'acceptation** :
+  - [x] Une série validée ne change pas quand on change de version (`session-level.test.ts`, `e2e/athlete/adjusted-session.spec.ts`).
+  - [x] Une séance ajustée ne sert pas de base aux charges proposées ensuite (`adjustment-schema.test.ts`, `recap-metrics.test.ts`).
+  - [x] Un ami ou un coach ne peut ni lire ni déduire la mention « séance allégée » (permissions Hasura).
+  - [x] Sans réponse, le démarrage et l'enregistrement sont inchangés (e2e).
+  - [x] Si la table n'est pas encore déployée, l'enregistrement réussit sans la mention (`sync-queue.test.ts`).
+
+### SPEC-ATH-028 — Suivi du cycle, sur l'appareil seulement
+
+- **Priorité** : P1 | **Statut** : fait, sauf la relecture des textes par un juriste et un professionnel de santé
+  - Calcul : `src/lib/cycle/cycle.ts` ; stockage : `private-store.ts` (base locale `rcoach-private`, rangée par compte) ; copie : `copy-file.ts`
+  - Écrans : `/app/suivi`, `/app/suivi/reglages`, planning, objectifs, diète
+- **Description** : suivi facultatif, après accord, à partir de 16 ans. L'estimation vient des dates et de la durée déclarées par la personne, jamais d'une durée fixe. Ni ovulation, ni fertilité, ni charge adaptée selon la phase.
+- **Critères d'acceptation** :
+  - [x] Aucune date ni symptôme dans les requêtes, et mêmes requêtes que le suivi soit actif ou non (`e2e/athlete/private-tracking.spec.ts`).
+  - [x] Exporter, tout effacer et importer redonnent le même suivi ; un fichier invalide ne change rien (e2e).
+  - [x] Un autre compte du même appareil ne voit rien ; à la déconnexion, la personne choisit de garder ou d'effacer (e2e).
+  - [ ] Textes de confidentialité et messages de santé validés (contrôle humain).
+
+### SPEC-ATH-029 — Pastilles nutrition sur les aliments
+
+- **Priorité** : P2 | **Statut** : fait
+  - Règles et seuils : `src/lib/nutrition/food-insights.ts` ; affichage : `src/components/nutrition/FoodInsightPills.tsx`
+  - Écrans : résultats de recherche et onglets Fréquents / Récents / Favoris (2 pastilles au plus), lignes d'un repas (1), fiches de portion et de détail (toutes)
+- **Description** : chaque aliment porte ses points marquants, calculés pour 100 g sur l'appareil : bonne source de protéines, bonne source de glucides, riche en bonnes graisses, peu calorique ; et, en ton neutre, riche en sucres, en gras saturés ou en sel. Aucune migration.
+- **Critères d'acceptation** :
+  - [x] Une valeur absente ou incohérente ne donne aucune pastille (`food-insights.test.ts`).
+  - [x] Les légumes verts ne sont pas annoncés « bonne source de protéines », ni les frites « riche en bonnes graisses » (`food-insights.test.ts`).
+  - [x] Pastilles visibles dans la recherche, la fiche de portion et le repas (`e2e/nutrition/food-insights.spec.ts`).

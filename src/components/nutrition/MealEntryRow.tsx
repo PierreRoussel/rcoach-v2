@@ -1,7 +1,9 @@
 import { Pencil, Trash2 } from 'lucide-react'
 
+import { FoodInsightPills } from '@/components/nutrition/FoodInsightPills'
 import { Button } from '@/components/ui/button'
 import { formatMealEntryQuantityFields } from '@/lib/nutrition/meal-entry-display'
+import type { FoodInsightSource } from '@/lib/nutrition/food-insights'
 import { cn } from '@/lib/utils'
 
 type MealEntryRowProps = {
@@ -11,6 +13,8 @@ type MealEntryRowProps = {
   quantityG: number | null
   servings: number | null
   servingLabel: string
+  /** Fiche de l'aliment, pour ses pastilles (absente pour un ajout rapide). */
+  food?: FoodInsightSource | null
   onSelect?: () => void
   onEdit?: () => void
   onDelete?: () => void
@@ -24,6 +28,7 @@ export function MealEntryRow({
   quantityG,
   servings,
   servingLabel,
+  food,
   onSelect,
   onEdit,
   onDelete,
@@ -38,6 +43,7 @@ export function MealEntryRow({
         {name}
       </div>
       {meta ? <div className="mt-0.5 truncate text-xs text-muted-foreground">{meta}</div> : null}
+      {food ? <FoodInsightPills food={food} max={1} compact className="mt-1.5" /> : null}
     </>
   )
 

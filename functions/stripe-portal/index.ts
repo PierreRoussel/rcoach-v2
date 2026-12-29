@@ -3,6 +3,7 @@ import {
   readJsonBody,
   readUserIdFromAccessToken,
 } from '../_billing/auth.ts'
+import { COACH_PRO_PRODUCT, fetchCoachSubscription } from '../_billing/coach-subscription.ts'
 import {
   STALE_STRIPE_BINDING_MESSAGE,
   clearStaleStripeBinding,
@@ -54,13 +55,28 @@ export default async function stripePortal(
     return
   }
 
-  const body = readJsonBody<{ returnUrl?: string }>(req.body)
+  const body = readJsonBody<{ returnUrl?: string; product?: string }>(req.body)
   if (!body?.returnUrl) {
     res.status(400).json({ error: 'Missing returnUrl.' })
     return
   }
 
   try {
+    if (body.product === COACH_PRO_PRODUCT) {
+      const coach = await fetchCoachSubscription(userId)
+      const coachCustomerId = await resolveStripeCustomerId(coach?.stripe_subscription_id)
+      if (!coachCustomerId) {
+        res.status(400).json({ error: 'Aucun abonnement Coach Pro associé à ce compte.' })
+        return
+      }
+      const portal = await createBillingPortalSession({
+        customerId: coachCustomerId,
+        returnUrl: body.returnUrl,
+      })
+      res.status(200).json({ portalUrl: portal.url })
+      return
+    }
+
     const subscription = await fetchSubscriptionByUserId(userId)
     const hadStripeBinding =
       subscription?.provider === 'stripe' && Boolean(subscription.provider_ref)

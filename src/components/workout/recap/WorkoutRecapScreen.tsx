@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { WorkoutRecordsDrawer } from '@/components/workout/WorkoutRecordsDrawer'
 import type { PersonalRecordHit } from '@/lib/stats/personal-records'
@@ -163,6 +163,8 @@ type WorkoutRecapScreenProps = {
   onPublishToFeed?: () => void
   /** Séance déjà publiée dans le fil. */
   publishedToFeed?: boolean
+  /** Tuiles d'un cours collectif suivi en direct. */
+  classTiles?: ReactNode
 }
 
 /** Écran plein « Récap Bento » (remplace l'ancienne modale WorkoutRecapDialog). */
@@ -177,6 +179,7 @@ export function WorkoutRecapScreen({
   pendingSync = false,
   onPublishToFeed,
   publishedToFeed = false,
+  classTiles,
 }: WorkoutRecapScreenProps) {
   const [recordsOpen, setRecordsOpen] = useState(false)
 
@@ -215,6 +218,7 @@ export function WorkoutRecapScreen({
           <WorkRestTile model={model} />
           <MusclesTile model={model} />
           <ProgressionTile model={model} />
+          {classTiles}
         </BentoGrid>
         <button type="button" className="rcp-cta" onClick={onShare}>
           Partager ma séance

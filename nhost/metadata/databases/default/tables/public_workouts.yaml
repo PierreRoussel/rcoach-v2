@@ -27,6 +27,13 @@ object_relationships:
         table:
           name: workout_heart_rate
           schema: public
+  - name: adjustment
+    using:
+      foreign_key_constraint_on:
+        column: workout_id
+        table:
+          name: workout_adjustments
+          schema: public
 array_relationships:
   - name: workout_exercises
     using:
@@ -105,6 +112,8 @@ insert_permissions:
         - program_session_id
         - coach_prescription_id
         - client_id
+        # Arbitré par le trigger workouts_link_group_class. Jamais lisible ici : amis et coachs lisent workouts.
+        - group_class_session_id
 update_permissions:
   - role: user
     permission:

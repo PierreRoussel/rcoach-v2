@@ -15,12 +15,14 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { CARD } from '@/components/group-class/class-ui'
 import { StoredWorkoutRecapScreen } from '@/components/workout/recap/StoredWorkoutRecapScreen'
 import { WorkoutDetailMenu } from '@/components/workout/WorkoutDetailMenu'
 import { WorkoutRecordsDrawer } from '@/components/workout/WorkoutRecordsDrawer'
 import { WorkoutSummaryHeader } from '@/components/workout/WorkoutSummaryHeader'
 import { ListSkeleton, Pill } from '@/design-system'
 import { DisplayExercise } from '@/components/workout/DisplayExerciseName'
+import { useGroupClassWorkout } from '@/hooks/useGroupClassBookings'
 import { useMyProfile } from '@/hooks/useProfile'
 import { useRecordHistory } from '@/hooks/useRecordHistory'
 import { useMyWorkouts, useWorkoutById } from '@/hooks/useWorkouts'
@@ -55,6 +57,7 @@ function WorkoutDetailPage() {
   const { data: recentWorkouts } = useMyWorkouts()
   // Repli sur les 100 dernières séances si l'historique complet n'est pas lisible.
   const allWorkouts = useRecordHistory(workout) ?? recentWorkouts
+  const classWorkout = useGroupClassWorkout(workoutId)
   const [recordsDrawerOpen, setRecordsDrawerOpen] = useState(false)
   const [statsExercise, setStatsExercise] = useState<ExerciseStatsDrawerTarget | null>(null)
 
@@ -77,6 +80,7 @@ function WorkoutDetailPage() {
 
   const duration = formatWorkoutDuration(workout.started_at, workout.ended_at)
   const volumeKg = computeWorkoutVolume(workout)
+  const isClassOnly = classWorkout.data?.linked === true && workout.workout_exercises.length === 0
 
   return (
     <div className="space-y-4">
@@ -113,6 +117,22 @@ function WorkoutDetailPage() {
         }
       />
 
+      {classWorkout.data?.linked ? (
+        <section className={CARD}>
+          <div>
+            <h2 className="text-lg font-bold">
+              {classWorkout.data.coach_name ? `Cours avec ${classWorkout.data.coach_name}` : 'Cours collectif'}
+            </h2>
+            <p className="text-sm text-text2">Ton ressenti, ton cardio et l’écart avec ta dernière venue.</p>
+          </div>
+          <Button variant="pill" asChild>
+            <Link to="/app/workouts/$workoutId" params={{ workoutId }} search={{ recap: 1 }}>
+              Voir mon récap
+            </Link>
+          </Button>
+        </section>
+      ) : null}
+
       <WorkoutRecordsDrawer
         open={recordsDrawerOpen}
         onOpenChange={setRecordsDrawerOpen}
@@ -142,7 +162,7 @@ function WorkoutDetailPage() {
         <CardHeader>
           <CardTitle className="font-display font-bold">Exercices</CardTitle>
           <CardDescription>
-            {countLabel(workout.workout_exercises.length, 'exercice enregistré', 'exercices enregistrés')}.
+            {isClassOnly ? 'Aucune série notée pendant ce cours.' : countLabel(workout.workout_exercises.length, 'exercice enregistré', 'exercices enregistrés')}.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

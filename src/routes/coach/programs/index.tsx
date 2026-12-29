@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
-import { CalendarCheck, Dumbbell, FilePenLine, Plus, Users } from 'lucide-react'
+import { CalendarCheck, ChevronRight, Dumbbell, FilePenLine, Plus, Users } from 'lucide-react'
 
 import { CoachDeadEnd } from '@/components/coach/CoachDeadEnd'
 import { CoachPageTitle } from '@/components/coach/CoachPageTitle'
@@ -17,6 +17,7 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { NewBookingsCount } from '@/components/group-class/coach/NewBookingsCount'
 import { PageHeader, StatCard } from '@/design-system'
 import { useCoachClients, useCoachPrograms } from '@/hooks/useCoach'
 import { useCoachProgramProgress } from '@/hooks/useCoachPrograms'
@@ -126,6 +127,20 @@ function CoachProgramsPage() {
           </Button>
         </div>
       </div>
+
+      {/* Mobile : les cours n'ont pas d'onglet dans la barre du bas. */}
+      <Link
+        to="/coach/classes"
+        className="flex min-h-16 items-center gap-3 rounded-[20px] bg-surface px-4 py-3 outline-none focus-visible:outline-3 focus-visible:outline-focus md:hidden"
+      >
+        <CalendarCheck className="size-5 shrink-0 text-accent-ui" aria-hidden />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-bold">Cours collectifs</span>
+          <span className="block text-[13px] text-text2">Séances à places limitées, réservées avec un lien</span>
+        </span>
+        <NewBookingsCount className="bg-surface2" />
+        <ChevronRight className="size-[18px] shrink-0 text-text2" aria-hidden />
+      </Link>
 
       <div className={firstRun ? 'hidden' : 'grid grid-cols-2 gap-4 lg:grid-cols-4'}>
         <StatCard

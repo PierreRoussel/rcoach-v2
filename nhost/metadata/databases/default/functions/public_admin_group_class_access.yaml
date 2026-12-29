@@ -1,0 +1,7 @@
+function:
+  name: admin_group_class_access
+  schema: public
+configuration:
+  exposed_as: mutation
+permissions:
+  - role: user

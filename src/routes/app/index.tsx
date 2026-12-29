@@ -6,6 +6,8 @@ import { useMemo } from 'react'
 import { HomePageHeader } from '@/components/app/HomePageHeader'
 import { CoachInvitationsBanner } from '@/components/app/CoachInvitationsBanner'
 import { CoachSharingRequestBanner } from '@/components/app/CoachSharingRequestBanner'
+import { HomeClassCards } from '@/components/group-class/HomeClassCards'
+import { CycleDiscoveryCard } from '@/components/cycle/CycleDiscoveryCard'
 import { HomeFirstStepsCard } from '@/components/app/HomeFirstStepsCard'
 import { HomeSessionHero } from '@/components/app/HomeSessionHero'
 import { HomeWeekRecapCard } from '@/components/app/HomeWeekRecapCard'
@@ -103,7 +105,11 @@ function AppHomePage() {
       <CoachInvitationsBanner />
       <CoachSharingRequestBanner />
 
+      <HomeClassCards />
+
       <HomeSessionHero todaySession={todaySession} nextSession={nextSession} />
+
+      <CycleDiscoveryCard />
 
       <HomeWeekRecapCard />
 
@@ -111,7 +117,7 @@ function AppHomePage() {
         onboarded={isOnboarded}
         todayCalories={consumed}
         hasWorkout={Boolean(lastWorkout)}
-        loading={settingsLoading || lastWorkoutLoading}
+        loading={settings === undefined || lastWorkoutLoading}
         today={today}
         mealType={mealType}
       />

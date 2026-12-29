@@ -140,12 +140,25 @@ describe('requireAuthenticatedUser', () => {
 
   it('redirects to login on session/JWT failures instead of throwing', async () => {
     getUserSessionMock.mockReturnValue({ user: { id: 'user-1' } })
-    ensureUserProfileMock.mockRejectedValue(new Error('Session expirée. Reconnectez-vous.'))
+    ensureUserProfileMock.mockImplementation(async () => {
+      getUserSessionMock.mockReturnValue(null)
+      throw new Error('Session expirée. Reconnectez-vous.')
+    })
 
     await expect(requireAuthenticatedUser()).rejects.toMatchObject({
       isRedirect: true,
       to: '/auth/login',
     })
+  })
+
+  it('keeps the user in the app when the JWT expired but the session is still held', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    getUserSessionMock.mockReturnValue({ user: { id: 'user-1' } })
+    ensureUserProfileMock.mockRejectedValue(new Error('Could not verify JWT: JWTExpired'))
+
+    await expect(requireAuthenticatedUser()).resolves.toBeUndefined()
+    expect(redirectMock).not.toHaveBeenCalled()
+    warn.mockRestore()
   })
 
   it('soft-fails non-auth profile errors so cold start does not hit the error UI', async () => {

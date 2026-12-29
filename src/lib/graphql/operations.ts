@@ -74,6 +74,8 @@ export type WorkoutSummary = {
   ended_at: string | null
   share_token?: string | null
   workout_template_id?: string | null
+  /** Séance allégée (lisible par son auteur seulement). */
+  adjustment?: { level: string } | null
   workout_exercises: Array<{
     id: string
     equipment?: string | null
@@ -408,6 +410,9 @@ export const LIST_MY_WORKOUTS = `
       ended_at
       share_token
       workout_template_id
+      adjustment {
+        level
+      }
       workout_exercises {
         id
         equipment
@@ -589,6 +594,37 @@ export const WEEK_RECAP_MEALS = `
   }
 `
 
+/** Récap d'étape d'objectif : séances terminées et jours de repas notés (plus de 0 kcal). */
+export const GOAL_STEP_ACTIVITY = `
+  query GoalStepActivity(
+    $userId: uuid!
+    $start: timestamptz!
+    $from: date!
+    $to: date!
+  ) {
+    workouts(
+      where: {
+        user_id: { _eq: $userId }
+        ended_at: { _is_null: false }
+        started_at: { _gte: $start }
+      }
+    ) {
+      id
+    }
+    meal_log_entries(
+      where: {
+        user_id: { _eq: $userId }
+        logged_date: { _gte: $from, _lte: $to }
+        calories: { _gt: 0 }
+      }
+      distinct_on: logged_date
+      order_by: { logged_date: asc }
+    ) {
+      logged_date
+    }
+  }
+`
+
 /** Accueil : y a-t-il eu une séance ou un repas (plus de 0 kcal, comme un jour suivi) ? */
 export const WEEK_RECAP_ACTIVITY = `
   query WeekRecapActivity(
@@ -742,6 +778,9 @@ export const LIST_MY_WORKOUTS_STATS_PAGE = `
       ended_at
       share_token
       workout_template_id
+      adjustment {
+        level
+      }
       workout_exercises {
         id
         equipment
@@ -791,6 +830,9 @@ export const LIST_MY_WORKOUTS_STATS_ALL_PAGE = `
       ended_at
       share_token
       workout_template_id
+      adjustment {
+        level
+      }
       workout_exercises {
         id
         equipment
@@ -1101,7 +1143,7 @@ export const GET_LAST_EXERCISE_PERFORMANCE_FOR_EQUIPMENT = `
       where: {
         exercise_id: { _eq: $exerciseId }
         equipment: { _eq: $equipment }
-        workout: { user_id: { _eq: $userId }, ended_at: { _is_null: false } }
+        workout: { user_id: { _eq: $userId }, ended_at: { _is_null: false }, _not: { adjustment: {} } }
       }
       order_by: { workout: { started_at: desc } }
       limit: 1
@@ -1120,7 +1162,7 @@ export const GET_LAST_EXERCISE_PERFORMANCE = `
     workout_exercises(
       where: {
         exercise_id: { _eq: $exerciseId }
-        workout: { user_id: { _eq: $userId }, ended_at: { _is_null: false } }
+        workout: { user_id: { _eq: $userId }, ended_at: { _is_null: false }, _not: { adjustment: {} } }
       }
       order_by: { workout: { started_at: desc } }
       limit: 40
@@ -1136,6 +1178,7 @@ export const GET_LAST_TEMPLATE_WORKOUT = `
       where: {
         user_id: { _eq: $userId }
         ended_at: { _is_null: false }
+        _not: { adjustment: {} }
       }
       order_by: { started_at: desc }
       limit: 25
@@ -1941,6 +1984,9 @@ const GET_WORKOUT_BY_ID_FIELDS = `
       ended_at
       notes
       workout_template_id
+      adjustment {
+        level
+      }
       workout_exercises(order_by: { sort_order: asc }) {
         id
         sort_order
@@ -3969,6 +4015,16 @@ export const GET_MY_SUBSCRIPTION = `
   }
 `
 
+export const GET_MY_COACH_SUBSCRIPTION = `
+  query GetMyCoachSubscription($userId: uuid!) {
+    coach_subscriptions_by_pk(user_id: $userId) {
+      status
+      billing_period
+      current_period_end
+    }
+  }
+`
+
 export const INSERT_CANCELLATION_FEEDBACK = `
   mutation InsertCancellationFeedback($object: subscription_cancellation_feedback_insert_input!) {
     insert_subscription_cancellation_feedback_one(object: $object) {
@@ -4929,6 +4985,7 @@ export const GET_LAST_WORKOUT_FOR_TEMPLATE = `
         user_id: { _eq: $userId }
         workout_template_id: { _eq: $templateId }
         ended_at: { _is_null: false }
+        _not: { adjustment: {} }
       }
       order_by: { started_at: desc }
       limit: 1
@@ -5603,6 +5660,15 @@ export const EXPORT_MY_WAIST_ENTRIES = `
   }
 `
 
+/** « Tout effacer » : retire les mentions « séance allégée », jamais les séances. */
+export const DELETE_MY_WORKOUT_ADJUSTMENTS = `
+  mutation DeleteMyWorkoutAdjustments($userId: uuid!) {
+    delete_workout_adjustments(where: { user_id: { _eq: $userId } }) {
+      affected_rows
+    }
+  }
+`
+
 export const EXPORT_MY_WORKOUTS = `
   query ExportMyWorkouts($userId: uuid!, $limit: Int!, $offset: Int!) {
     rows: workouts(
@@ -5618,6 +5684,9 @@ export const EXPORT_MY_WORKOUTS = `
       notes
       session_mode
       created_at
+      adjustment {
+        level
+      }
       heart_rate {
         avg_bpm
         max_bpm

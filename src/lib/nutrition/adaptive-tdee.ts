@@ -334,6 +334,11 @@ export const TDEE_CONFIDENCE_LABELS: Record<TdeeConfidence, string> = {
   low: 'Peu fiable',
 }
 
+/** Variation de poids attendue (kg/sem) en mangeant `intake` kcal/j : inverse de `intakeForWeeklyChange`. */
+export function weeklyChangeForIntake(maintenance: number, intake: number) {
+  return ((intake - maintenance) * 7) / KCAL_PER_KG
+}
+
 /** Apport cible pour une variation de poids hebdomadaire donnée (kg/sem). */
 export function intakeForWeeklyChange(maintenance: number, kgPerWeek: number) {
   return Math.round((maintenance + (kgPerWeek * KCAL_PER_KG) / 7) / 10) * 10

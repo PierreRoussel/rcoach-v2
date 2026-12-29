@@ -8,6 +8,7 @@ export type CoachNavItemId =
   | 'clients'
   | 'reviews'
   | 'programs'
+  | 'classes'
   | 'analytics'
   | 'admin'
   | 'renames'
@@ -44,6 +45,13 @@ export const COACH_NAV_ITEMS: readonly CoachNavItem[] = [
     mobileParent: 'clients',
   },
   { id: 'programs', to: '/coach/programs', label: 'Programmes', shortLabel: 'Programmes' },
+  {
+    id: 'classes',
+    to: '/coach/classes',
+    label: 'Cours',
+    shortLabel: 'Cours',
+    mobileParent: 'programs',
+  },
   { id: 'analytics', to: '/coach/analytics', label: 'Statistiques', shortLabel: 'Statistiques' },
 ]
 
@@ -76,7 +84,8 @@ function stripQuery(pathname: string) {
 
 /**
  * Entrée active pour un chemin. `mergedAdmin` (barre du bas) : l'onglet « Admin » couvre
- * aussi les renommages produit, « Clients » les bilans de la semaine, « Accueil » le fil d'actualité.
+ * aussi les renommages produit, « Clients » les bilans de la semaine, « Accueil » le fil d'actualité,
+ * « Programmes » les cours.
  */
 export function isCoachNavItemActive(
   pathname: string,
@@ -96,7 +105,13 @@ export function isCoachNavItemActive(
     case 'reviews':
       return under('/coach/reviews')
     case 'programs':
-      return under('/coach/programs') || under('/coach/prescriptions')
+      return (
+        under('/coach/programs') ||
+        under('/coach/prescriptions') ||
+        Boolean(options.mergedAdmin && under('/coach/classes'))
+      )
+    case 'classes':
+      return under('/coach/classes')
     case 'analytics':
       return under('/coach/analytics')
     case 'admin':

@@ -6,6 +6,7 @@ export async function createStripeCheckoutSession(
   billingPeriod: BillingPeriod,
   successUrl: string,
   cancelUrl: string,
+  product?: 'coach_pro',
 ): Promise<string> {
   const payload = await postNhostFunction<{ checkoutUrl: string }>(
     accessToken,
@@ -14,6 +15,7 @@ export async function createStripeCheckoutSession(
       billingPeriod,
       successUrl,
       cancelUrl,
+      product,
     },
   )
 
@@ -27,11 +29,12 @@ export async function createStripeCheckoutSession(
 export async function createStripePortalSession(
   accessToken: string,
   returnUrl: string,
+  product?: 'coach_pro',
 ): Promise<string> {
   const payload = await postNhostFunction<{ portalUrl: string }>(
     accessToken,
     'stripe-portal',
-    { returnUrl },
+    { returnUrl, product },
   )
 
   if (!payload.portalUrl) {

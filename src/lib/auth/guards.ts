@@ -68,7 +68,9 @@ export async function requireAuthenticatedUser(ctx?: GuardContext) {
     if (isRouterRedirect(error)) {
       throw error
     }
-    if (isAuthSessionFailure(error)) {
+    // Session encore là = renouvellement impossible pour l'instant (réseau, service d'auth) :
+    // le login renverrait aussitôt ici, en boucle. Un refus définitif efface la session.
+    if (isAuthSessionFailure(error) && !nhost.getUserSession()) {
       throw loginRedirect(ctx)
     }
     // Soft-fail: avoid TanStack default "Something went wrong!" on cold-start

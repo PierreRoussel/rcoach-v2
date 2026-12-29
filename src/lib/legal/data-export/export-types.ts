@@ -50,6 +50,8 @@ export type ExportWorkout = {
   notes: string | null
   session_mode: string | null
   created_at: string | null
+  /** Séance allégée. */
+  adjustment?: { level: string } | null
   heart_rate: {
     avg_bpm: number | null
     max_bpm: number | null
@@ -78,6 +80,10 @@ export type ExportMealLogEntry = {
 type Row = Record<string, unknown>
 
 export type RawExportData = {
+  /** Forme du jour et suivi du cycle, lus sur cet appareil seulement. */
+  local_private_data?: Row | null
+  /** Cours collectifs : mes réservations, et mes cours si je suis coach. */
+  group_classes?: Row | null
   account: ExportAccount
   profile: Row | null
   heart_rate_settings: Row | null

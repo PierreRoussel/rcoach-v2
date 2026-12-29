@@ -20,9 +20,11 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import {
-  DEFAULT_MACRO_DISTRIBUTION,
-  DEFAULT_MEAL_DISTRIBUTION,
-} from '@/components/nutrition/distribution-defaults'
+  createDefaultNutritionWizardState,
+  patchMacroDistribution,
+  patchMealDistribution,
+  type NutritionWizardFormState,
+} from '@/components/goals/nutrition-wizard-state'
 import {
   MealDistributionSliders,
   type MealDistributionKey,
@@ -31,10 +33,17 @@ import {
   MacroDistributionSliders,
   type MacroDistributionKey,
 } from '@/components/nutrition/MacroDistributionSliders'
-import { useInsertWeightEntry } from '@/hooks/useWeightEntries'
+import { useInsertWeightEntry, useWeightEntries } from '@/hooks/useWeightEntries'
 import { useUpsertNutritionSettings } from '@/hooks/useNutritionSettings'
-import { useUpsertUserMeasurements } from '@/hooks/useUserMeasurements'
-import { adjustLinkedPercentages } from '@/lib/nutrition/linked-percentages'
+import { useUpsertUserMeasurements, useUserMeasurements } from '@/hooks/useUserMeasurements'
+import {
+  clearGoalSetupDraft,
+  parseMetricInput,
+  readGoalSetupDraft,
+  writeGoalSetupDraft,
+} from '@/lib/goals/goal-setup-draft'
+import { getLatestWeightKg } from '@/lib/measurements/current-weight'
+import { useAuth } from '@/lib/nhost/AuthProvider'
 import { calculateTdee } from '@/lib/nutrition/tdee'
 import type {
   ActivityLevel,
@@ -64,55 +73,114 @@ export function NutritionOnboardingWizard({
   onOpenChange,
   onCompleted,
 }: NutritionOnboardingWizardProps) {
+  const { user } = useAuth()
+  const userId = user?.id
+  const { data: measurements, isLoading: measurementsLoading } = useUserMeasurements()
+  const { data: weightEntries, isLoading: entriesLoading } = useWeightEntries()
+  const storedWeightKg = getLatestWeightKg(weightEntries)
   const upsert = useUpsertNutritionSettings()
   const upsertMeasurements = useUpsertUserMeasurements()
   const insertWeightEntry = useInsertWeightEntry()
   const [step, setStep] = useState(0)
-  const [sex, setSex] = useState<NutritionSex>('male')
-  const [age, setAge] = useState('30')
-  const [heightCm, setHeightCm] = useState('175')
-  const [weightKg, setWeightKg] = useState('75')
-  const [activityLevel, setActivityLevel] = useState<ActivityLevel>('moderate')
-  const [dailyCalories, setDailyCalories] = useState('2200')
-  const [macroDistribution, setMacroDistribution] = useState(DEFAULT_MACRO_DISTRIBUTION)
-  const [mealDistribution, setMealDistribution] = useState(DEFAULT_MEAL_DISTRIBUTION)
+  const [form, setForm] = useState<NutritionWizardFormState>(createDefaultNutritionWizardState)
+  const [hydrated, setHydrated] = useState(false)
+  /** Profil pour lequel `dailyCalories` a été calculé : une saisie manuelle survit tant qu'il ne change pas. */
+  const [caloriesKey, setCaloriesKey] = useState<string | null>(null)
+  const [draftDirty, setDraftDirty] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (open) {
-      setStep(0)
-      setError(null)
-    }
-  }, [open])
+  const { sex, age, heightCm, weightKg, activityLevel, dailyCalories, macroDistribution, mealDistribution } = form
 
+  // Informations déjà connues (saisie en cours, sinon profil et dernière pesée) : jamais redemandées.
   useEffect(() => {
     if (!open) {
+      setHydrated(false)
+      return
+    }
+    if (hydrated || measurementsLoading || entriesLoading) {
       return
     }
 
-    const tdee = calculateTdee({
-      sex,
-      age: Number(age) || 30,
-      heightCm: Number(heightCm) || 175,
-      weightKg: Number(weightKg) || 75,
-      activityLevel,
-      goal: GOAL_FOR_TDEE,
-    })
+    setHydrated(true)
+    setStep(0)
+    setError(null)
+    setDraftDirty(false)
 
-    setDailyCalories(String(tdee.dailyTarget))
-  }, [open, sex, age, heightCm, weightKg, activityLevel])
+    const draft = readGoalSetupDraft(userId)
+    if (draft) {
+      setForm(draft.form)
+      setCaloriesKey(draft.caloriesKey)
+      return
+    }
+
+    const defaults = createDefaultNutritionWizardState()
+    setCaloriesKey(null)
+    setForm({
+      ...defaults,
+      sex: measurements?.sex ?? defaults.sex,
+      age: measurements?.age != null ? String(measurements.age) : defaults.age,
+      heightCm: measurements?.height_cm != null ? String(measurements.height_cm) : defaults.heightCm,
+      weightKg: storedWeightKg != null ? String(storedWeightKg) : defaults.weightKg,
+    })
+  }, [open, hydrated, measurementsLoading, entriesLoading, userId, measurements, storedWeightKg])
+
+  function updateForm(patch: Partial<NutritionWizardFormState>) {
+    setDraftDirty(true)
+    setForm((current) => ({ ...current, ...patch }))
+  }
+
+  const tdee = calculateTdee({
+    sex,
+    age: parseMetricInput(age) || 30,
+    heightCm: parseMetricInput(heightCm) || 175,
+    weightKg: parseMetricInput(weightKg) || 75,
+    activityLevel,
+    goal: GOAL_FOR_TDEE,
+  })
+  const currentCaloriesKey = [
+    sex,
+    parseMetricInput(age) || 30,
+    parseMetricInput(heightCm) || 175,
+    parseMetricInput(weightKg) || 75,
+    activityLevel,
+    GOAL_FOR_TDEE,
+  ].join('|')
+  const suggestedDailyCalories = String(tdee.dailyTarget)
+
+  useEffect(() => {
+    if (!open || !hydrated || caloriesKey === currentCaloriesKey) {
+      return
+    }
+
+    setCaloriesKey(currentCaloriesKey)
+    setForm((current) => ({ ...current, dailyCalories: suggestedDailyCalories }))
+  }, [open, hydrated, caloriesKey, currentCaloriesKey, suggestedDailyCalories])
+
+  // Brouillon partagé avec l'assistant d'objectif poids : sa cible et son étape sont conservées.
+  useEffect(() => {
+    if (!open || !hydrated || !draftDirty) {
+      return
+    }
+    const draft = readGoalSetupDraft(userId)
+    writeGoalSetupDraft(userId, {
+      form,
+      caloriesKey,
+      targetWeight: draft?.targetWeight ?? '',
+      goalStep: draft?.goalStep ?? 0,
+    })
+  }, [open, hydrated, draftDirty, userId, form, caloriesKey])
 
   async function handleFinish() {
     setError(null)
 
-    const tdee = calculateTdee({
-      sex,
-      age: Number(age),
-      heightCm: Number(heightCm),
-      weightKg: Number(weightKg),
-      activityLevel,
-      goal: GOAL_FOR_TDEE,
-    })
+    const parsedAge = parseMetricInput(age)
+    const parsedHeight = parseMetricInput(heightCm)
+    const parsedWeight = parseMetricInput(weightKg)
+    if (!(parsedAge > 0) || !(parsedHeight > 0) || !(parsedWeight > 0)) {
+      setStep(0)
+      setError('Indiquez un âge, une taille et un poids valides.')
+      return
+    }
 
     const payload: Partial<NutritionSettings> = {
       activity_level: activityLevel,
@@ -132,14 +200,19 @@ export function NutritionOnboardingWizard({
     try {
       await upsertMeasurements.mutateAsync({
         sex,
-        age: Number(age),
-        height_cm: Number(heightCm),
+        age: Math.trunc(parsedAge),
+        height_cm: parsedHeight,
       })
       await upsert.mutateAsync(payload)
-      await insertWeightEntry.mutateAsync({
-        weight_kg: Number(weightKg),
-        source: 'manual',
-      })
+      // Poids repris tel quel de la dernière pesée : pas de doublon.
+      if (parsedWeight !== storedWeightKg) {
+        await insertWeightEntry.mutateAsync({ weight_kg: parsedWeight, source: 'manual' })
+      }
+      // Objectif poids commencé ailleurs : sa cible reste à reprendre, le reste est enregistré.
+      setDraftDirty(false)
+      const draft = readGoalSetupDraft(userId)
+      if (draft?.targetWeight) writeGoalSetupDraft(userId, { ...draft, form, caloriesKey })
+      else clearGoalSetupDraft(userId)
       onCompleted()
     } catch (finishError) {
       setError(
@@ -162,7 +235,7 @@ export function NutritionOnboardingWizard({
           <div className="space-y-4">
             <div className="space-y-2">
               <Label>Sexe</Label>
-              <Select value={sex} onValueChange={(value) => setSex(value as NutritionSex)}>
+              <Select value={sex} onValueChange={(value) => updateForm({ sex: value as NutritionSex })}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -175,22 +248,22 @@ export function NutritionOnboardingWizard({
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
                 <Label>Âge</Label>
-                <Input value={age} onChange={(event) => setAge(event.target.value)} inputMode="numeric" />
+                <Input value={age} onChange={(event) => updateForm({ age: event.target.value })} inputMode="numeric" />
               </div>
               <div className="space-y-2">
                 <Label>Taille (cm)</Label>
-                <Input value={heightCm} onChange={(event) => setHeightCm(event.target.value)} inputMode="decimal" />
+                <Input value={heightCm} onChange={(event) => updateForm({ heightCm: event.target.value })} inputMode="decimal" />
               </div>
               <div className="space-y-2">
                 <Label>Poids (kg)</Label>
-                <Input value={weightKg} onChange={(event) => setWeightKg(event.target.value)} inputMode="decimal" />
+                <Input value={weightKg} onChange={(event) => updateForm({ weightKg: event.target.value })} inputMode="decimal" />
               </div>
             </div>
             <div className="space-y-2">
               <Label>Activité</Label>
               <Select
                 value={activityLevel}
-                onValueChange={(value) => setActivityLevel(value as ActivityLevel)}
+                onValueChange={(value) => updateForm({ activityLevel: value as ActivityLevel })}
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -206,21 +279,12 @@ export function NutritionOnboardingWizard({
             </div>
             <div className="space-y-2">
               <Label>Objectif calorique journalier</Label>
-              <Input value={dailyCalories} onChange={(event) => setDailyCalories(event.target.value)} inputMode="numeric" />
+              <Input value={dailyCalories} onChange={(event) => updateForm({ dailyCalories: event.target.value })} inputMode="numeric" />
             </div>
             <CalorieTargetHealthNotice
               calories={Number(dailyCalories)}
-              tdee={
-                calculateTdee({
-                  sex,
-                  age: Number(age) || 30,
-                  heightCm: Number(heightCm) || 175,
-                  weightKg: Number(weightKg) || 75,
-                  activityLevel,
-                  goal: GOAL_FOR_TDEE,
-                }).tdee
-              }
-              weightKg={Number(weightKg)}
+              tdee={tdee.tdee}
+              weightKg={parseMetricInput(weightKg)}
               sex={sex}
             />
           </div>
@@ -231,9 +295,9 @@ export function NutritionOnboardingWizard({
             values={macroDistribution}
             dailyCalories={Number(dailyCalories) || 0}
             onChange={(key, value) => {
-              setMacroDistribution((current) =>
-                adjustLinkedPercentages(current, key as MacroDistributionKey, value),
-              )
+              updateForm({
+                macroDistribution: patchMacroDistribution(macroDistribution, key as MacroDistributionKey, value),
+              })
             }}
           />
         ) : null}
@@ -243,9 +307,9 @@ export function NutritionOnboardingWizard({
             values={mealDistribution}
             dailyCalories={Number(dailyCalories) || 0}
             onChange={(key, value) => {
-              setMealDistribution((current) =>
-                adjustLinkedPercentages(current, key as MealDistributionKey, value),
-              )
+              updateForm({
+                mealDistribution: patchMealDistribution(mealDistribution, key as MealDistributionKey, value),
+              })
             }}
           />
         ) : null}

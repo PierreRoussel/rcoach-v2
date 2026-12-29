@@ -8,3 +8,6 @@ export const FOOD_BARCODE_FORMATS = [
   BarcodeFormat.Code128,
   BarcodeFormat.Code39,
 ]
+
+/** QR code d'arrivée d'un cours collectif. */
+export const QR_CODE_FORMATS = [BarcodeFormat.QrCode]

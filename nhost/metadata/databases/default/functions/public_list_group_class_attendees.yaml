@@ -1,0 +1,7 @@
+function:
+  name: list_group_class_attendees
+  schema: public
+configuration:
+  exposed_as: mutation
+permissions:
+  - role: user

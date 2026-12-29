@@ -36,7 +36,9 @@ import { ThemePicker, ThemeSetting } from '@/design-system'
 import { themeSupportsColorModePreference } from '@/design-system/themes'
 import { useTheme } from '@/design-system/theme-provider'
 import { useMyProfile, useUpdateProfile } from '@/hooks/useProfile'
+import { setPrivate, usePrivateStore } from '@/lib/cycle/private-store'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+import { askKeepPrivateData } from '@/lib/cycle/actions'
 import { signOutAndClearLocalData } from '@/lib/auth/sign-out'
 import { confirmSignOutWithActiveWorkout } from '@/lib/workout/replace-active-workout'
 import { confirmSignOutWithPendingNutrition } from '@/lib/nutrition/sign-out-pending-nutrition'
@@ -109,6 +111,7 @@ function LogoutSection() {
     ) {
       return
     }
+    await askKeepPrivateData(user?.id ?? null)
     await signOutAndClearLocalData({ nhost, queryClient })
     window.location.href = '/auth/login'
   }
@@ -185,6 +188,7 @@ function ProfilePage() {
   const { themeId } = useTheme()
   const showColorModeSetting = themeSupportsColorModePreference(themeId)
   const { data: profile } = useMyProfile()
+  const feelingHidden = usePrivateStore((state) => state.feelingHidden)
 
   // Le profil s'ouvre depuis l'avatar d'un onglet : « Retour » y ramène, sinon Home.
   function handleBack() {
@@ -219,10 +223,22 @@ function ProfilePage() {
         <Card>
           <CardContent className="divide-y divide-line py-1 [&:last-child]:pb-1">
             <ProfileLinkRow
+              to="/app/suivi"
+              title="Mon cycle"
+              description="Facultatif. Reste sur ce téléphone."
+            />
+            <ProfileLinkRow
               to="/app/diet/settings"
               title="Objectifs nutrition"
               description="Calories et macros."
             />
+            <div className="flex items-start justify-between gap-4 py-3">
+              <div className="space-y-1">
+                <Label htmlFor="feelingEnabled">Forme du jour</Label>
+                <p className="text-sm text-text2">Trois visages avant votre séance, pour l’ajuster si besoin.</p>
+              </div>
+              <Switch id="feelingEnabled" checked={!feelingHidden} onCheckedChange={(on) => void setPrivate({ feelingHidden: !on })} />
+            </div>
             <div className="py-3">
               {profile ? <RpePreferenceToggle key={profile.id} profile={profile} /> : null}
             </div>

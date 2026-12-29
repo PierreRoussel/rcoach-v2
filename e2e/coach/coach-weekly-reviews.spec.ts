@@ -59,7 +59,8 @@ async function mockCoach(page: Page, scenario: Scenario): Promise<Captured> {
       // corps non JSON : laissé passer
     }
     if (/^\s*mutation\b/.test(payload.query ?? '')) {
-      captured.mutations += 1
+      // Compteur « Cours » du menu : une lecture, exposée comme mutation car la fonction SQL est VOLATILE.
+      if (!/mutation get_my_group_classes\b/.test(payload.query ?? '')) captured.mutations += 1
       await route.fulfill({ json: { data: {} } })
       return
     }

@@ -219,6 +219,15 @@ export const ALLOWED_DOMAINS: readonly AllowedDomain[] = [
     inPrivacyPolicy: false,
   },
   {
+    pattern: 'www.google.com',
+    usage: 'navigation',
+    processor: 'Google',
+    purpose: 'Lien « Voir l’itinéraire » d’un cours collectif : ouvre Google Maps avec l’adresse du cours.',
+    surfaces: ['web', 'android'],
+    privacyPolicyName: null,
+    inPrivacyPolicy: false,
+  },
+  {
     pattern: 'www.openpowerlifting.org',
     usage: 'navigation',
     processor: 'OpenPowerlifting',

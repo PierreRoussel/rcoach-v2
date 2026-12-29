@@ -52,6 +52,7 @@ export const healthConnectDocument: LegalDocument = {
       paragraphs: [
         `Écriture : à la fin de chaque séance terminée dans RCoach, une séance d’exercice est enregistrée dans Health Connect, avec le type « musculation », le titre de la séance, l’heure de début et l’heure de fin. Les exercices, séries et charges ne sont pas envoyés.`,
         `Lecture : à la fin de chaque séance, RCoach lit la fréquence cardiaque enregistrée dans Health Connect (par exemple par votre montre) entre le début et la fin de cette séance, et uniquement sur cette période.`,
+        `Cours collectifs réservés dans RCoach : la séance est ajoutée à votre historique sans que vous ayez lancé le suivi. À l’ouverture de l’application, pendant les 7 jours qui suivent le cours et tant qu’aucune mesure n’est enregistrée, RCoach lit la fréquence cardiaque entre le début et la fin du cours, car une montre peut se synchroniser plus tard. Si vous corrigez ces horaires, la lecture porte sur les nouveaux. Ces séances ajoutées automatiquement ne sont pas écrites dans Health Connect.`,
         `RCoach ne lit aucune autre donnée de Health Connect : ni les séances d’autres applications, ni les pas, le sommeil, le poids ou toute autre mesure.`,
       ],
     },
@@ -60,7 +61,7 @@ export const healthConnectDocument: LegalDocument = {
       title: '3. Pourquoi',
       paragraphs: [
         `Les séances écrites permettent de retrouver vos entraînements RCoach dans les autres applications reliées à Health Connect.`,
-        `La fréquence cardiaque sert à afficher, dans le récapitulatif de la séance, votre fréquence moyenne et maximale, la courbe minute par minute et le temps passé dans chaque zone cardiaque. Elle affine aussi l’estimation des calories dépensées.`,
+        `La fréquence cardiaque sert à afficher, dans le récapitulatif de la séance, votre fréquence moyenne et maximale, la courbe minute par minute et le temps passé dans chaque zone cardiaque. Elle affine aussi l’estimation des calories dépensées. Pour un cours collectif, elle est comparée à celle de vos venues précédentes au même cours.`,
         `Ces données servent uniquement à votre suivi sportif. Elles ne sont ni vendues, ni utilisées à des fins publicitaires, ni transmises à des tiers en dehors des cas décrits ci-dessous.`,
       ],
     },
@@ -78,7 +79,7 @@ export const healthConnectDocument: LegalDocument = {
       title: '5. Qui y a accès',
       paragraphs: [
         `Vous, depuis votre compte.`,
-        `Votre coach, si vous avez accepté l’invitation d’un coach sur RCoach : tant que la relation est active, il voit la fréquence cardiaque de vos séances avec le détail de vos séances. Il n’y a plus accès dès que la relation prend fin.`,
+        `Le coach d’un cours collectif ne voit pas votre fréquence cardiaque : réserver ne crée pas de suivi. Votre coach, si vous avez accepté l’invitation d’un coach sur RCoach : tant que la relation est active, il voit la fréquence cardiaque de vos séances avec le détail de vos séances. Il n’y a plus accès dès que la relation prend fin.`,
         `Vos amis, seulement si vous publiez une séance dans le fil : la publication affiche alors la fréquence moyenne de la séance.`,
         `Toute personne disposant du lien, seulement si vous créez un lien de partage pour une séance : la page partagée affiche la fréquence cardiaque de cette séance. Le lien reste valable tant que la séance existe.`,
         `Les données Health Connect ne sont transmises à aucun autre tiers, et les connecteurs d’agents IA que vous autorisez n’y ont pas accès.`,

@@ -168,6 +168,7 @@ export function buildExerciseSetHistoryFromWorkouts(
   lines: readonly HistoryLine[],
   workouts: ReadonlyArray<{
     started_at: string
+    adjustment?: { level: string } | null
     workout_exercises: ReadonlyArray<{
       equipment?: string | null
       tracking_mode?: string | null
@@ -184,7 +185,8 @@ export function buildExerciseSetHistoryFromWorkouts(
     return history
   }
 
-  const sortedWorkouts = [...workouts].sort(
+  // Une séance allégée n'est pas une référence pour la suivante.
+  const sortedWorkouts = workouts.filter((workout) => !workout.adjustment).sort(
     (left, right) =>
       new Date(right.started_at).getTime() - new Date(left.started_at).getTime(),
   )

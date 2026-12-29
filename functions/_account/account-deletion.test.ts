@@ -78,6 +78,16 @@ describe('runAccountDeletion', () => {
     })
   })
 
+  it('résilie aussi l’abonnement Coach Pro, même sans Premium', async () => {
+    const { deps: d, calls } = deps({
+      fetchCoachProviderRef: async () => 'sub_coach',
+      listStripeSubscriptions: async (ref) => [ref],
+    })
+    await runAccountDeletion('u1', d)
+    expect(calls[0]).toBe('schedule:sub_coach')
+    expect(calls).toContain('cancel:sub_coach')
+  })
+
   it('ne supprime pas le compte si Stripe est injoignable', async () => {
     const { deps: d } = deps({
       fetchSubscription: async () => ({ ...STRIPE_ACTIVE }),
