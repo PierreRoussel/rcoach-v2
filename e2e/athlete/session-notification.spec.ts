@@ -129,8 +129,8 @@ test.describe('notification de séance en cours', () => {
     await setVisibility(page, 'visible')
 
     await expect(page.getByRole('button', { name: 'Dévalider la série 1' })).toBeVisible()
-    // Le repos a commencé à l'appui (5 min − 40 s), pas au retour dans l'app.
-    await expect(page.getByText(/^0?4:(1|2)\d$/).first()).toBeVisible()
+    // Le repos a commencé à l'appui (300 s − 40 s), pas au retour dans l'app.
+    await expect(page.getByRole('region', { name: 'Temps de repos' }).getByText(/^2[45]\d\s*s$/)).toBeVisible()
     await expect.poll(() => lastPlan(page)).toMatchObject({ phase: 'rest', steps: [{ setIndex: 1 }, { setIndex: 2 }] })
 
     // App tuée : repos passé et série 2 validée depuis la notification, puis réouverture.
