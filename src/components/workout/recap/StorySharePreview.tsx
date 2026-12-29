@@ -9,7 +9,7 @@ type StoryTabsProps<Value extends string> = {
   onChange: (value: Value) => void
 }
 
-/** Sélecteur de variante d'une story (Photo / Data, Charges / Classement). */
+/** Sélecteur de variante d'une story (deux ou quatre). */
 export function StoryTabs<Value extends string>({
   label,
   value,
@@ -20,7 +20,10 @@ export function StoryTabs<Value extends string>({
     <div
       role="tablist"
       aria-label={label}
-      className="grid w-full max-w-sm shrink-0 grid-cols-2 gap-1 rounded-full bg-surface2 p-1"
+      className={cn(
+        'grid w-full max-w-sm shrink-0 gap-1 rounded-full bg-surface2 p-1',
+        options.length > 2 ? 'grid-cols-4' : 'grid-cols-2',
+      )}
     >
       {options.map((option) => (
         <button

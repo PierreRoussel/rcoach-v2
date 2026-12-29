@@ -27,6 +27,7 @@ test.describe('cours collectifs du coach', () => {
     await mockCoachPortfolio(page)
     const calls = await mockGroupClasses(page, {
       publish_group_class: () => ({ class_id: CLASS_ID, share_token: TOKEN }),
+      get_group_class: () => coachClass([coachSession(2, eveningIn(10)), coachSession(1, eveningIn(3))]),
     })
     await loginWithLocalCoachAccount(page, account!)
     await page.goto('/coach/classes')
@@ -52,6 +53,7 @@ test.describe('cours collectifs du coach', () => {
 
     await expect(page.getByRole('heading', { name: 'Votre cours est publié' })).toBeVisible()
     await expect(page.getByRole('textbox')).toHaveValue(new RegExp(`/cours/${TOKEN}`))
+    await expect(page.getByRole('button', { name: 'Créer une invitation' })).toBeVisible()
     const input = calls.find((call) => call.name === 'publish_group_class')!.variables.p_input as PublishInput
     expect(input).toMatchObject({ title: 'Cardio chorégraphié', local_time: '19:00', time_zone: 'Europe/Paris' })
     expect(input.dates[0]).toBe(day)

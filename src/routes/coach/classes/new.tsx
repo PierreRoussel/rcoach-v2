@@ -67,6 +67,7 @@ function NewClassPage() {
       <div className="py-2">
         <CoachPageTitle title="Cours publié" />
         <PublishedCard
+          classId={publish.data.class_id}
           title={values.title}
           token={publish.data.share_token}
           clientsOnly={values.access === 'clients'}

@@ -25,8 +25,9 @@ type StoryShareDrawerProps<Mode extends string> = {
   onOpenChange: (open: boolean) => void
   title: string
   description: string
-  /** Fichier et texte envoyés avec l'image. Aucun chiffre dans le texte. */
+  /** Fichier et texte envoyés avec l'image. Aucune donnée personnelle chiffrée dans le texte. */
   shareOptions: { title: string; filename: string; text: string }
+  tabsLabel?: string
   mode: Mode
   onModeChange: (mode: Mode) => void
   modes: ReadonlyArray<{ value: Mode; label: string; disabled?: boolean }>
@@ -35,21 +36,25 @@ type StoryShareDrawerProps<Mode extends string> = {
   /** Contenu de la story, mémoïsé : tout nouvel objet régénère l'image. */
   model: unknown
   renderStory: (ref: Ref<HTMLDivElement>) => ReactNode
+  /** Réglages propres à la story, sous l'aperçu. */
+  children?: ReactNode
 }
 
-/** Partage d'une story à deux variantes, sans lien public (niveau de force, semaine). */
+/** Partage d'une story à plusieurs variantes (niveau de force, semaine, invitation à un cours). */
 export function StoryShareDrawer<Mode extends string>({
   open,
   onOpenChange,
   title,
   description,
   shareOptions,
+  tabsLabel = 'Contenu de l’image',
   mode,
   onModeChange,
   modes,
   modeHint,
   model,
   renderStory,
+  children,
 }: StoryShareDrawerProps<Mode>) {
   const [card, setCard] = useState<HTMLDivElement | null>(null)
   const [isBusy, setIsBusy] = useState(false)
@@ -85,7 +90,7 @@ export function StoryShareDrawer<Mode extends string>({
 
         <div className="flex min-h-0 flex-1 flex-col items-center gap-4 overflow-y-auto px-4 pb-4">
           <StoryTabs
-            label="Contenu de l’image"
+            label={tabsLabel}
             value={mode}
             options={modes}
             onChange={(next) => {
@@ -96,6 +101,7 @@ export function StoryShareDrawer<Mode extends string>({
           />
           {modeHint ? <p className="text-center text-xs text-text2">{modeHint}</p> : null}
           <StoryPreview>{renderStory(setCard)}</StoryPreview>
+          {children}
           {message ? <FeedbackMessage variant="success">{message}</FeedbackMessage> : null}
           {error || image.error ? (
             <FeedbackMessage variant="error">

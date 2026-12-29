@@ -27,6 +27,7 @@ import {
   StatusHero,
 } from '@/components/group-class/class-ui'
 import { HistorySwitch } from '@/components/group-class/HistorySwitch'
+import { InviteButton } from '@/components/group-class/invite/InviteButton'
 import { Button } from '@/components/ui/button'
 import { ListSkeleton, Pill, QueryErrorState } from '@/design-system'
 import { useAcknowledged } from '@/hooks/useAcknowledged'
@@ -338,6 +339,18 @@ function BookingDetail({ booking, onCancelled }: { booking: MyBooking; onCancell
         {cancelled ? null : <PriceRow price={booking.price_label} online={booking.online} />}
         {confirmed && !started ? (
           <AgendaButton sessions={[booking]} title={booking.title} coachName={booking.coach_name} />
+        ) : null}
+        {confirmed && !started && booking.share_token ? (
+          <InviteButton
+            invite={{
+              title: booking.title,
+              coachName: booking.coach_name,
+              token: booking.share_token,
+              sessionId: booking.id,
+              from: 'participant',
+              slot: booking,
+            }}
+          />
         ) : null}
       </section>
       {confirmed && !over ? (
