@@ -21,7 +21,12 @@ async function mockBackend(page: Page, previous: unknown[] = []) {
     const query = body?.query ?? ''
     const saved = inserted.at(-1)
     if (/query ProbeWorkoutActivities/.test(query)) return route.fulfill({ json: { data: { workout_activities: [] } } })
-    if (/query ListPreviousActivities/.test(query)) return route.fulfill({ json: { data: { workout_activities: previous } } })
+    if (/query ListPreviousActivities/.test(query)) {
+      // Sans filtre sur le nom : une séance notée « CrossFit » se compare encore à « Cross-training ».
+      expect(body?.variables).toMatchObject({ sportKey: expect.any(String) })
+      expect(body?.variables?.label).toEqual({})
+      return route.fulfill({ json: { data: { workout_activities: previous } } })
+    }
     if (/query ListWorkoutActivities/.test(query)) {
       return route.fulfill({
         json: { data: { workout_activities: saved ? [{ workout_id: WORKOUT_ID, ...saved.activity.data, workout: { feedback: null } }] : [] } },
@@ -109,7 +114,7 @@ test.describe('suivi WOD', () => {
         workout: { started_at: '2026-12-04T11:30:00Z', feedback: null },
       },
     ])
-    const setup = await prepare(page, 'CrossFit')
+    const setup = await prepare(page, 'Cross-training')
     for (const { name, reps } of moves) await addMove(setup, String(name), String(reps[0]))
     for (let minute = 12; minute > 3; minute -= 1) await setup.getByRole('button', { name: 'Durée : moins' }).click()
     await expectSoundLayout(page)
@@ -157,7 +162,7 @@ test.describe('suivi WOD', () => {
 
   test('For time 21-15-9 : le dernier tour arrête le chrono', async ({ page }) => {
     const inserted = await mockBackend(page)
-    const setup = await prepare(page, 'CrossFit')
+    const setup = await prepare(page, 'Cross-training')
     await setup.getByRole('button', { name: 'For time' }).click()
     await addMove(setup, 'Thrusters', '21-15-9', '40')
     await expect(setup.getByText('21-15-9')).toBeVisible()
@@ -217,7 +222,7 @@ test.describe('suivi WOD', () => {
 
   test('EMOM : ouvre la séance EMOM existante', async ({ page }) => {
     await mockBackend(page)
-    const setup = await prepare(page, 'CrossFit')
+    const setup = await prepare(page, 'Cross-training')
     await setup.getByRole('button', { name: 'EMOM' }).click()
     await expectSoundLayout(page)
     await setup.getByRole('button', { name: 'Ouvrir l’EMOM' }).click()

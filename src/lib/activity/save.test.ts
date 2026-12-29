@@ -89,6 +89,8 @@ describe('sports', () => {
   it('trouve sans accent ni nom exact', () => {
     expect(searchSports('velo').map((sport) => sport.key)).toContain('cycling')
     expect(searchSports('  Footing ')[0]?.key).toBe('running')
+    expect(searchSports('CrossFit')[0]?.label).toBe('Cross-training')
+    expect(searchSports('cross training')[0]?.key).toBe('crossfit')
     expect(searchSports('quidditch')).toEqual([])
   })
   it('remonte les derniers pratiqués', () => {

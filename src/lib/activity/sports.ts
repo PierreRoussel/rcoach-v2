@@ -17,7 +17,7 @@ export type Sport = {
 /** Les premiers sont proposés d'emblée. */
 export const SPORTS: readonly Sport[] = [
   { key: 'running', label: 'Course', format: 'distance', icon: 'run', aliases: 'running footing jogging courir' },
-  { key: 'crossfit', label: 'CrossFit', format: 'wod', icon: 'timer', aliases: 'wod cross training amrap for time' },
+  { key: 'crossfit', label: 'Cross-training', format: 'wod', icon: 'timer', aliases: 'crossfit wod amrap for time' },
   { key: 'pilates', label: 'Pilates', format: 'class', icon: 'person', aliases: 'reformer' },
   { key: 'cycling', label: 'Vélo', format: 'distance', icon: 'bike', aliases: 'cyclisme vtt route bike' },
   { key: 'swimming', label: 'Natation', format: 'distance', icon: 'swim', aliases: 'piscine nage' },
