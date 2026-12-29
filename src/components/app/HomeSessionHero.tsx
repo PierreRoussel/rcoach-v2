@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Play } from 'lucide-react'
@@ -16,6 +16,8 @@ import {
 import { AdjustSessionSheet } from '@/components/cycle/AdjustSessionSheet'
 import { FeelingCheck } from '@/components/cycle/FeelingCheck'
 import { Button } from '@/components/ui/button'
+import { useActivitiesAvailable } from '@/hooks/useActivities'
+import { useActivityStore } from '@/lib/activity/activity-store'
 import { noteSessionStarted, useTodayFeeling } from '@/lib/cycle/feeling'
 import { useActiveWorkoutElapsed } from '@/hooks/useActiveWorkoutElapsed'
 import { useExerciseLocale } from '@/hooks/useExerciseLocale'
@@ -34,6 +36,11 @@ import {
   findNextStepIndexAfter,
   getExerciseInstanceDisplayName,
 } from '@/lib/workout/workout-circuit'
+
+// Chargé seulement pendant une séance : tient l'entrée de l'app sous son budget.
+const ActivityHomeHero = lazy(() =>
+  import('@/components/activity/ActivityResume').then((module) => ({ default: module.ActivityHomeHero })),
+)
 
 type HomeSessionHeroProps = {
   todaySession: ScheduleOccurrence | null
@@ -68,6 +75,8 @@ export function HomeSessionHero({
   } = useYesterdayMissedCatchUp()
   const [catchUpConfirmOpen, setCatchUpConfirmOpen] = useState(false)
 
+  const hasActivity = useActivityStore((state) => state.draft !== null)
+  const activitiesAvailable = useActivitiesAvailable()
   const [adjustOpen, setAdjustOpen] = useState(false)
   const feeling = useTodayFeeling()
   const canAdjust = Boolean(todaySession?.workoutTemplateId || todaySession?.coachProgram)
@@ -165,6 +174,14 @@ export function HomeSessionHero({
           </Link>
         </Button>
       </section>
+    )
+  }
+
+  if (hasActivity) {
+    return (
+      <Suspense fallback={<div className="min-h-[220px] rounded-[20px] border-[1.5px] border-border bg-surface" />}>
+        <ActivityHomeHero />
+      </Suspense>
     )
   }
 
@@ -328,6 +345,11 @@ export function HomeSessionHero({
         <Button variant="tonal" className="min-h-12 w-full text-[15px]" asChild>
           <Link to="/app/sessions">Choisir un modèle</Link>
         </Button>
+        {activitiesAvailable ? (
+          <Button variant="tonal" className="min-h-12 w-full text-[15px]" asChild>
+            <Link to="/app/sport">Un autre sport</Link>
+          </Button>
+        ) : null}
       </div>
 
       {nextSession ? (

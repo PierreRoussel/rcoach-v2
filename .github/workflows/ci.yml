@@ -86,9 +86,9 @@ jobs:
       - run: npm ci
       - run: npm run check:android-versions
       - run: npm run build:android
-      - name: Gradle assembleDebug + tests Wear
+      - name: Gradle assembleDebug + tests Wear et notification de séance
         working-directory: android
-        run: ./gradlew :app:assembleDebug :wear:assembleDebug :wear:testDebugUnitTest
+        run: ./gradlew :app:assembleDebug :wear:assembleDebug :wear:testDebugUnitTest :rcoach-capacitor-session-notification:testDebugUnitTest
 
   migrations:
     # Rejoue toutes les migrations sur un Postgres vide, puis vérifie que la metadata Hasura
@@ -118,6 +118,9 @@ jobs:
       - run: node scripts/test-group-classes-sql.mjs
         env:
           GROUP_CLASSES_DATABASE_URL: postgres://postgres@127.0.0.1:5432/rcoach_replay
+      # Même outil que le déploiement Nhost : il refuse des YAML valides (commentaire en fin de liste, PR 102).
+      - name: Metadata lisible par le CLI Hasura
+        run: bash scripts/check-hasura-metadata.sh
 
   e2e:
     # Suite Playwright sur le build de production, sans compte ni backend : le sous-domaine

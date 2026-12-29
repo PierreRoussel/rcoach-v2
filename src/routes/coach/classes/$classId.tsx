@@ -24,6 +24,7 @@ import {
   CoachClassLoading,
   CoachClassPage,
 } from '@/components/group-class/coach/coach-page'
+import { CoachInviteButton } from '@/components/group-class/coach/CoachInviteButton'
 import { ExtendSheet } from '@/components/group-class/coach/ExtendSheet'
 import { OccupancyBar } from '@/components/group-class/coach/OccupancyBar'
 import { FoldedPeople, PersonRow, TextAction } from '@/components/group-class/coach/people'
@@ -68,6 +69,9 @@ function GroupClassSheet({ groupClass }: { groupClass: CoachGroupClass }) {
   const archived = groupClass.archived_at !== null
   const stats = classStats(groupClass.sessions, now)
   const sessions = allSessions ? groupClass.sessions : sessionWindow(groupClass.sessions, now)
+  const next = groupClass.sessions
+    .filter((session) => session.status === 'scheduled' && Date.parse(session.starts_at) > now)
+    .sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0]
   const capacities = new Set(groupClass.sessions.map((session) => session.capacity))
 
   const reopen = () =>
@@ -101,6 +105,17 @@ function GroupClassSheet({ groupClass }: { groupClass: CoachGroupClass }) {
       </Button>
     )
 
+  /** Invitation à la prochaine date ; les autres se créent depuis leur séance. */
+  const inviteButton = (className?: string) =>
+    archived || !next ? null : (
+      <CoachInviteButton
+        session={next}
+        title={groupClass.title}
+        token={groupClass.share_token}
+        className={className}
+      />
+    )
+
   return (
     <CoachClassPage
       back={<ClassesBack />}
@@ -109,6 +124,7 @@ function GroupClassSheet({ groupClass }: { groupClass: CoachGroupClass }) {
       description={classRhythm(groupClass.sessions)}
       actions={
         <>
+          {inviteButton()}
           {shareButton()}
           {mainAction}
         </>
@@ -121,6 +137,7 @@ function GroupClassSheet({ groupClass }: { groupClass: CoachGroupClass }) {
           l’historique des participants est conservé.
         </Notice>
       ) : null}
+      {inviteButton('bg-surface md:hidden')}
       {shareButton('bg-surface md:hidden')}
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">

@@ -20,6 +20,7 @@
 # readability and Wear Data Layer / Health Connect entry points.
 -keep class com.rcoach.wearbridge.** { *; }
 -keep class com.rcoach.healthconnect.** { *; }
+-keep class com.rcoach.sessionnotification.** { *; }
 
 # Phone entry activities (manifest-referenced; kept explicitly for clarity).
 -keep class com.rcoach.app.MainActivity { *; }

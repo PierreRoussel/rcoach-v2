@@ -36,6 +36,7 @@ export const GROUP_CLASS_OPERATIONS = {
     p_attendance: 'String',
     p_only_pending: 'Boolean!',
   }),
+  setPayment: call('mutation', 'set_group_class_payment', { p_booking_id: 'uuid!', p_paid: 'Boolean!' }),
   myClasses: call('mutation', 'get_my_group_classes', { p_from: 'timestamptz!', p_to: 'timestamptz!' }),
   markSeen: call('mutation', 'mark_group_classes_seen', {}),
   classDetail: call('mutation', 'get_group_class', { p_class_id: 'uuid!' }),
@@ -51,6 +52,10 @@ export const GROUP_CLASS_OPERATIONS = {
   setOptions: call('mutation', 'set_group_class_booking_options', {
     p_session_id: 'uuid!',
     p_options: 'jsonb!',
+  }),
+  declarePayment: call('mutation', 'declare_group_class_payment', {
+    p_session_id: 'uuid!',
+    p_declared: 'Boolean!',
   }),
   setReminders: call('mutation', 'set_group_class_reminders', { p_enabled: 'Boolean!' }),
   myBookings: call('mutation', 'get_my_group_class_bookings', {}),

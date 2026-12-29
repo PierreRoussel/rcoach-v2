@@ -50,12 +50,15 @@ type WorkoutMenuData = (WorkoutDetail | WorkoutSummary) & {
 type WorkoutDetailMenuProps = {
   workout: WorkoutMenuData
   compact?: boolean
+  /** Autre sport : récap Bento, partage, planning et modèle ne parlent que de musculation. */
+  activity?: boolean
   variant?: 'owner' | 'shared'
 }
 
 export function WorkoutDetailMenu({
   workout,
   compact = false,
+  activity = false,
   variant = 'owner',
 }: WorkoutDetailMenuProps) {
   const navigate = useNavigate()
@@ -159,7 +162,7 @@ export function WorkoutDetailMenu({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
-          {!isSharedView ? (
+          {!isSharedView && !activity ? (
             <>
               <DropdownMenuItem asChild>
                 <Link
@@ -193,7 +196,7 @@ export function WorkoutDetailMenu({
               </DropdownMenuItem>
             </>
           ) : null}
-          {linkedTemplateId ? (
+          {activity ? null : linkedTemplateId ? (
             <>
               {!isSharedView ? <DropdownMenuSeparator /> : null}
               <DropdownMenuItem asChild>
@@ -217,7 +220,7 @@ export function WorkoutDetailMenu({
           )}
           {!isSharedView ? (
             <>
-              <DropdownMenuSeparator />
+              {activity ? null : <DropdownMenuSeparator />}
               <DropdownMenuItem
                 disabled={isBusy}
                 className="text-destructive focus:text-destructive"

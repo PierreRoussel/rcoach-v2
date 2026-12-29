@@ -219,4 +219,73 @@ test.describe('réserver et annuler', () => {
     await expect(page.getByRole('heading', { name: 'C’est noté, tu es là' })).toBeVisible()
     await expectNoAxeViolations(page)
   })
+
+  test('payer avec le lien du coach, le signaler, puis entrer une fois validé', async ({ page }) => {
+    const live = session(1, startedAgo(-60), { online: true, venue: '', venue_address: '' })
+    let state: Partial<MyBooking> = {}
+    const calls = await mockGroupClasses(page, {
+      get_my_group_class_bookings: () =>
+        bookings([
+          booking(live, {
+            payment_tracked: true,
+            payment_required: true,
+            payment_url: 'https://www.pay.example/lea',
+            payment_note: 'Indique ton prénom.',
+            ...state,
+          }),
+        ]),
+      declare_group_class_payment: ({ p_declared }) => {
+        state = { payment_status: p_declared ? 'declared' : null }
+        return { ok: true }
+      },
+    })
+    await loginWithLocalAccount(page, account!)
+    await page.goto(`/app/cours/${live.id}`)
+    const pay = page.getByRole('link', { name: 'Payer 12 €' })
+    await expect(pay).toHaveAttribute('href', 'https://www.pay.example/lea')
+    await expect(page.getByText('Ouvre pay.example')).toBeVisible()
+    await expect(page.getByText('Indique ton prénom.')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Rejoindre la visio' })).toHaveCount(0)
+    await expect(page.getByText(/doit encore valider ta place/)).toBeVisible()
+    await expectNoAxeViolations(page)
+
+    await page.getByRole('button', { name: 'J’ai payé', exact: true }).click()
+    await expect(page.getByText('Paiement signalé')).toBeVisible()
+    await expect(pay).toHaveCount(0)
+    expect(calls.find((call) => call.name === 'declare_group_class_payment')?.variables).toEqual({
+      p_session_id: live.id,
+      p_declared: true,
+    })
+
+    state = { payment_status: 'paid', online_url: 'https://visio.example/salle' }
+    await page.reload()
+    await expect(page.getByText('Léa a confirmé ton paiement.')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Rejoindre la visio' })).toBeVisible()
+  })
+})
+
+test.describe('app Android : aucun prix pour un cours en ligne à plusieurs', () => {
+  test.beforeEach(async ({ page }) => {
+    // Capacitor reconnaît Android à ce pont.
+    await page.addInitScript(() => {
+      Object.assign(window, { androidBridge: { postMessage: () => {} } })
+    })
+  })
+
+  test('page publique : prix caché en ligne, montré sur place', async ({ page }) => {
+    let online = true
+    await mockGroupClasses(page, {
+      get_public_group_class: () =>
+        publicClass([session(1, eveningIn(3), { online, venue: online ? '' : 'Studio Rivage' })], {
+          payment_direct: true,
+          payment_required: true,
+        }),
+    })
+    await page.goto(`/cours/${TOKEN}`)
+    await expect(page.getByText('En visio')).toBeVisible()
+    await expect(page.getByText(/12\s€|régler/)).toHaveCount(0)
+    online = false
+    await page.reload()
+    await expect(page.getByText('12 €')).toBeVisible()
+  })
 })

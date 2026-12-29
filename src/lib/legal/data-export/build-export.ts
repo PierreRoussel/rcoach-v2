@@ -177,6 +177,7 @@ export function buildExportJson(data: RawExportData, generatedAt: Date) {
     heart_rate_settings: data.heart_rate_settings,
     on_this_device_only: data.local_private_data ?? null,
     group_classes: data.group_classes ?? null,
+    activities: data.activities ?? [],
     workouts: data.workouts,
     workout_templates: data.workout_templates,
     scheduled_sessions: data.scheduled_sessions,

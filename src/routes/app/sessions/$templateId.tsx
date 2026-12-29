@@ -14,6 +14,7 @@ import {
   type TemplateExerciseDraft,
 } from '@/hooks/useWorkoutTemplates'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
+import { confirmReplaceActiveWorkout } from '@/lib/workout/replace-active-workout'
 import { templateExercisesToActive } from '@/lib/workout/template-mapper'
 import { DEFAULT_EMOM_COUNTDOWN_SECONDS } from '@/lib/workout/emom-store'
 import { describeActionError } from '@/lib/ui/query-error'
@@ -79,6 +80,7 @@ function EditSessionTemplatePage() {
       emomTotalMinutes: config.emomTotalMinutes,
       exercises,
     })
+    if (!(await confirmReplaceActiveWorkout())) return
     await startWorkoutFromTemplate(
       name,
       templateExercisesToActive(exercises, config.sessionMode),

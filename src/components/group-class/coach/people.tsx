@@ -1,4 +1,4 @@
-import { UserMinus } from 'lucide-react'
+import { Check, UserMinus } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
 import { PersonAvatar } from '@/components/group-class/class-ui'
@@ -54,13 +54,55 @@ export function PeopleList({ columns = false, children }: { columns?: boolean; c
   return (
     <ul
       className={cn(
-        'grid [&>li:first-child]:border-t-0',
+        'grid grid-cols-1 [&>li:first-child]:border-t-0',
         columns && 'md:grid-cols-2 md:gap-x-5 md:[&>li:nth-child(2)]:border-t-0',
       )}
     >
       {children}
     </ul>
   )
+}
+
+/** Un appui marque « Payé », un autre l'annule. */
+export function PaidButton({
+  attendee,
+  disabled,
+  onChange,
+}: {
+  attendee: Attendee
+  disabled?: boolean
+  onChange: (paid: boolean) => void
+}) {
+  const paid = attendee.payment_status === 'paid'
+  return (
+    <Button
+      variant="tonal"
+      size="sm"
+      className={cn('shrink-0', paid && 'bg-soft-secondary text-soft-secondary-fg')}
+      aria-pressed={paid}
+      aria-label={`${attendee.name} : payé`}
+      disabled={disabled}
+      onClick={() => onChange(!paid)}
+    >
+      {paid ? <Check className="size-4" aria-hidden /> : null}
+      Payé
+    </Button>
+  )
+}
+
+export function paymentNote(attendee: Attendee): ReactNode {
+  if (attendee.payment_status === 'paid') return null
+  return attendee.payment_status === 'declared' ? (
+    <span className="font-semibold text-flame">À vérifier : dit avoir payé</span>
+  ) : (
+    'À payer'
+  )
+}
+
+/** Réservation qui ne tient plus : ce que la personne avait réglé. */
+export function formerPaymentNote(attendee: Attendee): string {
+  if (attendee.payment_status === 'paid') return 'Avait payé.'
+  return attendee.payment_status === 'declared' ? 'Dit avoir payé.' : ''
 }
 
 export function RemoveButton({

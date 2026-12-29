@@ -63,7 +63,7 @@ export function ActiveWorkoutRestTimerOverlay({ ring = false }: { ring?: boolean
           restTargetSeconds={restTargetSeconds}
           nextStepLabel={nextStepLabel}
           onAdjust={adjustRest}
-          onSkip={skipRest}
+          onSkip={() => skipRest()}
         />
       ) : null}
     </>

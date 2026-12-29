@@ -132,6 +132,7 @@ La partie A récapitule l'existant de façon synthétique : une exigence par dom
   - Liens de partage publics : `src/routes/share/**`
 - **Description** :
   - amis par code (ou email exact), via la fonction `find_friend_profile` (30 recherches par heure, profil réduit) : l'annuaire des profils n'est plus lisible (audit sécurité H1, SPEC-SEC-005) ;
+  - inviter par email envoie un vrai email (`functions/friend-invite`, 20 par jour et 3 par destinataire) ; si l'envoi échoue, la demande reste enregistrée et l'écran le dit ;
   - une demande d'ami ne peut être acceptée que par la personne invitée (trigger `guard_friendship_changes`) ; une invitation en attente peut être annulée, avec confirmation ;
   - fil d'actualité alimenté par les récapitulatifs de séance ; photos du fil réservées à l'auteur et à ses amis (téléchargement authentifié), une publication ne rattache que sa propre photo ;
   - messages de motivation entre amis ;
@@ -423,3 +424,32 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
   - [x] Une valeur absente ou incohérente ne donne aucune pastille (`food-insights.test.ts`).
   - [x] Les légumes verts ne sont pas annoncés « bonne source de protéines », ni les frites « riche en bonnes graisses » (`food-insights.test.ts`).
   - [x] Pastilles visibles dans la recherche, la fiche de portion et le repas (`e2e/nutrition/food-insights.spec.ts`).
+
+### SPEC-ATH-030 — Notification de séance en cours
+
+- **Priorité** : P1 | **Statut** : fait (Android uniquement ; validation sur vrai téléphone à faire)
+  - Natif : `packages/capacitor-session-notification` ; app : `src/lib/workout/session-notification.ts`, `session-notification-plan.ts`
+- **Description** : quand l'app quitte l'écran avec une séance en cours, une notification ancrée affiche l'exercice et la série, ou le repos avec son décompte. On y valide la série, passe le repos, démarre ou termine un maintien. La fin du repos fait vibrer et sonner le téléphone.
+- **Fonctionnement** : l'app envoie le déroulé complet à chaque changement ; le code natif l'applique seul (WebView figée, app tuée) et garde chaque action avec son heure, rejouée dans la séance au retour.
+- **Critères d'acceptation** :
+  - [x] Rien ne s'affiche tant que l'app est à l'écran, ni une fois la séance terminée ou abandonnée.
+  - [x] Le déroulé annoncé est celui de la séance, supersets compris (`session-notification.test.ts`).
+  - [x] Boutons, fin du repos et processus tué vérifiés sur émulateurs Android 11, 14 et 16 (`scripts/session-notification-emulator-check.mjs`).
+  - [x] Heures réelles conservées, aucune série validée deux fois (`session-notification.test.ts`, `e2e/athlete/session-notification.spec.ts`).
+  - [ ] Testé sur un vrai téléphone, écran verrouillé, avec un repos de plus de 3 minutes.
+- **Limites** : EMOM et séance vide sans bouton (texte seul). Pas d'équivalent dans la version web.
+
+### SPEC-ATH-032 — Suivi de tous les sports, base commune
+
+- **Priorité** : P1 | **Statut** : base faite ; chaque format s'approfondit à part
+  - Calcul : `src/lib/activity/` (journal horodaté, effort, enregistrement) ; brouillon : table Dexie `activityDraft`
+  - Écrans : `/app/sport`, `/app/sport/live`, `/app/sport/past`, récap dans `/app/workouts/$workoutId`
+  - Formats : `src/components/activity/formats/<format>/`, contrat dans `contract.ts`
+  - Base : table `workout_activities`, liée à la séance et lisible par l'athlète seul ; ressenti dans `workout_feedback`
+- **Description** : 42 sports rangés en cinq formats (distance, WOD, cours, match, libre). Un même cadre chronomètre, met en pause, note le ressenti et garde la séance hors ligne. L'EMOM des séances de musculation n'est pas touché.
+- **Critères d'acceptation** :
+  - [x] Une séance survit à la fermeture de l'app, pauses déduites (`session.test.ts`, `e2e/athlete/other-sports.spec.ts`).
+  - [x] Terminée sans réseau, elle est envoyée une seule fois au retour (e2e).
+  - [x] Une seule séance à la fois, musculation comprise (e2e).
+  - [x] Un ami ou un coach ne lit ni le détail ni le ressenti (`workout-activities-permissions.test.ts`, vérifié sur un vrai Hasura).
+  - [x] Si la table n'est pas encore déployée, l'entrée reste cachée et rien d'autre ne change (e2e).

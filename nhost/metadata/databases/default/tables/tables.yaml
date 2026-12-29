@@ -19,6 +19,7 @@
 - "!include public_workouts.yaml"
 - "!include public_workout_exercises.yaml"
 - "!include public_workout_heart_rate.yaml"
+- "!include public_workout_activities.yaml"
 - "!include public_workout_adjustments.yaml"
 - "!include public_workout_feedback.yaml"
 - "!include public_group_class_notifications.yaml"

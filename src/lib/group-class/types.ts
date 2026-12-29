@@ -15,6 +15,9 @@ export type BookingStatus =
 
 export type Attendance = 'present' | 'absent'
 
+/** Rien : à payer. « declared » : la personne dit avoir payé, le coach doit vérifier. */
+export type PaymentStatus = 'declared' | 'paid'
+
 type SessionBase = {
   id: string
   starts_at: string
@@ -41,6 +44,9 @@ export type OpenGroupClass = {
   description: string
   level: GroupClassLevel | null
   price_label: string | null
+  /** Le coach a donné un moyen de payer, visible des seuls inscrits confirmés. */
+  payment_direct: boolean
+  payment_required: boolean
   coach_name: string
   waitlist_enabled: boolean
   cancel_deadline_minutes: number
@@ -71,7 +77,13 @@ export type MyBooking = PublicSession & {
   free_cancel_until: string
   changed_at: string | null
   previous_starts_at: string | null
+  /** Vide aussi tant que le paiement demandé n'est pas validé par le coach. */
   online_url: string | null
+  payment_tracked: boolean
+  payment_required: boolean
+  payment_status: PaymentStatus | null
+  payment_url: string | null
+  payment_note: string | null
   content_snapshot: ProgramTemplateSnapshot | null
   attendance: Attendance | null
   attendance_source: 'coach' | 'participant' | 'qr' | null
@@ -136,6 +148,9 @@ export type CoachGroupClass = {
   cancel_deadline_minutes: number
   waitlist_enabled: boolean
   price_label: string | null
+  payment_url: string | null
+  payment_note: string | null
+  payment_required: boolean
   workout_template_id: string | null
   archived_at: string | null
   sessions: CoachSession[]
@@ -153,11 +168,14 @@ export type Attendee = {
   late_cancel: boolean
   attendance: Attendance | null
   attendance_source: 'coach' | 'participant' | 'qr' | null
+  payment_status: PaymentStatus | null
 }
 
 export type CoachSessionDetail = CoachCalendarSession & {
   share_token: string
   archived: boolean
+  payment_tracked: boolean
+  payment_required: boolean
   check_in_token: string
   following: { count: number; last_starts_at: string | null }
   attendees: Attendee[]
@@ -182,6 +200,9 @@ export type PublishInput = {
   cancel_deadline_minutes: number
   waitlist_enabled: boolean
   price_label: string | null
+  payment_url: string | null
+  payment_note: string | null
+  payment_required: boolean
 }
 
 export type ClassChanges = Partial<
@@ -194,6 +215,9 @@ export type ClassChanges = Partial<
     | 'cancel_deadline_minutes'
     | 'waitlist_enabled'
     | 'price_label'
+    | 'payment_url'
+    | 'payment_note'
+    | 'payment_required'
   >
 > & { archived?: boolean }
 

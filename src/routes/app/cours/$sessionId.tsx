@@ -26,7 +26,9 @@ import {
   SessionInfoRows,
   StatusHero,
 } from '@/components/group-class/class-ui'
+import { PaymentCard } from '@/components/group-class/PaymentCard'
 import { HistorySwitch } from '@/components/group-class/HistorySwitch'
+import { InviteButton } from '@/components/group-class/invite/InviteButton'
 import { Button } from '@/components/ui/button'
 import { ListSkeleton, Pill, QueryErrorState } from '@/design-system'
 import { useAcknowledged } from '@/hooks/useAcknowledged'
@@ -51,6 +53,7 @@ import {
 import { describeClassError } from '@/lib/group-class/errors'
 import { formatTime, localDateKey } from '@/lib/group-class/format'
 import { slotDay } from '@/lib/group-class/labels'
+import { awaitsPayment, hidesClassPayment } from '@/lib/group-class/payment'
 import { programLines } from '@/lib/group-class/program'
 import type { MyBooking } from '@/lib/group-class/types'
 import { mapUrl } from '@/lib/group-class/urls'
@@ -178,6 +181,7 @@ function BookingDetail({ booking, onCancelled }: { booking: MyBooking; onCancell
   const seatFreed = waiting && freeSeats(booking) > 0
   const frozen = isPromotionFrozen(booking, now)
   const changed = confirmed && !started && booking.changed_at !== null && !isAcknowledged(changedKey(booking))
+  const gated = confirmed && awaitsPayment(booking)
   const lines = confirmed ? programLines(booking.content_snapshot) : []
   const canTrack = lines.length > 0 && !over && now >= startOf(booking) - CHECK_IN_OPENS_MS
   const asksPresence =
@@ -226,6 +230,8 @@ function BookingDetail({ booking, onCancelled }: { booking: MyBooking; onCancell
         {frozen ? null : `Tu peux annuler sans mention « tardive » jusqu’à ${promotionLimitLabel(booking)}.`}
       </Notice>
     )
+  } else if (gated && !over) {
+    notice = <Notice icon={Hourglass}>Le coach doit encore valider ta place. Le lien de la visio apparaîtra ici.</Notice>
   } else if (booking.my_status === 'removed_by_coach') {
     notice = <Notice icon={Info}>Le coach a retiré ta réservation. Contacte-le si c’est une erreur.</Notice>
   }
@@ -332,14 +338,42 @@ function BookingDetail({ booking, onCancelled }: { booking: MyBooking; onCancell
         <SessionInfoRows
           session={booking}
           online={booking.online}
-          onlineNote={confirmed ? 'Le bouton ci-dessous ouvre la visio.' : 'Lien visible une fois ta place confirmée.'}
+          onlineNote={
+            gated
+              ? 'Lien visible une fois ta place validée par le coach.'
+              : confirmed
+                ? 'Le bouton ci-dessous ouvre la visio.'
+                : 'Lien visible une fois ta place confirmée.'
+          }
           cancelled={cancelled}
         />
-        {cancelled ? null : <PriceRow price={booking.price_label} online={booking.online} />}
+        {cancelled ? null : (
+          <PriceRow
+            price={booking.price_label}
+            session={booking}
+            direct={booking.payment_tracked}
+            required={booking.payment_required}
+          />
+        )}
         {confirmed && !started ? (
           <AgendaButton sessions={[booking]} title={booking.title} coachName={booking.coach_name} />
         ) : null}
+        {confirmed && !started && booking.share_token ? (
+          <InviteButton
+            invite={{
+              title: booking.title,
+              coachName: booking.coach_name,
+              token: booking.share_token,
+              sessionId: booking.id,
+              from: 'participant',
+              slot: booking,
+            }}
+          />
+        ) : null}
       </section>
+      {confirmed && booking.payment_tracked && !hidesClassPayment(booking) ? (
+        <PaymentCard booking={booking} />
+      ) : null}
       {confirmed && !over ? (
         <section className={CARD}>
           <HistorySwitch

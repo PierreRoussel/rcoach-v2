@@ -2,6 +2,7 @@ import { buildProgramTemplateSnapshot } from '@/lib/coach/program-snapshot'
 import type { WorkoutTemplate } from '@/lib/graphql/operations'
 import { localDateKey, localTimeKey } from '@/lib/group-class/format'
 import { deviceTimeZone, formatDuration } from '@/lib/group-class/labels'
+import { paymentUrlError } from '@/lib/group-class/payment'
 import { isoWeekday, weeklyDates } from '@/lib/group-class/recurrence'
 import type { GroupClassAccess, GroupClassLevel, PublishInput } from '@/lib/group-class/types'
 
@@ -25,6 +26,9 @@ export type ClassFormValues = {
   cancelDeadline: number
   waitlist: boolean
   price: string
+  paymentUrl: string
+  paymentNote: string
+  paymentRequired: boolean
   timeZone: string
 }
 
@@ -66,6 +70,9 @@ export function emptyClassForm(): ClassFormValues {
     cancelDeadline: 720,
     waitlist: true,
     price: '',
+    paymentUrl: '',
+    paymentNote: '',
+    paymentRequired: false,
     timeZone: deviceTimeZone(),
   }
 }
@@ -103,6 +110,8 @@ export function validateClassForm(values: ClassFormValues, now = new Date()): Cl
   } else if (!values.venue.trim()) {
     errors.venue = 'Indiquez où se passe le cours.'
   }
+  const paymentError = paymentUrlError(values.paymentUrl)
+  if (paymentError) errors.paymentUrl = paymentError
   return errors
 }
 
@@ -128,6 +137,9 @@ export function toPublishInput(
     cancel_deadline_minutes: values.cancelDeadline,
     waitlist_enabled: values.waitlist,
     price_label: values.price.trim() || null,
+    payment_url: values.paymentUrl.trim() || null,
+    payment_note: values.paymentNote.trim() || null,
+    payment_required: values.online && values.paymentRequired,
   }
 }
 

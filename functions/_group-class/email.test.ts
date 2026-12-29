@@ -51,6 +51,19 @@ describe('emails des cours collectifs', () => {
     expect(safeSubject('Gagnez www.spam.example\nBcc: x')).toBe('Cours collectif')
   })
 
+  it('donne le moyen de payer du coach tant que rien n’est réglé', () => {
+    const due = { payment_direct: true, payment_due: true, payment_url: 'https://pay.example/?a=1&b=2', payment_note: 'Ou espèces' }
+    const email = buildGroupClassEmail('booked', [item(due)], 'https://rcoach.fr')
+    expect(plain(email.text)).toContain('12 €, à régler directement au coach')
+    expect(email.text).toContain('Lien de paiement du coach : https://pay.example/?a=1&b=2')
+    expect(email.text).toContain('Paiement : Ou espèces')
+    expect(email.html).toContain('a=1&amp;b=2')
+    const online = buildGroupClassEmail('booked', [item({ ...due, online: true, payment_required: true })], 'https://rcoach.fr')
+    expect(online.text).toContain('quand le coach a validé ton paiement')
+    const paid = buildGroupClassEmail('reminder', [item({ ...due, payment_due: false })], 'https://rcoach.fr')
+    expect(paid.text).not.toContain('pay.example')
+  })
+
   it('annonce la liste d’attente sans agenda, et l’annulation avec son motif', () => {
     const waiting = buildGroupClassEmail('booked', [item({ status: 'waitlisted' })], 'https://rcoach.fr')
     expect(waiting.subject).toContain('Liste d’attente')

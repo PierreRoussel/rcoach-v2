@@ -74,6 +74,11 @@ export const useSetBookingOptions = () =>
     },
   )
 
+export const useDeclareGroupClassPayment = () =>
+  useBookingMutation((nhost, input: { sessionId: string; declared: boolean }) =>
+    groupClassApi.declarePayment(nhost, input.sessionId, input.declared),
+  )
+
 export const useSetGroupClassReminders = () =>
   useBookingMutation((nhost, enabled: boolean) => groupClassApi.setReminders(nhost, enabled))
 

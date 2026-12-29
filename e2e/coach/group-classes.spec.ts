@@ -27,6 +27,7 @@ test.describe('cours collectifs du coach', () => {
     await mockCoachPortfolio(page)
     const calls = await mockGroupClasses(page, {
       publish_group_class: () => ({ class_id: CLASS_ID, share_token: TOKEN }),
+      get_group_class: () => coachClass([coachSession(2, eveningIn(10)), coachSession(1, eveningIn(3))]),
     })
     await loginWithLocalCoachAccount(page, account!)
     await page.goto('/coach/classes')
@@ -52,6 +53,7 @@ test.describe('cours collectifs du coach', () => {
 
     await expect(page.getByRole('heading', { name: 'Votre cours est publié' })).toBeVisible()
     await expect(page.getByRole('textbox')).toHaveValue(new RegExp(`/cours/${TOKEN}`))
+    await expect(page.getByRole('button', { name: 'Créer une invitation' })).toBeVisible()
     const input = calls.find((call) => call.name === 'publish_group_class')!.variables.p_input as PublishInput
     expect(input).toMatchObject({ title: 'Cardio chorégraphié', local_time: '19:00', time_zone: 'Europe/Paris' })
     expect(input.dates[0]).toBe(day)
@@ -149,5 +151,71 @@ test.describe('cours collectifs du coach', () => {
       expect(overflow, path).toBeLessThanOrEqual(0)
       await expectNoAxeViolations(page)
     }
+  })
+
+  test('paiements : lien sur la fiche, puis « Payé » en un appui à 360 px', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
+    const base = coachSession(1, eveningIn(3), { confirmed: 2, online_url: 'https://visio.example/a' })
+    const detail = { ...sessionDetail(base, [{ name: 'Inès' }, { name: 'Alexandrine de Beaumont-Laroche' }]), payment_tracked: true }
+    detail.attendees[0].payment_status = 'declared'
+    await mockCoachPortfolio(page)
+    const calls = await mockGroupClasses(page, {
+      get_my_group_classes: () => coachClasses([base]),
+      get_group_class: () => coachClass([base]),
+      update_group_class: () => ({ share_token: TOKEN }),
+      list_group_class_attendees: () => detail,
+      set_group_class_payment: ({ p_booking_id, p_paid }) => {
+        const person = detail.attendees.find((item) => item.booking_id === p_booking_id)!
+        person.payment_status = p_paid ? 'paid' : null
+        return { ok: true }
+      },
+    })
+    await loginWithLocalCoachAccount(page, account!)
+
+    await page.goto(`/coach/classes/${CLASS_ID}`)
+    await page.getByRole('button', { name: /^Modifier/ }).filter({ visible: true }).first().click()
+    const sheet = page.getByRole('dialog')
+    await sheet.locator('#class-payment-url').fill('http://pay.example')
+    await expect(sheet.getByRole('button', { name: 'Enregistrer' })).toBeDisabled()
+    await sheet.locator('#class-payment-url').fill('https://pay.example/lea')
+    await sheet.getByRole('switch', { name: 'Paiement demandé pour entrer' }).click()
+    await expectNoAxeViolations(page)
+    await sheet.getByRole('button', { name: 'Enregistrer' }).click()
+    await expect
+      .poll(() => calls.find((call) => call.name === 'update_group_class')?.variables)
+      .toMatchObject({ p_changes: { payment_url: 'https://pay.example/lea', payment_required: true } })
+
+    await page.goto(`/coach/classes/sessions/${base.id}`)
+    await expect(page.getByText('0 payé, 1 à vérifier, 1 à payer')).toBeVisible()
+    const paid = page.getByRole('button', { name: 'Inès : payé' })
+    await paid.click()
+    await expect(paid).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByText('1 payé, 1 à payer')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+    await expectNoAxeViolations(page)
+    await paid.click()
+    await expect(page.getByText('0 payé, 2 à payer')).toBeVisible()
+  })
+
+  test('séance annulée : les personnes à rembourser d’abord', async ({ page }) => {
+    const base = coachSession(1, eveningIn(3), { status: 'cancelled' })
+    const detail = sessionDetail(base, [
+      { name: 'Inès', status: 'cancelled_by_coach' },
+      { name: 'Karim', status: 'cancelled_by_coach' },
+    ])
+    detail.attendees[1].payment_status = 'paid'
+    await mockCoachPortfolio(page)
+    await mockGroupClasses(page, {
+      list_group_class_attendees: () => detail,
+      set_group_class_payment: () => {
+        detail.attendees[1].payment_status = null
+        return { ok: true }
+      },
+    })
+    await loginWithLocalCoachAccount(page, account!)
+    await page.goto(`/coach/classes/sessions/${base.id}`)
+    await expect(page.getByText('1 personne à rembourser')).toBeVisible()
+    await page.getByRole('button', { name: 'Karim : remboursé' }).click()
+    await expect(page.getByText('1 personne à rembourser')).toHaveCount(0)
   })
 })

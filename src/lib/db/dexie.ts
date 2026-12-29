@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 
+import type { ActivityDraft } from '@/lib/activity/types'
 import type { Food } from '@/lib/nutrition/types'
 import type { EmomMinuteLog } from '@/lib/workout/emom-circuit'
 import { normalizeSessionMode, type SessionMode } from '@/lib/workout/session-mode'
@@ -155,6 +156,8 @@ class RCoachDB extends Dexie {
   nutritionDayCache!: EntityTable<NutritionDayCache, 'id'>
   foodsCache!: EntityTable<Food, 'id'>
   importDrafts!: EntityTable<SessionImportDraft, 'id'>
+  /** Séance d'un autre sport en cours (`src/lib/activity/activity-store.ts`). */
+  activityDraft!: EntityTable<ActivityDraft, 'id'>
 
   constructor() {
     super('rcoach-v2')
@@ -249,6 +252,8 @@ class RCoachDB extends Dexie {
       foodsCache: 'id, name, barcode, off_product_id',
       importDrafts: 'id, userId, updatedAt',
     })
+
+    this.version(10).stores({ activityDraft: 'id' })
   }
 }
 
