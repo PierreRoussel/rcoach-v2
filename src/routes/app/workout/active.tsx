@@ -1384,8 +1384,8 @@ function ActiveWorkoutPage() {
         }}
       />
       <ActiveWorkoutTimerDrivers />
-      {!isEmomSession ? <ActiveWorkoutHoldTimerOverlay /> : null}
-      {!isEmomSession ? <ActiveWorkoutRestTimerOverlay /> : null}
+      {!simple && !isEmomSession ? <ActiveWorkoutHoldTimerOverlay /> : null}
+      {!simple && !isEmomSession ? <ActiveWorkoutRestTimerOverlay /> : null}
 
       {!simple && !isEmomSession && allSetsComplete ? (
         <ActiveWorkoutFinishFab

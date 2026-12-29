@@ -34,7 +34,7 @@ export function SessionMenu({ view, disabled, onViewChange, onAdjust, onOpenList
           type="button"
           disabled={disabled}
           aria-label="Menu de la séance"
-          className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line-strong bg-surface text-foreground outline-none transition-transform active:scale-[0.97] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus disabled:opacity-50 motion-reduce:active:scale-100"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface text-foreground outline-none transition-transform active:scale-[0.97] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus disabled:opacity-50 motion-reduce:active:scale-100"
         >
           <Menu className="size-5" aria-hidden />
         </button>

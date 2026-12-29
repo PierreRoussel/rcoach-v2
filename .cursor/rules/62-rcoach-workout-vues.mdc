@@ -19,8 +19,14 @@ La même séance s'affiche de deux façons :
 2. Une règle partagée (effort demandé, étape suivante, chiffre manquant, fin de séance) vit dans `src/lib/workout/`, jamais dans un composant.
 3. Nouvelle action du store, nouveau champ de série ou d'exercice : le classer dans `session-view-parity.ts` (`simple`, `commun` ou `complete: raison`). Sinon la compilation échoue. **Ne pas** mettre `complete` par facilité : la raison doit tenir devant l'athlète.
 4. La vue simplifiée ne modifie jamais un chiffre prévu. Elle demande seulement un chiffre absent.
-5. Menu, dialogues (terminer, abandonner, ajuster), repos et maintien : composants communs, jamais dupliqués.
+5. Menu, dialogues (terminer, abandonner, ajuster), repos et maintien : même source, jamais dupliqués. Repos et maintien passent par `ActiveWorkoutRestTimerOverlay` et `ActiveWorkoutHoldTimerOverlay` (`ring` = anneau de la vue simplifiée, sinon barre).
 6. Changer de vue ne perd rien : ni série validée, ni effort, ni repos en cours.
+
+## Dessin de la vue simplifiée
+
+- Tout tient dans l'écran : la figure prend la place restante, le reste a une hauteur naturelle (`simple-view.css`).
+- Une couleur par état : vert = repos ou fini, orange = effort ou maintien. Rien d'autre n'utilise ces aplats.
+- La démonstration se met en pause et reste fixe si l'utilisateur réduit les animations.
 
 ## Avant de livrer
 

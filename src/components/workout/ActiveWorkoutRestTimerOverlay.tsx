@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 
 import { RestTimerBar } from '@/components/workout/RestTimerBar'
+import { clock, PanelButton, TimerPanel } from '@/components/workout/simple/SimpleParts'
 import { useExerciseLocale } from '@/hooks/useExerciseLocale'
 import { useTimerAnnouncement } from '@/hooks/useTimerAnnouncement'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
@@ -10,7 +11,7 @@ import {
   getStepLabel,
 } from '@/lib/workout/workout-circuit'
 
-export function ActiveWorkoutRestTimerOverlay() {
+export function ActiveWorkoutRestTimerOverlay({ ring = false }: { ring?: boolean }) {
   const isResting = useActiveWorkoutStore((state) => state.isResting)
   const restSecondsLeft = useActiveWorkoutStore((state) => state.restSecondsLeft)
   const restTargetSeconds = useActiveWorkoutStore((state) => state.restTargetSeconds)
@@ -44,7 +45,19 @@ export function ActiveWorkoutRestTimerOverlay() {
       <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {announcement}
       </span>
-      {isResting ? (
+      {isResting && ring ? (
+        <TimerPanel
+          tone="rest"
+          label="Temps de repos"
+          title="Repos"
+          value={clock(restSecondsLeft)}
+          ratio={restTargetSeconds > 0 ? restSecondsLeft / restTargetSeconds : 0}
+        >
+          <PanelButton round aria-label="Retirer 15 secondes" onClick={() => adjustRest(-15)}>−15</PanelButton>
+          <PanelButton aria-label="Passer le repos" onClick={skipRest}>Passer</PanelButton>
+          <PanelButton round aria-label="Ajouter 15 secondes" onClick={() => adjustRest(15)}>+15</PanelButton>
+        </TimerPanel>
+      ) : isResting ? (
         <RestTimerBar
           restSecondsLeft={restSecondsLeft}
           restTargetSeconds={restTargetSeconds}

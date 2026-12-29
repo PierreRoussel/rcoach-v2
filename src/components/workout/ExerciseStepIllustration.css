@@ -26,37 +26,3 @@
 .exercise-step-illustration--generated svg {
   max-height: 20rem;
 }
-
-/* Vue simplifiée : figure bornée pour que tout tienne sans défiler. */
-.simple-workout-figure .exercise-step-illustration {
-  box-shadow: none;
-  padding: 0.5rem;
-}
-
-.simple-workout-figure .exercise-step-illustration ol {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.simple-workout-figure .exercise-step-illustration svg {
-  height: clamp(5.5rem, 24svh, 13rem);
-  max-height: none;
-}
-
-.simple-workout-figure--wide .exercise-step-illustration svg {
-  height: clamp(5rem, 17svh, 9.5rem);
-}
-
-.simple-workout-figure--one .exercise-step-illustration ol {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-/* Petits téléphones : figure réduite et légendes masquées (les étapes restent nommées aux lecteurs d'écran). */
-@media (max-height: 700px) {
-  .simple-workout-figure .exercise-step-illustration svg {
-    height: 6rem;
-  }
-
-  .simple-workout-figure .exercise-step-illustration li > p {
-    display: none;
-  }
-}
