@@ -1,3 +1,5 @@
+import { writeFileSync } from 'node:fs'
+
 import { expect, test, type Page } from '@playwright/test'
 
 import { loginWithLocalAccount, readLocalTestAccount } from '../helpers/auth'
@@ -262,6 +264,18 @@ test.describe('course en GPS', () => {
       await detail.getByRole('button', { name: 'Partager', exact: true }).click()
       const share = page.getByRole('dialog', { name: 'Partager mon tracé' })
       await expect(share.getByRole('switch', { name: 'Masquer le départ et l’arrivée' })).toBeChecked()
+      const photo = await page.evaluate(() => {
+        const canvas = Object.assign(document.createElement('canvas'), { width: 60, height: 80 })
+        const context = canvas.getContext('2d')!
+        context.fillStyle = '#c65f3c'
+        context.fillRect(0, 0, 60, 80)
+        return canvas.toDataURL('image/png').split(',')[1]!
+      })
+      await share.getByRole('tab', { name: 'Ma photo' }).click()
+      await share.getByLabel('Photo de fond').setInputFiles({ name: 'p.png', mimeType: 'image/png', buffer: Buffer.from(photo, 'base64') })
+      await expect(share.getByRole('button', { name: 'Changer de photo' })).toBeVisible()
+      await page.clock.runFor(1_000)
+      await expectSound(page, '9-photo')
       for (const [tab, name] of [['Story', '7-story'], ['Autocollant', '8-autocollant']] as const) {
         await share.getByRole('tab', { name: tab }).click()
         await page.clock.runFor(1_000)
@@ -270,6 +284,10 @@ test.describe('course en GPS', () => {
       }
       await share.getByRole('button', { name: "Partager l'image" }).click()
       await expect.poll(() => page.evaluate(() => (window as unknown as { __gps: Fake }).__gps.shared)).toBe(1)
+      if (SHOTS) {
+        const image = await page.evaluate(() => (window as unknown as { __gps: Fake }).__gps.imageBase64)
+        writeFileSync(`${SHOTS}/image-${theme}.png`, Buffer.from(image, 'base64'))
+      }
       // L'autocollant a bien un fond transparent, et du contenu.
       const alpha = await page.evaluate(async () => {
         const image = new Image()

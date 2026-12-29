@@ -18,7 +18,8 @@ async function ensureBarcodeDetector() {
     throw new Error('Scanner indisponible hors navigateur.')
   }
 
-  if (!('BarcodeDetector' in window)) {
+  // L'app Android lit les codes avec ML Kit (BarcodeScannerOverlay) : elle n'embarque pas ce repli.
+  if (import.meta.env.MODE !== 'android' && !('BarcodeDetector' in window)) {
     await import('barcode-detector/ponyfill')
   }
 

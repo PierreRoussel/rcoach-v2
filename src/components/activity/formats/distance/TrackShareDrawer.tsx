@@ -72,7 +72,8 @@ export default function TrackShareDrawer({
       modes={MODES}
       modeHint={mode === 'sticker' ? 'Fond transparent, à poser sur ta story.' : null}
       model={model}
-      renderStory={(ref) => <TrackStory ref={ref} model={model} />}
+      // `key` : un bloc repris d'un modèle à l'autre serait capturé avec l'ancien style.
+      renderStory={(ref) => <TrackStory key={mode} ref={ref} model={model} />}
     >
       {mode === 'photo' ? (
         <>
