@@ -34,12 +34,12 @@ export const LIST_WORKOUT_ACTIVITIES = `
 
 /** Séances précédentes du même sport, la plus récente d'abord. */
 export const LIST_PREVIOUS_ACTIVITIES = `
-  query ListPreviousActivities($userId: uuid!, $sportKey: String!, $label: String!, $before: timestamptz!, $limit: Int!) {
+  query ListPreviousActivities($userId: uuid!, $sportKey: String!, $label: String_comparison_exp!, $before: timestamptz!, $limit: Int!) {
     workout_activities(
       where: {
         user_id: { _eq: $userId }
         sport_key: { _eq: $sportKey }
-        sport_label: { _eq: $label }
+        sport_label: $label
         workout: { started_at: { _lt: $before } }
       }
       order_by: { workout: { started_at: desc } }
