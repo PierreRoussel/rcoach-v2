@@ -6,6 +6,11 @@ export function groupClassUrl(token: string, sessionId?: string): string {
   return `${resolvePublicAppOrigin()}/cours/${token}${sessionId ? `?seance=${sessionId}` : ''}`
 }
 
+/** Entrée d'un live. L'adresse ne donne aucun droit : il faut une réservation, ou l'accord du coach. */
+export function liveUrl(sessionId: string): string {
+  return `${resolvePublicAppOrigin()}/live/${sessionId}`
+}
+
 /** Affichage court : « rcoach.fr/cours/7hK2pQ ». */
 export function shortUrl(url: string): string {
   return url.replace(/^https?:\/\//, '')

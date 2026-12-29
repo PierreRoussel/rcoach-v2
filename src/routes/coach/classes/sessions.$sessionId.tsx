@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { CalendarX, ClipboardCheck, Pencil, Share2, Wallet } from 'lucide-react'
+import { CalendarX, ClipboardCheck, Pencil, Radio, Share2, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -28,7 +28,12 @@ import { SessionCancelSheet } from '@/components/group-class/coach/SessionCancel
 import { SessionEditSheet } from '@/components/group-class/coach/SessionEditSheet'
 import { Button } from '@/components/ui/button'
 import { Pill } from '@/design-system'
-import { useCoachSession, useRemoveParticipant, useSetGroupClassPayment } from '@/hooks/useCoachGroupClasses'
+import {
+  useCoachSession,
+  useRemoveParticipant,
+  useSetGroupClassPayment,
+  useUnblockParticipant,
+} from '@/hooks/useCoachGroupClasses'
 import { useNow } from '@/hooks/useNow'
 import { useShareClassLink } from '@/hooks/useShareClassLink'
 import { checkInState, endOf, freeSeats, isPromotionFrozen, promotionLimitLabel, startOf } from '@/lib/group-class/booking'
@@ -66,6 +71,7 @@ function Session({ session }: { session: CoachSessionDetail }) {
   const [sheet, setSheet] = useState<'edit' | 'cancel' | null>(null)
   const share = useShareClassLink()
   const remove = useRemoveParticipant()
+  const unblock = useUnblockParticipant()
 
   const payment = useSetGroupClassPayment()
 
@@ -79,6 +85,7 @@ function Session({ session }: { session: CoachSessionDetail }) {
   const started = now >= startOf(session)
   const over = now >= endOf(session)
   const attendanceOpen = checkInState(session, now) !== 'early'
+  const live = session.live === true && !over && !session.live_ended_at
   const free = freeSeats(session)
 
   async function removePerson(person: Attendee) {
@@ -102,7 +109,21 @@ function Session({ session }: { session: CoachSessionDetail }) {
       <RemoveButton name={person.name} disabled={remove.isPending} onClick={() => void removePerson(person)} />
     )
 
-  const mainAction = attendanceOpen ? (
+  const mainAction = live && attendanceOpen ? (
+    <Button variant="pill" asChild className="md:w-auto md:px-6">
+      <Link to="/live/$sessionId" params={{ sessionId: session.id }}>
+        <Radio className="size-5" aria-hidden />
+        {session.live_started_at ? 'Revenir au live' : 'Préparer le live'}
+      </Link>
+    </Button>
+  ) : session.live && session.live_started_at ? (
+    <Button variant="pill" asChild className="md:w-auto md:px-6">
+      <Link to="/live/$sessionId" params={{ sessionId: session.id }}>
+        <ClipboardCheck className="size-5" aria-hidden />
+        Voir le bilan
+      </Link>
+    </Button>
+  ) : attendanceOpen ? (
     <Button variant="pill" asChild className="md:w-auto md:px-6">
       <Link to="/coach/classes/sessions/$sessionId/attendance" params={{ sessionId: session.id }}>
         <ClipboardCheck className="size-5" aria-hidden />
@@ -145,7 +166,11 @@ function Session({ session }: { session: CoachSessionDetail }) {
     >
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         <section className={cn(CARD, 'lg:col-start-2')} aria-label="Informations de la séance">
-          <SessionInfoRows session={session} online={session.online_url !== null} />
+          <SessionInfoRows
+            session={session}
+            online={session.online_url !== null}
+            onlineNote={live ? 'Vos participants entrent 15 min avant.' : undefined}
+          />
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p>
@@ -205,6 +230,7 @@ function Session({ session }: { session: CoachSessionDetail }) {
                 <PersonRow
                   key={person.booking_id}
                   name={person.name}
+                  guest={person.guest}
                   note={
                     <>
                       {session.payment_tracked ? <span className="block">{paymentNote(person)}</span> : null}
@@ -271,8 +297,30 @@ function Session({ session }: { session: CoachSessionDetail }) {
                 <PersonRow
                   key={person.booking_id}
                   name={person.name}
+                  guest={person.guest}
                   note={`${leftNote(person, session.time_zone)} ${formerPaymentNote(person)}`.trim()}
-                />
+                >
+                  {person.blocked ? (
+                    <Button
+                      variant="tonal"
+                      size="sm"
+                      className="shrink-0"
+                      aria-label={`Débloquer ${person.name}`}
+                      disabled={unblock.isPending}
+                      onClick={() =>
+                        unblock.mutate(
+                          { sessionId: session.id, bookingId: person.booking_id },
+                          {
+                            onSuccess: () => toast.success(`${person.name} peut de nouveau réserver vos cours.`),
+                            onError: (error) => toast.error(describeCoachError(error)),
+                          },
+                        )
+                      }
+                    >
+                      Débloquer
+                    </Button>
+                  ) : null}
+                </PersonRow>
               ))}
             </PeopleList>
           ) : (

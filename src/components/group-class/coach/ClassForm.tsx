@@ -3,7 +3,7 @@ import { useState } from 'react'
 
 import { CARD, NumberStepper, SwitchRow } from '@/components/group-class/class-ui'
 import { SegmentedChoice } from '@/components/group-class/SegmentedChoice'
-import { ClassSelect, Field, LevelChoice, WeekdayChoice } from '@/components/group-class/coach/fields'
+import { ClassSelect, Field, LevelChoice, LiveChoice, WeekdayChoice } from '@/components/group-class/coach/fields'
 import { PaymentFields } from '@/components/group-class/coach/PaymentFields'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Input } from '@/components/ui/input'
@@ -19,6 +19,7 @@ import {
 } from '@/lib/group-class/class-form'
 import { ACCESS_OPTIONS, deviceTimeZone, formatDuration } from '@/lib/group-class/labels'
 import { MAX_DATES_PER_PUBLICATION, isoWeekday } from '@/lib/group-class/recurrence'
+import type { LiveRight } from '@/lib/group-class/types'
 import { fieldErrorProps } from '@/lib/ui/field-error'
 import { cn } from '@/lib/utils'
 
@@ -36,14 +37,17 @@ export function ClassForm({
   errors,
   onChange,
   templates,
+  liveRight,
 }: {
   values: ClassFormValues
   errors: ClassFormErrors
   onChange: (values: ClassFormValues) => void
   templates: WorkoutTemplate[]
+  liveRight?: LiveRight
 }) {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const set = (changes: Partial<ClassFormValues>) => onChange({ ...values, ...changes })
+  const live = values.live && liveRight === 'ok'
   const template = templates.find((item) => item.id === values.templateId)
 
   function setDate(date: string) {
@@ -164,15 +168,27 @@ export function ClassForm({
             />
           </Field>
         </div>
-        <SwitchRow
-          id="class-online"
-          label="Cours en visio"
-          hint="Le lien n’est montré qu’aux inscrits confirmés."
-          checked={values.online}
-          onChange={(online) => set({ online })}
+        <SegmentedChoice
+          label="Où se passe le cours"
+          value={values.online ? 'online' : 'place'}
+          options={[
+            { value: 'place', label: 'Sur place' },
+            { value: 'online', label: 'En ligne' },
+          ]}
+          onChange={(value) => set({ online: value === 'online' })}
         />
-        {values.online ? (
-          <Field id="class-online-url" label="Lien de la visio" error={errors.onlineUrl}>
+        {values.online ? <LiveChoice live={live} right={liveRight} onChange={(next) => set({ live: next })} /> : null}
+        {values.online && live ? (
+          <p className="text-[13px] text-text2">
+            50 places au plus. Vous seul voyez vos participants, entre eux ils ne se voient pas.
+          </p>
+        ) : values.online ? (
+          <Field
+            id="class-online-url"
+            label="Lien de la visio"
+            error={errors.onlineUrl}
+            hint="Il n’est montré qu’aux inscrits confirmés."
+          >
             <Input
               id="class-online-url"
               type="url"
@@ -251,7 +267,11 @@ export function ClassForm({
             <span className="block text-[15px] font-bold">Réglages</span>
             <span className="block text-[13px] text-text2">
               {[
-                values.access === 'link' ? 'Ouvert avec le lien' : 'Réservé à vos clients',
+                values.access !== 'link'
+                  ? 'Réservé à vos clients'
+                  : values.online && live && values.guestAllowed
+                    ? 'Ouvert avec le lien, sans compte'
+                    : 'Ouvert avec le lien',
                 values.cancelDeadline === 0
                   ? 'annulation libre jusqu’au début'
                   : `annulation libre jusqu’à ${cancelDeadlineLabel(values.cancelDeadline)}`,
@@ -273,6 +293,9 @@ export function ClassForm({
             options={ACCESS_OPTIONS}
             onChange={(access) => set({ access })}
           />
+          {values.online && live && values.access === 'link' ? (
+            <GuestSwitch checked={values.guestAllowed} onChange={(guestAllowed) => set({ guestAllowed })} />
+          ) : null}
           <CancelDeadlineField value={values.cancelDeadline} onChange={(cancelDeadline) => set({ cancelDeadline })} />
           <SwitchRow
             id="class-waitlist"
@@ -283,6 +306,7 @@ export function ClassForm({
           />
           <PaymentFields
             online={values.online}
+            live={live}
             urlError={errors.paymentUrl}
             values={{
               price: values.price,
@@ -315,6 +339,18 @@ export function ClassForm({
         </CollapsibleContent>
       </Collapsible>
     </div>
+  )
+}
+
+export function GuestSwitch({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <SwitchRow
+      id="class-guests"
+      label="Entrée sans compte"
+      hint="Un prénom et un email suffisent pour réserver. Vous pouvez aussi faire entrer quelqu’un à la dernière minute."
+      checked={checked}
+      onChange={onChange}
+    />
   )
 }
 

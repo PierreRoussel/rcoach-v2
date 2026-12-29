@@ -1,0 +1,6 @@
+function:
+  name: group_class_guest
+  schema: public
+configuration:
+  exposed_as: mutation
+# Aucune permission de rôle : appelée par une fonction serveur (admin secret).

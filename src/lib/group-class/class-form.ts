@@ -18,6 +18,9 @@ export type ClassFormValues = {
   venue: string
   address: string
   online: boolean
+  /** Live dans RCoach plutôt que le lien du coach. Sans effet sur place. */
+  live: boolean
+  guestAllowed: boolean
   onlineUrl: string
   weekly: boolean
   weekdays: number[]
@@ -35,6 +38,9 @@ export type ClassFormValues = {
 export type ClassFormErrors = Partial<Record<keyof ClassFormValues, string>>
 
 export const DURATION_CHOICES = [15, 20, 30, 45, 50, 60, 75, 90, 120, 150, 180, 240]
+
+export const LIVE_MAX_CAPACITY = 50
+export const LIVE_CAPACITY_ERROR = 'Un live accueille 50 personnes au plus.'
 
 export const CANCEL_DEADLINES = [
   { minutes: 0, label: 'Le début du cours' },
@@ -62,6 +68,8 @@ export function emptyClassForm(): ClassFormValues {
     venue: '',
     address: '',
     online: false,
+    live: true,
+    guestAllowed: true,
     onlineUrl: '',
     weekly: false,
     weekdays: [],
@@ -104,7 +112,9 @@ export function validateClassForm(values: ClassFormValues, now = new Date()): Cl
     errors.date = 'Choisissez une date à venir.'
   }
   if (values.capacity < 1 || values.capacity > 200) errors.capacity = 'De 1 à 200 places.'
-  if (values.online) {
+  if (values.online && values.live) {
+    if (values.capacity > LIVE_MAX_CAPACITY) errors.capacity = LIVE_CAPACITY_ERROR
+  } else if (values.online) {
     const error = onlineUrlError(values.onlineUrl)
     if (error) errors.onlineUrl = error
   } else if (!values.venue.trim()) {
@@ -119,6 +129,7 @@ export function toPublishInput(
   values: ClassFormValues,
   template: WorkoutTemplate | undefined,
 ): PublishInput {
+  const live = values.online && values.live
   return {
     title: values.title.trim(),
     description: values.description.trim(),
@@ -131,7 +142,9 @@ export function toPublishInput(
     capacity: values.capacity,
     venue: values.online ? '' : values.venue.trim(),
     venue_address: values.online ? '' : values.address.trim(),
-    online_url: values.online ? values.onlineUrl.trim() : null,
+    online_url: values.online && !live ? values.onlineUrl.trim() : null,
+    live,
+    guest_allowed: values.guestAllowed,
     workout_template_id: template?.id ?? null,
     content_snapshot: template ? buildProgramTemplateSnapshot(template) : null,
     cancel_deadline_minutes: values.cancelDeadline,

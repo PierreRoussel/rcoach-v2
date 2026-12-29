@@ -9,6 +9,7 @@ import {
   Info,
   MapPin,
   Play,
+  Radio,
   Video,
   X,
 } from 'lucide-react'
@@ -231,7 +232,11 @@ function BookingDetail({ booking, onCancelled }: { booking: MyBooking; onCancell
       </Notice>
     )
   } else if (gated && !over) {
-    notice = <Notice icon={Hourglass}>Le coach doit encore valider ta place. Le lien de la visio apparaîtra ici.</Notice>
+    notice = (
+      <Notice icon={Hourglass}>
+        Le coach doit encore valider ta place. {booking.live ? 'Le live s’ouvrira ensuite.' : 'Le lien de la visio apparaîtra ici.'}
+      </Notice>
+    )
   } else if (booking.my_status === 'removed_by_coach') {
     notice = <Notice icon={Info}>Le coach a retiré ta réservation. Contacte-le si c’est une erreur.</Notice>
   }
@@ -305,7 +310,16 @@ function BookingDetail({ booking, onCancelled }: { booking: MyBooking; onCancell
         </Button>
       </section>
     )
-  } else if (confirmed && !over && booking.online_url) {
+  } else if (confirmed && !over && booking.live && !booking.live_ended) {
+    action = (
+      <Button variant="pill" asChild>
+        <Link to="/live/$sessionId" params={{ sessionId: booking.id }}>
+          <Radio className="size-5" aria-hidden />
+          Rejoindre le live
+        </Link>
+      </Button>
+    )
+  } else if (confirmed && !over && !booking.live && booking.online_url) {
     action = (
       <Button variant="pill" asChild>
         <a href={booking.online_url} target="_blank" rel="noopener noreferrer">
@@ -340,10 +354,16 @@ function BookingDetail({ booking, onCancelled }: { booking: MyBooking; onCancell
           online={booking.online}
           onlineNote={
             gated
-              ? 'Lien visible une fois ta place validée par le coach.'
+              ? booking.live
+                ? 'Le live s’ouvre une fois ta place validée par le coach.'
+                : 'Lien visible une fois ta place validée par le coach.'
               : confirmed
-                ? 'Le bouton ci-dessous ouvre la visio.'
-                : 'Lien visible une fois ta place confirmée.'
+                ? booking.live
+                  ? 'Rien à installer. Entrée 15 min avant le cours.'
+                  : 'Le bouton ci-dessous ouvre la visio.'
+                : booking.live
+                  ? 'Entrée possible une fois ta place confirmée.'
+                  : 'Lien visible une fois ta place confirmée.'
           }
           cancelled={cancelled}
         />

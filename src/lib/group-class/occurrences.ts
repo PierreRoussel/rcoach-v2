@@ -1,6 +1,6 @@
 import { endOf, isActiveBooking } from '@/lib/group-class/booking'
 import { formatTimeRange, localDateKey, localTimeKey } from '@/lib/group-class/format'
-import { deviceTimeZone } from '@/lib/group-class/labels'
+import { deviceTimeZone, onlineLabel } from '@/lib/group-class/labels'
 import type { MyBooking } from '@/lib/group-class/types'
 import type { ScheduleOccurrence } from '@/lib/schedule/expand-occurrences'
 
@@ -27,7 +27,7 @@ export function groupClassOccurrences(
         position: booking.position,
         detail: [
           formatTimeRange(booking.starts_at, booking.ends_at, booking.time_zone),
-          booking.online ? 'en visio' : booking.venue,
+          booking.online ? onlineLabel(booking) : booking.venue,
         ]
           .filter(Boolean)
           .join(', '),

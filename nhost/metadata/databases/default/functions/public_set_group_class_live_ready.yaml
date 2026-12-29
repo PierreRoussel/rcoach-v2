@@ -1,0 +1,6 @@
+function:
+  name: set_group_class_live_ready
+  schema: public
+configuration:
+  exposed_as: mutation
+# Aucune permission de rôle : appelée par une fonction serveur (admin secret).

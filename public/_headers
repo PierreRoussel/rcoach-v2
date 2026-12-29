@@ -39,7 +39,7 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Strict-Transport-Security: max-age=31536000
-  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=()
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), bluetooth=()
   # Report-Only : Cloudflare ajoute à chaque page un script inline au contenu variable
   # (JavaScript Detections), qu'aucune empreinte ne peut autoriser. À désactiver côté Cloudflare
   # avant de passer en Content-Security-Policy. Empreinte et versions vérifiées par

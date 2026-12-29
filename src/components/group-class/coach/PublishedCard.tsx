@@ -15,12 +15,15 @@ export function PublishedCard({
   token,
   summary,
   clientsOnly,
+  guests,
 }: {
   classId: string
   title: string
   token: string
   summary: string
   clientsOnly: boolean
+  /** Live ouvert aux personnes sans compte. */
+  guests: boolean
 }) {
   const [copied, setCopied] = useState(false)
   const share = useShareClassLink()
@@ -70,7 +73,9 @@ export function PublishedCard({
             ? 'Lien copié.'
             : clientsOnly
               ? 'Seuls vos clients actifs peuvent réserver avec ce lien.'
-              : 'Toute personne qui a ce lien peut réserver, avec un compte RCoach gratuit.'}
+              : guests
+                ? 'Toute personne qui a ce lien peut réserver, sans compte à créer.'
+                : 'Toute personne qui a ce lien peut réserver, avec un compte RCoach gratuit.'}
         </p>
       </div>
       <Button variant="pill" onClick={() => void share(title, token)}>

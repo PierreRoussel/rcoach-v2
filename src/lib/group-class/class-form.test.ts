@@ -29,16 +29,31 @@ describe('validateClassForm', () => {
   })
 
   it('nomme chaque champ à corriger', () => {
-    const errors = validateClassForm({ ...emptyClassForm(), weekly: true, online: true, onlineUrl: 'http://x' }, now)
+    const errors = validateClassForm({ ...emptyClassForm(), weekly: true, online: true, live: false, onlineUrl: 'http://x' }, now)
     expect(Object.keys(errors).sort()).toEqual(['date', 'onlineUrl', 'title', 'weekdays'])
     expect(validateClassForm({ ...valid, venue: ' ' }, now).venue).toBeTruthy()
   })
 })
 
 describe('publication', () => {
-  it('ne mélange jamais lieu et visio', () => {
-    const input = toPublishInput({ ...valid, online: true, onlineUrl: 'https://visio.test/a' }, undefined)
-    expect(input).toMatchObject({ venue: '', online_url: 'https://visio.test/a', content_snapshot: null })
+  it('ne mélange jamais lieu, lien du coach et live', () => {
+    const online = { ...valid, online: true, onlineUrl: 'https://visio.test/a' }
+    expect(toPublishInput({ ...online, live: false }, undefined)).toMatchObject({
+      venue: '',
+      online_url: 'https://visio.test/a',
+      live: false,
+      content_snapshot: null,
+    })
+    expect(toPublishInput(online, undefined)).toMatchObject({ online_url: null, live: true, guest_allowed: true })
+    // « Live » est le choix par défaut : sans effet pour un cours sur place.
+    expect(toPublishInput(valid, undefined)).toMatchObject({ venue: 'Studio Rivage', live: false })
+  })
+
+  it('limite un live à 50 places et n’en demande pas l’adresse', () => {
+    const live = { ...valid, venue: '', online: true, onlineUrl: '' }
+    expect(validateClassForm({ ...live, capacity: 50 }, now)).toEqual({})
+    expect(Object.keys(validateClassForm({ ...live, capacity: 51 }, now))).toEqual(['capacity'])
+    expect(validateClassForm({ ...live, capacity: 51, live: false, onlineUrl: 'https://visio.test/a' }, now)).toEqual({})
   })
 
   it('contrôle le lien de paiement et ne ferme l’accès qu’à une visio', () => {

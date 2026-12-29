@@ -113,6 +113,15 @@ export const ALLOWED_DOMAINS: readonly AllowedDomain[] = [
     inPrivacyPolicy: true,
   },
   {
+    pattern: 'rtc.live.cloudflare.com',
+    usage: 'data',
+    processor: 'Cloudflare',
+    purpose: 'Cours en direct : transport de l’image et du son (Cloudflare Realtime)',
+    surfaces: ['functions'],
+    privacyPolicyName: 'Cloudflare',
+    inPrivacyPolicy: true,
+  },
+  {
     pattern: 'api.stripe.com',
     usage: 'data',
     processor: 'Stripe',
@@ -313,6 +322,15 @@ export const ALLOWED_DOMAINS: readonly AllowedDomain[] = [
   },
 
   // --- Références sans appel réseau ------------------------------------------------------
+  {
+    pattern: 'developers.cloudflare.com',
+    usage: 'reference',
+    processor: null,
+    purpose: 'Documentation de Cloudflare Realtime citée en commentaire',
+    surfaces: ['functions'],
+    privacyPolicyName: null,
+    inPrivacyPolicy: false,
+  },
   {
     pattern: 'nhost.io',
     usage: 'reference',

@@ -1,0 +1,9 @@
+function:
+  name: group_class_live
+  schema: public
+configuration:
+  exposed_as: mutation
+# État d’un live. Sans compte : le lien personnel (jeton) donne accès à sa seule réservation.
+permissions:
+  - role: public
+  - role: user

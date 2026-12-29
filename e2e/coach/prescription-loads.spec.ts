@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+
 import { expect, test, type Page } from '@playwright/test'
 
 import { loginWithLocalCoachAccount, readLocalCoachTestAccount } from '../helpers/auth'
@@ -116,6 +118,22 @@ export async function mockPrescription(page: Page) {
 /** Prescription : le coach règle charges, répétitions et RPE, à partir des dernières charges du client. */
 test.describe('prescription — charges et répétitions', () => {
   test.skip(!coachAccount, 'Pas de compte coach dans .local/test-account.md')
+
+  // Garde-fou du build : des moteurs react-pdf inutiles en sont retirés (vite.config.ts).
+  test('exporte la séance en PDF', async ({ page }) => {
+    await mockCoachPortfolio(page)
+    await mockPrescription(page)
+    await loginWithLocalCoachAccount(page, coachAccount!)
+    await page.goto(`/coach/prescriptions/${PRESCRIPTION_ID}`)
+    const downloading = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Exporter PDF' }).click()
+    const download = await downloading
+    expect(download.suggestedFilename()).toMatch(/\.pdf$/)
+    const file = await readFile(await download.path())
+    expect(file.subarray(0, 5).toString('latin1')).toBe('%PDF-')
+    expect(file.toString('latin1')).toMatch(/\/Type \/Page\b/)
+    await expect(page.getByText('Export PDF impossible.')).toHaveCount(0)
+  })
 
   test('reprend les dernières charges, ajuste une série et enregistre', async ({ page }) => {
     await mockCoachPortfolio(page)

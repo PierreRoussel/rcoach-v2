@@ -33,6 +33,20 @@ export function checkInState(session: SessionTiming, now: number): 'early' | 'op
   return now <= endOf(session) + ATTENDANCE_CLOSES_MS ? 'open' : 'closed'
 }
 
+/** Live RCoach : la salle d'attente ouvre 15 min avant, et ferme quand le coach termine. */
+export const LIVE_OPENS_MS = 15 * 60_000
+export function canEnterLive(
+  session: SessionTiming & Pick<PublicSession, 'live' | 'live_on' | 'live_ended'>,
+  now: number,
+): boolean {
+  return (
+    session.live === true &&
+    !session.live_ended &&
+    now <= endOf(session) &&
+    (session.live_on === true || now >= startOf(session) - LIVE_OPENS_MS)
+  )
+}
+
 export function isLateCancel(booking: Pick<MyBooking, 'my_status' | 'free_cancel_until'>, now: number) {
   return booking.my_status === 'confirmed' && now > Date.parse(booking.free_cancel_until)
 }

@@ -6,6 +6,10 @@
     <!-- Caméra facultative (scan code-barres, photo) : ne pas exclure du Play Store
          les appareils sans caméra (Chromebook, certaines tablettes). -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- Cours en direct : micro, demandé seulement quand la personne l'ouvre. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Miroir des permissions du module :wear (embarquement wearApp / Push vers la montre). -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
