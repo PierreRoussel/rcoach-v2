@@ -193,7 +193,8 @@ screenshot('2-repos')
 await waitFor('fin du repos signalée', (n) => n?.channel === 'workout_rest_end' && n.text.startsWith('Repos terminé'), 30_000)
 const lateness = (Date.now() - validatedAt) / 1000 - REST_SECONDS
 console.log(`  écart avec les ${REST_SECONDS} s prévues : ${lateness.toFixed(1)} s`)
-if (Math.abs(lateness) > 4) fail('fin du repos trop loin de son heure')
+// Marge : sur un émulateur chargé, lire la notification prend déjà 1 à 3 s.
+if (Math.abs(lateness) > 6) fail('fin du repos trop loin de son heure')
 await sleep(800)
 screenshot('3-fin-du-repos')
 

@@ -170,6 +170,3 @@ jobs:
           name: captures-notification-api${{ matrix.api }}
           path: captures
           if-no-files-found: ignore
-      # TEMPORAIRE : captures lisibles depuis les logs, retiré avant merge.
-      - if: always() && matrix.api != '30'
-        run: for f in captures/*.png; do echo "BEGIN $f"; base64 -w 4000 "$f"; echo "END"; done
