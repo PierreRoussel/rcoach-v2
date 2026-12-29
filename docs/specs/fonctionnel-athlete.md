@@ -459,6 +459,7 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
   - Écrans : `/app/sport`, `/app/sport/live`, `/app/sport/past`, récap dans `/app/workouts/$workoutId`
   - Formats : `src/components/activity/formats/<format>/`, contrat dans `contract.ts`
   - Départ : un format qui fournit `Setup` ouvre l'écran « Préparer » (`/app/sport?sport=…`), prérempli avec le dernier réglage du sport sur l'appareil ; compte à rebours facultatif
+  - Libre (`formats/free/`) : un geste par sport. Escalade : cotation et résultat de chaque essai ; ski et surf : descentes et vagues ; golf : coups par trou ; sport ajouté à la main : compteur ; équitation : durée seule. Note privée dans `details.note`, jamais dans `workouts.notes`, lisible par les amis
   - Base : table `workout_activities`, liée à la séance et lisible par l'athlète seul ; ressenti dans `workout_feedback`
 - **Description** : 42 sports rangés en cinq formats (distance, WOD, cours, match, libre). Un même cadre chronomètre, met en pause, note le ressenti et garde la séance hors ligne. L'EMOM des séances de musculation n'est pas touché.
 - **Critères d'acceptation** :
@@ -467,3 +468,11 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
   - [x] Une seule séance à la fois, musculation comprise (e2e).
   - [x] Un ami ou un coach ne lit ni le détail ni le ressenti (`workout-activities-permissions.test.ts`, vérifié sur un vrai Hasura).
   - [x] Si la table n'est pas encore déployée, l'entrée reste cachée et rien d'autre ne change (e2e).
+
+#### Format « cours » (yoga, Pilates, barre, étirements, danse, step, aquagym)
+
+- Code : `src/components/activity/formats/class/` ; tests : `logic.test.ts`, `e2e/athlete/sport-class.spec.ts`
+- Pendant : un pétale toutes les 10 minutes, moments marqués et annulables, écran tamisé.
+- À la fin, tout est facultatif : style, six zones de 0 à 3, noms des moments, prof, lieu, ressorts, note. « Comme la dernière fois » ne remplace jamais ce qui est saisi.
+- Récap : fleur des zones, moments, régularité sur 30 jours, zone la moins travaillée (au moins trois cours notés sur les cinq derniers).
+- `details` version 2 ; la version 1 reste lue. Aucune question d'humeur, de douleur ou de grossesse.
