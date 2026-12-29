@@ -70,6 +70,11 @@ async function waitFor(step, predicate, timeoutMs = 15_000) {
 
 async function findOnScreen(label) {
   for (let attempt = 0; attempt < 12; attempt += 1) {
+    // Émulateur lent : le volet peut ignorer la première demande.
+    if (attempt > 0 && attempt % 3 === 0) {
+      shell('cmd statusbar expand-notifications')
+      await sleep(1_500)
+    }
     const xml = tryShell('uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; cat /sdcard/ui.xml')
     const nodes = xml.match(/<node [^>]*>/g) ?? []
     const node = nodes.find((n) => n.match(/ text="([^"]*)"/)?.[1].toLowerCase().includes(label.toLowerCase()))
@@ -222,6 +227,8 @@ await waitFor('dernière série', (n) => n?.title === 'Toutes les séries sont f
 await tap('Toutes les séries sont faites')
 await waitFor("retour dans l'app : notification retirée", (n) => n === null)
 assertNoCrash('aucun crash')
+// Relance à froid : la page de connexion se recharge une fois au démarrage.
+await sleep(8_000)
 const { eventsJson, opened } = await call('drain')
 const events = JSON.parse(eventsJson)
 const summary = events.map((e) => `${e.type}${e.exerciseId ? `:${e.exerciseId}${e.setIndex}` : ''}`).join(' ')
