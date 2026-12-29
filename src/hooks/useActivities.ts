@@ -85,7 +85,8 @@ const PREVIOUS_LIMIT = 20
 export function usePreviousActivities(activity: WorkoutActivity, startedAt: string) {
   const { nhost, isAuthenticated, user } = useAuth()
   const userId = user?.id
-  const label = activity.sport_label ?? ''
+  // Le nom ne distingue que les sports hors liste : celui d'un sport de la liste peut changer.
+  const label = activity.sport_key === 'other' ? (activity.sport_label ?? '') : null
   return useQuery({
     queryKey: ['workouts', 'activities', 'previous', userId, activity.sport_key, label, startedAt],
     enabled: isAuthenticated && Boolean(userId),
@@ -93,7 +94,7 @@ export function usePreviousActivities(activity: WorkoutActivity, startedAt: stri
       const data = await graphqlRequest<{ workout_activities: WorkoutActivity[] }>(
         nhost,
         LIST_PREVIOUS_ACTIVITIES,
-        { userId, sportKey: activity.sport_key, label, before: startedAt, limit: PREVIOUS_LIMIT },
+        { userId, sportKey: activity.sport_key, label: label === null ? {} : { _eq: label }, before: startedAt, limit: PREVIOUS_LIMIT },
       )
       return data.workout_activities
     },
