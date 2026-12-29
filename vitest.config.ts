@@ -11,6 +11,10 @@ export default defineConfig({
         __dirname,
         './packages/capacitor-health-connect/src/index.ts',
       ),
+      '@rcoach/capacitor-session-notification': path.resolve(
+        __dirname,
+        './packages/capacitor-session-notification/src/index.ts',
+      ),
       '@rcoach/capacitor-wear-bridge': path.resolve(
         __dirname,
         './packages/capacitor-wear-bridge/src/index.ts',
