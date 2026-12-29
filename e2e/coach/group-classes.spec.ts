@@ -58,6 +58,65 @@ test.describe('cours collectifs du coach', () => {
     expect(input.dates.length).toBeGreaterThan(1)
   })
 
+  test('publier un live : aucun lien à fournir, entrée sans compte par défaut', async ({ page }) => {
+    await mockCoachPortfolio(page)
+    let right = 'ok'
+    const calls = await mockGroupClasses(page, {
+      get_my_group_classes: () => ({ ...coachClasses([]), live_right: right }),
+      publish_group_class: () => ({ class_id: CLASS_ID, share_token: TOKEN }),
+    })
+    await loginWithLocalCoachAccount(page, account!)
+    await page.goto('/coach/classes/new')
+    await page.locator('#class-title').fill('Cardio en direct')
+    await page.locator('#class-date').fill(new Intl.DateTimeFormat('en-CA').format(eveningIn(3)))
+    await page.getByRole('radio', { name: 'En ligne' }).click()
+    await expect(page.getByRole('radio', { name: /Live dans RCoach/ })).toBeChecked()
+    await expect(page.locator('#class-online-url')).toHaveCount(0)
+    await page.getByRole('button', { name: /^Réglages/ }).click()
+    await expect(page.getByRole('switch', { name: 'Entrée sans compte' })).toBeChecked()
+    await expectNoAxeViolations(page)
+    const review = page.getByRole('button', { name: 'Vérifier la date' })
+    if (await review.isVisible()) await review.click()
+    await page.getByRole('button', { name: 'Publier le cours' }).filter({ visible: true }).click()
+    await expect(page.getByText(/sans compte à créer/)).toBeVisible()
+    const input = calls.find((call) => call.name === 'publish_group_class')!.variables.p_input as PublishInput
+    expect(input).toMatchObject({ live: true, guest_allowed: true, online_url: null, venue: '' })
+
+    // Pas encore ouvert : seul le lien du coach existe, comme avant.
+    right = 'not_ready'
+    await page.goto('/coach/classes/new')
+    await page.getByRole('radio', { name: 'En ligne' }).click()
+    await expect(page.locator('#class-online-url')).toBeVisible()
+    await expect(page.getByRole('radio', { name: /Live dans RCoach/ })).toHaveCount(0)
+  })
+
+  test('live du jour : préparer depuis la séance, invité signalé, bilan ensuite', async ({ page }) => {
+    const live = { live: true, online_url: 'https://rcoach.fr/live/x', venue: '', venue_address: '', confirmed: 2 }
+    let base = coachSession(1, startedAgo(5), live)
+    const detail = () => {
+      const value = sessionDetail(base, [{ name: 'Inès' }, { name: 'Marc' }])
+      value.attendees[1].guest = true
+      return value
+    }
+    await mockCoachPortfolio(page)
+    await mockGroupClasses(page, {
+      get_my_group_classes: () => coachClasses([base]),
+      list_group_class_attendees: detail,
+    })
+    await loginWithLocalCoachAccount(page, account!)
+    await page.goto(`/coach/classes/sessions/${base.id}`)
+    await expect(page.getByRole('link', { name: 'Préparer le live' }).filter({ visible: true })).toHaveAttribute(
+      'href',
+      `/live/${base.id}`,
+    )
+    await expect(page.getByRole('listitem').filter({ hasText: 'Marc' })).toContainText('Invité')
+    await expectNoAxeViolations(page)
+    const now = new Date().toISOString()
+    base = coachSession(1, startedAgo(5), { ...live, live_started_at: now, live_ended_at: now })
+    await page.reload()
+    await expect(page.getByRole('link', { name: 'Voir le bilan' }).filter({ visible: true })).toBeVisible()
+  })
+
   test('séance : inscrits, changement annoncé, annulation avec motif', async ({ page }) => {
     const base = coachSession(1, eveningIn(3), { confirmed: 2, waitlisted: 1, capacity: 2 })
     await mockCoachPortfolio(page)
