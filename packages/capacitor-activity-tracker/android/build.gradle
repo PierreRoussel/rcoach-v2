@@ -34,6 +34,9 @@ repositories {
 
 dependencies {
     implementation project(':capacitor-android')
+    // Écrit la course sur la montre quand la WebView dort.
+    implementation project(':rcoach-capacitor-wear-bridge')
+    implementation 'com.google.android.gms:play-services-wearable:20.0.1'
     // Type d'activité exposé par Capacitor.
     implementation "androidx.appcompat:appcompat:$rootProject.ext.androidxAppCompatVersion"
     testImplementation "junit:junit:$rootProject.ext.junitVersion"

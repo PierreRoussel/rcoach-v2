@@ -54,8 +54,15 @@ class TrackerSession(val config: TrackerConfig, private val write: (String) -> U
     private var stepMeters = 0.0
     private var goalReached = false
 
+    /** Terminée depuis la montre ; l'app l'enregistrera à son retour. */
+    var finished = false
+        private set
+
     val paused get() = !track.running
     val step get() = config.steps.getOrNull(stepIndex)
+
+    /** Temps actif (s) où finit l'étape chronométrée en cours. */
+    val stepEndsAt get() = step?.seconds?.let { stepActive + it }
 
     /** Séance reprise après un arrêt de l'app : rien ne vibre pour ce qui est déjà passé. */
     fun restore(lines: Sequence<String>, now: Long) {
@@ -70,7 +77,7 @@ class TrackerSession(val config: TrackerConfig, private val write: (String) -> U
 
     /** `origin` : « n » quand le geste vient de la notification, à rejouer dans l'app. */
     fun setPaused(paused: Boolean, at: Long, origin: String = "") {
-        if (paused == this.paused) return
+        if (paused == this.paused || (finished && !paused)) return
         log((if (paused) "P,$at" else "R,$at") + if (origin.isEmpty()) "" else ",$origin")
     }
 
@@ -79,6 +86,27 @@ class TrackerSession(val config: TrackerConfig, private val write: (String) -> U
         stepIndex = index
         stepActive = startedAt
         stepMeters = track.meters
+    }
+
+    /** Appui sur la montre. Pause et reprise reviennent dans l'app par le fichier, comme une étape finie. */
+    fun command(action: String, at: Long) {
+        when (action) {
+            "pause" -> setPaused(true, at, "n")
+            "resume" -> setPaused(false, at, "n")
+            "finish" -> {
+                setPaused(true, at, "n")
+                finished = true
+            }
+            "step" -> {
+                val active = track.active(at)
+                // Un double appui ne passe qu'une étape.
+                if (paused || step == null || active - stepActive < DOUBLE_TAP_SECONDS) return
+                write("E,$at")
+                stepActive = active
+                stepMeters = track.meters
+                stepIndex += 1
+            }
+        }
     }
 
     fun fix(at: Long, lat: Double, lng: Double, accuracy: Float): Set<Cue> {
@@ -113,6 +141,10 @@ class TrackerSession(val config: TrackerConfig, private val write: (String) -> U
             cues.add(Cue.GOAL)
         }
         return cues
+    }
+
+    companion object {
+        private const val DOUBLE_TAP_SECONDS = 2
     }
 
     private fun goalIsReached(now: Long): Boolean =

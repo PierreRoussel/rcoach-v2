@@ -7,6 +7,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.json.JSONObject
 
 class TrackTest {
     private val config = TrackerConfig("s-1", "Course", 8.4, false, null, null, emptyList())
@@ -86,6 +87,42 @@ class TrackTest {
         assertTrue(second.tick(302_000).isEmpty())
         files.clear()
         assertFalse(files.exists("s-1"))
+    }
+
+    @Test
+    fun `montre la course au poignet et suit ses appuis`() {
+        val written = mutableListOf<String>()
+        val steps = listOf(TrackerStep("Vite 1 sur 2", null, 400), TrackerStep("Récup", 60, null))
+        val session = TrackerSession(config.copy(steps = steps)) { written.add(it) }
+        session.setPaused(false, 0)
+        session.run(1..20)
+        fun shown(now: Long) = JSONObject(WatchSnapshot.build(session, now)).also { assertTrue(it.isNull("sessionId")) }.getJSONObject("activity")
+        assertEquals("Vite 1 sur 2", shown(20_000).getString("label"))
+        assertEquals("step", shown(20_000).getJSONArray("actions").getJSONObject(0).getString("id"))
+
+        session.command("step", 20_500)
+        session.command("step", 21_000)
+        assertEquals("Récup", shown(21_000).getString("label"))
+        assertEquals(80_500, shown(21_000).getLong("countdownEndMs"))
+        session.command("pause", 30_000)
+        assertTrue(shown(40_000).isNull("runningSinceMs"))
+        assertEquals(30_000, shown(40_000).getLong("elapsedMs"))
+        session.command("finish", 50_000)
+        session.setPaused(false, 60_000, "n")
+        assertTrue(shown(60_000).getBoolean("finished"))
+        assertEquals(listOf("E,20500", "P,30000,n"), written.filterNot { it.startsWith("F") || it.startsWith("R") })
+    }
+
+    @Test
+    fun `affiche distance et allure sans changer a chaque seconde`() {
+        val session = TrackerSession(config) {}
+        session.setPaused(false, 0)
+        session.run(1..300)
+        val activity = JSONObject(WatchSnapshot.build(session, 300_000)).getJSONObject("activity")
+        assertEquals("1,15 km", activity.getString("value"))
+        assertEquals("4:10 /km", activity.getString("label"))
+        assertEquals("Km 1 en 4:11", activity.getString("detail"))
+        assertEquals(WatchSnapshot.build(session, 300_000), WatchSnapshot.build(session, 301_000))
     }
 
     @Test(expected = IllegalArgumentException::class)
