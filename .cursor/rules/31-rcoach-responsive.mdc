@@ -32,7 +32,7 @@ Breakpoints Tailwind par défaut (`md` = 768 = `useIsMobile()`). Largeurs de ré
 **Ergonomie du pouce**
 - Action principale dans la zone du pouce : CTA pill ancrée en bas (au-dessus de la nav / dock), pas en haut d'écran.
 - Actions contextuelles et choix → **bottom sheet** (`Drawer` vaul) plutôt que modale centrée ou menu déroulant ; poignée + fermeture par glissement **et** bouton.
-- Navigation principale dans `AppBottomNav` ; pas de menu hamburger.
+- Navigation principale dans `AppBottomNav` ; pas de menu hamburger (seule exception : le menu d'options de la séance en cours).
 
 **Saisie**
 - Champs ≥ 16 px de police (pas de zoom iOS) ; bon clavier : `inputMode` (`decimal`, `numeric`), `type`, `autoComplete`, `enterKeyHint`.

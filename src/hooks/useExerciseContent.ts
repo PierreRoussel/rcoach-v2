@@ -1,4 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
 
 import { GET_EXERCISE_CONTENT } from '@/lib/graphql/operations'
 import { graphqlRequest } from '@/lib/graphql/request'
@@ -23,6 +24,31 @@ export type ExerciseContent = {
   content_source: string | null
 }
 
+type Nhost = ReturnType<typeof useAuth>['nhost']
+
+async function fetchExerciseContent(nhost: Nhost, exerciseId: string | undefined) {
+  const data = await graphqlRequest<{ exercises_by_pk: ExerciseContent | null }>(nhost, GET_EXERCISE_CONTENT, { id: exerciseId })
+  return data.exercises_by_pk
+}
+
+/** Charge d'avance les textes de la séance : le réseau manque souvent en salle. */
+export function usePrefetchExerciseContents(exerciseIds: readonly string[]) {
+  const { nhost, isAuthenticated } = useAuth()
+  const queryClient = useQueryClient()
+  const ids = [...new Set(exerciseIds)].join(',')
+
+  useEffect(() => {
+    if (!isAuthenticated || !ids) return
+    for (const id of ids.split(',')) {
+      void queryClient.prefetchQuery({
+        queryKey: ['exercise-content', id],
+        staleTime: 5 * 60_000,
+        queryFn: () => fetchExerciseContent(nhost, id),
+      })
+    }
+  }, [ids, isAuthenticated, nhost, queryClient])
+}
+
 export function useExerciseContent(exerciseId: string | undefined, enabled = true) {
   const { nhost, isAuthenticated } = useAuth()
 
@@ -32,14 +58,6 @@ export function useExerciseContent(exerciseId: string | undefined, enabled = tru
     staleTime: 5 * 60_000,
     refetchInterval: (query) =>
       query.state.data?.content_status === 'pending' ? 3_000 : false,
-    queryFn: async (): Promise<ExerciseContent | null> => {
-      const data = await graphqlRequest<{ exercises_by_pk: ExerciseContent | null }>(
-        nhost,
-        GET_EXERCISE_CONTENT,
-        { id: exerciseId },
-      )
-
-      return data.exercises_by_pk
-    },
+    queryFn: () => fetchExerciseContent(nhost, exerciseId),
   })
 }
