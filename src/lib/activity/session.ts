@@ -37,6 +37,12 @@ export function activeSeconds(events: ActivityEvent[], now: number): number {
   return Math.min(MAX_ACTIVITY_SECONDS, Math.floor(activeMs(events, now) / 1_000))
 }
 
+/** Secondes avant le départ. Une horloge reculée après coup ne relance pas le décompte. */
+export function startsInSeconds(draft: Pick<ActivityDraft, 'events' | 'countdownSeconds'>, now: number): number {
+  const left = Math.ceil((activityStartedAt(draft.events) - now) / 1_000)
+  return left > 0 && left <= (draft.countdownSeconds ?? 0) ? left : 0
+}
+
 export type ActivityMark = {
   kind: string
   value: unknown

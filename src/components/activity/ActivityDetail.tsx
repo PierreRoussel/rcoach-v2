@@ -20,6 +20,9 @@ export function ActivityDetail({ workout, activity }: { workout: WorkoutDetail; 
   const stats = [
     { label: 'Durée', value: formatActivityDuration(activity.moving_seconds) },
     ...(format.stats?.(activity) ?? []),
+    ...(format.Headline && effort !== null
+      ? [{ label: 'Effort', value: effort.toLocaleString('fr-FR', { minimumFractionDigits: 1 }) }]
+      : []),
   ]
 
   return (
@@ -35,7 +38,13 @@ export function ActivityDetail({ workout, activity }: { workout: WorkoutDetail; 
       </div>
 
       <div className="grid min-h-[230px] place-items-center">
-        {effort === null ? <ActivityImprint activity={activity} size={200} /> : <EffortRing score={effort} />}
+        {format.Headline ? (
+          <format.Headline activity={activity} previous={previous} />
+        ) : effort === null ? (
+          <ActivityImprint activity={activity} size={200} />
+        ) : (
+          <EffortRing score={effort} />
+        )}
       </div>
 
       <dl className="flex rounded-[20px] bg-surface px-2 py-4 text-center">

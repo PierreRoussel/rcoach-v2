@@ -19,6 +19,9 @@ export type ActivityEntry = 'live' | 'manual'
 /** Valeurs saisies en plus du chrono (distance…). Clés choisies par le format. */
 export type ActivityFields = Record<string, unknown>
 
+/** Réglages choisis avant de démarrer (durée du WOD, objectif…). Clés choisies par le format. */
+export type ActivitySetup = Record<string, unknown>
+
 export type ActivityDraft = {
   id: 'current'
   userId?: string
@@ -28,8 +31,9 @@ export type ActivityDraft = {
   sportLabel: string
   format: ActivityFormat
   events: ActivityEvent[]
-  /** Réglages choisis avant de démarrer (durée du WOD, objectif…), propres au format. */
-  setup?: Record<string, unknown>
+  setup?: ActivitySetup
+  /** Compte à rebours : le premier événement est alors daté de la fin du décompte. */
+  countdownSeconds?: number
   fields: ActivityFields
   perceivedEffort: number | null
 }
