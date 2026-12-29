@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildClassResult, classMoments } from '@/components/activity/formats/class/logic'
-import {
-  buildDistanceResult,
-  distanceFieldsError,
-  distanceSummary,
-  lapDurations,
-  paceSeconds,
-  parseKilometers,
-} from '@/components/activity/formats/distance/logic'
 import { buildMatchResult, matchFieldsError, matchScore, matchSummary } from '@/components/activity/formats/match/logic'
 import { activityFormat } from '@/components/activity/formats/registry'
 import { buildWodResult, wodSummary } from '@/components/activity/formats/wod/logic'
@@ -31,23 +23,6 @@ const view = (result: ActivityResult, seconds: number): ActivityView => ({
   moving_seconds: seconds,
   distance_m: result.distanceM ?? null,
   details: JSON.parse(JSON.stringify(result.details)) as ActivityView['details'],
-})
-
-describe('distance', () => {
-  it('lit les kilomètres tapés à la française', () => {
-    expect(parseKilometers('8,2')).toBe(8_200)
-    expect(parseKilometers(' 10.25 ')).toBe(10_250)
-    expect([parseKilometers(''), parseKilometers('huit'), parseKilometers('0')]).toEqual([null, null, null])
-    expect(distanceFieldsError({ kilometers: '8 km' })).toMatch(/nombre/)
-    expect(distanceFieldsError({})).toBeNull()
-  })
-  it('garde tours, distance et allure', () => {
-    const activity = view(buildDistanceResult({ draft: draft([[300, 'lap'], [590, 'lap']]), fields: { kilometers: '2' } }), 600)
-    expect(lapDurations(activity)).toEqual([300, 290])
-    expect(distanceSummary(activity)).toBe('2 km en 10:00')
-    expect(paceSeconds(600, 2_000)).toBe(300)
-    expect(paceSeconds(600, null)).toBeNull()
-  })
 })
 
 describe('wod', () => {

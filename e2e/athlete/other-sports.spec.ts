@@ -102,6 +102,7 @@ test.describe('suivi des autres sports', () => {
     await expectNoAxeViolations(page)
     await page.getByRole('searchbox', { name: 'Chercher un sport' }).fill('footing')
     await page.getByRole('button', { name: 'Course', exact: true }).click()
+    await page.getByRole('button', { name: 'Démarrer' }).click()
 
     const live = page.getByTestId('activity-live')
     await expect(live.getByText('0:02')).toBeVisible()
