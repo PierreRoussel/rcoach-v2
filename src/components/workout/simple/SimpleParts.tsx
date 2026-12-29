@@ -212,7 +212,7 @@ export function PanelButton({ round, className, ...props }: React.ComponentProps
       type="button"
       className={cn(
         'flex h-14 items-center justify-center gap-2 rounded-full font-bold disabled:opacity-60',
-        round ? 'simple-track w-16 shrink-0 text-[15px] tabular-nums' : 'simple-panel-action flex-1 text-base',
+        round ? 'simple-panel-round w-16 shrink-0 text-[15px] tabular-nums' : 'simple-panel-action flex-1 text-base',
         press, focusRing, className,
       )}
       {...props}

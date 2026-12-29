@@ -89,6 +89,10 @@
   color: var(--bg);
 }
 
+.simple-panel-round {
+  background: color-mix(in srgb, var(--text) 22%, transparent);
+}
+
 .simple-panel-action {
   background: var(--bg);
   color: var(--text);
