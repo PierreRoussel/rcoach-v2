@@ -35,6 +35,7 @@ import { GlobalConfirmDialog } from '@/components/ui/GlobalConfirmDialog'
 import { PendingWorkoutSyncBanner } from '@/components/workout/PendingWorkoutSyncBanner'
 import { recoverSavingDraft } from '@/lib/workout/finished-draft-sync'
 import { useAuth } from '@/lib/nhost/AuthProvider'
+import { useActivityStore } from '@/lib/activity/activity-store'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 import { startSessionNotification } from '@/lib/workout/session-notification'
 import { describeResumedWorkout } from '@/lib/workout/resumed-workout-message'
@@ -64,6 +65,11 @@ export const Route = createFileRoute('/app')({
 
 const APP_MAIN_ID = 'app-main'
 
+// Chargé seulement pendant une séance : tient l'entrée de l'app sous son budget.
+const ActivityResumeFab = lazy(() =>
+  import('@/components/activity/ActivityResume').then((module) => ({ default: module.ActivityResumeFab })),
+)
+
 function AppLayout() {
   const { nhost, user } = useAuth()
   const queryClient = useQueryClient()
@@ -79,6 +85,9 @@ function AppLayout() {
   const isProfile = pathname.startsWith('/app/profile')
   const isSocialHome = isSocialHomePath(pathname)
   const isActiveWorkout = pathname.startsWith('/app/workout/active')
+  // Autres sports : écrans pleins, sans en-tête ni barre de navigation.
+  const isSport = /^\/app\/sport(\/|$)/.test(pathname)
+  const hasActivity = useActivityStore((state) => state.draft !== null)
   const isCatalogue = pathname.startsWith('/app/catalogue')
   // Fiche séance du catalogue : barre d'actions en bas à la place de la navigation.
   const isCatalogueDetail = /^\/app\/catalogue\/[^/]+\/?$/.test(pathname)
@@ -91,8 +100,9 @@ function AppLayout() {
     isProfile ||
     isSocialHome ||
     isCatalogue ||
+    isSport ||
     isActiveWorkout
-  const hideBottomNav = isActiveWorkout || isCatalogueDetail
+  const hideBottomNav = isActiveWorkout || isSport || isCatalogueDetail
   const mainRef = useRef<HTMLElement>(null)
   useFocusMainOnNavigation(mainRef)
 
@@ -102,6 +112,7 @@ function AppLayout() {
   useRefreshFriendMotivationsOnAppResume()
 
   useEffect(() => {
+    void useActivityStore.getState().hydrate()
     void hydrate().then(async (restored) => {
       // Android : rejoue d'abord ce qui a été fait depuis la notification, app fermée.
       await startSessionNotification({
@@ -181,11 +192,12 @@ function AppLayout() {
               className={cn(
                 'flex-1 px-5 pb-[100px] pt-5',
                 isActiveWorkout && 'pb-6',
+                isSport && 'flex flex-col pb-6',
                 isHome && 'pt-5',
               )}
             >
               {isSessions ? <CatalogImportToastEffect /> : null}
-              {!isActiveWorkout ? <PendingWorkoutSyncBanner /> : null}
+              {!isActiveWorkout && !isSport ? <PendingWorkoutSyncBanner /> : null}
               <GlobalConfirmDialog />
       <PendingMarkerErase />
       {Capacitor.isNativePlatform() ? (
@@ -198,7 +210,12 @@ function AppLayout() {
 
             {/* Hors écran séance : le repos continue (décompte, bips et vibration de fin). */}
             {!isActiveWorkout ? <ActiveWorkoutTimerDrivers /> : null}
-            {!isActiveWorkout ? <ActiveWorkoutResumeFab /> : null}
+            {!isActiveWorkout && !isSport ? <ActiveWorkoutResumeFab /> : null}
+            {hasActivity ? (
+              <Suspense fallback={null}>
+                <ActivityResumeFab />
+              </Suspense>
+            ) : null}
             {!hideBottomNav ? <AppBottomNav /> : null}
             <GoalStepRecapAnnouncer />
             <MetabolismInsightAnnouncer />

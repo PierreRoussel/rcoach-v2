@@ -36,6 +36,20 @@ object_relationships:
         table:
           name: workout_adjustments
           schema: public
+  - name: activity
+    using:
+      foreign_key_constraint_on:
+        column: workout_id
+        table:
+          name: workout_activities
+          schema: public
+  - name: feedback
+    using:
+      foreign_key_constraint_on:
+        column: workout_id
+        table:
+          name: workout_feedback
+          schema: public
 array_relationships:
   - name: workout_exercises
     using:

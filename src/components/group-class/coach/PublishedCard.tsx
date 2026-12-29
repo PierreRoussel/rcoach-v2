@@ -3,17 +3,21 @@ import { Check, Copy, ExternalLink, Share2 } from 'lucide-react'
 import { useState } from 'react'
 
 import { StatusHero } from '@/components/group-class/class-ui'
+import { CoachInviteButton } from '@/components/group-class/coach/CoachInviteButton'
 import { Button } from '@/components/ui/button'
+import { useCoachGroupClass } from '@/hooks/useCoachGroupClasses'
 import { useShareClassLink } from '@/hooks/useShareClassLink'
 import { groupClassUrl, shortUrl } from '@/lib/group-class/urls'
 
 export function PublishedCard({
+  classId,
   title,
   token,
   summary,
   clientsOnly,
   guests,
 }: {
+  classId: string
   title: string
   token: string
   summary: string
@@ -24,6 +28,9 @@ export function PublishedCard({
   const [copied, setCopied] = useState(false)
   const share = useShareClassLink()
   const url = groupClassUrl(token)
+  // L'invitation porte sur la première date : elle apparaît dès que le cours publié est relu.
+  const sessions = useCoachGroupClass(classId).data?.sessions ?? []
+  const first = [...sessions].sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0]
 
   async function copy() {
     try {
@@ -75,6 +82,7 @@ export function PublishedCard({
         <Share2 className="size-5" aria-hidden />
         Partager le lien
       </Button>
+      {first ? <CoachInviteButton session={first} title={title} token={token} /> : null}
       <Button variant="tonal" asChild>
         <Link to="/cours/$token" params={{ token }}>
           <ExternalLink className="size-[18px]" aria-hidden />

@@ -1,12 +1,16 @@
 import { Link } from '@tanstack/react-router'
 import { Dumbbell } from 'lucide-react'
 
+import { ActivityImprint } from '@/components/activity/ActivityImprint'
+import { activityFormat } from '@/components/activity/formats/registry'
 import { WorkoutDetailMenu } from '@/components/workout/WorkoutDetailMenu'
 import { WorkoutSummaryHeader } from '@/components/workout/WorkoutSummaryHeader'
+import type { WorkoutActivity } from '@/lib/activity/types'
 import type { Profile, WorkoutSummary } from '@/lib/graphql/operations'
 import { countWorkoutRecordSets } from '@/lib/stats/personal-records'
 import {
   computeWorkoutVolume,
+  formatWorkoutDateTime,
   formatWorkoutDuration,
 } from '@/lib/stats/workout-metrics'
 import { countWorkoutSets } from '@/hooks/useWorkouts'
@@ -22,6 +26,8 @@ type WorkoutHistoryCardProps = {
   allWorkouts?: WorkoutSummary[]
   /** Pleine largeur dans une liste (sans bordure interne). */
   variant?: 'standalone' | 'embedded'
+  /** Autre sport : son empreinte et son résumé remplacent les exercices. */
+  activity?: WorkoutActivity
   readOnly?: boolean
   onPress?: () => void
   className?: string
@@ -48,6 +54,7 @@ export function WorkoutHistoryCard({
   profile,
   allWorkouts = [],
   variant = 'standalone',
+  activity,
   readOnly = false,
   onPress,
   className,
@@ -62,7 +69,16 @@ export function WorkoutHistoryCard({
     workout.workout_exercises.map((entry) => ({ exerciseId: entry.exercise?.id })),
   )
 
-  const body = (
+  const body = activity ? (
+    <div className="flex items-center gap-4" data-testid="activity-history-card">
+      <ActivityImprint activity={activity} size={56} />
+      <div className="min-w-0">
+        <p className="text-lg font-bold [overflow-wrap:anywhere]">{workout.title}</p>
+        <p className="text-sm text-foreground">{activityFormat(activity.format).summary(activity)}</p>
+        <p className="text-xs tabular-nums text-text2">{formatWorkoutDateTime(workout.started_at)}</p>
+      </div>
+    </div>
+  ) : (
     <>
       <WorkoutSummaryHeader
         displayName={displayName}
@@ -133,7 +149,7 @@ export function WorkoutHistoryCard({
     >
       {!readOnly ? (
         <div className="absolute right-4 top-4 z-10">
-          <WorkoutDetailMenu workout={workout} compact />
+          <WorkoutDetailMenu workout={workout} activity={Boolean(activity)} compact />
         </div>
       ) : null}
 

@@ -11,6 +11,7 @@ import {
   CoachClassPage,
 } from '@/components/group-class/coach/coach-page'
 import { SegmentedChoice } from '@/components/group-class/SegmentedChoice'
+import { CoachInviteButton } from '@/components/group-class/coach/CoachInviteButton'
 import { OccupancyBar } from '@/components/group-class/coach/OccupancyBar'
 import {
   FoldedPeople,
@@ -184,6 +185,9 @@ function Session({ session }: { session: CoachSessionDetail }) {
             </div>
             <OccupancyBar taken={session.confirmed} seats={session.capacity} />
           </div>
+          {started || session.archived ? null : (
+            <CoachInviteButton session={session} title={session.title} token={session.share_token} />
+          )}
           {over ? null : (
             <div className="grid auto-cols-fr grid-flow-col gap-2.5">
               {started ? null : (

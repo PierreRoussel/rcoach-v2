@@ -1,3 +1,4 @@
+import { useActivityStore } from '@/lib/activity/activity-store'
 import { requestConfirm } from '@/lib/ui/confirm-store'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 
@@ -7,6 +8,7 @@ export const REPLACE_ACTIVE_WORKOUT_MESSAGE =
 /**
  * Garde avant de démarrer une séance (plan coach, prescription, séance planifiée) :
  * sans elle, `startWorkoutFrom*` écrase silencieusement la séance en cours.
+ * Couvre la musculation et les autres sports : une seule séance à la fois.
  * Retourne `false` si l'utilisateur refuse ; sinon annule la séance en cours.
  */
 export async function confirmReplaceActiveWorkout(
@@ -21,9 +23,11 @@ export async function confirmReplaceActiveWorkout(
     }),
 ): Promise<boolean> {
   const { startedAt, cancelWorkout } = useActiveWorkoutStore.getState()
-  if (!startedAt) return true
+  const activity = useActivityStore.getState()
+  if (!startedAt && !activity.draft) return true
   if (!(await confirm(REPLACE_ACTIVE_WORKOUT_MESSAGE))) return false
-  await cancelWorkout()
+  if (startedAt) await cancelWorkout()
+  if (activity.draft) await activity.discard()
   return true
 }
 
@@ -41,6 +45,6 @@ export async function confirmSignOutWithActiveWorkout(
       destructive: true,
     }),
 ): Promise<boolean> {
-  if (!useActiveWorkoutStore.getState().startedAt) return true
+  if (!useActiveWorkoutStore.getState().startedAt && !useActivityStore.getState().draft) return true
   return Boolean(await confirm(SIGN_OUT_ACTIVE_WORKOUT_MESSAGE))
 }

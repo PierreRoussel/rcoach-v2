@@ -3,6 +3,7 @@ import { ArrowLeft, BarChart2, Dumbbell } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { z } from 'zod'
 
+import { ActivityDetail } from '@/components/activity/ActivityDetail'
 import {
   ExerciseStatsDrawer,
   type ExerciseStatsDrawerTarget,
@@ -22,6 +23,7 @@ import { WorkoutRecordsDrawer } from '@/components/workout/WorkoutRecordsDrawer'
 import { WorkoutSummaryHeader } from '@/components/workout/WorkoutSummaryHeader'
 import { ListSkeleton, Pill } from '@/design-system'
 import { DisplayExercise } from '@/components/workout/DisplayExerciseName'
+import { useWorkoutActivities } from '@/hooks/useActivities'
 import { useGroupClassWorkout } from '@/hooks/useGroupClassBookings'
 import { useMyProfile } from '@/hooks/useProfile'
 import { useRecordHistory } from '@/hooks/useRecordHistory'
@@ -48,6 +50,8 @@ export const Route = createFileRoute('/app/workouts/$workoutId')({
   component: WorkoutDetailPage,
 })
 
+const NO_WORKOUT: string[] = []
+
 function WorkoutDetailPage() {
   const { workoutId } = Route.useParams()
   const { recap } = Route.useSearch()
@@ -57,6 +61,12 @@ function WorkoutDetailPage() {
   const { data: recentWorkouts } = useMyWorkouts()
   // Repli sur les 100 dernières séances si l'historique complet n'est pas lisible.
   const allWorkouts = useRecordHistory(workout) ?? recentWorkouts
+  // Une séance de musculation a toujours des exercices : pas de lecture en plus pour elle.
+  const maybeActivity = workout?.workout_exercises.length === 0
+  const { byWorkout: activities, isLoading: activityLoading } = useWorkoutActivities(
+    maybeActivity ? [workoutId] : NO_WORKOUT,
+  )
+  const activity = maybeActivity ? activities.get(workoutId) : undefined
   const classWorkout = useGroupClassWorkout(workoutId)
   const [recordsDrawerOpen, setRecordsDrawerOpen] = useState(false)
   const [statsExercise, setStatsExercise] = useState<ExerciseStatsDrawerTarget | null>(null)
@@ -66,7 +76,7 @@ function WorkoutDetailPage() {
     [workout, allWorkouts],
   )
 
-  if (isLoading) {
+  if (isLoading || activityLoading) {
     return <ListSkeleton rows={3} label="Chargement de la séance" />
   }
 
@@ -91,6 +101,9 @@ function WorkoutDetailPage() {
         </Link>
       </Button>
 
+      {activity ? (
+        <ActivityDetail workout={workout} activity={activity} />
+      ) : (
       <WorkoutSummaryHeader
         displayName={profile?.display_name ?? 'Athlète'}
         avatarUrl={profile?.avatar_url ?? null}
@@ -103,6 +116,7 @@ function WorkoutDetailPage() {
         onRecordsClick={() => setRecordsDrawerOpen(true)}
         actions={<WorkoutDetailMenu workout={workout} />}
       />
+      )}
 
       <StoredWorkoutRecapScreen
         open={recap === 1}
@@ -158,6 +172,7 @@ function WorkoutDetailPage() {
         </Card>
       ) : null}
 
+      {activity ? null : (
       <Card>
         <CardHeader>
           <CardTitle className="font-display font-bold">Exercices</CardTitle>
@@ -231,6 +246,7 @@ function WorkoutDetailPage() {
           })}
         </CardContent>
       </Card>
+      )}
     </div>
   )
 }

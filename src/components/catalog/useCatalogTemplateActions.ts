@@ -15,6 +15,7 @@ import {
 import type { CatalogSessionTemplateView } from '@/lib/catalog/session-templates'
 import type { WorkoutTemplate } from '@/lib/graphql/operations'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
+import { confirmReplaceActiveWorkout } from '@/lib/workout/replace-active-workout'
 import { DEFAULT_EMOM_COUNTDOWN_SECONDS } from '@/lib/workout/emom-store'
 import { templateExercisesToActive } from '@/lib/workout/template-mapper'
 import { describeActionError } from '@/lib/ui/query-error'
@@ -61,6 +62,7 @@ export function useCatalogTemplateActions() {
     if (abandonCurrent) {
       await cancelWorkout()
     }
+    if (!(await confirmReplaceActiveWorkout())) return
     const draft = templateToDraft(source)
     await startWorkoutFromTemplate(
       title,

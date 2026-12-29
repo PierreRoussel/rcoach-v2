@@ -438,3 +438,20 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
   - [x] Heures réelles conservées, aucune série validée deux fois (`session-notification.test.ts`, `e2e/athlete/session-notification.spec.ts`).
   - [ ] Testé sur un vrai téléphone, écran verrouillé, avec un repos de plus de 3 minutes.
 - **Limites** : EMOM et séance vide sans bouton (texte seul). Pas d'équivalent dans la version web.
+
+### SPEC-ATH-032 — Suivi de tous les sports, base commune
+
+- **Priorité** : P1 | **Statut** : base faite ; chaque format s'approfondit à part
+  - Calcul : `src/lib/activity/` (journal horodaté, effort, enregistrement) ; brouillon : table Dexie `activityDraft`
+  - Écrans : `/app/sport`, `/app/sport/live`, `/app/sport/past`, récap dans `/app/workouts/$workoutId`
+  - Formats : `src/components/activity/formats/<format>/`, contrat dans `contract.ts`
+  - Départ : un format qui fournit `Setup` ouvre l'écran « Préparer » (`/app/sport?sport=…`), prérempli avec le dernier réglage du sport sur l'appareil ; compte à rebours facultatif
+  - Libre (`formats/free/`) : un geste par sport. Escalade : cotation et résultat de chaque essai ; ski et surf : descentes et vagues ; golf : coups par trou ; sport ajouté à la main : compteur ; équitation : durée seule. Note privée dans `details.note`, jamais dans `workouts.notes`, lisible par les amis
+  - Base : table `workout_activities`, liée à la séance et lisible par l'athlète seul ; ressenti dans `workout_feedback`
+- **Description** : 42 sports rangés en cinq formats (distance, WOD, cours, match, libre). Un même cadre chronomètre, met en pause, note le ressenti et garde la séance hors ligne. L'EMOM des séances de musculation n'est pas touché.
+- **Critères d'acceptation** :
+  - [x] Une séance survit à la fermeture de l'app, pauses déduites (`session.test.ts`, `e2e/athlete/other-sports.spec.ts`).
+  - [x] Terminée sans réseau, elle est envoyée une seule fois au retour (e2e).
+  - [x] Une seule séance à la fois, musculation comprise (e2e).
+  - [x] Un ami ou un coach ne lit ni le détail ni le ressenti (`workout-activities-permissions.test.ts`, vérifié sur un vrai Hasura).
+  - [x] Si la table n'est pas encore déployée, l'entrée reste cachée et rien d'autre ne change (e2e).

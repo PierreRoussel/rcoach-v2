@@ -5644,6 +5644,27 @@ export const EXPORT_MY_WEIGHT_ENTRIES = `
   }
 `
 
+export const EXPORT_MY_ACTIVITIES = `
+  query ExportMyActivities($userId: uuid!, $limit: Int!, $offset: Int!) {
+    rows: workout_activities(
+      where: { user_id: { _eq: $userId } }
+      order_by: [{ created_at: asc }, { workout_id: asc }]
+      limit: $limit
+      offset: $offset
+    ) {
+      workout_id
+      sport_key
+      sport_label
+      format
+      entry
+      moving_seconds
+      distance_m
+      details
+      created_at
+    }
+  }
+`
+
 export const EXPORT_MY_WAIST_ENTRIES = `
   query ExportMyWaistEntries($userId: uuid!, $limit: Int!, $offset: Int!) {
     rows: waist_entries(
