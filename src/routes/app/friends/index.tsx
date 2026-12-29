@@ -28,13 +28,18 @@ import {
   useFriendships,
   useInviteFriend,
   useRemoveFriend,
+  useResendFriendInvite,
   useSentMotivations,
 } from '@/hooks/useFriends'
 import { useMyProfile } from '@/hooks/useProfile'
 import { SOCIAL_TABS, parseSocialTab, type SocialTab } from '@/lib/app/main-nav'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { isValidFriendCode, normalizeFriendCode } from '@/lib/social/friend-code'
-import { getFriendProfile, getPendingInvitationLabel } from '@/lib/social/friend-utils'
+import {
+  describeInviteEmailResult,
+  getFriendProfile,
+  getPendingInvitationLabel,
+} from '@/lib/social/friend-utils'
 import { getSentMotivationDisplay } from '@/lib/social/sent-motivation'
 import { canShareText, shareFriendCode } from '@/lib/social/share-friend-code'
 import { requestConfirm } from '@/lib/ui/confirm-store'
@@ -55,12 +60,16 @@ function FriendsPage() {
   const friendshipsQuery = useFriendships()
   const inviteFriend = useInviteFriend()
   const removeFriend = useRemoveFriend()
+  const resendInvite = useResendFriendInvite()
   const { data: sentMotivations = [] } = useSentMotivations()
 
   const [inviteMode, setInviteMode] = useState<'email' | 'code'>('email')
   const [email, setEmail] = useState('')
   const [friendCode, setFriendCode] = useState('')
-  const [successMessage, setSuccessMessage] = useState<string | null>(null)
+  const [inviteFeedback, setInviteFeedback] = useState<{
+    variant: 'success' | 'info'
+    message: string
+  } | null>(null)
   const [inviteError, setInviteError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const [canShare] = useState(canShareText)
@@ -180,6 +189,15 @@ function FriendsPage() {
     }
   }
 
+  async function handleResendInvitation(friendshipId: string, to: string) {
+    const result = await resendInvite.mutateAsync(friendshipId)
+    if (result.sent) {
+      toast(describeInviteEmailResult(to, result))
+    } else {
+      toast.error(result.reason ?? 'L’email n’a pas pu partir. Réessayez plus tard.')
+    }
+  }
+
   function selectTab(value: SocialTab) {
     void navigate({
       search: value === 'cercle' ? { tab: 'cercle' } : {},
@@ -202,7 +220,7 @@ function FriendsPage() {
   }
 
   async function handleInvite() {
-    setSuccessMessage(null)
+    setInviteFeedback(null)
     setInviteError(null)
 
     try {
@@ -213,11 +231,18 @@ function FriendsPage() {
         }
         await inviteFriend.mutateAsync({ friendCode: normalized })
         setFriendCode('')
+        setInviteFeedback({ variant: 'success', message: 'Demande d’ami envoyée.' })
       } else {
-        await inviteFriend.mutateAsync({ email })
+        const to = email.trim()
+        const { email: result } = await inviteFriend.mutateAsync({ email: to })
         setEmail('')
+        if (result) {
+          setInviteFeedback({
+            variant: result.sent ? 'success' : 'info',
+            message: describeInviteEmailResult(to, result),
+          })
+        }
       }
-      setSuccessMessage('Invitation envoyée.')
     } catch (error) {
       setInviteError(
         describeActionError(error, 'Impossible d’envoyer l’invitation.'),
@@ -365,8 +390,10 @@ function FriendsPage() {
                 Envoyer l’invitation
               </Button>
 
-              {successMessage ? (
-                <FeedbackMessage variant="success">{successMessage}</FeedbackMessage>
+              {inviteFeedback ? (
+                <FeedbackMessage variant={inviteFeedback.variant}>
+                  {inviteFeedback.message}
+                </FeedbackMessage>
               ) : null}
               {inviteError ? (
                 <FeedbackMessage variant="error">{inviteError}</FeedbackMessage>
@@ -387,12 +414,25 @@ function FriendsPage() {
                 return (
                   <div
                     key={friendship.id}
-                    className="flex items-center justify-between gap-2 rounded-xl bg-surface2 py-1 pl-3 pr-1 text-sm text-muted-foreground"
+                    className="flex flex-wrap items-center justify-end gap-x-2 rounded-xl bg-surface2 py-1 pl-3 pr-1 text-sm text-muted-foreground"
                     data-testid="pending-invitation"
                   >
-                    <span className="min-w-0 truncate">
+                    <span className="min-w-0 flex-1 basis-56 truncate">
                       {label} — en attente d’acceptation
                     </span>
+                    {friendship.invited_email ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="h-11 shrink-0 px-3 text-sm font-semibold text-foreground"
+                        disabled={resendInvite.isPending}
+                        onClick={() =>
+                          void handleResendInvitation(friendship.id, friendship.invited_email!)
+                        }
+                      >
+                        Renvoyer l’email
+                      </Button>
+                    ) : null}
                     <Button
                       type="button"
                       variant="ghost"

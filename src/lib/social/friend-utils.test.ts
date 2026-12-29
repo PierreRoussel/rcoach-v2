@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Friendship, FriendMotivation } from '@/lib/graphql/operations'
-import { buildFriendRecapList, getPendingInvitationLabel } from '@/lib/social/friend-utils'
+import {
+  buildFriendRecapList,
+  describeInviteEmailResult,
+  findPendingInvitation,
+  getPendingInvitationLabel,
+} from '@/lib/social/friend-utils'
 
 const friendA = {
   id: 'friend-a',
@@ -145,5 +150,42 @@ describe('getPendingInvitationLabel', () => {
 
   it('date la demande quand le profil n’est pas lisible (demande en attente)', () => {
     expect(getPendingInvitationLabel(base, 'me')).toBe('Demande d’ami du 18 déc.')
+  })
+})
+
+describe('findPendingInvitation', () => {
+  const byEmail: Friendship = {
+    ...friendship('f1', 'me', '', friendA),
+    addressee_id: null,
+    invited_email: 'Ami@Example.test',
+    status: 'pending',
+  }
+  const byAccount: Friendship = { ...friendship('f2', 'me', 'friend-b', friendB), status: 'pending' }
+
+  it('retrouve une demande par adresse ou par compte', () => {
+    const list = [byEmail, byAccount]
+    expect(findPendingInvitation(list, { requesterId: 'me', email: 'ami@example.test' })?.id).toBe('f1')
+    expect(
+      findPendingInvitation(list, { requesterId: 'me', email: 'b@example.test', addresseeId: 'friend-b' })?.id,
+    ).toBe('f2')
+  })
+
+  it('ignore les demandes reçues, acceptées ou sans rapport', () => {
+    const target = { requesterId: 'me', email: 'ami@example.test' }
+    expect(findPendingInvitation([{ ...byEmail, requester_id: 'other' }], target)).toBeNull()
+    expect(findPendingInvitation([{ ...byEmail, status: 'accepted' }], target)).toBeNull()
+    expect(findPendingInvitation([byAccount], target)).toBeNull()
+  })
+})
+
+describe('describeInviteEmailResult', () => {
+  it('n’annonce un envoi que s’il a eu lieu', () => {
+    expect(describeInviteEmailResult('a@b.fr', { sent: true })).toBe('Email d’invitation envoyé à a@b.fr.')
+    expect(describeInviteEmailResult('a@b.fr', { sent: false, reason: null })).toContain(
+      'L’email n’a pas pu partir.',
+    )
+    expect(describeInviteEmailResult('a@b.fr', { sent: false, reason: 'Limite atteinte.' })).toContain(
+      'Limite atteinte.',
+    )
   })
 })

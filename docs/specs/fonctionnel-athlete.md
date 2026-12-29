@@ -132,6 +132,7 @@ La partie A récapitule l'existant de façon synthétique : une exigence par dom
   - Liens de partage publics : `src/routes/share/**`
 - **Description** :
   - amis par code (ou email exact), via la fonction `find_friend_profile` (30 recherches par heure, profil réduit) : l'annuaire des profils n'est plus lisible (audit sécurité H1, SPEC-SEC-005) ;
+  - inviter par email envoie un vrai email (`functions/friend-invite`, 20 par jour et 3 par destinataire) ; si l'envoi échoue, la demande reste enregistrée et l'écran le dit ;
   - une demande d'ami ne peut être acceptée que par la personne invitée (trigger `guard_friendship_changes`) ; une invitation en attente peut être annulée, avec confirmation ;
   - fil d'actualité alimenté par les récapitulatifs de séance ; photos du fil réservées à l'auteur et à ses amis (téléchargement authentifié), une publication ne rattache que sa propre photo ;
   - messages de motivation entre amis ;
