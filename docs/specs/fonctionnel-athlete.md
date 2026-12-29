@@ -470,6 +470,18 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
   - [x] Un ami ou un coach ne lit ni le détail ni le ressenti (`workout-activities-permissions.test.ts`, vérifié sur un vrai Hasura).
   - [x] Si la table n'est pas encore déployée, l'entrée reste cachée et rien d'autre ne change (e2e).
 
+#### Format distance (course, trail, tapis, marche, randonnée, vélo, natation, rameur…)
+
+- Code : `src/components/activity/formats/distance/` ; unités, longueurs de tour et raccourcis par sport dans `profile.ts`
+- Trois départs : libre, objectif (distance ou durée), fractionné. Sans GPS : un tour de longueur connue ajoute la distance.
+- `details` version 2 : `laps`, `lapM`, `steps`, `goal`, `climbM`. La version 1 (tours seuls) reste lisible.
+- **Critères d'acceptation** :
+  - [x] Les tours donnent distance et rythme sans rien saisir, pauses déduites (`distance.test.ts`, `e2e/athlete/sport-distance.spec.ts`).
+  - [x] Un fractionné retrouve la bonne étape après rechargement (e2e).
+  - [x] Les meilleurs temps viennent de tours consécutifs de longueur connue, jamais d'une estimation (`distance.test.ts`).
+  - [x] L'écran en direct tient sans défiler sur 360 × 640, dans les deux thèmes (e2e).
+  - [ ] Sons et vibrations vérifiés sur un vrai Android. Écran verrouillé, le temps reste juste mais les sons peuvent manquer.
+
 #### Format « cours » (yoga, Pilates, barre, étirements, danse, step, aquagym)
 
 - Code : `src/components/activity/formats/class/` ; tests : `logic.test.ts`, `e2e/athlete/sport-class.spec.ts`
