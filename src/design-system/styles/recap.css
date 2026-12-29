@@ -21,6 +21,12 @@
   --recap-chip-pink: #3e3038;
   --recap-blue: #8fb0d9;
   --recap-pink: #d98c93;
+  /* Invitations aux cours : papier, vert du billet, voile posé sur la photo. */
+  --invite-cream: #f7f1e4;
+  --invite-ink2: #55524a;
+  --invite-line: #c9bfa8;
+  --invite-green: #2f5a48;
+  --invite-scrim: linear-gradient(rgb(20 23 29 / 0.1), rgb(20 23 29 / 0.3) 35%, rgb(20 23 29 / 0.88) 72%);
   --recap-z1: var(--recap-blue);
   --recap-z2: var(--recap-green);
   --recap-z3: var(--recap-gold);
