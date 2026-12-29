@@ -28,6 +28,8 @@ const session: CoachSessionDetail = {
   absent: 0,
   late_cancels: 0,
   share_token: 'jeton',
+  payment_tracked: false,
+  payment_required: false,
   archived: false,
   check_in_token: 'qr',
   following: { count: 4, last_starts_at: null },

@@ -12,6 +12,7 @@ const MESSAGES: Record<string, string> = {
   invalid_duration: 'La durée doit être comprise entre 15 min et 4 h.',
   invalid_capacity: 'Le nombre de places doit être compris entre 1 et 200.',
   invalid_url: 'Le lien doit commencer par https://.',
+  invalid_payment_url: 'Le lien de paiement doit commencer par https://.',
   invalid_input: 'Une information n’est pas valable. Vérifie le formulaire.',
   invalid_dates: 'Les dates ne sont pas valables.',
   invalid_time_zone: 'Le fuseau horaire n’est pas reconnu.',

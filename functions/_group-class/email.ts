@@ -23,6 +23,12 @@ export type NotificationItem = {
   venue_address: string
   online: boolean
   price_label: string | null
+  /** Absents des messages mis en file avant la migration des paiements. */
+  payment_direct?: boolean
+  payment_due?: boolean
+  payment_url?: string | null
+  payment_note?: string | null
+  payment_required?: boolean
   cancel_reason: string | null
   free_cancel_until: string | null
 }
@@ -113,7 +119,14 @@ function describe(kind: NotificationKind, item: NotificationItem): string[] {
   if (kind === 'cancelled' || kind === 'removed') return lines
   if (place(item)) lines.push(place(item))
   if (item.price_label) {
-    lines.push(`${item.price_label}, ${item.online ? 'à régler directement au coach' : 'à régler sur place'}`)
+    lines.push(`${item.price_label}, ${item.online || item.payment_direct ? 'à régler directement au coach' : 'à régler sur place'}`)
+  }
+  if (item.payment_due) {
+    if (item.payment_note) lines.push(`Paiement : ${item.payment_note}`)
+    if (item.payment_url) lines.push(`Lien de paiement du coach : ${item.payment_url}`)
+    if (item.online && item.payment_required) {
+      lines.push('Le lien de la visio apparaît quand le coach a validé ton paiement.')
+    }
   }
   if (kind === 'booked' && item.status === 'waitlisted') lines.push('Liste d’attente')
   if (item.status === 'confirmed' && item.free_cancel_until && kind !== 'changed') {

@@ -17,6 +17,7 @@ import { DisplayExerciseName } from '@/components/workout/DisplayExerciseName'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { LEVEL_LABELS, initials, slotDay, slotHours } from '@/lib/group-class/labels'
+import { hidesClassPayment } from '@/lib/group-class/payment'
 import type { ProgramLine } from '@/lib/group-class/program'
 import type { GroupClassLevel } from '@/lib/group-class/types'
 import { cn } from '@/lib/utils'
@@ -174,10 +175,22 @@ export function LevelRow({ level }: { level: GroupClassLevel | null }) {
   return level ? <InfoRow icon={Signal} title={LEVEL_LABELS[level]} /> : null
 }
 
-export function PriceRow({ price, online }: { price: string | null; online: boolean }) {
-  return price ? (
+/** `direct` : le coach a donné un lien ou une consigne de paiement. */
+export function PriceRow({
+  price,
+  session,
+  direct = false,
+  required = false,
+}: {
+  price: string | null
+  session: { online: boolean; capacity: number }
+  direct?: boolean
+  required?: boolean
+}) {
+  return price && !hidesClassPayment(session) ? (
     <InfoRow icon={Wallet} title={price}>
-      {online ? 'À régler directement au coach' : 'À régler sur place'}
+      {session.online || direct ? 'À régler directement au coach' : 'À régler sur place'}
+      {session.online && required ? ', avant le cours' : ''}
     </InfoRow>
   ) : null
 }

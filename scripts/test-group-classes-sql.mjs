@@ -129,8 +129,9 @@ before(async () => {
 after(() => pool.end())
 
 test('migration descendante puis montante', async () => {
-  const names = ['1766330000000_group_classes', '1766330100000_group_class_history']
+  const names = ['1766330000000_group_classes', '1766330100000_group_class_history', '1766340000000_group_class_payments']
   const run = (name, file) => pool.query(`BEGIN;${readFileSync(path.join(MIGRATIONS, name, file), 'utf8')};COMMIT;`)
+  await run(names[2], 'down.sql')
   await run(names[1], 'down.sql')
   await run(names[0], 'down.sql')
   const left = await sql(
@@ -140,6 +141,7 @@ test('migration descendante puis montante', async () => {
   assert.deepEqual(left, [])
   await run(names[0], 'up.sql')
   await run(names[1], 'up.sql')
+  await run(names[2], 'up.sql')
   await sql('UPDATE group_class_settings SET open_to_all = true')
 })
 
@@ -696,4 +698,109 @@ test('lectures coach et export', async () => {
   assert.equal((await call(coach, 'list_group_class_attendees', { p_session_id: course.id })).attendees[0].name, 'Participant 1')
   assert.equal((await call(user, 'export_my_group_class_data')).bookings.length, 1)
   assert.ok((await call(coach, 'export_my_group_class_data')).classes.length >= 1)
+})
+
+const PAY = 'https://pay.example/lea'
+const mine = async (user, session) =>
+  (await call(user, 'get_my_group_class_bookings')).bookings.find((item) => item.id === session)
+const declare = (user, session, declared = true) =>
+  call(user, 'declare_group_class_payment', { p_session_id: session, p_declared: declared })
+const setPaid = async (who, user, session, paid = true) =>
+  call(who, 'set_group_class_payment', { p_booking_id: (await statusOf(user, session)).id, p_paid: paid })
+
+test('lien de paiement : réservé aux inscrits confirmés', async () => {
+  const course = await publish(coach, { capacity: 1, price_label: '12 €', payment_url: PAY, payment_note: 'Ou espèces' })
+  const [a, b, stranger] = [await person('A'), await person('B'), await person('C')]
+  await book(a, course)
+  await book(b, course)
+  for (const user of [null, stranger, a]) {
+    const page = await call(user, 'get_public_group_class', { p_token: course.share_token })
+    assert.ok(!JSON.stringify(page).includes('pay.example') && !JSON.stringify(page).includes('espèces'))
+    assert.equal(page.payment_direct, true)
+  }
+  const confirmed = await mine(a, course.id)
+  assert.deepEqual([confirmed.payment_url, confirmed.payment_note, confirmed.payment_status], [PAY, 'Ou espèces', null])
+  const waiting = await mine(b, course.id)
+  assert.deepEqual([waiting.payment_url, waiting.payment_note], [null, null])
+  assert.equal((await mails(a, 'booked'))[0].payload.items[0].payment_url, PAY)
+  assert.equal((await mails(b, 'booked'))[0].payload.items[0].payment_url, null)
+  assert.equal((await declare(b, course.id)).error, 'not_found')
+  assert.equal((await declare(stranger, course.id)).error, 'not_found')
+  await call(a, 'cancel_group_class_booking', { p_session_id: course.id })
+  assert.equal((await mine(a, course.id)).payment_url, null)
+})
+
+test('lien de paiement : https seulement, effaçable, et un ancien formulaire ne l’efface pas', async () => {
+  const input = { title: 'Yoga', dates: [dateIn(3)], local_time: '19:00', duration_minutes: 60, capacity: 5 }
+  for (const url of ['http://pay.example', 'javascript:alert(1)', 'https://a b', `https://a/${'x'.repeat(500)}`]) {
+    assert.equal(
+      (await call(coach, 'publish_group_class', { p_input: { ...input, payment_url: url } })).error,
+      'invalid_payment_url',
+    )
+  }
+  const course = await publish(coach, { payment_url: PAY, payment_required: true })
+  const change = (p_changes) => call(coach, 'update_group_class', { p_class_id: course.class_id, p_changes })
+  const read = async () => call(coach, 'get_group_class', { p_class_id: course.class_id })
+  await change({ title: 'Renommé', price_label: '10 €' })
+  assert.deepEqual([(await read()).payment_url, (await read()).payment_required], [PAY, true])
+  assert.equal((await change({ payment_url: 'http://x' })).error, 'invalid_payment_url')
+  // Sans moyen de payer, l'entrée ne peut pas rester fermée.
+  await change({ payment_url: '' })
+  assert.deepEqual([(await read()).payment_url, (await read()).payment_required], [null, false])
+})
+
+test('paiement : la personne signale, seul le coach du cours confirme', async () => {
+  const course = await publish(coach, { payment_note: 'Virement' })
+  const [user, other] = [await person('A'), await person('Autre', 'coach')]
+  await book(user, course)
+  const state = async () => (await statusOf(user, course.id)).payment_status
+  await declare(user, course.id)
+  assert.equal(await state(), 'declared')
+  await declare(user, course.id, false)
+  assert.equal(await state(), null)
+  for (const who of [user, other]) assert.equal((await setPaid(who, user, course.id)).error, 'not_found')
+  assert.equal(await state(), null)
+  await setPaid(coach, user, course.id)
+  const seen = await call(coach, 'list_group_class_attendees', { p_session_id: course.id })
+  assert.deepEqual([seen.payment_tracked, seen.attendees[0].payment_status], [true, 'paid'])
+  // Un « payé » du coach ne se défait ni par la personne, ni par une annulation suivie d'un retour.
+  await declare(user, course.id, false)
+  await declare(user, course.id)
+  await call(user, 'cancel_group_class_booking', { p_session_id: course.id })
+  await book(user, course)
+  assert.equal(await state(), 'paid')
+  assert.equal((await call(user, 'export_my_group_class_data')).bookings[0].payment_status, 'paid')
+  await setPaid(coach, user, course.id, false)
+  assert.equal(await state(), null)
+  // Cours sans moyen de payer : rien à signaler.
+  const free = await publish(coach)
+  await book(user, free)
+  assert.equal((await declare(user, free.id)).error, 'not_found')
+})
+
+test('paiement demandé : la visio reste cachée jusqu’à la validation du coach', async () => {
+  const visio = 'https://visio.example/salle'
+  const course = await publish(coach, { online_url: visio, venue: '', payment_url: PAY, payment_required: true })
+  const user = await person('A')
+  await book(user, course)
+  assert.equal((await mine(user, course.id)).online_url, null)
+  await declare(user, course.id)
+  assert.ok(!JSON.stringify(await call(user, 'get_my_group_class_bookings')).includes(visio))
+  await setPaid(coach, user, course.id)
+  assert.equal((await mine(user, course.id)).online_url, visio)
+  await setPaid(coach, user, course.id, false)
+  assert.equal((await mine(user, course.id)).online_url, null)
+  // Facultatif : le lien reste visible sans paiement.
+  await call(coach, 'update_group_class', { p_class_id: course.class_id, p_changes: { payment_required: false } })
+  assert.equal((await mine(user, course.id)).online_url, visio)
+})
+
+test('compte du coach supprimé : le moyen de payer disparaît', async () => {
+  const gone = await person('Sami', 'coach')
+  const course = await publish(gone, { payment_url: PAY, payment_note: 'IBAN', payment_required: true })
+  await sql('DELETE FROM auth.users WHERE id = $1', [gone])
+  assert.deepEqual(
+    await one('SELECT payment_url, payment_note, payment_required FROM group_classes WHERE id = $1', [course.class_id]),
+    { payment_url: null, payment_note: null, payment_required: false },
+  )
 })
