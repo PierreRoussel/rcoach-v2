@@ -3,6 +3,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import type { NhostClient } from '@nhost/nhost-js'
 
 import { useActivityStore } from '@/lib/activity/activity-store'
+import { RECENT_SETUP_KEY } from '@/lib/activity/recent-setup'
 import { RECENT_SPORTS_KEY } from '@/lib/activity/recent-sports'
 import { db } from '@/lib/db/dexie'
 import { GOAL_SETUP_DRAFT_PREFIX } from '@/lib/goals/goal-setup-draft'
@@ -39,6 +40,7 @@ export const USER_SCOPED_LOCAL_STORAGE_KEYS = [
   // Consentement aux données de santé (RGPD art. 9) : propre à la personne. Sans purge,
   // le compte suivant héritait de l'horodatage, repris dans son export RGPD.
   'rcoach:health_data_consent_at',
+  RECENT_SETUP_KEY,
   RECENT_SPORTS_KEY,
 ]
 export const USER_SCOPED_LOCAL_STORAGE_PREFIXES = [

@@ -6,9 +6,10 @@ import {
   isRestorableActivity,
   removeLastMark,
   reopenEvents,
+  startsInSeconds,
 } from '@/lib/activity/session'
 import type { Sport } from '@/lib/activity/sports'
-import type { ActivityDraft, ActivityFields } from '@/lib/activity/types'
+import type { ActivityDraft, ActivityEvent, ActivityFields, ActivitySetup } from '@/lib/activity/types'
 import { db } from '@/lib/db/dexie'
 import { getActiveDraftOwner } from '@/lib/workout/active-store'
 
@@ -17,12 +18,17 @@ type ActivityState = {
   /** `true` une fois le brouillon de l'appareil relu. */
   hydrated: boolean
   hydrate: () => Promise<void>
-  start: (sport: Pick<Sport, 'key' | 'label' | 'format'>, setup?: Record<string, unknown>) => Promise<void>
+  start: (
+    sport: Pick<Sport, 'key' | 'label' | 'format'>,
+    setup?: ActivitySetup,
+    countdownSeconds?: number,
+  ) => Promise<void>
   pause: () => void
   resume: () => void
   mark: (kind: string, value?: unknown) => void
   undoMark: (kind: string) => void
-  finish: () => void
+  /** À l'instant `at` (ms) s'il est donné, borné entre le dernier événement et maintenant. */
+  finish: (at?: number) => void
   /** Revient de l'écran de fin à la séance, en pause. */
   reopen: () => void
   setFields: (fields: ActivityFields) => void
@@ -52,8 +58,13 @@ export const useActivityStore = create<ActivityState>((set, get) => {
     set({ draft: next })
     void persist(next)
   }
-  const log = (type: 'pause' | 'resume' | 'finish') =>
-    update((draft) => ({ events: appendEvent(draft.events, { type, at: Date.now() }) }))
+  /** Avant le départ, seul « Terminer » agit. */
+  const log = (event: ActivityEvent) =>
+    update((draft) =>
+      event.type !== 'finish' && startsInSeconds(draft, Date.now()) > 0
+        ? {}
+        : { events: appendEvent(draft.events, event) },
+    )
 
   return {
     draft: null,
@@ -69,7 +80,7 @@ export const useActivityStore = create<ActivityState>((set, get) => {
       }
       set({ hydrated: true })
     },
-    start: async (sport, setup) => {
+    start: async (sport, setup, countdownSeconds = 0) => {
       const draft: ActivityDraft = {
         id: 'current',
         userId: getActiveDraftOwner() ?? undefined,
@@ -77,27 +88,21 @@ export const useActivityStore = create<ActivityState>((set, get) => {
         sportKey: sport.key,
         sportLabel: sport.label,
         format: sport.format,
-        events: [{ type: 'start', at: Date.now() }],
+        events: [{ type: 'start', at: Date.now() + countdownSeconds * 1_000 }],
         ...(setup ? { setup } : {}),
+        ...(countdownSeconds > 0 ? { countdownSeconds } : {}),
         fields: {},
         perceivedEffort: null,
       }
       set({ draft, hydrated: true })
       await persist(draft)
     },
-    pause: () => log('pause'),
-    resume: () => log('resume'),
+    pause: () => log({ type: 'pause', at: Date.now() }),
+    resume: () => log({ type: 'resume', at: Date.now() }),
     mark: (kind, value) =>
-      update((draft) => ({
-        events: appendEvent(draft.events, {
-          type: 'mark',
-          at: Date.now(),
-          kind,
-          ...(value === undefined ? {} : { value }),
-        }),
-      })),
+      log({ type: 'mark', at: Date.now(), kind, ...(value === undefined ? {} : { value }) }),
     undoMark: (kind) => update((draft) => ({ events: removeLastMark(draft.events, kind) })),
-    finish: () => log('finish'),
+    finish: (at = Infinity) => log({ type: 'finish', at: Math.min(at, Date.now()) }),
     reopen: () => update((draft) => ({ events: reopenEvents(draft.events) })),
     setFields: (fields) => update((draft) => ({ fields: { ...draft.fields, ...fields } })),
     setPerceivedEffort: (perceivedEffort) => update(() => ({ perceivedEffort })),

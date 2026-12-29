@@ -20,7 +20,9 @@ export function ActivityFinish({ draft }: { draft: ActivityDraft }) {
   const navigate = useNavigate()
   const save = useSaveActivity(discard)
   const format = activityFormat(draft.format)
-  const fieldsError = format.fieldsError?.(draft.fields) ?? null
+  const context = { sportKey: draft.sportKey, draft }
+  const seconds = activeSeconds(draft.events, activityEndedAt(draft.events))
+  const fieldsError = format.fieldsError?.(draft.fields, context) ?? null
 
   async function handleDiscard() {
     const confirmed = await requestConfirm({
@@ -47,13 +49,13 @@ export function ActivityFinish({ draft }: { draft: ActivityDraft }) {
       <section className="flex items-center justify-between gap-4 rounded-[20px] bg-surface p-5">
         <p className="min-w-0 truncate text-base font-bold">{draft.sportLabel}</p>
         <p className="shrink-0 text-[28px] font-bold leading-none">
-          {formatClock(activeSeconds(draft.events, activityEndedAt(draft.events)))}
+          {formatClock(seconds)}
         </p>
       </section>
 
       {format.Fields ? (
         <section className="rounded-[20px] bg-surface p-5">
-          <format.Fields fields={draft.fields} onChange={setFields} />
+          <format.Fields fields={draft.fields} onChange={setFields} seconds={seconds} {...context} />
         </section>
       ) : null}
 
@@ -69,7 +71,7 @@ export function ActivityFinish({ draft }: { draft: ActivityDraft }) {
           type="button"
           variant="pill"
           disabled={save.isPending || fieldsError !== null}
-          onClick={() => save.mutate(activityDraftToSync(draft, format.buildResult({ draft, fields: draft.fields })))}
+          onClick={() => save.mutate(activityDraftToSync(draft, format.buildResult({ ...context, fields: draft.fields })))}
         >
           {save.isPending ? 'Enregistrement…' : 'Enregistrer'}
         </Button>

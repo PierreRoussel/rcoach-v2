@@ -10,6 +10,7 @@ import {
   removeLastMark,
   reopenEvents,
   splitDurations,
+  startsInSeconds,
 } from '@/lib/activity/session'
 import type { ActivityEvent } from '@/lib/activity/types'
 
@@ -33,6 +34,18 @@ describe('temps actif', () => {
   it('reste juste après des heures sans rendu, et borné à 24 h', () => {
     expect(activeSeconds([start], s(7_200))).toBe(7_200)
     expect(activeSeconds([start], s(200_000))).toBe(MAX_ACTIVITY_SECONDS)
+  })
+})
+
+describe('compte à rebours', () => {
+  const draft = { events: [{ type: 'start' as const, at: s(10) }], countdownSeconds: 10 }
+  it('décompte puis lance le chrono à l’heure', () => {
+    expect([0, 9.2, 10, 15].map((at) => startsInSeconds(draft, s(at)))).toEqual([10, 1, 0, 0])
+    expect([5, 10, 15].map((at) => activeSeconds(draft.events, s(at)))).toEqual([0, 0, 5])
+  })
+  it('ne bloque pas une séance quand l’horloge recule', () => {
+    expect(startsInSeconds(draft, s(-3_600))).toBe(0)
+    expect(startsInSeconds({ events: draft.events }, s(5))).toBe(0)
   })
 })
 

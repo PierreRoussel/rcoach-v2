@@ -30,7 +30,7 @@ export function PastActivityForm({ sport }: { sport: Sport }) {
   const [perceivedEffort, setPerceivedEffort] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const fieldsError = format.fieldsError?.(fields) ?? null
+  const fieldsError = format.fieldsError?.(fields, { sportKey: sport.key }) ?? null
   const minutesValue = Number(minutes)
 
   function step(delta: number) {
@@ -44,7 +44,7 @@ export function PastActivityForm({ sport }: { sport: Sport }) {
     setError(problem)
     if (problem) return
     save.mutate(
-      manualActivityToSync({ ...input, clientId, sport, fields, perceivedEffort }, format.buildResult({ fields })),
+      manualActivityToSync({ ...input, clientId, sport, fields, perceivedEffort }, format.buildResult({ sportKey: sport.key, fields })),
     )
   }
 
@@ -123,7 +123,12 @@ export function PastActivityForm({ sport }: { sport: Sport }) {
 
       {format.Fields ? (
         <section className="rounded-[20px] bg-surface p-5">
-          <format.Fields fields={fields} onChange={(next) => setFields((current) => ({ ...current, ...next }))} />
+          <format.Fields
+            sportKey={sport.key}
+            seconds={(minutesValue || 0) * 60}
+            fields={fields}
+            onChange={(next) => setFields((current) => ({ ...current, ...next }))}
+          />
         </section>
       ) : null}
 

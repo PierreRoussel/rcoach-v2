@@ -70,6 +70,12 @@ export function findSport(key: string): Sport {
   return SPORTS.find((sport) => sport.key === key) ?? OTHER_SPORT
 }
 
+/** Sport d'une adresse ; `name` nomme un sport absent de la liste. */
+export function sportFromSearch(key: string, name?: string): Sport {
+  const sport = findSport(key)
+  return sport.key === OTHER_SPORT.key && name ? { ...sport, label: name.slice(0, MAX_SPORT_LABEL) } : sport
+}
+
 /** Sports pratiqués récemment d'abord, puis l'ordre du catalogue. */
 export function sortSportsByRecent(recentKeys: readonly string[]): Sport[] {
   const rank = (sport: Sport) => {
