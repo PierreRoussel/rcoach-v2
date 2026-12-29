@@ -172,6 +172,12 @@ export default defineConfig(({ mode }) => {
           ]
         : []),
       { find: '@', replacement: path.resolve(__dirname, './src') },
+      // `@react-pdf/reconciler` embarque un moteur par génération de React et choisit au
+      // démarrage : seul celui de React 19.2+ sert ici (voir react-pdf-reconciler.test.ts).
+      {
+        find: /^\.\/reconciler-(23|31)\.js$/,
+        replacement: path.resolve(__dirname, './scripts/vite/unused-react-pdf-reconciler.ts'),
+      },
       {
         find: '@rcoach/capacitor-health-connect',
         replacement: path.resolve(__dirname, './packages/capacitor-health-connect/src/index.ts'),
