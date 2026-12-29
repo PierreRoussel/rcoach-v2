@@ -49,3 +49,12 @@ export const LIST_PREVIOUS_ACTIVITIES = `
     }
   }
 `
+
+/** Ajoute le cardio au détail, sans toucher au reste. */
+export const SAVE_ACTIVITY_HEART_RATE = `
+  mutation SaveActivityHeartRate($workoutId: uuid!, $details: jsonb!) {
+    update_workout_activities(where: { workout_id: { _eq: $workoutId } }, _append: { details: $details }) {
+      affected_rows
+    }
+  }
+`

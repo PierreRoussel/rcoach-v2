@@ -1,3 +1,4 @@
+import { ActivityHeartRateCard } from '@/components/activity/ActivityHeartRateCard'
 import { ActivityImprint } from '@/components/activity/ActivityImprint'
 import { ActivityShell } from '@/components/activity/ActivityShell'
 import { EffortRing } from '@/components/activity/EffortRing'
@@ -5,17 +6,23 @@ import { activityFormat } from '@/components/activity/formats/registry'
 import { RecapCard } from '@/components/activity/parts'
 import { WorkoutDetailMenu } from '@/components/workout/WorkoutDetailMenu'
 import { usePreviousActivities } from '@/hooks/useActivities'
+import { useActivityHeartRate } from '@/hooks/useActivityHeartRate'
 import { activityEffort } from '@/lib/activity/effort'
 import { formatActivityDuration } from '@/lib/activity/format'
 import type { WorkoutActivity } from '@/lib/activity/types'
 import type { WorkoutDetail } from '@/lib/graphql/operations'
 import { formatWorkoutDateTime } from '@/lib/stats/workout-metrics'
+import { effortScoreFromPerMinute } from '@/lib/workout/recap-metrics'
 
 /** Récap d'une séance hors musculation. */
 export function ActivityDetail({ workout, activity }: { workout: WorkoutDetail; activity: WorkoutActivity }) {
   const format = activityFormat(activity.format)
   const { data: previous = [] } = usePreviousActivities(activity, workout.started_at)
-  const effort = activityEffort(activity.moving_seconds, activity.workout?.feedback?.perceived_effort)
+  const heartRate = useActivityHeartRate(activity, workout)
+  // Mesuré par la montre, sinon déduit du ressenti.
+  const effort = heartRate?.perMinute.some(Boolean)
+    ? effortScoreFromPerMinute(heartRate.perMinute, heartRate.ref)
+    : activityEffort(activity.moving_seconds, activity.workout?.feedback?.perceived_effort)
   const last = previous[0]
   const stats = [
     { label: 'Durée', value: formatActivityDuration(activity.moving_seconds) },
@@ -57,6 +64,8 @@ export function ActivityDetail({ workout, activity }: { workout: WorkoutDetail; 
       </dl>
 
       {format.Recap ? <format.Recap activity={activity} previous={previous} /> : null}
+
+      {heartRate ? <ActivityHeartRateCard heartRate={heartRate} /> : null}
 
       {last ? (
         <RecapCard title="La fois d’avant">

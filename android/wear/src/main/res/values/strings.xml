@@ -41,4 +41,13 @@
     <string name="wear_next_up">Ensuite</string>
     <string name="wear_ongoing_channel">Séance en cours</string>
     <string name="wear_ongoing_title">Séance en cours</string>
+    <string name="wear_activity_paused">En pause</string>
+    <string name="wear_activity_get_ready">Prépare-toi</string>
+    <string name="wear_activity_pause">Pause</string>
+    <string name="wear_activity_resume">Reprendre</string>
+    <string name="wear_activity_finish">Terminer</string>
+    <string name="wear_activity_keep">Continuer</string>
+    <string name="wear_activity_confirm_finish">Terminer la séance ?</string>
+    <string name="wear_activity_save_on_phone">Séance terminée. Enregistre-la sur ton téléphone.</string>
+    <string name="wear_activity_pending">Appui gardé. Il comptera quand le téléphone sera déverrouillé.</string>
 </resources>

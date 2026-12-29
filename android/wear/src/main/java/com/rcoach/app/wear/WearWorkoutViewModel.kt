@@ -48,6 +48,10 @@ data class WearUiState(
     val commandFailed: Boolean = false,
     // `false` si aucun téléphone n'est joignable (vérifié à l'ouverture / reprise de l'app).
     val phoneReachable: Boolean = true,
+    // Autre sport que la musculation : remplace tout l'écran de séance.
+    val activity: WearActivity? = null,
+    // Appui reçu par le téléphone, pas encore appliqué (écran verrouillé, app fermée).
+    val commandPending: Boolean = false,
 )
 
 /** P2-07 : types de série acceptés par le téléphone (sanitizeWatchSetEdits). */
@@ -85,6 +89,7 @@ class WearWorkoutViewModel(
     val uiState: StateFlow<WearUiState> = _uiState.asStateFlow()
 
     private var restJob: Job? = null
+    private var pendingJob: Job? = null
     private var totalSteps: Int = 0
     private var activeStepIndex: Int = 0
     private var restCompleteHapticFired = false
@@ -126,6 +131,14 @@ class WearWorkoutViewModel(
 
     private fun applySnapshot(json: JSONObject) {
         val sessionId = json.optText("sessionId")
+
+        val activity = if (sessionId == null) WearActivity.parse(json) else null
+        pendingJob?.cancel()
+        if (activity != null) {
+            restJob?.cancel()
+            _uiState.value = WearUiState(activity = activity, phoneReachable = _uiState.value.phoneReachable)
+            return
+        }
 
         if (sessionId == null) {
             restJob?.cancel()
@@ -242,6 +255,25 @@ class WearWorkoutViewModel(
         }
     }
 
+    /** Appui pendant une séance de sport : daté, car le téléphone peut ne le traiter qu'à son réveil. */
+    fun sendActivityAction(action: String) {
+        val sessionId = _uiState.value.activity?.sessionId ?: return
+        val command = JSONObject()
+            .put("type", "activity")
+            .put("sessionId", sessionId)
+            .put("action", action)
+            .put("at", System.currentTimeMillis())
+        pendingJob?.cancel()
+        pendingJob = viewModelScope.launch {
+            val sent = repository.sendCommand(command.toString())
+            _uiState.value = _uiState.value.copy(commandFailed = !sent, commandPending = false)
+            if (!sent) return@launch
+            // Tout appui traité fait renvoyer la séance, ce qui annule cette attente.
+            delay(PENDING_AFTER_MS)
+            _uiState.value = _uiState.value.copy(commandPending = true)
+        }
+    }
+
     fun setWeight(weightKg: Double) {
         _uiState.value = _uiState.value.copy(weightKg = weightKg.coerceAtLeast(0.0))
     }
@@ -297,6 +329,10 @@ class WearWorkoutViewModel(
         restJob?.cancel()
         restCompleteHapticFired = false
         sendCommand(JSONObject().put("type", "skipRest"))
+    }
+
+    private companion object {
+        const val PENDING_AFTER_MS = 4_000L
     }
 
     private fun startLocalRestTimer(seconds: Int) {

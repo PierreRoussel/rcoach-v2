@@ -55,6 +55,15 @@ export function draftMine(draft: ActivityDraft): Map<number, Mine> {
   return mine
 }
 
+/** Annule le dernier point ; la part de l'athlète part avec le but qu'elle décrit. */
+export function undoPoint(draft: ActivityDraft, undoMark: (kind: string) => void) {
+  const last = draftTaps(draft).length - 1
+  for (const { value } of activityMarks(draft.events, MINE)) {
+    if ((value as { point?: unknown } | undefined)?.point === last) undoMark(MINE)
+  }
+  undoMark(POINT)
+}
+
 export const draftRules = (draft: ActivityDraft): MatchRules => readRules(draft.sportKey, draft.setup)
 
 export function sumTaps(taps: readonly Pick<Tap, 'side' | 'value'>[]): Score {
