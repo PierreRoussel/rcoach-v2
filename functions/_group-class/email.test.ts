@@ -51,6 +51,23 @@ describe('emails des cours collectifs', () => {
     expect(safeSubject('Gagnez www.spam.example\nBcc: x')).toBe('Cours collectif')
   })
 
+  it('live : ouvre RCoach, ou le lien personnel d’un invité après #', () => {
+    const live = item({ online: true, live: true, venue: '', venue_address: '' })
+    const member = buildGroupClassEmail('booked', [live], 'https://rcoach.fr')
+    expect(member.text).toContain('En direct dans RCoach')
+    expect(member.text).toContain('https://rcoach.fr/app/cours/s1')
+
+    const guest = buildGroupClassEmail('booked', [live], 'https://rcoach.fr', undefined, { token: 'jeton' })
+    expect(guest.text).toContain('https://rcoach.fr/live/s1#i=jeton')
+    expect(guest.ics).toContain('/live/s1#i=jeton')
+    expect(guest.text).not.toContain('/app/')
+    expect(guest.text).toContain('effacés 30 jours après')
+
+    const cancelled = buildGroupClassEmail('cancelled', [live], 'https://rcoach.fr', undefined, { token: 'jeton' })
+    expect(cancelled.text).not.toContain('jeton')
+    expect(cancelled.text).toContain('https://rcoach.fr/cours/secret-token')
+  })
+
   it('donne le moyen de payer du coach tant que rien n’est réglé', () => {
     const due = { payment_direct: true, payment_due: true, payment_url: 'https://pay.example/?a=1&b=2', payment_note: 'Ou espèces' }
     const email = buildGroupClassEmail('booked', [item(due)], 'https://rcoach.fr')
