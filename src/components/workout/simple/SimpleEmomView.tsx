@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react'
 
 import { BigNumbers, clock, FigureStage, PanelButton, SimpleHeader, TimerPanel } from '@/components/workout/simple/SimpleParts'
+import { Button } from '@/components/ui/button'
 import { useExerciseLocale } from '@/hooks/useExerciseLocale'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 import { buildEmomSlots, getSlotExerciseIndices, getSlotForMinute } from '@/lib/workout/emom-circuit'
 import { getExerciseInstanceDisplayName } from '@/lib/workout/workout-circuit'
 
 /** Vue simplifiée d'un EMOM : le chrono, l'exercice de la minute, un bouton. */
-export function SimpleEmomView({ menu, onFinish }: { menu: ReactNode; onFinish: () => void }) {
+export function SimpleEmomView({ menu, onFinish, onOpenFull }: { menu: ReactNode; onFinish: () => void; onOpenFull: () => void }) {
   const exercises = useActiveWorkoutStore((state) => state.exercises)
   const emom = useActiveWorkoutStore((state) => state.emom)
   const logEmomMinute = useActiveWorkoutStore((state) => state.logEmomMinute)
@@ -47,6 +48,14 @@ export function SimpleEmomView({ menu, onFinish }: { menu: ReactNode; onFinish: 
           )
         })}
       </div>
+      {exercises.length === 0 ? (
+        // EMOM lancé depuis les WOD : il démarre sans exercice, à ajouter dans la vue complète.
+        <div className="space-y-3 px-5 pb-4">
+          <h1 className="text-[28px] font-bold leading-[1.1] tracking-[-0.02em]">Aucun exercice</h1>
+          <p className="text-text2">Ajoutez vos exercices dans la vue complète, puis revenez ici.</p>
+          <Button type="button" variant="tonal" className="min-h-11 w-full" onClick={onOpenFull}>Ouvrir la vue complète</Button>
+        </div>
+      ) : null}
       <TimerPanel
         tone={logged || complete ? 'rest' : 'work'}
         label="Chrono de la minute"

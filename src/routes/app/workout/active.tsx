@@ -982,7 +982,7 @@ function ActiveWorkoutPage() {
         onSkip={() => setReasonExerciseIndex(null)}
       />
       {simple && isEmomSession ? (
-        <SimpleEmomView menu={sessionMenu} onFinish={requestFinish} />
+        <SimpleEmomView menu={sessionMenu} onFinish={requestFinish} onOpenFull={() => changeView('full')} />
       ) : simple ? (
         <SimpleWorkoutView
           voice={voice}

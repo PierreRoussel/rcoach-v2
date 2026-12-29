@@ -54,7 +54,7 @@ export function ActiveWorkoutRestTimerOverlay({ ring = false }: { ring?: boolean
           ratio={restTargetSeconds > 0 ? restSecondsLeft / restTargetSeconds : 0}
         >
           <PanelButton round aria-label="Retirer 15 secondes" onClick={() => adjustRest(-15)}>−15</PanelButton>
-          <PanelButton aria-label="Passer le repos" onClick={skipRest}>Passer</PanelButton>
+          <PanelButton aria-label="Passer le repos" onClick={() => skipRest()}>Passer</PanelButton>
           <PanelButton round aria-label="Ajouter 15 secondes" onClick={() => adjustRest(15)}>+15</PanelButton>
         </TimerPanel>
       ) : isResting ? (
