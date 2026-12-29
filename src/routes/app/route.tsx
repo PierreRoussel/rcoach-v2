@@ -11,6 +11,7 @@ import { toast } from 'sonner'
 
 import { CatalogImportToastEffect } from '@/components/app/CatalogImportToastEffect'
 import { GoalCoachingProvider } from '@/components/goals/GoalCoachingProvider'
+import { GoalStepRecapAnnouncer } from '@/components/goals/GoalStepRecapAnnouncer'
 import { MetabolismInsightAnnouncer } from '@/components/goals/MetabolismInsightAnnouncer'
 import { NutritionStreakGamificationProvider } from '@/components/nutrition/NutritionStreakGamificationProvider'
 import { SubscriptionLifecycleProvider } from '@/components/subscription/SubscriptionLifecycleProvider'
@@ -186,6 +187,7 @@ function AppLayout() {
             {!isActiveWorkout ? <ActiveWorkoutTimerDrivers /> : null}
             {!isActiveWorkout ? <ActiveWorkoutResumeFab /> : null}
             {!hideBottomNav ? <AppBottomNav /> : null}
+            <GoalStepRecapAnnouncer />
             <MetabolismInsightAnnouncer />
           </div>
         </NutritionStreakGamificationProvider>

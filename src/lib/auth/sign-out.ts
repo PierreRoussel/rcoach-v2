@@ -47,6 +47,8 @@ export const USER_SCOPED_LOCAL_STORAGE_PREFIXES = [
   'adaptive-calorie-target:',
   // Dernière dépense annoncée (kcal) : donnée de santé propre au compte.
   'metabolism-announcement:',
+  // Étapes de l'objectif de poids déjà fêtées.
+  'weight-goal-step:',
   // Première configuration en cours (poids, taille, âge…).
   GOAL_SETUP_DRAFT_PREFIX,
 ]

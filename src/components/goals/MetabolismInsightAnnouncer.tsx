@@ -23,16 +23,11 @@ import {
 } from '@/lib/goals/metabolism-announcement'
 import { useAuth } from '@/lib/nhost/AuthProvider'
 import { addDays, toDateKey } from '@/lib/nutrition/dates'
+import { hasOpenDialog, isAnnouncementPath } from '@/lib/ui/announcement-gate'
 import { useActiveWorkoutStore } from '@/lib/workout/active-store'
 
-/** Écrans où l'annonce peut s'ouvrir : jamais pendant une saisie ou une séance. */
-const ANNOUNCEMENT_PATHS = new Set(['/app', '/app/goals', '/app/diet'])
 /** Laisse passer les célébrations déclenchées par la même pesée (palier, objectif atteint). */
 const OPEN_DELAY_MS = 1200
-
-function hasOpenDialog() {
-  return document.querySelector('[role="dialog"], [role="alertdialog"]') != null
-}
 
 /**
  * Annonce la dépense estimée dès que le journal et les pesées suffisent, le plus souvent
@@ -67,7 +62,7 @@ export function MetabolismInsightAnnouncer() {
     remindersEnabled &&
     !subscriptionOverlay &&
     !workoutInProgress &&
-    ANNOUNCEMENT_PATHS.has(pathname.replace(/\/$/, ''))
+    isAnnouncementPath(pathname)
 
   const checkDue = useMemo(
     () =>

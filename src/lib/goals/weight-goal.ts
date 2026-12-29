@@ -113,6 +113,13 @@ export function formatWeightKg(value: number) {
   return `${value.toFixed(1).replace('.', ',')} kg`
 }
 
+export function formatWeeklyRate(weeklyRateKg: number) {
+  if (weeklyRateKg < 0.1) {
+    return `${Math.round(weeklyRateKg * 1000)} g/semaine`
+  }
+  return `${weeklyRateKg.toFixed(1).replace('.', ',')} kg/semaine`
+}
+
 export function formatProgressSinceStart(goal: Pick<WeightGoal, 'goal_type' | 'start_weight_kg' | 'current_weight_kg' | 'target_weight_kg'>) {
   const progress = progressKgSinceStart(goal)
   const formatted = formatWeightKg(Math.abs(progress))
