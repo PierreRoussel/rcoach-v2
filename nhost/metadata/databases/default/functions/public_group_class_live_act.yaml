@@ -1,0 +1,9 @@
+function:
+  name: group_class_live_act
+  schema: public
+configuration:
+  exposed_as: mutation
+# Commandes d’un live, contrôlées selon le rôle dans la séance.
+permissions:
+  - role: public
+  - role: user

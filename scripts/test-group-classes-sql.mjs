@@ -129,19 +129,15 @@ before(async () => {
 after(() => pool.end())
 
 test('migration descendante puis montante', async () => {
-  const names = ['1766330000000_group_classes', '1766330100000_group_class_history', '1766340000000_group_class_payments']
+  const names = ['1766330000000_group_classes', '1766330100000_group_class_history', '1766340000000_group_class_payments', '1766350000000_group_class_live']
   const run = (name, file) => pool.query(`BEGIN;${readFileSync(path.join(MIGRATIONS, name, file), 'utf8')};COMMIT;`)
-  await run(names[2], 'down.sql')
-  await run(names[1], 'down.sql')
-  await run(names[0], 'down.sql')
+  for (const name of names.toReversed()) await run(name, 'down.sql')
   const left = await sql(
     `SELECT proname FROM pg_proc WHERE proname LIKE 'gc\\_%' OR proname LIKE '%group\\_class%'
      UNION ALL SELECT relname FROM pg_class WHERE relname LIKE 'group\\_class%'`,
   )
   assert.deepEqual(left, [])
-  await run(names[0], 'up.sql')
-  await run(names[1], 'up.sql')
-  await run(names[2], 'up.sql')
+  for (const name of names) await run(name, 'up.sql')
   await sql('UPDATE group_class_settings SET open_to_all = true')
 })
 
@@ -803,4 +799,471 @@ test('compte du coach supprimé : le moyen de payer disparaît', async () => {
     await one('SELECT payment_url, payment_note, payment_required FROM group_classes WHERE id = $1', [course.class_id]),
     { payment_url: null, payment_note: null, payment_required: false },
   )
+})
+
+// ---------------------------------------------------------------------------
+// Live et invités
+// ---------------------------------------------------------------------------
+
+const openLive = () => sql('UPDATE group_class_settings SET live_ready = true, live_enabled = true')
+const subscribe = (user, status = 'active') =>
+  sql(
+    `INSERT INTO coach_subscriptions (user_id, status, stripe_subscription_id) VALUES ($1, $2, $3)
+     ON CONFLICT (user_id) DO UPDATE SET status = EXCLUDED.status`,
+    [user, status, `sub_${user}`],
+  )
+const LIVE = { live: true, venue: '', capacity: 5 }
+async function publishLive(overrides = {}) {
+  await openLive()
+  await subscribe(coach)
+  return publish(coach, { ...LIVE, ...overrides })
+}
+const live = (user, session, extra = {}) => call(user, 'group_class_live', { p_session_id: session, ...extra })
+const act = (user, session, action, input = {}, token = null) =>
+  call(user, 'group_class_live_act', { p_session_id: session, p_action: action, p_input: input, p_guest_token: token })
+const media = (op, input) => call(null, 'group_class_live_media', { p_op: op, p_input: input })
+const guest = (action, input) => call(null, 'group_class_guest', { p_action: action, p_input: input })
+const bookGuest = (course, name = 'Nadia', email = `${randomUUID()}@example.com`) =>
+  guest('book', { share_token: course.share_token, session_id: course.id, first_name: name, email })
+const join = async (session, who) => {
+  const result = await media('join', { session_id: session, accept_rules: true, ...who })
+  assert.ok(result.connection_id, JSON.stringify(result))
+  return result.connection_id
+}
+const send = (session, who, connection, kind) =>
+  media('save', {
+    session_id: session, connection_id: connection, kind, ...who,
+    value: { session: `cf-${connection}-${kind}`, track: `${kind}-${connection}` },
+  })
+const ping = (user, session, connection, report = {}, token = null) =>
+  live(user, session, { p_connection_id: connection, p_report: report, p_guest_token: token })
+/** Fait comme si l'appareil n'avait rien dit depuis `seconds`. */
+const silence = (connection, seconds) =>
+  sql(`UPDATE group_class_live_visits SET last_seen_at = now() - $2 * interval '1 second' WHERE id = $1`, [connection, seconds])
+
+test('live : réservé aux coachs abonnés, interrupteur, 50 places, adresse par séance', async () => {
+  const input = { title: 'Live', dates: [dateIn(3)], local_time: '19:00', duration_minutes: 60, capacity: 5, live: true }
+  const lea = await person('Lea', 'coach')
+  const attempt = async (user, extra = {}) => call(user, 'publish_group_class', { p_input: { ...input, ...extra } })
+  await sql('UPDATE group_class_settings SET live_ready = false, live_enabled = false')
+  assert.equal((await attempt(lea)).reason, 'not_ready')
+  await sql('UPDATE group_class_settings SET live_ready = true')
+  assert.equal((await attempt(lea)).reason, 'closed')
+  // L'administrateur essaie avant l'ouverture.
+  assert.ok((await attempt(await person('Admin', 'admin'))).class_id)
+  await openLive()
+  assert.equal((await attempt(lea)).reason, 'subscription_required')
+  await subscribe(lea, 'canceled')
+  assert.equal((await attempt(lea)).error, 'live_not_available')
+  await subscribe(lea)
+  assert.equal((await attempt(lea, { capacity: 51 })).error, 'live_capacity')
+  // L'adresse d'un live ne se colle pas à la main.
+  assert.equal((await attempt(lea, { live: false, online_url: `https://rcoach.fr/live/${randomUUID()}` })).error, 'invalid_url')
+
+  const course = await attempt(lea, { dates: [dateIn(3), dateIn(10)] })
+  assert.equal((await call(lea, 'extend_group_class', { p_class_id: course.class_id, p_dates: [dateIn(17)] })).added, 1)
+  const rows = await sql('SELECT id, live_enabled, online_url FROM group_class_sessions WHERE class_id = $1', [course.class_id])
+  assert.equal(rows.length, 3)
+  for (const row of rows) assert.deepEqual([row.live_enabled, row.online_url], [true, `https://rcoach.fr/live/${row.id}`])
+  // Abonnement arrêté : les dates publiées restent, aucune nouvelle.
+  await subscribe(lea, 'canceled')
+  assert.equal((await call(lea, 'extend_group_class', { p_class_id: course.class_id, p_dates: [dateIn(24)] })).error, 'live_not_available')
+})
+
+test('live : une ancienne app garde le live, ou le remplace par un lien', async () => {
+  const course = await publishLive({ dates: [dateIn(5), dateIn(12)] })
+  const edit = (p_changes, p_scope = 'following') =>
+    call(coach, 'update_group_class_sessions', { p_session_id: course.id, p_scope, p_changes })
+  const rows = () => sql('SELECT id, live_enabled, online_url FROM group_class_sessions WHERE class_id = $1 ORDER BY starts_at', [course.class_id])
+  await edit({ online_url: `https://rcoach.fr/live/${course.id}`, local_time: '18:00' })
+  for (const row of await rows()) assert.deepEqual([row.live_enabled, row.online_url], [true, `https://rcoach.fr/live/${row.id}`])
+  assert.equal((await edit({ capacity: 60 })).error, 'live_capacity')
+  await edit({ online_url: 'https://zoom.example/1' }, 'one')
+  assert.deepEqual((await rows()).map((r) => r.live_enabled), [false, true])
+  assert.equal((await rows())[0].online_url, 'https://zoom.example/1')
+  await edit({ live: true }, 'one')
+  assert.equal((await rows())[0].online_url, `https://rcoach.fr/live/${course.id}`)
+  // Retour sur place.
+  await edit({ live: false, online_url: null, venue: 'Studio' }, 'one')
+  assert.deepEqual([(await rows())[0].live_enabled, (await rows())[0].online_url], [false, null])
+})
+
+test('live : qui entre, et quand', async () => {
+  const course = await publishLive({ capacity: 1, payment_url: PAY, payment_required: true })
+  const [a, waiting, stranger] = [await person('A'), await person('B'), await person('C')]
+  await book(a, course)
+  await book(waiting, course)
+  const gate = async (user) => (await live(user, course.id)).gate
+  assert.deepEqual([await gate(a), await gate(waiting), await gate(stranger), await gate(null)], ['payment', 'waitlisted', 'none', 'none'])
+  assert.equal((await media('join', { session_id: course.id, user_id: a, accept_rules: true })).gate, 'payment')
+  await setPaid(coach, a, course.id)
+  assert.deepEqual([await gate(a), await gate(coach)], ['too_early', 'too_early'])
+  await moveTo(course.id, 0.4)
+  assert.deepEqual([await gate(a), await gate(coach)], ['too_early', 'open'])
+  await moveTo(course.id, 0.2)
+  assert.equal(await gate(a), 'open')
+  for (const user of [waiting, stranger]) {
+    assert.equal((await media('join', { session_id: course.id, user_id: user, accept_rules: true })).error, 'live_closed')
+  }
+  assert.equal((await media('join', { session_id: course.id, user_id: a })).error, 'rules_required')
+  await join(course.id, { user_id: a })
+  // Règles acceptées une fois pour toutes.
+  assert.ok((await media('join', { session_id: course.id, user_id: a })).connection_id)
+  // Après la fin : la personne déjà venue peut revenir, puis tout ferme.
+  await moveTo(course.id, -1.2)
+  assert.equal(await gate(a), 'open')
+  await moveTo(course.id, -1.6)
+  assert.deepEqual([await gate(a), await gate(coach)], ['ended', 'ended'])
+})
+
+test('live : un participant ne reçoit ni la vidéo, ni le nom, ni l’existence des autres', async () => {
+  const course = await publishLive()
+  const [karim, ines] = [await person('Karim'), await person('Inès')]
+  await book(karim, course)
+  await book(ines, course)
+  await moveTo(course.id, 0)
+  const lea = { user_id: coach }
+  const [leaId, karimId, inesId] = [
+    await join(course.id, lea), await join(course.id, { user_id: karim }), await join(course.id, { user_id: ines }),
+  ]
+  await send(course.id, lea, leaId, 'camera')
+  await ping(coach, course.id, leaId, { camera: `camera-${leaId}` })
+  // Avant « Démarrer » : ni image du coach, ni envoi.
+  assert.equal((await ping(karim, course.id, karimId)).coach, null)
+  assert.equal((await media('publish', { session_id: course.id, user_id: karim, connection_id: karimId, kind: 'camera' })).error, 'not_allowed')
+  assert.equal((await media('targets', { session_id: course.id, user_id: karim, connection_id: karimId, tracks: [] })).error, 'not_allowed')
+
+  assert.equal((await act(karim, course.id, 'start')).error, 'invalid_input')
+  assert.equal((await act(coach, course.id, 'start')).ok, true)
+  assert.equal((await ping(karim, course.id, karimId)).coach.camera, `camera-${leaId}`)
+  await send(course.id, { user_id: ines }, inesId, 'camera')
+  await ping(ines, course.id, inesId, { camera: `camera-${inesId}` })
+
+  const seen = JSON.stringify(await ping(karim, course.id, karimId))
+  assert.ok(!seen.includes(inesId) && !seen.includes('Inès') && !seen.includes('people'))
+  const wanted = [
+    { connection_id: inesId, kind: 'camera', track: `camera-${inesId}` },
+    { connection_id: leaId, kind: 'camera', track: `camera-${leaId}` },
+  ]
+  const targets = async (user, connection) =>
+    (await media('targets', { session_id: course.id, user_id: user, connection_id: connection, tracks: wanted })).tracks.map((t) => t.connection_id)
+  assert.deepEqual(await targets(karim, karimId), [leaId])
+  assert.deepEqual(await targets(coach, leaId), [inesId])
+  // La connexion d'une autre personne ne s'emprunte pas.
+  assert.equal((await media('targets', { session_id: course.id, user_id: karim, connection_id: leaId, tracks: wanted })).error, 'live_closed')
+  assert.equal((await ping(karim, course.id, leaId)).connection, 'missing')
+
+  // Micro : fermé jusqu'à l'accord du coach. Caméra : le coach peut la couper.
+  const publishKind = (kind) => media('publish', { session_id: course.id, user_id: karim, connection_id: karimId, kind })
+  const bookingId = (await statusOf(karim, course.id)).id
+  assert.equal((await publishKind('mic')).error, 'not_allowed')
+  await act(karim, course.id, 'hand', { up: true })
+  const person1 = (await ping(coach, course.id, leaId)).people.find((p) => p.booking_id === bookingId)
+  assert.ok(person1.hand_at)
+  await act(coach, course.id, 'mic', { booking_id: bookingId, open: true })
+  assert.equal((await publishKind('mic')).ok, true)
+  assert.equal((await ping(karim, course.id, karimId)).me.hand, false)
+  await act(coach, course.id, 'camera', { booking_id: bookingId, blocked: true })
+  assert.equal((await publishKind('camera')).error, 'not_allowed')
+})
+
+test('live : un seul appareil, retrait immédiat, coupure chez le prestataire', async () => {
+  const course = await publishLive()
+  const user = await person('Hugo')
+  await book(user, course)
+  await moveTo(course.id, 0)
+  await act(coach, course.id, 'start')
+  const first = await join(course.id, { user_id: user })
+  await media('save', { session_id: course.id, user_id: user, connection_id: first, kind: 'receive', value: { session: 'cf-1' } })
+  const second = await join(course.id, { user_id: user })
+  assert.equal((await ping(user, course.id, first)).connection, 'replaced')
+  assert.equal((await ping(user, course.id, second)).connection, 'ok')
+  assert.deepEqual((await media('cut', { session_id: course.id })).media, [{ receive: { session: 'cf-1' } }])
+  assert.deepEqual((await media('cut', { session_id: course.id })).media, [])
+
+  const booking = (await statusOf(user, course.id)).id
+  await act(coach, course.id, 'remove', { booking_id: booking, block: true })
+  assert.deepEqual([(await ping(user, course.id, second)).gate, (await ping(user, course.id, second)).connection], ['removed', 'removed'])
+  assert.equal((await media('join', { session_id: course.id, user_id: user, accept_rules: true })).gate, 'removed')
+  // Bloqué pour tous les cours de ce coach, jusqu'au déblocage.
+  const other = await publish(coach)
+  assert.equal((await book(user, other)).error, 'invalid_link')
+  assert.equal((await call(user, 'get_public_group_class', { p_token: other.share_token })).error, 'invalid_link')
+  assert.equal((await call(coach, 'list_group_class_attendees', { p_session_id: course.id })).attendees[0].blocked, true)
+  await act(coach, course.id, 'unblock', { booking_id: booking })
+  assert.equal((await book(user, other)).results[0].status, 'confirmed')
+})
+
+test('live : bloquer son coach libère toutes ses places', async () => {
+  const [course, later] = [await publishLive({ capacity: 1 }), await publish(coach, { capacity: 1 })]
+  const [user, next] = [await person('A'), await person('B')]
+  await book(user, course)
+  await book(user, later)
+  await book(next, later)
+  assert.equal((await act(user, course.id, 'block_coach')).ok, true)
+  assert.equal((await statusOf(user, later.id)).status, 'cancelled_by_user')
+  assert.equal((await statusOf(next, later.id)).status, 'confirmed')
+  assert.equal((await book(user, course)).error, 'invalid_link')
+})
+
+test('présence : moitié de la durée, jamais absent, l’appel du coach l’emporte', async () => {
+  const course = await publishLive()
+  const people = Object.fromEntries(await Promise.all(['half', 'short', 'called', 'away'].map(async (n) => [n, await person(n)])))
+  for (const user of Object.values(people)) await book(user, course)
+  await moveTo(course.id, -0.75)
+  await act(coach, course.id, 'start')
+  await sql(`UPDATE group_class_sessions SET live_started_at = starts_at WHERE id = $1`, [course.id])
+  const visit = async (user, ...parts) => {
+    for (const seconds of parts) {
+      const id = await join(course.id, { user_id: user })
+      await sql('UPDATE group_class_live_visits SET seconds = $2, total_seconds = $2 WHERE id = $1', [id, seconds])
+    }
+  }
+  await visit(people.half, 900, 480)
+  await visit(people.short, 600)
+  await visit(people.called, 2000)
+  await markAll(coach, course.id, 'absent', people.called)
+  assert.equal((await act(coach, course.id, 'end')).ok, true)
+  const result = async (name) => {
+    const row = await statusOf(people[name], course.id)
+    return [row.attendance, row.attendance_source, row.live_seconds]
+  }
+  assert.deepEqual(await result('half'), ['present', 'live', 1380])
+  assert.deepEqual(await result('short'), [null, null, 600])
+  assert.deepEqual(await result('called'), ['absent', 'coach', 2000])
+  assert.deepEqual(await result('away'), [null, null, null])
+  assert.ok(Number((await one('SELECT live_gb FROM group_class_sessions WHERE id = $1', [course.id])).live_gb) > 0)
+  // La séance d'historique arrive à l'heure de fin.
+  assert.equal((await linked(people.half, course.id)).length, 0)
+  await moveTo(course.id, -1.01)
+  await call(null, 'process_group_class_jobs')
+  assert.equal((await linked(people.half, course.id)).length, 1)
+})
+
+test('présence : durée comptée par le serveur, perte de réseau bornée', async () => {
+  const course = await publishLive()
+  const user = await person('A')
+  await book(user, course)
+  await moveTo(course.id, -0.5)
+  const id = await join(course.id, { user_id: user })
+  const seconds = async () => Math.round((await one('SELECT seconds FROM group_class_live_visits WHERE id = $1', [id])).seconds)
+  await silence(id, 10)
+  await ping(user, course.id, id)
+  assert.equal(await seconds(), 0) // pas encore démarré
+  await act(coach, course.id, 'start')
+  await sql(`UPDATE group_class_sessions SET live_started_at = starts_at WHERE id = $1`, [course.id])
+  await silence(id, 10)
+  await ping(user, course.id, id)
+  assert.equal(await seconds(), 10)
+  await silence(id, 600)
+  await ping(user, course.id, id)
+  assert.equal(await seconds(), 40)
+})
+
+test('live oublié fermé, live jamais démarré sans présence, plafond', async () => {
+  const [forgotten, never] = [await publishLive(), await publishLive()]
+  const user = await person('A')
+  await book(user, forgotten)
+  await book(user, never)
+  await moveTo(forgotten.id, 0)
+  await moveTo(never.id, 0)
+  await act(coach, forgotten.id, 'start')
+  for (const course of [forgotten, never]) {
+    const id = await join(course.id, { user_id: user })
+    await sql('UPDATE group_class_live_visits SET seconds = 3000 WHERE id = $1', [id])
+    await moveTo(course.id, -1.6)
+  }
+  await sql(`UPDATE group_class_sessions SET live_started_at = starts_at WHERE id = $1`, [forgotten.id])
+  await call(null, 'process_group_class_jobs')
+  assert.equal((await statusOf(user, forgotten.id)).attendance_source, 'live')
+  assert.equal((await statusOf(user, never.id)).attendance, null)
+  assert.equal((await one(`SELECT count(*)::int AS n FROM group_class_live_visits WHERE session_id = $1 AND closed_at IS NULL`, [forgotten.id])).n, 0)
+
+  const [running, blocked] = [await publishLive(), await publishLive()]
+  await moveTo(running.id, 0)
+  await moveTo(blocked.id, 0)
+  await act(coach, running.id, 'start')
+  await sql('UPDATE group_class_settings SET live_monthly_gb = 0')
+  assert.equal((await act(coach, blocked.id, 'start')).error, 'live_unavailable')
+  assert.equal((await live(coach, running.id)).gate, 'open')
+  await sql('UPDATE group_class_settings SET live_monthly_gb = 900')
+})
+
+test('lien de secours : pendant le cours, visible des inscrits, sans présence automatique', async () => {
+  const course = await publishLive()
+  const user = await person('A')
+  await book(user, course)
+  await moveTo(course.id, -0.1)
+  await act(coach, course.id, 'start')
+  const id = await join(course.id, { user_id: user })
+  assert.equal((await act(coach, course.id, 'fallback', { url: 'http://zoom' })).error, 'invalid_url')
+  assert.equal((await act(user, course.id, 'fallback', { url: 'https://zoom.example/1' })).error, 'invalid_input')
+  assert.equal((await act(coach, course.id, 'fallback', { url: 'https://zoom.example/1' })).ok, true)
+  const state = await ping(user, course.id, id)
+  assert.deepEqual([state.gate, state.online_url, state.connection], ['external', 'https://zoom.example/1', 'ended'])
+  assert.equal((await mine(user, course.id)).online_url, 'https://zoom.example/1')
+  assert.equal((await statusOf(user, course.id)).attendance, null)
+})
+
+test('programme : étape, pause et reprise', async () => {
+  const course = await publishLive()
+  await moveTo(course.id, 0)
+  assert.equal((await act(coach, course.id, 'step', { index: 1 })).error, 'invalid_input')
+  await act(coach, course.id, 'start')
+  await act(coach, course.id, 'step', { index: 2 })
+  const step = async () => (await live(coach, course.id)).step
+  assert.equal((await step()).index, 2)
+  await sql(`UPDATE group_class_sessions SET live_state = jsonb_set(live_state, '{step,at}', to_jsonb(now() - interval '60 seconds')) WHERE id = $1`, [course.id])
+  await act(coach, course.id, 'pause', { paused: true })
+  const paused = await step()
+  assert.equal(Math.round((Date.parse(paused.paused_at) - Date.parse(paused.at)) / 1000), 60)
+  await act(coach, course.id, 'pause', { paused: false })
+  const resumed = await step()
+  assert.equal(resumed.paused_at, undefined)
+  assert.equal(Math.round((Date.now() - Date.parse(resumed.at)) / 1000), 60)
+})
+
+test('invité : réserve avec un email, reçoit son lien, occupe une place', async () => {
+  const course = await publishLive({ capacity: 2 })
+  const booked = await bookGuest(course, 'Nadia', 'Nadia@Example.com')
+  assert.equal(booked.status, 'confirmed')
+  const guestRow = await one('SELECT * FROM group_class_guests WHERE token = $1', [booked.guest_token])
+  const [mail] = await sql('SELECT * FROM group_class_notifications WHERE guest_id = $1', [guestRow.id])
+  assert.deepEqual([mail.user_id, mail.payload.guest.email, mail.payload.guest.token], [null, 'nadia@example.com', booked.guest_token])
+  // Même adresse : le lien n'est pas montré, il repart par email.
+  assert.deepEqual(await bookGuest(course, 'X', 'nadia@example.com'), { status: 'already' })
+  assert.equal((await bookGuest(course, 'X', 'pas-un-email')).error, 'invalid_email')
+  assert.equal((await bookGuest(course, ' ')).error, 'name_required')
+  assert.equal((await bookGuest(course, 'Tom')).status, 'confirmed')
+  assert.equal((await bookGuest(course, 'Zoé')).error, 'full')
+
+  // Une ancienne app affiche l'invité comme un inscrit, par sa réservation.
+  const seen = await call(coach, 'list_group_class_attendees', { p_session_id: course.id })
+  assert.deepEqual(seen.attendees.map((p) => [p.name, p.guest, p.status]), [['Nadia', true, 'confirmed'], ['Tom', true, 'confirmed']])
+  assert.ok(seen.attendees.every((p) => p.booking_id))
+  assert.ok(!JSON.stringify(seen).includes('nadia@example.com'))
+
+  const state = await live(null, course.id, { p_guest_token: booked.guest_token })
+  assert.deepEqual([state.role, state.gate, state.me.name], ['guest', 'too_early', 'Nadia'])
+  assert.deepEqual(await guest('cancel', { guest_token: booked.guest_token }), { late: false })
+  assert.equal((await live(null, course.id, { p_guest_token: booked.guest_token })).gate, 'none')
+  // Revenir donne un nouveau lien.
+  const again = await bookGuest(course, 'Nadia', 'nadia@example.com')
+  assert.notEqual(again.guest_token, booked.guest_token)
+  assert.equal((await live(null, course.id, { p_guest_token: booked.guest_token })).role, null)
+})
+
+test('invité : appel, annulation du cours et retrait ne cassent rien', async () => {
+  const course = await publishLive()
+  const { guest_token: token } = await bookGuest(course, 'Nadia')
+  await book(await person('A'), course)
+  const { id } = await one('SELECT b.id FROM group_class_bookings b JOIN group_class_guests g ON g.id = b.guest_id WHERE g.token = $1', [token])
+  await setPaidBooking(id)
+  await moveTo(course.id, -1.01)
+  assert.equal((await call(coach, 'set_group_class_attendance', { p_session_id: course.id, p_booking_ids: [id], p_attendance: 'present' })).ok, true)
+  await call(null, 'process_group_class_jobs')
+  assert.equal((await one('SELECT attendance FROM group_class_bookings WHERE id = $1', [id])).attendance, 'present')
+  assert.ok(Array.isArray((await call(coach, 'get_group_class', { p_class_id: course.class_id })).regulars))
+
+  const next = await publishLive()
+  await bookGuest(next)
+  await bookGuest(next)
+  assert.equal((await call(coach, 'update_group_class_sessions', { p_session_id: next.id, p_scope: 'one', p_cancel: true })).people, 2)
+})
+const setPaidBooking = (id) => call(coach, 'set_group_class_payment', { p_booking_id: id, p_paid: true })
+
+test('invité : demande d’entrée, accord du coach, réglages', async () => {
+  const course = await publishLive({ capacity: 1 })
+  const ask = (name = 'Tom') => guest('request', { session_id: course.id, first_name: name })
+  assert.equal((await ask()).error, 'not_open_yet')
+  await moveTo(course.id, 0)
+  const { guest_token: token } = await ask()
+  const state = () => live(null, course.id, { p_guest_token: token })
+  assert.equal((await state()).gate, 'pending')
+  assert.equal((await media('join', { session_id: course.id, guest_token: token, accept_rules: true })).error, 'live_closed')
+  const [request] = (await live(coach, course.id)).requests
+  assert.equal(request.name, 'Tom')
+  await act(coach, course.id, 'admit', { guest_id: request.guest_id })
+  assert.equal((await state()).gate, 'open')
+  await join(course.id, { guest_token: token })
+  assert.equal((await ask('Zoé')).error, 'full')
+  await sql('UPDATE group_class_sessions SET capacity = 5 WHERE id = $1', [course.id])
+  const other = await ask('Zoé')
+  await act(coach, course.id, 'refuse', { guest_id: (await live(coach, course.id)).requests[0].guest_id })
+  assert.equal((await live(null, course.id, { p_guest_token: other.guest_token })).gate, 'refused')
+  await act(coach, course.id, 'arrivals', { open: false })
+  assert.equal((await ask()).error, 'arrivals_closed')
+  await act(coach, course.id, 'arrivals', { open: true })
+  await call(coach, 'update_group_class', { p_class_id: course.class_id, p_changes: { guest_allowed: false } })
+  assert.equal((await ask()).error, 'account_required')
+  assert.equal((await bookGuest(course)).error, 'account_required')
+  await call(coach, 'update_group_class', { p_class_id: course.class_id, p_changes: { guest_allowed: true, access: 'clients' } })
+  assert.equal((await ask()).error, 'account_required')
+  // Retiré : le lien ne marche plus.
+  const booking = (await live(coach, course.id)).people[0].booking_id
+  await act(coach, course.id, 'remove', { booking_id: booking })
+  assert.equal((await state()).gate, 'removed')
+  // Un cours sur place garde la réservation avec compte.
+  const room = await publish(coach)
+  assert.equal((await bookGuest(room)).error, 'account_required')
+})
+
+test('invité : un compte créé ensuite récupère la séance', async () => {
+  const course = await publishLive()
+  const { guest_token: token } = await bookGuest(course, 'Nadia')
+  await moveTo(course.id, -1.01)
+  const { id } = await one('SELECT b.id FROM group_class_bookings b JOIN group_class_guests g ON g.id = b.guest_id WHERE g.token = $1', [token])
+  await call(coach, 'set_group_class_attendance', { p_session_id: course.id, p_booking_ids: [id], p_attendance: 'present' })
+  const user = await person('Nadia B')
+  assert.equal((await call(coach, 'claim_group_class_guest', { p_guest_token: token })).error, 'refused')
+  assert.equal((await call(user, 'claim_group_class_guest', { p_guest_token: token })).session_id, course.id)
+  assert.equal((await linked(user, course.id)).length, 1)
+  assert.equal((await call(await person('Z'), 'claim_group_class_guest', { p_guest_token: token })).error, 'not_found')
+})
+
+test('invité : identité effacée 30 jours après, la place comptée reste', async () => {
+  const course = await publishLive()
+  const { guest_token: token } = await bookGuest(course, 'Nadia')
+  const { id } = await one('SELECT id FROM group_class_guests WHERE token = $1', [token])
+  await moveTo(course.id, -24 * 31)
+  await call(null, 'process_group_class_jobs')
+  const row = await one('SELECT first_name, email, token FROM group_class_guests WHERE id = $1', [id])
+  assert.deepEqual(row, { first_name: 'Invité', email: null, token: null })
+  assert.equal((await sql('SELECT 1 FROM group_class_bookings WHERE guest_id = $1', [id])).length, 1)
+})
+
+test('signaler : coach et participant, lu par l’administrateur seul', async () => {
+  const course = await publishLive()
+  const user = await person('Karim')
+  await book(user, course)
+  const { guest_token: token } = await bookGuest(course, 'Nadia')
+  assert.equal((await act(user, course.id, 'report', { reason: 'behaviour', details: 'Propos déplacés' })).ok, true)
+  assert.equal((await act(null, course.id, 'report', { reason: 'image' }, token)).ok, true)
+  assert.equal((await act(coach, course.id, 'report', { reason: 'other', booking_id: (await statusOf(user, course.id)).id })).ok, true)
+  assert.equal((await act(user, course.id, 'report', { reason: 'nope' })).error, 'invalid_input')
+  assert.equal((await act(await person('Z'), course.id, 'report', { reason: 'other' })).error, 'not_found')
+  assert.equal((await call(coach, 'admin_group_class_live')).error, 'forbidden')
+  const admin = await person('Admin', 'admin')
+  const list = (await call(admin, 'admin_group_class_live')).reports.filter((r) => r.starts_at && r.class_title)
+  assert.deepEqual(list.slice(0, 3).map((r) => [r.reporter, r.target]).sort(), [['Karim', null], ['Léa', 'Karim'], ['Nadia', null]].sort())
+  await call(admin, 'admin_group_class_live', { p_input: { handled_report: list[0].id } })
+  assert.ok(!(await call(admin, 'admin_group_class_live')).reports.some((r) => r.id === list[0].id))
+  const data = await call(user, 'export_my_group_class_data')
+  assert.deepEqual([data.reports.length, data.live_visits.length, data.blocks.length], [1, 0, 0])
+})
+
+test('compte supprimé pendant un live : le cours ferme, les invités sont prévenus', async () => {
+  const gone = await person('Sami', 'coach')
+  await openLive()
+  await subscribe(gone)
+  const course = await publish(gone, LIVE)
+  const { guest_token: token } = await bookGuest(course, 'Nadia')
+  await moveTo(course.id, 0)
+  await act(gone, course.id, 'start')
+  const id = await join(course.id, { guest_token: token })
+  await sql('DELETE FROM auth.users WHERE id = $1', [gone])
+  const state = await ping(null, course.id, id, {}, token)
+  assert.deepEqual([state.gate, state.connection], ['cancelled', 'ended'])
+  assert.equal((await sql(`SELECT 1 FROM group_class_notifications n JOIN group_class_guests g ON g.id = n.guest_id WHERE g.token = $1 AND n.kind = 'cancelled'`, [token])).length, 1)
+  assert.equal((await one('SELECT live_enabled FROM group_class_sessions WHERE id = $1', [course.id])).live_enabled, false)
 })

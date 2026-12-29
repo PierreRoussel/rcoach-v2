@@ -4,9 +4,10 @@ import { buildGroupClassEmail, type NotificationItem, type NotificationKind } fr
 
 export type ClaimedNotification = {
   id: string
-  user_id: string
+  user_id: string | null
+  guest_id?: string | null
   kind: NotificationKind
-  payload: { items: NotificationItem[] }
+  payload: { items: NotificationItem[]; guest?: { email: string; token: string } | null }
   dedupe_key: string
 }
 
@@ -37,9 +38,10 @@ export async function sendPendingNotifications(deps: NotifyDeps, id: string | nu
     const claimed = await deps.claim(id)
     for (const row of claimed) {
       try {
-        const to = await deps.emailOf(row.user_id)
+        const guest = row.payload.guest ?? null
+        const to = row.user_id ? await deps.emailOf(row.user_id) : (guest?.email ?? null)
         if (to) {
-          const email = buildGroupClassEmail(row.kind, row.payload.items, config.appOrigin)
+          const email = buildGroupClassEmail(row.kind, row.payload.items, config.appOrigin, new Date(), row.user_id ? null : guest)
           await deps.send(config, { to, ...email, dedupeKey: row.dedupe_key })
           sent += 1
         }
