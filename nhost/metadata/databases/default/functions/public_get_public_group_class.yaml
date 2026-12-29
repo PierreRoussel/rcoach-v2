@@ -1,0 +1,9 @@
+function:
+  name: get_public_group_class
+  schema: public
+configuration:
+  exposed_as: query
+# Page publique d'un cours par son jeton : ni inscrits, ni lien de visio.
+permissions:
+  - role: public
+  - role: user

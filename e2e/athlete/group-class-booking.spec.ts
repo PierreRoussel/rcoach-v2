@@ -1,0 +1,222 @@
+import { expect, test } from '@playwright/test'
+
+import { loginWithLocalAccount, readLocalTestAccount } from '../helpers/auth'
+import { expectNoAxeViolations } from '../helpers/axe'
+import {
+  TOKEN,
+  booking,
+  bookings,
+  eveningIn,
+  mockGroupClasses,
+  publicClass,
+  session,
+  sessionId,
+  startedAgo,
+} from '../helpers/group-classes'
+import type { MyBooking } from '../../src/lib/group-class/types'
+
+const account = readLocalTestAccount()
+
+test.use({ timezoneId: 'Europe/Paris', locale: 'fr-FR' })
+
+test.describe('page publique d’un cours, sans compte', () => {
+  test('on lit tout le cours, le compte n’est demandé qu’en réservant', async ({ page }) => {
+    await mockGroupClasses(page, {
+      get_public_group_class: () => publicClass([session(1, eveningIn(3)), session(2, eveningIn(10))]),
+    })
+    await page.goto(`/cours/${TOKEN}`)
+    await expect(page.getByRole('heading', { level: 1, name: 'Cardio chorégraphié' })).toBeVisible()
+    await expect(page.getByText('Avec Léa')).toBeVisible()
+    await expect(page.getByText('7 places restantes').first()).toBeVisible()
+    await expect(page.getByText('Studio Rivage').first()).toBeVisible()
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/)
+    await expectNoAxeViolations(page)
+
+    await page.getByRole('button', { name: 'Réserver ma place' }).click()
+    const signUp = page.getByRole('dialog').getByRole('link', { name: 'Continuer avec mon email' })
+    await expect(signUp).toHaveAttribute('href', /returnTo=.*confirmer/)
+  })
+
+  test('lien périmé, cours réservé aux clients et séance annulée ont chacun leur message', async ({ page }) => {
+    let answer: unknown = { error: 'invalid_link' }
+    await mockGroupClasses(page, { get_public_group_class: () => answer })
+    await page.goto(`/cours/${TOKEN}`)
+    await expect(page.getByRole('heading', { name: 'Ce lien n’est plus valable' })).toBeVisible()
+
+    answer = { restricted: true, title: 'Cardio chorégraphié', coach_name: 'Léa' }
+    await page.reload()
+    await expect(page.getByText('Réservé aux clients de Léa')).toBeVisible()
+
+    const cancelled = session(1, eveningIn(3), { status: 'cancelled', cancel_reason: 'Salle indisponible' })
+    answer = publicClass([session(2, eveningIn(10))], { requested: cancelled })
+    await page.goto(`/cours/${TOKEN}?seance=${cancelled.id}`)
+    await expect(page.getByText(/est annulée/)).toBeVisible()
+    await expect(page.getByText(/Salle indisponible/)).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Réserver le/ })).toBeVisible()
+  })
+
+  test('le QR code d’arrivée demande un compte et y revient', async ({ page }) => {
+    await mockGroupClasses(page, {})
+    await page.goto('/cours/presence/e2ePresence01')
+    await expect(page.getByRole('link', { name: 'J’ai déjà un compte' })).toHaveAttribute(
+      'href',
+      /returnTo=.*presence/,
+    )
+    await expectNoAxeViolations(page)
+  })
+})
+
+test.describe('réserver et annuler', () => {
+  test.skip(!account, 'Pas de compte de test')
+
+  test('réserver, retrouver sa place dans le planning, puis annuler', async ({ page }) => {
+    const first = session(1, eveningIn(3))
+    let mine: MyBooking[] = []
+    const calls = await mockGroupClasses(page, {
+      get_public_group_class: () =>
+        publicClass([{ ...first, my_status: mine[0]?.my_status ?? null }, session(2, eveningIn(10))]),
+      get_my_group_class_bookings: () => bookings(mine),
+      book_group_class: ({ p_session_ids }) => {
+        const ids = p_session_ids as string[]
+        if (ids.includes(first.id)) mine = [booking(first)]
+        return { results: ids.map((id) => ({ session_id: id, status: 'confirmed', position: null })) }
+      },
+      cancel_group_class_booking: () => {
+        mine = [booking(first, { my_status: 'cancelled_by_user' })]
+        return { late: false }
+      },
+    })
+    await loginWithLocalAccount(page, account!)
+
+    // Ouvrir le lien, même avec « confirmer », ne réserve jamais tout seul.
+    await page.goto(`/cours/${TOKEN}?seance=${first.id}&confirmer=1`)
+    const confirm = page.getByRole('button', { name: 'Confirmer ma place' })
+    await expect(confirm).toBeVisible()
+    expect(calls.some((call) => call.name === 'book_group_class')).toBe(false)
+
+    await page.getByRole('switch').first().click()
+    await confirm.click()
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/place|réserv/i)
+    expect(calls.find((call) => call.name === 'book_group_class')?.variables).toEqual({
+      p_token: TOKEN,
+      p_session_ids: [first.id],
+      p_history_opt_out: true,
+    })
+    await expectNoAxeViolations(page)
+
+    await page.goto('/app/planning?filtre=cours')
+    await page.getByRole('link', { name: /Cardio chorégraphié/ }).first().click()
+    await expect(page).toHaveURL(new RegExp(`/app/cours/${first.id}`))
+    await expect(page.getByText('Place confirmée')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Voir l’itinéraire' })).toHaveAttribute('href', /maps/)
+    await expectNoAxeViolations(page)
+
+    await page.getByRole('button', { name: 'Annuler ma réservation' }).click()
+    const sheet = page.getByRole('dialog')
+    await expect(sheet.getByText(/Tu annules à temps/)).toBeVisible()
+    await sheet.getByRole('button', { name: 'Annuler ma réservation' }).click()
+    await expect(page.getByRole('heading', { name: 'Réservation annulée' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Voir les autres dates' })).toBeVisible()
+  })
+
+  test('complet : liste d’attente, puis place libérée à saisir', async ({ page }) => {
+    const full = session(1, eveningIn(3), { confirmed: 20, waitlisted: 2 })
+    let mine: MyBooking[] = []
+    await mockGroupClasses(page, {
+      get_public_group_class: () => publicClass([{ ...full, my_status: mine[0]?.my_status ?? null }]),
+      get_my_group_class_bookings: () => bookings(mine),
+      book_group_class: () => {
+        const waiting = mine.length === 0
+        mine = [
+          waiting ? booking(full, { my_status: 'waitlisted', position: 3 }) : booking(full, { confirmed: 20 }),
+        ]
+        return { results: [{ session_id: full.id, status: waiting ? 'waitlisted' : 'confirmed', position: 3 }] }
+      },
+    })
+    await loginWithLocalAccount(page, account!)
+    await page.goto(`/cours/${TOKEN}`)
+    await page.getByRole('button', { name: 'Rejoindre la liste d’attente' }).click()
+    await expect(page.getByText(/3/).first()).toBeVisible()
+
+    await page.goto(`/app/cours/${full.id}`)
+    await expect(page.getByText('Liste d’attente, rang 3')).toBeVisible()
+
+    // Trop tard pour une promotion automatique : premier arrivé, premier servi.
+    const soon = session(1, startedAgo(-60), { confirmed: 19 })
+    mine = [booking(soon, { my_status: 'waitlisted', position: 1 })]
+    await page.reload()
+    await expect(page.getByText(/premier arrivé, premier servi/)).toBeVisible()
+    await page.getByRole('button', { name: 'Prendre la place' }).click()
+    await expect(page.getByText('Place confirmée')).toBeVisible()
+  })
+
+  test('annulation tardive annoncée, horaire modifié et annulation du coach', async ({ page }) => {
+    const soon = session(1, startedAgo(-180))
+    const moved = session(2, eveningIn(4))
+    const dead = session(3, eveningIn(5), { status: 'cancelled', cancel_reason: 'Je suis malade' })
+    await mockGroupClasses(page, {
+      get_my_group_class_bookings: () =>
+        bookings([
+          booking(soon),
+          booking(moved, {
+            changed_at: new Date().toISOString(),
+            previous_starts_at: new Date(Date.parse(moved.starts_at) - 30 * 60_000).toISOString(),
+          }),
+          booking(dead, { my_status: 'cancelled_by_coach' }),
+        ]),
+    })
+    await loginWithLocalAccount(page, account!)
+    await page.goto(`/app/cours/${soon.id}`)
+    await page.getByRole('button', { name: 'Annuler ma réservation' }).click()
+    await expect(page.getByRole('dialog').getByText('Annulation tardive, visible par le coach.')).toBeVisible()
+    await page.getByRole('dialog').getByRole('button', { name: 'Garder ma place' }).click()
+
+    await page.goto(`/app/cours/${moved.id}`)
+    await expect(page.getByText(/Nouvel horaire : 19\sh au lieu de 18\sh\s30/)).toBeVisible()
+    await page.getByRole('button', { name: 'Garder ma place' }).click()
+    await expect(page.getByText(/Nouvel horaire/)).toHaveCount(0)
+
+    await page.goto(`/app/cours/${dead.id}`)
+    await expect(page.getByText('Léa a annulé cette séance.')).toBeVisible()
+    await expect(page.getByText(/Je suis malade/)).toBeVisible()
+  })
+
+  test('accueil : cours du jour, puis « Tu y étais ? » après le cours', async ({ page }) => {
+    const today = session(1, startedAgo(20))
+    const past = session(2, startedAgo(26 * 60))
+    let attendance: MyBooking['attendance'] = null
+    const calls = await mockGroupClasses(page, {
+      get_my_group_class_bookings: () => bookings([booking(past, { attendance }), booking(today)]),
+      confirm_my_attendance: () => {
+        attendance = 'absent'
+        return { ok: true }
+      },
+    })
+    await loginWithLocalAccount(page, account!)
+    await expect(page.getByRole('link', { name: 'Voir ma réservation' })).toBeVisible()
+    await page.getByRole('button', { name: 'Non, je n’y étais pas' }).click()
+    await expect(page.getByRole('heading', { name: 'Tu y étais ?' })).toHaveCount(0)
+    expect(calls.find((call) => call.name === 'confirm_my_attendance')?.variables).toEqual({
+      p_session_id: sessionId(2),
+      p_present: false,
+    })
+  })
+
+  test('QR code : un appui confirme la présence, un refus propose une issue', async ({ page }) => {
+    let answer: unknown = { error: 'refused' }
+    const calls = await mockGroupClasses(page, { check_in_with_qr: () => answer })
+    await loginWithLocalAccount(page, account!)
+    await page.goto('/cours/presence/e2ePresence01')
+    const here = page.getByRole('button', { name: 'Je suis là' })
+    await expect(here).toBeVisible()
+    expect(calls.some((call) => call.name === 'check_in_with_qr')).toBe(false)
+    await here.click()
+    await expect(page.getByRole('heading', { name: 'Ce QR code ne marche pas pour toi' })).toBeVisible()
+
+    const live = session(1, startedAgo(5))
+    answer = { ...live, session_id: live.id, title: 'Cardio chorégraphié', coach_name: 'Léa' }
+    await page.getByRole('button', { name: 'Réessayer' }).click()
+    await expect(page.getByRole('heading', { name: 'C’est noté, tu es là' })).toBeVisible()
+    await expectNoAxeViolations(page)
+  })
+})

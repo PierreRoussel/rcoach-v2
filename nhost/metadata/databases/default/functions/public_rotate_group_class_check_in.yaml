@@ -1,0 +1,7 @@
+function:
+  name: rotate_group_class_check_in
+  schema: public
+configuration:
+  exposed_as: mutation
+permissions:
+  - role: user

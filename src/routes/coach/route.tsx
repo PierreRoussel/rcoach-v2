@@ -11,6 +11,7 @@ import { useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { CoachActivityBell, CoachActivityCount } from '@/components/coach/activity/CoachActivityBadge'
+import { NewBookingsCount } from '@/components/group-class/coach/NewBookingsCount'
 import { CoachAccountMenu } from '@/components/coach/CoachAccountMenu'
 import { CoachPageSkeleton } from '@/components/coach/CoachPageSkeleton'
 import { BrandLogo, COACH_NAV_ICONS, CoachBottomNav, SkipLink, ThemeToggle } from '@/design-system'
@@ -138,6 +139,7 @@ function CoachLayout() {
                 <Icon className="size-4 shrink-0" aria-hidden />
                 {item.label}
                 {item.id === 'activity' ? <CoachActivityCount className="ml-auto" /> : null}
+                {item.id === 'classes' ? <NewBookingsCount className="ml-auto" /> : null}
               </Link>
             )
           })}

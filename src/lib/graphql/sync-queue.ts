@@ -96,7 +96,7 @@ export function stripSetCompletedAt<T extends object>(object: T): T {
 }
 
 /** Colonnes ajoutées récemment : retirées si le schéma déployé ne les connaît pas encore. */
-const OPTIONAL_WORKOUT_COLUMNS = ['coach_prescription_id', 'client_id'] as const
+const OPTIONAL_WORKOUT_COLUMNS = ['coach_prescription_id', 'client_id', 'group_class_session_id'] as const
 
 export function stripUnknownWorkoutColumns(object: object, error: unknown): object | null {
   const missing = OPTIONAL_WORKOUT_COLUMNS.filter(
@@ -312,6 +312,8 @@ export type WorkoutDraftForSync = {
   workoutTemplateId?: string | null
   coachProgramId?: string | null
   programSessionId?: string | null
+  /** Cours collectif suivi en direct ; la base ignore un lien qui n'est plus valable. */
+  groupClassSessionId?: string | null
   coachPrescriptionId?: string | null
   /** Identifiant généré au démarrage de la séance (idempotence, RS-P0-01). */
   clientId?: string | null
@@ -349,6 +351,7 @@ export function buildWorkoutInsertObject(draft: WorkoutDraftForSync, endedAt: st
     coach_program_id: draft.coachProgramId ?? null,
     program_session_id: draft.programSessionId ?? null,
     coach_prescription_id: draft.coachPrescriptionId ?? null,
+    ...(draft.groupClassSessionId ? { group_class_session_id: draft.groupClassSessionId } : {}),
     ...(draft.clientId ? { client_id: draft.clientId } : {}),
     ...(draft.adjustmentLevel ? { adjustment: { data: { level: draft.adjustmentLevel } } } : {}),
     workout_exercises: {

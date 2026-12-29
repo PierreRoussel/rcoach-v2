@@ -1,0 +1,7 @@
+function:
+  name: get_my_group_classes
+  schema: public
+configuration:
+  exposed_as: mutation
+permissions:
+  - role: user

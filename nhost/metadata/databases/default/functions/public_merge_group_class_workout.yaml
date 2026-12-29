@@ -1,0 +1,7 @@
+function:
+  name: merge_group_class_workout
+  schema: public
+configuration:
+  exposed_as: mutation
+permissions:
+  - role: user

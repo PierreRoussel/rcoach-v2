@@ -3,12 +3,13 @@ import type { PluginListenerHandle } from '@capacitor/core'
 import { useEffect, useRef, useState } from 'react'
 
 import { BarcodeScannerShell } from '@/components/nutrition/BarcodeScannerShell'
-import { FOOD_BARCODE_FORMATS } from '@/lib/nutrition/barcode-formats'
-import { CAMERA_PERMISSION_DENIED_MESSAGE } from '@/lib/nutrition/pwa-barcode-scanner'
+import { FOOD_BARCODE_FORMATS, QR_CODE_FORMATS } from '@/lib/nutrition/barcode-formats'
+import { CAMERA_PERMISSION_DENIED_MESSAGE, type ScanMode } from '@/lib/nutrition/pwa-barcode-scanner'
 import { vibrateSoftTick } from '@/lib/workout/timer-haptics'
 import { describeActionError } from '@/lib/ui/query-error'
 
 type NativeBarcodeScannerOverlayProps = {
+  mode?: ScanMode
   open: boolean
   onDetected: (barcode: string) => void
   onClose: () => void
@@ -32,6 +33,7 @@ async function stopNativeScannerSession() {
 }
 
 export function NativeBarcodeScannerOverlay({
+  mode = 'food',
   open,
   onDetected,
   onClose,
@@ -94,7 +96,7 @@ export function NativeBarcodeScannerOverlay({
         })
 
         await BarcodeScanner.startScan({
-          formats: FOOD_BARCODE_FORMATS,
+          formats: mode === 'qr' ? QR_CODE_FORMATS : FOOD_BARCODE_FORMATS,
           lensFacing: LensFacing.Back,
         })
 
@@ -120,7 +122,7 @@ export function NativeBarcodeScannerOverlay({
       void listenerRef.current?.remove()
       listenerRef.current = null
     }
-  }, [onDetected, open, attempt])
+  }, [onDetected, open, mode, attempt])
 
   async function handleClose() {
     await stopNativeScannerSession()
@@ -129,15 +131,20 @@ export function NativeBarcodeScannerOverlay({
 
   return (
     <BarcodeScannerShell
+      mode={mode}
       open={open}
       onClose={() => void handleClose()}
       status={status}
       errorMessage={errorMessage}
       onRetry={() => setAttempt((value) => value + 1)}
-      onManualSubmit={(barcode) => {
-        handledRef.current = true
-        void stopNativeScannerSession().finally(() => onDetected(barcode))
-      }}
+      onManualSubmit={
+        mode === 'qr'
+          ? undefined
+          : (barcode) => {
+              handledRef.current = true
+              void stopNativeScannerSession().finally(() => onDetected(barcode))
+            }
+      }
       frameTransparent
     />
   )

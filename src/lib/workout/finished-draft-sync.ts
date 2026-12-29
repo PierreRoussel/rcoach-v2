@@ -37,6 +37,7 @@ export function finishedDraftToSyncDraft(
     workoutTemplateId: draft.sourceTemplateId,
     coachProgramId: draft.coachProgramId,
     programSessionId: draft.programSessionId,
+    groupClassSessionId: draft.groupClassSessionId,
     coachPrescriptionId: draft.coachPrescriptionId ?? null,
     adjustmentLevel: adjustmentLevelOfDraft(draft),
     exercises: [

@@ -10,6 +10,7 @@ describe('COACH_NAV_ITEMS', () => {
       'Clients',
       'Bilans de la semaine',
       'Programmes',
+      'Cours',
       'Statistiques',
     ])
   })
@@ -27,6 +28,12 @@ describe('isCoachNavItemActive', () => {
     expect(isCoachNavItemActive('/coach/reviews', 'clients')).toBe(false)
     expect(isCoachNavItemActive('/coach/reviews/', 'clients', { mergedAdmin: true })).toBe(true)
     expect(isCoachNavItemActive('/coach/clients', 'reviews')).toBe(false)
+  })
+
+  it('marque les cours dans la sidebar et Programmes dans la barre du bas', () => {
+    expect(isCoachNavItemActive('/coach/classes/new', 'classes')).toBe(true)
+    expect(isCoachNavItemActive('/coach/classes/new', 'programs')).toBe(false)
+    expect(isCoachNavItemActive('/coach/classes/new', 'programs', { mergedAdmin: true })).toBe(true)
   })
 
   it('ne marque le tableau de bord que sur /coach', () => {

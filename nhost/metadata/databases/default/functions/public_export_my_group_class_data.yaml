@@ -1,0 +1,7 @@
+function:
+  name: export_my_group_class_data
+  schema: public
+configuration:
+  exposed_as: mutation
+permissions:
+  - role: user

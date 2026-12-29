@@ -8,6 +8,7 @@
  * Crée puis supprime sa propre base `rcoach_replay`. N'accepte qu'un serveur local.
  * Les schémas `auth` et `storage`, gérés par Nhost, sont réduits à ce qu'utilisent les migrations.
  * Prérequis : `psql` dans le PATH.
+ * REPLAY_KEEP=1 garde la base obtenue (pour scripts/test-group-classes-sql.mjs).
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -162,5 +163,5 @@ try {
   console.error(`✗ ${error.message}`)
   process.exitCode = 1
 } finally {
-  psql(serverUrl, { sql: `DROP DATABASE IF EXISTS ${DATABASE};` })
+  if (process.env.REPLAY_KEEP !== '1') psql(serverUrl, { sql: `DROP DATABASE IF EXISTS ${DATABASE};` })
 }

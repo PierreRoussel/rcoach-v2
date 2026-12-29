@@ -1,0 +1,7 @@
+function:
+  name: get_my_group_class_bookings
+  schema: public
+configuration:
+  exposed_as: mutation
+permissions:
+  - role: user

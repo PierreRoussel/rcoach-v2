@@ -4,9 +4,11 @@ import { createPortal } from 'react-dom'
 
 import { Button } from '@/components/ui/button'
 import { normalizeManualBarcode } from '@/lib/nutrition/manual-barcode'
+import type { ScanMode } from '@/lib/nutrition/pwa-barcode-scanner'
 import { cn } from '@/lib/utils'
 
 type BarcodeScannerShellProps = {
+  mode?: ScanMode
   open: boolean
   onClose: () => void
   status: 'idle' | 'starting' | 'scanning' | 'error'
@@ -20,6 +22,7 @@ type BarcodeScannerShellProps = {
 }
 
 export function BarcodeScannerShell({
+  mode = 'food',
   open,
   onClose,
   status,
@@ -101,14 +104,17 @@ export function BarcodeScannerShell({
           >
             <X className="size-5" />
           </Button>
-          <p className="font-display text-sm font-bold text-white">Scanner un code-barres</p>
+          <p className="font-display text-sm font-bold text-white">
+            {mode === 'qr' ? 'Scanner le QR du cours' : 'Scanner un code-barres'}
+          </p>
           <div className="size-11" />
         </div>
 
         <div className="flex flex-1 items-center justify-center px-8">
           <div
             className={cn(
-              'relative aspect-[4/3] w-full max-w-sm rounded-2xl border-2 border-white/70',
+              'relative w-full max-w-sm rounded-2xl border-2 border-white/70',
+              mode === 'qr' ? 'aspect-square' : 'aspect-[4/3]',
               frameTransparent ? 'bg-transparent' : 'bg-black/20',
             )}
           >
@@ -194,7 +200,9 @@ export function BarcodeScannerShell({
           ) : (
             <>
               <p className="text-sm text-white/80">
-                Placez le code-barres dans le cadre. La détection est automatique.
+                {mode === 'qr'
+                  ? 'Vise le QR code affiché par le coach.'
+                  : 'Placez le code-barres dans le cadre. La détection est automatique.'}
               </p>
               {manualEntryButton ? (
                 <div className="mx-auto flex max-w-sm">{manualEntryButton}</div>

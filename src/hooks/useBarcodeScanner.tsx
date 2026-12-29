@@ -1,8 +1,9 @@
 import { useCallback, useRef, useState } from 'react'
 
 import { BarcodeScannerOverlay } from '@/components/nutrition/BarcodeScannerOverlay'
+import type { ScanMode } from '@/lib/nutrition/pwa-barcode-scanner'
 
-export function useBarcodeScanner() {
+export function useBarcodeScanner(mode: ScanMode = 'food') {
   const [open, setOpen] = useState(false)
   const resolveRef = useRef<((value: string | null) => void) | null>(null)
 
@@ -21,6 +22,7 @@ export function useBarcodeScanner() {
 
   const scanner = (
     <BarcodeScannerOverlay
+      mode={mode}
       open={open}
       onDetected={(barcode) => finish(barcode)}
       onClose={() => finish(null)}

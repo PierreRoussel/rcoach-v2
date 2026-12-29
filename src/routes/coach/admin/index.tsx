@@ -7,6 +7,7 @@ import { AdminAppFunnelCard } from '@/components/admin/AdminAppFunnelCard'
 import { AdminBadgesTab } from '@/components/admin/AdminBadgesTab'
 import { AdminCatalogTab } from '@/components/admin/AdminCatalogTab'
 import { AdminClientErrorsCard } from '@/components/admin/AdminClientErrorsCard'
+import { AdminGroupClassAccessCard } from '@/components/admin/AdminGroupClassAccessCard'
 import { AdminMealPhotoUsageCard } from '@/components/admin/AdminMealPhotoUsageCard'
 import { AdminOverviewTab } from '@/components/admin/AdminOverviewTab'
 import { AdminSubscriptionsTab } from '@/components/admin/AdminSubscriptionsTab'
@@ -192,6 +193,7 @@ function AdminPlatformDashboardPage() {
         </TabsList>
 
         <TabsContent value="overview" className="mt-6 space-y-6">
+          <AdminGroupClassAccessCard />
           <AdminMealPhotoUsageCard />
           {isLoading ? (
             <p className="text-sm text-muted-foreground">Chargement des métriques…</p>

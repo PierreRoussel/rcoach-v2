@@ -3,6 +3,8 @@ export type PlanningSearchParams = {
   templateId?: string
   title?: string
   schedule?: boolean
+  /** « cours » : seulement les cours collectifs. */
+  filtre?: 'cours'
 }
 
 export function buildPlanningSearchParams(
