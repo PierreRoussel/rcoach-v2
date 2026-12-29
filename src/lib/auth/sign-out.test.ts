@@ -171,12 +171,14 @@ describe('purgeUserScopedLocalStorage (RS-P2-01)', () => {
     const { foodSearchHistoryKey } = await import('@/lib/nutrition/food-search-history')
     const { adaptiveDecisionKey } = await import('@/lib/goals/adaptive-calorie-target')
     const { metabolismAnnouncementKey } = await import('@/lib/goals/metabolism-announcement')
+    const { goalStepProgressKey } = await import('@/lib/goals/goal-step-recap')
     const { LOCAL_IMPORT_ALIASES_PREFIX } = await import('@/lib/session-import/local-import-aliases')
     const data = new Map<string, string>([
       [HEALTH_DATA_CONSENT_AT_KEY, '2026-12-18T08:00:00.000Z'],
       [foodSearchHistoryKey('user-1'), '["whey"]'],
       [adaptiveDecisionKey('user-1'), '{"decision":"accepted"}'],
       [metabolismAnnouncementKey('user-1'), '{"maintenance":2400}'],
+      [goalStepProgressKey('user-1'), '{"reached":2}'],
       [`${LOCAL_IMPORT_ALIASES_PREFIX}user-1`, '[]'],
       ['theme', 'dark'],
     ])

@@ -50,6 +50,8 @@ export const USER_SCOPED_LOCAL_STORAGE_PREFIXES = [
   'metabolism-announcement:',
   // Bandeaux de cours déjà lus et premier rappel d'ajout du cardio.
   'group-class:',
+  // Étapes de l'objectif de poids déjà fêtées.
+  'weight-goal-step:',
   // Première configuration en cours (poids, taille, âge…).
   GOAL_SETUP_DRAFT_PREFIX,
 ]

@@ -594,6 +594,37 @@ export const WEEK_RECAP_MEALS = `
   }
 `
 
+/** Récap d'étape d'objectif : séances terminées et jours de repas notés (plus de 0 kcal). */
+export const GOAL_STEP_ACTIVITY = `
+  query GoalStepActivity(
+    $userId: uuid!
+    $start: timestamptz!
+    $from: date!
+    $to: date!
+  ) {
+    workouts(
+      where: {
+        user_id: { _eq: $userId }
+        ended_at: { _is_null: false }
+        started_at: { _gte: $start }
+      }
+    ) {
+      id
+    }
+    meal_log_entries(
+      where: {
+        user_id: { _eq: $userId }
+        logged_date: { _gte: $from, _lte: $to }
+        calories: { _gt: 0 }
+      }
+      distinct_on: logged_date
+      order_by: { logged_date: asc }
+    ) {
+      logged_date
+    }
+  }
+`
+
 /** Accueil : y a-t-il eu une séance ou un repas (plus de 0 kcal, comme un jour suivi) ? */
 export const WEEK_RECAP_ACTIVITY = `
   query WeekRecapActivity(
