@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { AgendaButton } from '@/components/group-class/AgendaButton'
 import { CARD, Notice, StatusHero } from '@/components/group-class/class-ui'
+import { InviteButton } from '@/components/group-class/invite/InviteButton'
 import { PublicClassShell } from '@/components/group-class/public/PublicClassShell'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -141,7 +142,19 @@ function FirstDone({
           </div>
         </div>
         {waitlisted ? null : (
-          <AgendaButton sessions={[session]} title={groupClass.title} coachName={groupClass.coach_name} />
+          <>
+            <AgendaButton sessions={[session]} title={groupClass.title} coachName={groupClass.coach_name} />
+            <InviteButton
+              invite={{
+                title: groupClass.title,
+                coachName: groupClass.coach_name,
+                token,
+                sessionId: session.id,
+                from: 'participant',
+                slot: session,
+              }}
+            />
+          </>
         )}
       </section>
       {others.length > 0 ? (

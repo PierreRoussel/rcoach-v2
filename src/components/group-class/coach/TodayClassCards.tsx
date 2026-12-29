@@ -1,14 +1,15 @@
 import { Link } from '@tanstack/react-router'
 import { Check, ClipboardCheck } from 'lucide-react'
 
+import { CoachInviteButton } from '@/components/group-class/coach/CoachInviteButton'
 import { Button } from '@/components/ui/button'
 import { Pill } from '@/design-system'
-import type { useTodayClasses } from '@/hooks/useTodayClasses'
+import type { TodayClass } from '@/hooks/useTodayClasses'
 import { CHECK_IN_OPENS_MS } from '@/lib/group-class/booking'
 import { formatTime, formatTimeRange } from '@/lib/group-class/format'
 
 /** Jour de cours : l'accueil mène droit à l'appel. */
-export function TodayClassCards({ sessions }: { sessions: ReturnType<typeof useTodayClasses> }) {
+export function TodayClassCards({ sessions }: { sessions: TodayClass[] }) {
   return sessions.map((session, index) => {
     const full = session.confirmed >= session.capacity
     const opens = formatTime(
@@ -56,6 +57,9 @@ export function TodayClassCards({ sessions }: { sessions: ReturnType<typeof useT
               </Link>
             </Button>
           )}
+          {session.inviteToken ? (
+            <CoachInviteButton session={session} title={session.title} token={session.inviteToken} />
+          ) : null}
           <p className="text-center text-[13px] text-text2">
             {session.attendanceOpen ? `L’appel est ouvert depuis ${opens}.` : `L’appel ouvre à ${opens}.`}
           </p>
