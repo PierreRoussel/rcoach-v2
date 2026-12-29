@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { ActivityShell } from '@/components/activity/ActivityShell'
 import { activityFormat } from '@/components/activity/formats/registry'
 import { Button } from '@/components/ui/button'
-import { useActivitySeconds } from '@/hooks/useActivitySeconds'
+import { useActivityClock } from '@/hooks/useActivitySeconds'
 import { useScreenWakeLock } from '@/hooks/useScreenWakeLock'
 import { useActivityStore } from '@/lib/activity/activity-store'
 import { activityStatus } from '@/lib/activity/session'
@@ -32,10 +32,10 @@ function RoundControl({ label, onClick, children }: { label: string; onClick: ()
 /** Cadre commun : état en haut, contenu du format au centre, trois commandes en bas. */
 export function ActivityLive({ draft }: { draft: ActivityDraft }) {
   const { pause, resume, finish, mark, undoMark } = useActivityStore.getState()
-  const seconds = useActivitySeconds(draft)
+  const { seconds, startsIn } = useActivityClock(draft)
   const paused = activityStatus(draft.events) === 'paused'
   const format = activityFormat(draft.format)
-  const props = { draft, seconds, paused, mark, undoMark }
+  const props = { draft, seconds, startsIn, paused, mark, undoMark, finish }
   useScreenWakeLock(!paused)
 
   return (
@@ -47,7 +47,7 @@ export function ActivityLive({ draft }: { draft: ActivityDraft }) {
         </h1>
         <div className="flex shrink-0 items-center gap-1">
           <span role="status" className="text-sm text-text2">
-            {paused ? 'En pause' : 'En cours'}
+            {paused ? 'En pause' : startsIn > 0 ? 'Prépare-toi' : 'En cours'}
           </span>
           <Button variant="ghost" size="icon" asChild>
             <Link to="/app" aria-label="Réduire la séance">
@@ -72,7 +72,7 @@ export function ActivityLive({ draft }: { draft: ActivityDraft }) {
           </RoundControl>
         )}
         <div>{format.LiveAction ? <format.LiveAction {...props} /> : null}</div>
-        <RoundControl label="Terminer" onClick={finish}>
+        <RoundControl label="Terminer" onClick={() => finish()}>
           <Square className="size-5 fill-current" aria-hidden />
         </RoundControl>
       </div>

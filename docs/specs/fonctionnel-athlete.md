@@ -445,6 +445,7 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
   - Calcul : `src/lib/activity/` (journal horodaté, effort, enregistrement) ; brouillon : table Dexie `activityDraft`
   - Écrans : `/app/sport`, `/app/sport/live`, `/app/sport/past`, récap dans `/app/workouts/$workoutId`
   - Formats : `src/components/activity/formats/<format>/`, contrat dans `contract.ts`
+  - Départ : un format qui fournit `Setup` ouvre l'écran « Préparer » (`/app/sport?sport=…`), prérempli avec le dernier réglage du sport sur l'appareil ; compte à rebours facultatif
   - Base : table `workout_activities`, liée à la séance et lisible par l'athlète seul ; ressenti dans `workout_feedback`
 - **Description** : 42 sports rangés en cinq formats (distance, WOD, cours, match, libre). Un même cadre chronomètre, met en pause, note le ressenti et garde la séance hors ligne. L'EMOM des séances de musculation n'est pas touché.
 - **Critères d'acceptation** :
