@@ -25,16 +25,16 @@ jobs:
       VITE_NHOST_SUBDOMAIN: ci-build
       VITE_NHOST_REGION: eu-central-1
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
-      - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - run: npm ci
       - run: npm run build:android
       - name: Clé de signature jetable
@@ -53,13 +53,13 @@ jobs:
         run: ./gradlew -q :wear:dependencies --configuration releaseRuntimeClasspath | grep -oE '(androidx\.(lifecycle|compose|wear|core|activity|versionedparcelable)|com\.google\.android\.gms)[^ ]*:.*' | sort -u
       - name: Images Wear OS disponibles
         run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --list 2>/dev/null | grep -E 'android-wear' || true
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wear-apk
           path: |
             android/wear/build/outputs/apk/**/*.apk
             android/wear/build/outputs/mapping/release/mapping.txt
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: phone-apk
           path: android/app/build/outputs/apk/release/app-release.apk
@@ -81,11 +81,11 @@ jobs:
           - { api: 36, image: '36', target: android-wear-signed, arch: x86_64, profile: wearos_large_round }
           - { api: 36, image: '37.0', target: android-wear-signed, arch: x86_64, profile: wearos_small_round }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: wear-apk
           path: android/wear/build/outputs
@@ -103,7 +103,7 @@ jobs:
           profile: ${{ matrix.profile }}
           disable-animations: false
           script: node scripts/wear-emulator-check.mjs wear-captures
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: captures-api${{ matrix.image }}-${{ matrix.profile }}
@@ -114,11 +114,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: phone-apk
       - name: Activer KVM
@@ -145,11 +145,11 @@ jobs:
         # 30 : alarmes exactes ; 34 : service limité à 3 min ; 36.1 : Live Update.
         api: ['30', '34', '36', '36.1']
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: phone-apk
       - name: Activer KVM
@@ -164,7 +164,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           script: node scripts/session-notification-emulator-check.mjs app-release.apk captures
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: captures-notification-api${{ matrix.api }}
