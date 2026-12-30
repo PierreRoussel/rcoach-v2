@@ -64,7 +64,7 @@ async function openSession(page: Page, exercises: ReturnType<typeof line>[], ext
   await dismissAccountDialogs(page)
 }
 
-async function pick(page: Page, role: 'menuitemradio' | 'menuitemcheckbox', name: string) {
+async function pick(page: Page, role: 'menuitem' | 'menuitemradio' | 'menuitemcheckbox', name: string) {
   await page.getByRole('button', { name: 'Menu de la séance' }).click()
   await page.getByRole(role, { name }).click()
 }
@@ -133,6 +133,41 @@ test.describe('séance active : vue simplifiée', () => {
     expect(await spoken(page), 'muette pendant le repos').toEqual([])
     await page.getByRole('button', { name: 'Passer le repos' }).click()
     await expect.poll(() => spoken(page)).toEqual(['Maintenant, Développé couché, 62,5 kilos pour 10 répétitions !'])
+  })
+
+  test('chaque exercice montre son image : échauffement dessiné, photo perso, copie renommée', async ({ page }) => {
+    const photoId = '00000000-0000-4000-8000-00000000f070'
+    const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+    await page.route(`**/files/${photoId}`, (route) => route.fulfill({ contentType: 'image/png', body: pixel }))
+    await openSession(page, [
+      line('44', 'Warm Up', [{ weightKg: null, reps: 1 }], { equipment: 'bodyweight', muscleGroup: 'full_body' }),
+      line('45', 'Mon exercice maison', [{ weightKg: 20, reps: 10 }]),
+      // Copie enregistrée sous son nom français : le dessin vient du catalogue.
+      line('46', 'Développé couché', [{ weightKg: 60, reps: 10 }]),
+    ])
+    await page.route(/\/v1(\/graphql)?$/, async (route) => {
+      const body = route.request().postDataJSON() as { query?: string; variables?: { id?: string } }
+      if (!body?.query?.includes('GetExerciseContent') || !body.variables?.id?.endsWith('45')) return route.fallback()
+      return route.fulfill({
+        json: { data: { exercises_by_pk: { id: body.variables.id, name: 'Mon exercice maison', name_fr: null, muscle_group: 'chest', secondary_muscle_groups: [], equipment: 'barbell', tracking_mode: 'weighted', description_fr: null, coaching_cues: null, demo_file_id: null, demo_poster_file_id: photoId, content_status: 'partial', content_source: null } } },
+      })
+    })
+    await page.reload()
+    await pick(page, 'menuitemradio', 'Vue simplifiée')
+    const stage = page.locator('.simple-stage').first()
+
+    await expect(stage.getByRole('img', { name: 'Illustration Warm Up' }).locator('svg').first()).toBeAttached()
+    await expect(stage.locator('.simple-body-map')).toHaveCount(0)
+
+    await pick(page, 'menuitem', 'Tous les exercices')
+    await expect(page.getByRole('dialog').locator('li img')).toHaveCount(1)
+    await expect(page.getByRole('dialog').locator('li svg')).toHaveCount(2)
+    await page.getByRole('dialog').getByRole('button', { name: /Mon exercice maison/ }).click()
+    await expect(stage.locator(`img[src$="${photoId}"]`)).toBeVisible()
+
+    await pick(page, 'menuitem', 'Tous les exercices')
+    await page.getByRole('dialog').getByRole('button', { name: /Développé couché/ }).click()
+    await expect(stage.getByRole('img', { name: 'Illustration Développé couché' }).locator('svg').first()).toBeAttached()
   })
 
   test('un EMOM sans exercice renvoie vers la vue complète', async ({ page }) => {

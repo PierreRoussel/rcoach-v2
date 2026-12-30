@@ -15,6 +15,7 @@ import {
 import { Pill } from '@/design-system'
 import { useExerciseContent } from '@/hooks/useExerciseContent'
 import { useExerciseDisplayName } from '@/hooks/useExerciseDisplayName'
+import { useExerciseVisual } from '@/hooks/useExerciseVisual'
 import { MUSCLE_GROUP_LABELS, normalizeMuscleGroup } from '@/lib/stats/muscle-groups'
 import type { ActiveExerciseEntry } from '@/lib/workout/active-store'
 import {
@@ -22,9 +23,6 @@ import {
   resolveExerciseCoaching,
   type ExerciseContentStatus,
 } from '@/lib/workout/exercise-coaching'
-import { useAuth } from '@/lib/nhost/AuthProvider'
-import { getExerciseDemoFileUrl } from '@/lib/storage/exercise-demo'
-import { getExerciseIllustration } from '@/lib/workout/exercise-illustrations'
 import { formatEquipmentLabel } from '@/lib/workout/exercise-labels'
 
 export type ExerciseDetailDrawerTarget = Pick<
@@ -76,16 +74,7 @@ export function ExerciseDetailDrawer({
   )
   const { data: content, isLoading } = useExerciseContent(exercise?.exerciseId, open)
   const muscleGroup = content?.muscle_group ?? exercise?.muscleGroup
-  const { nhost } = useAuth()
-  const illustrationUrl = useMemo(
-    () => getExerciseDemoFileUrl(nhost, content?.demo_poster_file_id),
-    [content?.demo_poster_file_id, nhost],
-  )
-
-  const stepIllustration = useMemo(
-    () => getExerciseIllustration(exercise?.exerciseName, exercise?.equipment),
-    [exercise?.exerciseName, exercise?.equipment],
-  )
+  const { photoUrl, illustration: stepIllustration } = useExerciseVisual(exercise, open)
 
   const muscleLabel = useMemo(() => {
     if (!muscleGroup) {
@@ -165,16 +154,16 @@ export function ExerciseDetailDrawer({
                 contentStatus={contentStatus}
                 exerciseName={displayExerciseName || exercise.exerciseName}
               />
+            ) : photoUrl ? (
+              <img
+                src={photoUrl}
+                alt={`Illustration ${displayExerciseName || exercise.exerciseName}`}
+                className="aspect-[4/3] w-full rounded-2xl bg-muted object-cover ring-1 ring-black/8"
+              />
             ) : stepIllustration ? (
               <ExerciseStepIllustration
                 illustration={stepIllustration}
                 exerciseName={displayExerciseName || exercise.exerciseName}
-              />
-            ) : illustrationUrl ? (
-              <img
-                src={illustrationUrl}
-                alt={`Illustration ${displayExerciseName || exercise.exerciseName}`}
-                className="aspect-[4/3] w-full rounded-2xl bg-muted object-cover ring-1 ring-black/8"
               />
             ) : null}
 

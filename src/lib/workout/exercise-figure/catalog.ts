@@ -56,7 +56,25 @@ const RULES: Rule[] = [
   [/butterfly sit/, 'sitUp'],
   [/kneeling superman|bird.?dog/, 'birdDog'],
 
-  // Étirements, mobilité, automassage, cardio sur machine : pas d'illustration.
+  // Échauffement, cardio sur machine et mobilité illustrés, avant les exclusions.
+  [/^warm ?up$/, 'highKnees'],
+  [/lunge warm ?up/, 'lunge'],
+  [/indoor rower|rowing \(?machine|^rower\b/, 'rowErg'],
+  [/\bbike\b|cycling/, 'bike'],
+  [/\bski ?(machine|erg)/, 'skiErg'],
+  [/cat.?cow|cow.?cat/, 'catCow'],
+  [/child's pose/, 'childPose'],
+  [/diaphragmatic breath/, 'breathing'],
+  [/^leg swings?( \(front.*)?$/, 'legSwing'],
+  [/^(solo )?hip flexor stretch|runners lunge stretch/, 'hipFlexorStretch'],
+  [/pigeon/, 'pigeonStretch'],
+  [/knee to chest/, 'kneeToChest'],
+  [/lying hamstring stretch/, 'lyingHamstringStretch'],
+  [/^sit (&|and) reach/, 'seatedForwardFold'],
+  [/quad stretch/, 'quadStretch'],
+  [/(standing|supported) (calf|soleus) stretch/, 'calfStretch'],
+
+  // Étirements, mobilité, automassage, autre cardio : pas d'illustration.
   [
     /stretch|foam|roller|blackroll|\bsmr\b|mobility|circles?\b|rotation|rotator|\bneck\b|breath|meditat|warm ?up|^rest\b|yoga|cat.?cow|cow.?cat|child's pose|pigeon|\bcars\b|drills?\b|swings?\b|\blimber|wall slides|wall angels|dislocates|pendular exercise|chin tuck|head (tilts|turns)|open book|shinbox|bretzel|sphinx|cobra|scorpion|iron cross|elephant walk|toe touch|sit & reach|roll down|hamstring (kicks|chokes)|pancake|figure four|arabesque|\bbear\b/,
     null,
@@ -106,6 +124,17 @@ const RULES: Rule[] = [
     /\blateral raise|side lateral|lateral-to-front|elevacion lateral|side raise|shoulder raise|\bfly\b|flye|flies|cross-?over|crossess|pec deck|butterfly|rear.?delt|abduction|adduction|clamshell|side bend|side crunch|side plank|side trunk|oblique|wood ?chops?|twist|jumping jack|step jack|plank jack|cossack|side squat|\blateral lunge|\blateral walk|side slides|fire hydrant|windshield|wipers|y-raise|\bytw|t\/y\/i|scaption|pull-?apart|snow angel|around the world|\bhalo\b|side split|horse stance|copenhagen|\blateral push|45° lateral|side glute/,
     null,
   ],
+  // Gymnastique et appuis illustrés, avant les exclusions.
+  [/handstand push.?up/, 'handstandPushUp'],
+  [/front lever tuck/, 'frontLeverTuck'],
+  [/^(l.?sit|l hold)$/, 'lSit'],
+  [/^reverse plank$/, 'reversePlank'],
+  [/renegade|plank to row/, 'renegadeRow'],
+  [/dead ?bug/, 'deadBug'],
+  [/^roll down$/, 'rollDown'],
+  [/sled push/, 'sledPush'],
+  [/wall ?balls?$/, 'wallBall'],
+
   // Gymnastique avancée et suspension : hors du modèle.
   [
     /handstand|planche|\blever\b|frog stand|dragon.?flag|typewriter|l.?sit|\bl hold\b|straddle|muscle up/,
@@ -128,7 +157,7 @@ const RULES: Rule[] = [
   [/crunch/, 'crunch'],
   [/shoulder taps|high plank|plank reach|plank-to-elbow/, 'highPlank'],
   [/plank/, 'plank'],
-  [/superman|back extension|hyperextension|skydiver|prone scapular/, 'superman'],
+  [/superman|back extension|hyperextension|extensions? lombaires?|skydiver|prone scapular/, 'superman'],
 
   // Pompes, dips
   [/burpee|squat thrust|devil's press/, 'burpee'],
@@ -140,6 +169,8 @@ const RULES: Rule[] = [
   [/\bdips?\b/, 'dip'],
 
   // Tirages
+  [/australian|inverted rows?|body row/, 'invertedRow'],
+  [/chest-supported row|helms row|^incline (\w+ )?row|buste appuye/, 'chestSupportedRow'],
   [
     /australian|inverted rows?|body row|chest-supported|lying on bench|lying (\w+ )?row|incline (\w+ )?row|helms row|\btrx\b|suspended/,
     null,
@@ -209,7 +240,8 @@ const RULES: Rule[] = [
   [/leg curls?.*(lying|laying)/, 'lyingLegCurl'],
   [/leg curl|hamstring curl/, 'seatedLegCurl'],
   [/wrist|muneca|forearm|hand grip|plate pinch/, null],
-  [/preacher|spider|scott|concentration/, null],
+  [/concentration/, 'concentrationCurl'],
+  [/preacher|spider|scott/, null],
   [/incline.*curl/, 'inclineCurl'],
   [/curl/, 'curl'],
 

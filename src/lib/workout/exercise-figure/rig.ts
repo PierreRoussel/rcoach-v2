@@ -103,6 +103,8 @@ export type FigureGear = {
   footplate?: boolean
   /** Mur derrière le dos. */
   wall?: boolean
+  /** Vélo d'appartement : selle sous le bassin, guidon sous la main. */
+  bike?: boolean
   props?: FigureProp[]
 }
 
@@ -113,6 +115,8 @@ export type FigureProp = {
   /** Hauteur ; par défaut jusqu'au sol. */
   h?: number
   dx?: number
+  /** Dépassement au-dessus du point d'appui (mur sous la main). */
+  rise?: number
 }
 
 export type FigureExercise = {
@@ -628,7 +632,7 @@ function layout(pose: FigurePose, gear: FigureGear, anchor: FigureAnchor): Layou
     else if (prop.under === 'hips')
       c = [at(P, [-14, 0])[0], Math.max(...TORSO_CONTACTS.pelvis.map((q) => at(P, q)[1]))]
     else c = at(C, [-68, -130])
-    const top = c[1] + OUT / 2
+    const top = c[1] + OUT / 2 - (prop.rise ?? 0)
     const h = prop.h ?? ground - top
     if (h > 12) back += box(c[0] + (prop.dx ?? 0) - w / 2, top, w, h)
   }
@@ -636,6 +640,7 @@ function layout(pose: FigurePose, gear: FigureGear, anchor: FigureAnchor): Layou
     const x = Math.min(at(C, [-68, -140])[0], at(P, [-70, -16])[0]) - 30
     back += box(x, ground - 760, 26, 760)
   }
+  if (gear.bike) back += bikeSvg(arm.grip, ground, ext)
   if (gear.footplate) {
     const a = at(leg.F, [-40, 48])
     const b = at(leg.F, [110, 48])
@@ -654,6 +659,21 @@ function layout(pose: FigurePose, gear: FigureGear, anchor: FigureAnchor): Layou
   }
 
   return { P, C, H, arm, farArm, leg, farLeg, ground, origin, ext, back }
+}
+
+function bikeSvg(grip: Point, ground: number, ext: Point[]): string {
+  const [gx, gy] = grip
+  const wheel: Point = [gx + 10, ground - 104]
+  ext.push([-110, ground], [wheel[0] + 100, ground], [gx + 30, gy])
+  const tube = (d: string) =>
+    `<path d="${d}" fill="none" style="stroke:${LINE}" stroke-width="30"/><path d="${d}" fill="none" style="stroke:${GEAR}" stroke-width="16"/>`
+  return (
+    tube(`M -10 64 L 40 ${r1(ground - 90)} L ${r1(wheel[0])} ${r1(wheel[1])} L ${r1(gx)} ${r1(gy)}`) +
+    tube(`M -90 ${r1(ground - 14)} L ${r1(wheel[0] + 80)} ${r1(ground - 14)}`) +
+    tube(`M 40 ${r1(ground - 90)} L 40 ${r1(ground - 14)}`) +
+    `<circle cx="${r1(wheel[0])}" cy="${r1(wheel[1])}" r="76" style="fill:${GEAR_DARK};stroke:${LINE}" stroke-width="${OUT}"/><circle cx="${r1(wheel[0])}" cy="${r1(wheel[1])}" r="18" style="fill:${GEAR};stroke:${LINE}" stroke-width="5"/>` +
+    `<rect x="-86" y="48" width="130" height="26" rx="12" style="fill:${GEAR_DARK};stroke:${LINE}" stroke-width="${OUT}"/>`
+  )
 }
 
 function benchSvg(gear: FigureGear, C: Frame, ground: number, ext: Point[]): string {
