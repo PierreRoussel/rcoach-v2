@@ -33,6 +33,7 @@ class TrackerService : Service() {
             }
             cues.play(session.tick(now), Tracker.appVisible)
             notify(session, now)
+            Tracker.showOnWatch(this@TrackerService, now)
             if (!session.paused) handler.postDelayed(this, 1_000)
         }
     }

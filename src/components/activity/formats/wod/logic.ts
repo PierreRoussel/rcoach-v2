@@ -18,7 +18,7 @@ import { countLabel } from '@/lib/i18n/plural'
 
 export const ROUND = 'round'
 /** Deux appuis plus proches ne comptent qu'une fois. */
-export const DOUBLE_TAP_SECONDS = 3
+const DOUBLE_TAP_SECONDS = 3
 /** `details` est borné à 32 Ko en base. */
 const MAX_ROUNDS = 500
 
@@ -52,6 +52,20 @@ export function instantAt(events: readonly ActivityEvent[], seconds: number): nu
     }
   }
   return since === null ? null : since + left
+}
+
+/** « Tour fini » : note le tour, et termine la séance au dernier prévu. */
+export function pressRound(
+  { target, done, current }: { target: number | null; done: number; current: number },
+  mark: () => void,
+  finish: () => void,
+) {
+  if (target === null || done < target) {
+    // Deux appuis rapprochés : le second est un rebond.
+    if (done > 0 && current < DOUBLE_TAP_SECONDS) return
+    mark()
+  }
+  if (target !== null && done >= target - 1) finish()
 }
 
 /** Le chrono a tapé la limite avant la fin du travail prévu. */

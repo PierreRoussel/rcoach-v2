@@ -1,6 +1,10 @@
 package com.rcoach.activitytracker
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import com.rcoach.wearbridge.ActivityCommandQueue
+import com.rcoach.wearbridge.WearSnapshotPublisher
 import java.io.File
 
 /** Service système toujours présent sur un téléphone. */
@@ -12,6 +16,9 @@ internal object Tracker {
     var appVisible = false
     var session: TrackerSession? = null
         private set
+
+    private val main = Handler(Looper.getMainLooper())
+    private var shownOnWatch: String? = null
 
     fun files(context: Context) = TrackFiles(File(context.noBackupFilesDir, "activity-tracks"))
 
@@ -31,6 +38,11 @@ internal object Tracker {
             if (fresh) next.setPaused(false, startedAt) else next.restore(files.lines(config.sessionId).asSequence(), at)
             session = next
         }
+        ActivityCommandQueue.onCommand = { command ->
+            if (command.optString("sessionId") == session?.config?.sessionId) {
+                main.post { command(command.optString("action"), command.optLong("at", System.currentTimeMillis())) }
+            }
+        }
         session?.apply {
             setPaused(paused, at)
             setStep(step, stepAt)
@@ -44,8 +56,26 @@ internal object Tracker {
         if (origin.isNotEmpty()) plugin?.emitUpdate()
     }
 
+    private fun command(action: String, at: Long) {
+        session?.command(action, minOf(at, System.currentTimeMillis()))
+        shownOnWatch = null
+        TrackerService.refresh()
+        plugin?.emitUpdate()
+    }
+
+    /** App à l'écran : c'est elle qui écrit à la montre. Cachée, elle dort, et le service prend le relais. */
+    fun showOnWatch(context: Context, now: Long) {
+        val snapshot = session?.takeIf { !appVisible }?.let { WatchSnapshot.build(it, now) }
+        if (snapshot == shownOnWatch) return
+        shownOnWatch = snapshot
+        // Pas de montre, ou services Google absents : la course continue sans elle.
+        if (snapshot != null) runCatching { WearSnapshotPublisher.publish(context, snapshot) }
+    }
+
     fun stop(context: Context) {
         session = null
+        shownOnWatch = null
+        ActivityCommandQueue.onCommand = null
         TrackerService.stop(context)
     }
 }

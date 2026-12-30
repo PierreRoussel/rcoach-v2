@@ -56,15 +56,24 @@ export async function isWearBridgeSupported() {
   return status.available
 }
 
-export async function publishWorkoutSnapshot(snapshot: WorkoutSnapshot) {
-  const bridge = loadWearBridge()
-  if (!bridge) {
-    return
-  }
+export async function publishSnapshotJson(snapshotJson: string) {
+  await loadWearBridge()?.publishSnapshot({ snapshotJson })
+}
 
-  await bridge.publishSnapshot({
-    snapshotJson: encodeWorkoutSnapshot(snapshot),
-  })
+export function publishWorkoutSnapshot(snapshot: WorkoutSnapshot) {
+  return publishSnapshotJson(encodeWorkoutSnapshot(snapshot))
+}
+
+/** Appuis de la montre gardés par le téléphone, même app fermée ; lus une seule fois. */
+export async function drainActivityCommands(): Promise<string> {
+  return (await loadWearBridge()?.drainActivityCommands())?.commandsJson ?? '[]'
+}
+
+export async function subscribeToActivityCommands(handler: () => void) {
+  const listener = await loadWearBridge()
+    ?.addListener('activityCommand', handler)
+    .catch(() => undefined)
+  return () => void listener?.remove()
 }
 
 export async function launchWearWorkoutApp() {

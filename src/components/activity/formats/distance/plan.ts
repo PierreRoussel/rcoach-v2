@@ -6,6 +6,12 @@ export type PlanStep = { kind: StepKind; seconds?: number; meters?: number; rep?
 /** Étape faite, telle qu'enregistrée. */
 export type StepDone = { kind: StepKind; s: number; m?: number }
 
+const REST_NAMES = { warm: 'Échauffement', rest: 'Récup', cool: 'Retour au calme' } as const
+
+export function stepName(step: PlanStep, reps: number): string {
+  return step.kind === 'fast' ? `Vite ${step.rep} sur ${reps}` : REST_NAMES[step.kind]
+}
+
 /** Un appui juste après un changement visait l'étape précédente. */
 export const IGNORE_SECONDS = 2
 
@@ -24,12 +30,6 @@ export function buildPlan(setup: PlanSetup): PlanStep[] {
   }
   if (setup.cool > 0) steps.push({ kind: 'cool', seconds: setup.cool })
   return steps
-}
-
-const REST_NAMES = { warm: 'Échauffement', rest: 'Récup', cool: 'Retour au calme' } as const
-
-export function stepName(step: PlanStep, reps: number): string {
-  return step.kind === 'fast' ? `Vite ${step.rep} sur ${reps}` : REST_NAMES[step.kind]
 }
 
 export type PlanPosition = {

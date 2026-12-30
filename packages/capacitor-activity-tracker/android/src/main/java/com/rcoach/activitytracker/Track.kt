@@ -25,8 +25,11 @@ class Track(private val maxSpeed: Double) {
     /** Temps actif (s) à chaque kilomètre franchi. */
     val kilometers = mutableListOf<Double>()
 
-    private var runningSince: Long? = null
-    private var activeBefore = 0L
+    var runningSince: Long? = null
+        private set
+    /** Temps actif (ms) avant la période en cours. */
+    var activeBefore = 0L
+        private set
     private var last: Fix? = null
     private var anchor: Fix? = null
     private var rejected = 0

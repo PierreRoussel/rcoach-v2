@@ -10,6 +10,10 @@ class PhoneWearSyncService : WearableListenerService() {
         }
 
         val commandJson = String(messageEvent.data, Charsets.UTF_8)
+        if (ActivityCommandQueue.offer(applicationContext, commandJson)) {
+            WearBridgePluginHolder.plugin?.emitActivityCommand()
+            return
+        }
         WearBridgePluginHolder.plugin?.emitWatchCommand(commandJson)
     }
 }

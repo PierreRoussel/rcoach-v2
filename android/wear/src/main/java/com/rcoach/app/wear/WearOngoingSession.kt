@@ -34,12 +34,12 @@ object WearOngoingSession {
 
     fun handleSnapshot(context: Context, snapshot: JSONObject) {
         val appContext = context.applicationContext
-        val sessionId = snapshot.optText("sessionId")
+        val sessionId = snapshot.activeSessionId()
         if (sessionId == null) {
             cancel(appContext)
             return
         }
-        val title = snapshot.optText("title")
+        val title = snapshot.activeSessionTitle()
             ?: appContext.getString(R.string.wear_default_session_title)
         show(appContext, sessionId, title)
     }
