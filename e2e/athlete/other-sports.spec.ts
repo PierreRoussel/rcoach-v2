@@ -148,6 +148,17 @@ test.describe('suivi des autres sports', () => {
       activity: { data: { sport_key: 'running', format: 'distance', entry: 'live', distance_m: 8200 } },
     })
 
+    // Cardio de la montre, rangé dans le détail privé : l'effort est alors mesuré.
+    const perMinute = [118, 131, 142, 150, 0, 163, 171, 168, 159, 146, 137, 128]
+    const data = inserted[0]!.activity!.data
+    data.details = { ...(data.details as object), hr: { avg: 147, max: 176, ref: 190, perMinute } }
+    await page.reload()
+    await expect(detail.getByText('147 bpm')).toBeVisible()
+    await expect(detail.getByText('4 minutes à 80 % ou plus de ton maximum.')).toBeVisible()
+    await expectNoOverflow(page)
+    await expectNoAxeViolations(page)
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true })
+
     await page.goto('/app/sessions?tab=history')
     await expect(page.getByTestId('activity-history-card')).toContainText('8,2 km en')
     // La séance enregistrée n'est plus proposée à la reprise.

@@ -70,6 +70,10 @@ const ActivityResumeFab = lazy(() =>
   import('@/components/activity/ActivityResume').then((module) => ({ default: module.ActivityResumeFab })),
 )
 
+// Construit pour Android seulement : le site web n'embarque rien pour la montre.
+const ActivityWatchSync =
+  import.meta.env.MODE === 'android' ? lazy(() => import('@/components/activity/ActivityWatchSync')) : null
+
 function AppLayout() {
   const { nhost, user } = useAuth()
   const queryClient = useQueryClient()
@@ -214,6 +218,7 @@ function AppLayout() {
             {hasActivity ? (
               <Suspense fallback={null}>
                 <ActivityResumeFab />
+                {ActivityWatchSync ? <ActivityWatchSync /> : null}
               </Suspense>
             ) : null}
             {!hideBottomNav ? <AppBottomNav /> : null}

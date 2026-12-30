@@ -184,6 +184,13 @@ export function formatAmount(value: number | null, unit: MoveUnit): string {
   return unit === 'reps' ? text : `${text} ${unit}`
 }
 
+export function moveText(move: WodMove, round: number): string {
+  const amount = formatAmount(repsInRound(move, round), move.unit)
+  // « 100 Wall balls », mais « SkiErg 1 000 m ».
+  const parts = move.unit === 'reps' ? [amount, move.name] : [move.name, amount]
+  return [...parts, move.kg ? `(${move.kg.toLocaleString('fr-FR')} kg)` : ''].filter(Boolean).join(' ')
+}
+
 export function planLabel(plan: WodPlan): string {
   switch (plan.type) {
     case 'amrap':

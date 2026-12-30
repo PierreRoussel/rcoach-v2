@@ -118,6 +118,11 @@ test.describe('Mon cycle', () => {
     await signIn(page)
     const operations = async (data: Record<string, unknown>) => {
       await openWith(page, data, '/app/profile')
+      // Les dernières requêtes du profil ne doivent pas être comptées dans un seul des deux passages.
+      await waitForNetworkQuiet(page)
+      // Demandée une seule fois par appareil : sans cet oubli, elle n'apparaît qu'au premier passage,
+      // que le suivi soit actif ou non.
+      await page.evaluate(() => localStorage.removeItem('rcoach:activities-available'))
       const names = new Set<string>()
       const listen = (request: { url(): string; postData(): string | null }) => {
         if (NHOST_GRAPHQL_URL.test(request.url())) names.add(/(?:query|mutation)\s+(\w+)/.exec(request.postData() ?? '')?.[1] ?? '?')
