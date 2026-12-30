@@ -14,6 +14,10 @@ object ActivityCommandQueue {
     private const val KEY = "queue"
     private const val MAX_COMMANDS = 500
 
+    /** Suivi GPS en cours : il agit tout de suite, même si la WebView dort. */
+    @Volatile
+    var onCommand: ((JSONObject) -> Unit)? = null
+
     /** `false` : ce n'est pas une commande de sport. */
     @Synchronized
     fun offer(context: Context, commandJson: String): Boolean {
@@ -27,6 +31,7 @@ object ActivityCommandQueue {
         if (queue.length() < MAX_COMMANDS) queue.put(command)
         // commit : le service peut être arrêté juste après.
         prefs(context).edit().putString(KEY, queue.toString()).commit()
+        onCommand?.invoke(command)
         return true
     }
 

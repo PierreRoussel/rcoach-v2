@@ -1,7 +1,10 @@
 import { distanceProfile, type Preset } from '@/components/activity/formats/distance/profile'
+import { isGpsSport } from '@/lib/activity/gps/sports'
 import type { ActivitySetup } from '@/lib/activity/types'
 
 export type DistanceSetup = {
+  /** Distance mesurée par GPS (Android) ; sinon, les tours marqués à la main. */
+  gps: boolean
   mode: 'free' | 'goal' | 'intervals'
   /** Longueur d'un tour (m) ; 0 : inconnue. */
   lapM: number
@@ -39,6 +42,7 @@ export function presetSetup({ reps, work, rest }: Preset): Partial<DistanceSetup
 export function defaultDistanceSetup(sportKey: string): DistanceSetup {
   const profile = distanceProfile(sportKey)
   return {
+    gps: false,
     mode: 'free',
     lapM: profile.laps[0]!,
     goalKind: 'distance',
@@ -71,6 +75,7 @@ export function readSetup(raw: ActivitySetup | undefined, sportKey: string): Dis
   }
   const target = raw.target
   return {
+    gps: raw.gps === true && isGpsSport(sportKey),
     mode: pick('mode', ['free', 'goal', 'intervals']),
     lapM: raw.lapM === 0 || profile.laps.includes(raw.lapM as number) ? (raw.lapM as number) : base.lapM,
     goalKind: pick('goalKind', ['distance', 'duration']),

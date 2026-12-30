@@ -7,6 +7,10 @@ export default defineConfig({
     alias: {
       '@': path.resolve(__dirname, './src'),
       // Plugins Capacitor locaux : tests sans `npm run build` préalable du package (dist/ ignoré).
+      '@rcoach/capacitor-activity-tracker': path.resolve(
+        __dirname,
+        './packages/capacitor-activity-tracker/src/index.ts',
+      ),
       '@rcoach/capacitor-health-connect': path.resolve(
         __dirname,
         './packages/capacitor-health-connect/src/index.ts',

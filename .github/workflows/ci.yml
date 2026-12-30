@@ -86,9 +86,12 @@ jobs:
       - run: npm ci
       - run: npm run check:android-versions
       - run: npm run build:android
-      - name: Gradle assembleDebug + tests Wear et notification de séance
+      - name: Gradle assembleDebug + tests Wear, notification de séance et GPS
         working-directory: android
-        run: ./gradlew :app:assembleDebug :wear:assembleDebug :wear:testDebugUnitTest :rcoach-capacitor-session-notification:testDebugUnitTest
+        # Le GPS n'est pas dans l'app publiée ; ici il est inclus pour que son code reste compilé.
+        env:
+          RCOACH_GPS: 'true'
+        run: ./gradlew :app:assembleDebug :wear:assembleDebug :wear:testDebugUnitTest :rcoach-capacitor-session-notification:testDebugUnitTest :rcoach-capacitor-activity-tracker:testDebugUnitTest
 
   migrations:
     # Rejoue toutes les migrations sur un Postgres vide, puis vérifie que la metadata Hasura
