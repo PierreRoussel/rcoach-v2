@@ -482,6 +482,22 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
   - [x] L'écran en direct tient sans défiler sur 360 × 640, dans les deux thèmes (e2e).
   - [ ] Sons et vibrations vérifiés sur un vrai Android. Écran verrouillé, le temps reste juste mais les sons peuvent manquer.
 
+#### GPS du format distance (Android, caché tant qu'il n'est pas publié)
+
+- Code : `packages/capacitor-activity-tracker` (service, notification, fichier du tracé), `src/lib/activity/gps/` (calcul, dessin), `gps-driver.ts` et `Gps*.tsx`, `Track*.tsx` du format distance.
+- Le calcul existe deux fois, en Kotlin (`Track.kt`, écran verrouillé) et en TypeScript (`track.ts`) : toute règle change des deux côtés, et `vectors/` vérifie que les résultats restent les mêmes.
+- « Sans GPS » est le choix par défaut et ne demande jamais la position. Le site n'embarque aucun code GPS.
+- Le tracé reste dans un fichier privé du téléphone, exclu des sauvegardes. En base : `distance_m`, `laps`, `lapM`, `source: 'gps'`, `gapM` (mètres estimés sans signal) et `track` (nom du fichier, sans position). Il est effacé avec la séance et à la déconnexion.
+- Image partagée fabriquée sur le téléphone, 200 m cachés autour du départ et de l'arrivée par défaut.
+- **Inclusion dans l'app** : seulement avec `RCOACH_GPS=true` au moment du build Gradle. Sans lui, aucune permission de localisation n'est déclarée et l'app cache le choix. Avant de l'activer pour une version publiée : essais sur de vrais téléphones, politique de confidentialité, déclarations et vidéo de la Play Console.
+- **Critères d'acceptation** :
+  - [x] Une pause ne compte ni mètres ni temps ; un trou de signal est estimé et annoncé (`track.test.ts`, `TrackTest.kt`).
+  - [x] Une pause faite dans la notification, app fermée, revient à son heure (`gps-driver.test.ts`, `e2e/athlete/sport-gps.spec.ts`).
+  - [x] Aucune coordonnée ne part dans une requête (e2e).
+  - [x] Refus de l'autorisation : la séance se fait sans GPS (e2e).
+  - [ ] Sur un vrai téléphone : une heure écran éteint sans kilomètre perdu, 3 % d'erreur au plus sur 5 km connus, 8 % de batterie au plus par heure.
+- e2e : `npx vite build --mode android`, puis `E2E_ANDROID=1 PLAYWRIGHT_PREVIEW=1 npx playwright test e2e/athlete/sport-gps.spec.ts`.
+
 #### Format « cours » (yoga, Pilates, barre, étirements, danse, step, aquagym)
 
 - Code : `src/components/activity/formats/class/` ; tests : `logic.test.ts`, `e2e/athlete/sport-class.spec.ts`

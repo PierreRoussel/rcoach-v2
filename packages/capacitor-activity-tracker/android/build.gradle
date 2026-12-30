@@ -1,0 +1,45 @@
+apply plugin: 'com.android.library'
+apply plugin: 'org.jetbrains.kotlin.android'
+
+// Le GPS reste absent de l'app publiée tant qu'il n'est pas validé sur de vrais téléphones et déclaré
+// dans la Play Console : `RCOACH_GPS=true` (ou `-PrcoachGps=true`) l'inclut.
+def gpsEnabled = (System.getenv('RCOACH_GPS') ?: findProperty('rcoachGps')) == 'true'
+
+android {
+    namespace "com.rcoach.activitytracker"
+    compileSdk rootProject.ext.compileSdkVersion
+    defaultConfig {
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+    }
+    if (gpsEnabled) {
+        sourceSets.main.manifest.srcFile 'src/gps/AndroidManifest.xml'
+    }
+    lintOptions {
+        abortOnError false
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+}
+
+repositories {
+    google()
+    mavenCentral()
+}
+
+dependencies {
+    implementation project(':capacitor-android')
+    // Écrit la course sur la montre quand la WebView dort.
+    implementation project(':rcoach-capacitor-wear-bridge')
+    implementation 'com.google.android.gms:play-services-wearable:20.0.1'
+    // Type d'activité exposé par Capacitor.
+    implementation "androidx.appcompat:appcompat:$rootProject.ext.androidxAppCompatVersion"
+    testImplementation "junit:junit:$rootProject.ext.junitVersion"
+    // org.json du SDK n'est qu'une coquille dans les tests JVM.
+    testImplementation 'org.json:json:20240303'
+}

@@ -1,0 +1,5 @@
+<!--
+  Volontairement vide : sans la localisation déclarée, l'app ne propose pas le GPS et Google Play ne
+  demande rien. Le vrai manifeste est `src/gps/AndroidManifest.xml`, choisi dans build.gradle.
+-->
+<manifest />

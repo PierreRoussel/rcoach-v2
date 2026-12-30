@@ -7,7 +7,7 @@ import { activitySnapshot, applyActivityCommand } from '@/components/activity/wa
 import { useActivityStore } from '@/lib/activity/activity-store'
 import { activityMarks, activityStatus } from '@/lib/activity/session'
 import { findSport } from '@/lib/activity/sports'
-import type { ActivitySetup } from '@/lib/activity/types'
+import type { ActivityDraft, ActivitySetup } from '@/lib/activity/types'
 import { activityAnchor, decodeActivityCommands, encodeActivitySnapshot } from '@/lib/wear/activity-snapshot'
 
 const START = 1_800_000_000_000
@@ -148,5 +148,19 @@ describe('séance de sport à la montre', () => {
     expect(JSON.parse(encodeActivitySnapshot(shown(1)))).toMatchObject({ sessionId: null, activity: { title: 'Course' } })
     expect(decodeActivityCommands('x')).toEqual([])
     expect(decodeActivityCommands('[null,{"action":"lap"},{"sessionId":"s","action":"lap","at":1}]')).toHaveLength(1)
+  })
+})
+
+describe('course en GPS au poignet', () => {
+  const draft = {
+    id: 'current', clientId: 'gps', sportKey: 'running', sportLabel: 'Course', format: 'distance',
+    events: [{ type: 'start', at: 0 }], setup: { mode: 'free', gps: true },
+    fields: { gps: { m: 2_384, laps: [300, 290], gapM: 0, at: 0 } }, perceivedEffort: null,
+  } as ActivityDraft
+
+  it('montre distance, allure et dernier kilomètre, sans bouton « Tour »', () => {
+    expect(activitySnapshot(draft, 700_000)).toMatchObject({
+      value: '2,35 km', label: '4:55 /km', detail: 'Km 2 en 4:50', actions: [],
+    })
   })
 })

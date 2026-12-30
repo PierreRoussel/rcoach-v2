@@ -2,6 +2,8 @@ import { type StepDone, stepsDone } from '@/components/activity/formats/distance
 import { distanceProfile, type DistanceProfile } from '@/components/activity/formats/distance/profile'
 import { readSetup } from '@/components/activity/formats/distance/setup'
 import { formatClock } from '@/lib/activity/format'
+import { gpsResult } from '@/lib/activity/gps/result'
+import { KILOMETER } from '@/lib/activity/gps/track'
 import { activeSeconds, activityEndedAt, activityMarks, splitDurations } from '@/lib/activity/session'
 import type { ActivityDraft, ActivityFields, ActivityResult, ActivityView } from '@/lib/activity/types'
 import { countLabel } from '@/lib/i18n/plural'
@@ -92,6 +94,9 @@ export type DistanceDetails = {
   steps: StepDone[]
   goal: DistanceGoal | null
   climbM: number | null
+  gps: boolean
+  /** Tracé gardé sur le téléphone de la séance ; null sans tracé. */
+  track: string | null
 }
 
 const STEP_KINDS = ['warm', 'fast', 'rest', 'cool']
@@ -111,11 +116,15 @@ export function readDetails({ details }: Pick<ActivityView, 'details'>): Distanc
       : [],
     goal: goal && (isPositive(goal.m) || isPositive(goal.s)) ? goal : null,
     climbM: isPositive(details.climbM) ? details.climbM : null,
+    gps: details.source === 'gps',
+    track: typeof details.track === 'string' ? details.track : null,
   }
 }
 
 /** Tours d'une séance en direct, et la distance qu'ils donnent si leur longueur est connue. */
 export function draftLaps(draft: ActivityDraft): { laps: number[]; lapM: number | null; meters: number | null } {
+  const gps = gpsResult(draft)
+  if (gps) return { laps: gps.laps, lapM: KILOMETER, meters: gps.m || null }
   const setup = readSetup(draft.setup, draft.sportKey)
   if (setup.mode === 'intervals') return { laps: [], lapM: null, meters: null }
   const laps = splitDurations(activityMarks(draft.events, LAP))
@@ -144,6 +153,7 @@ export function buildDistanceResult({
     draft && setup?.mode === 'intervals'
       ? stepsDone(setup, activityMarks(draft.events, STEP), activeSeconds(draft.events, activityEndedAt(draft.events)))
       : []
+  const gps = gpsResult(draft)
   const climbM = distanceProfile(sportKey).climb ? parseClimb(fields.climb) : null
   const goal: DistanceGoal | null =
     setup?.mode === 'goal' ? (setup.goalKind === 'distance' ? { m: setup.goalM } : { s: setup.goalS }) : null
@@ -155,6 +165,7 @@ export function buildDistanceResult({
       ...(steps.length > 0 ? { steps } : {}),
       ...(goal ? { goal } : {}),
       ...(climbM ? { climbM } : {}),
+      ...(draft && gps?.m ? { source: 'gps', track: draft.clientId, ...(gps.gapM > 0 ? { gapM: gps.gapM } : {}) } : {}),
     },
   }
 }

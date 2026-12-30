@@ -15,6 +15,7 @@ import {
 } from '@/components/activity/formats/distance/logic'
 import { distanceProfile } from '@/components/activity/formats/distance/profile'
 import { defaultDistanceSetup } from '@/components/activity/formats/distance/setup'
+import { gpsMode } from '@/lib/activity/gps/result'
 import type { ActivityView } from '@/lib/activity/types'
 
 /** Barres neutres quand aucun tour n'a été marqué. */
@@ -54,6 +55,7 @@ export const distanceFormat: ActivityFormatDefinition = {
   LiveAction: part(() =>
     import('@/components/activity/formats/distance/Live').then(({ LiveAction }) => ({ default: LiveAction })),
   ),
+  pauseIsMain: (draft) => gpsMode(draft) !== 'none' && draft.setup?.mode !== 'intervals',
   Fields: part(() => import('@/components/activity/formats/distance/Fields')),
   fieldsError: (fields, { sportKey }) => {
     const profile = distanceProfile(sportKey)

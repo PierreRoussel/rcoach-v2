@@ -16,6 +16,7 @@ dependencies {
     implementation project(':capacitor-local-notifications')
     implementation project(':capacitor-preferences')
     implementation project(':capacitor-share')
+    implementation project(':rcoach-capacitor-activity-tracker')
     implementation project(':rcoach-capacitor-health-connect')
     implementation project(':rcoach-capacitor-session-notification')
     implementation project(':rcoach-capacitor-wear-bridge')

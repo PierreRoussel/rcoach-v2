@@ -4,12 +4,14 @@ import type { ReactNode } from 'react'
 
 import { ActivityShell } from '@/components/activity/ActivityShell'
 import { activityFormat } from '@/components/activity/formats/registry'
+import { LiveActionButton } from '@/components/activity/parts'
 import { Button } from '@/components/ui/button'
 import { useActivityClock } from '@/hooks/useActivitySeconds'
 import { useScreenWakeLock } from '@/hooks/useScreenWakeLock'
 import { useActivityStore } from '@/lib/activity/activity-store'
 import { activityStatus } from '@/lib/activity/session'
 import type { ActivityDraft } from '@/lib/activity/types'
+import { cn } from '@/lib/utils'
 
 function RoundControl({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
   return (
@@ -36,6 +38,7 @@ export function ActivityLive({ draft }: { draft: ActivityDraft }) {
   const paused = activityStatus(draft.events) === 'paused'
   const format = activityFormat(draft.format)
   const props = { draft, seconds, startsIn, paused, mark, undoMark, finish }
+  const mainPause = format.pauseIsMain?.(draft) ?? false
   useScreenWakeLock(!paused)
 
   return (
@@ -61,8 +64,15 @@ export function ActivityLive({ draft }: { draft: ActivityDraft }) {
         <format.Live {...props} />
       </div>
 
-      <div className="grid grid-cols-[72px_minmax(0,1fr)_72px] items-start gap-3">
-        {paused ? (
+      <div
+        className={cn(
+          'grid items-start gap-3',
+          mainPause ? 'grid-cols-[minmax(0,1fr)_72px]' : 'grid-cols-[72px_minmax(0,1fr)_72px]',
+        )}
+      >
+        {mainPause ? (
+          <LiveActionButton onClick={paused ? resume : pause}>{paused ? 'Reprendre' : 'Pause'}</LiveActionButton>
+        ) : paused ? (
           <RoundControl label="Reprendre" onClick={resume}>
             <Play className="size-6 fill-current" aria-hidden />
           </RoundControl>
@@ -71,7 +81,7 @@ export function ActivityLive({ draft }: { draft: ActivityDraft }) {
             <Pause className="size-6 fill-current" aria-hidden />
           </RoundControl>
         )}
-        <div>{format.LiveAction ? <format.LiveAction {...props} /> : null}</div>
+        {mainPause ? null : <div>{format.LiveAction ? <format.LiveAction {...props} /> : null}</div>}
         <RoundControl label="Terminer" onClick={() => finish()}>
           <Square className="size-5 fill-current" aria-hidden />
         </RoundControl>

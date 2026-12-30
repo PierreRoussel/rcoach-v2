@@ -103,8 +103,13 @@ export async function clearLocalUserData({
     .catch(() => undefined)
   await useActivityStore.getState().discard()
 
-  // Chargé à la demande : les rappels de cours n'existent que dans l'app Android.
+  // Chargés à la demande : tracés GPS et rappels de cours n'existent que dans l'app Android.
   if (Capacitor.isNativePlatform()) {
+    if (import.meta.env.MODE === 'android') {
+      await import('@/lib/activity/gps/files')
+        .then(({ clearTracks }) => clearTracks())
+        .catch(() => undefined)
+    }
     await import('@/lib/group-class/reminders')
       .then(({ syncClassReminders }) => syncClassReminders([]))
       .catch(() => undefined)

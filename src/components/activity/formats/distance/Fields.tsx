@@ -5,12 +5,14 @@ import {
   distanceValue,
   draftLaps,
   formatDistance,
+  formatLength,
   formatRate,
   rateUnit,
   rateValue,
   sessionMeters,
 } from '@/components/activity/formats/distance/logic'
 import { distanceProfile } from '@/components/activity/formats/distance/profile'
+import { gpsMode, gpsResult, type GpsResult } from '@/lib/activity/gps/result'
 import { Input } from '@/components/ui/input'
 
 function Field({
@@ -57,11 +59,22 @@ function Field({
   )
 }
 
+/** Sous 50 m, l'estimation ne change pas la distance affichée de façon visible. */
+const GAP_SHOWN = 50
+
+function gpsNote({ m, gapM }: GpsResult, stopped: boolean): string {
+  if (m === 0) return 'Le GPS n’a rien mesuré. Écris ta distance si tu la connais. '
+  if (stopped) return 'Le GPS a été arrêté en route : complète la distance si besoin. '
+  const gap = gapM >= GAP_SHOWN ? `, dont ${formatLength(Math.round(gapM / 10) * 10)} estimés sans signal` : ''
+  return `Mesurée par GPS${gap}. Corrige si besoin. `
+}
+
 export default function Fields({ fields, onChange, sportKey, draft, seconds }: FieldsProps) {
   const profile = distanceProfile(sportKey)
   const fromLaps = draft ? draftLaps(draft).meters : null
   const distance =
     typeof fields.distance === 'string' ? fields.distance : fromLaps ? distanceValue(fromLaps, profile) : ''
+  const gps = gpsResult(draft)
   const rate = rateValue(seconds, sessionMeters(fields, sportKey, draft), profile)
   return (
     <div className="space-y-4">
@@ -74,9 +87,9 @@ export default function Fields({ fields, onChange, sportKey, draft, seconds }: F
         error={distanceError(fields, profile)}
         onChange={(value) => onChange({ distance: value })}
       />
-      {rate !== null || fromLaps ? (
+      {rate !== null || fromLaps || gps ? (
         <p className="text-sm text-text2">
-          {fromLaps ? `Tes tours donnent ${formatDistance(fromLaps, profile)}. ` : ''}
+          {gps ? gpsNote(gps, gpsMode(draft) === 'stopped') : fromLaps ? `Tes tours donnent ${formatDistance(fromLaps, profile)}. ` : ''}
           {rate !== null ? `En moyenne : ${formatRate(rate, profile)} ${rateUnit(profile)}.` : ''}
         </p>
       ) : null}

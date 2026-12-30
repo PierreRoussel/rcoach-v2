@@ -15,6 +15,8 @@ import { getActiveDraftOwner } from '@/lib/workout/active-store'
 
 type ActivityState = {
   draft: ActivityDraft | null
+  /** Dernière séance enregistrée ici : les autres séances disparues ont été abandonnées. */
+  savedId: string | null
   /** `true` une fois le brouillon de l'appareil relu. */
   hydrated: boolean
   hydrate: () => Promise<void>
@@ -35,7 +37,8 @@ type ActivityState = {
   reopen: () => void
   setFields: (fields: ActivityFields) => void
   setPerceivedEffort: (value: number | null) => void
-  discard: () => Promise<void>
+  /** `saved` : la séance vient d'être enregistrée, elle n'est pas abandonnée. */
+  discard: (saved?: boolean) => Promise<void>
 }
 
 /** Écritures en série : la dernière demandée est toujours la dernière écrite. */
@@ -70,6 +73,7 @@ export const useActivityStore = create<ActivityState>((set, get) => {
 
   return {
     draft: null,
+    savedId: null,
     hydrated: false,
     hydrate: async () => {
       const stored = await db.activityDraft.get('current').catch(() => undefined)
@@ -109,8 +113,8 @@ export const useActivityStore = create<ActivityState>((set, get) => {
     reopen: () => update((draft) => ({ events: reopenEvents(draft.events) })),
     setFields: (fields) => update((draft) => ({ fields: { ...draft.fields, ...fields } })),
     setPerceivedEffort: (perceivedEffort) => update(() => ({ perceivedEffort })),
-    discard: async () => {
-      set({ draft: null })
+    discard: async (saved = false) => {
+      set(({ draft }) => ({ draft: null, savedId: saved ? (draft?.clientId ?? null) : null }))
       await persist(null)
     },
   }
