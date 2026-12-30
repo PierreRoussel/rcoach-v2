@@ -67,6 +67,7 @@ for (const [method, args] of [
   ['launchWearApp', {}],
   ['publishSnapshot', { snapshotJson: '{"sessionId":null}' }],
   ['publishSnapshot', {}],
+  ['drainActivityCommands', {}],
 ]) {
   const answer = await evaluate(`Promise.race([
     Capacitor.nativePromise('WearBridge', '${method}', ${JSON.stringify(args)}).then(

@@ -26,6 +26,7 @@ import {
   sumTaps,
   type MatchResult,
   type Mine,
+  undoPoint,
 } from '@/components/activity/formats/match/logic'
 import {
   longestStreak,
@@ -43,7 +44,6 @@ import { LiveActionButton, RecapCard } from '@/components/activity/parts'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatClock } from '@/lib/activity/format'
-import { activityMarks } from '@/lib/activity/session'
 import { countLabel } from '@/lib/i18n/plural'
 import { cn } from '@/lib/utils'
 import { playRestCompleteBeep, playRestCountdownBeep } from '@/lib/workout/rest-timer-audio'
@@ -431,20 +431,13 @@ export function LiveAction({ draft, seconds, startsIn, paused, mark, undoMark }:
     )
   }
   const last = draftTaps(draft).length - 1
-  function undo() {
-    // La part de l'athlète part avec le but qu'elle décrit.
-    for (const { value } of activityMarks(draft.events, MINE)) {
-      if ((value as { point?: unknown } | undefined)?.point === last) undoMark(MINE)
-    }
-    undoMark(POINT)
-  }
   return (
     <Button
       type="button"
       variant="soft"
       className="h-[76px] w-full rounded-[38px] bg-surface text-lg font-bold"
       disabled={last < 0}
-      onClick={undo}
+      onClick={() => undoPoint(draft, undoMark)}
     >
       Annuler
     </Button>
