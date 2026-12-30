@@ -220,7 +220,7 @@ L'article L.1111-8 du Code de la santé publique impose un hébergeur certifié 
 - **Coach actif, sans opt-in** : séances, séries, **fréquence cardiaque** (`public_workout_heart_rate.yaml`), profil, badges, programmes, prescriptions.
 - **Coach actif, sur opt-in de l'athlète** (`coach_clients.share_body_metrics`, `share_nutrition`, migration `1766010000000_coach_data_sharing_opt_in`) : poids, tour de taille, mesures, nutrition. Les flags sont réinitialisés quand la relation se termine.
 - **Amis acceptés** : lecture de `meal_log_entries` **sans opt-in** (`public_meal_log_entries.yaml`).
-- **Public (lien de partage d'une séance)** : fréquence cardiaque de la séance partagée. Depuis le 18/12/2026, la séance n'est lisible que par son jeton, via la fonction `get_shared_workout` (migration `1766190200000_get_shared_workout`) ; le rôle `public` ne peut plus lister les séances partagées une fois la phase 2 de sécurité déployée (en phase 1, des droits de compatibilité restent pour l'ancien APK, sans FC : voir `docs/deploiement-securite-2026-12.md`).
+- **Public (lien de partage d'une séance)** : fréquence cardiaque de la séance partagée. Depuis le 18/12/2026, la séance n'est lisible que par son jeton, via la fonction `get_shared_workout` (migration `1766190200000_get_shared_workout`) ; le rôle `public` ne peut plus lister les séances partagées (phase 2 de sécurité, voir `docs/deploiement-securite-2026-12.md`).
 - **Texte corrigé** : la politique décrit maintenant la visibilité coach d'après les permissions (séances et FC tant que la relation est active, mesures et nutrition seulement sur opt-in) et les données saisies par le coach. ⚖️ À valider DPO.
 
 ### SPEC-RGPD-009 — Partage de la fréquence cardiaque et de la nutrition sur opt-in

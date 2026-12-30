@@ -75,6 +75,7 @@ const FK_COLUMN_TARGETS: Record<string, string> = {
   exercise_id: 'exercises',
   food_id: 'foods',
   workout_template_id: 'workout_templates',
+  template_id: 'workout_templates',
 }
 
 const cache = new Map<string, TableMetadata>()

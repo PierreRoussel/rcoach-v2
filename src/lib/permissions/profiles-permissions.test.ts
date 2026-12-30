@@ -1,10 +1,7 @@
 /**
  * Plus d'annuaire global des profils (audit sécurité H1) : un compte ne lit que son
  * profil, ceux de ses amis et demandes d'ami reçues, et ceux de ses relations coach.
- *
- * Les profils de la fixture n'ont pas de code ami : la branche de compatibilité
- * « friend_code non nul » de la phase 1 (security-compat-phase1.test.ts) ne masque
- * donc pas les règles testées ici.
+ * Un code ami n'ouvre rien : la recherche passe par la fonction find_friend_profile.
  */
 import { describe, expect, it } from 'vitest'
 
@@ -34,7 +31,7 @@ function fixture(): FixtureDb {
       PENDING_ATHLETE,
       FORMER_ATHLETE,
       STRANGER,
-    ].map((id) => ({ id, friend_code: null })),
+    ].map((id) => ({ id, friend_code: `RCOACH-${id}` })),
     friendships: [
       { id: 'f1', requester_id: ME, addressee_id: FRIEND, status: 'accepted' },
       { id: 'f2', requester_id: REQUESTER, addressee_id: ME, status: 'pending' },
