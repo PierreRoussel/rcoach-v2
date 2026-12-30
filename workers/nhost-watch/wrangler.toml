@@ -1,0 +1,21 @@
+# Surveillance de Nhost (docs/reparation-nhost.md). Secrets à saisir avec `wrangler secret put` :
+# CLAUDE_REPAIR_URL et CLAUDE_REPAIR_TOKEN. Ne jamais les écrire ici, le dépôt est public.
+name = "rcoach-nhost-watch"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+
+[triggers]
+crons = ["* * * * *"]
+
+[observability]
+enabled = true
+
+[[durable_objects.bindings]]
+name = "WATCH"
+class_name = "NhostWatch"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["NhostWatch"]
