@@ -31,6 +31,18 @@ describe('resolveCatalogMovement', () => {
     ['Abduction while standing', 'bodyweight', 'standingAbduction'],
     ['Side Plank', 'bodyweight', 'sidePlank'],
     ['Cossack squat', 'other', 'lateralLunge'],
+    // Échauffement, cardio et mobilité.
+    ['Warm Up', 'bodyweight', 'highKnees'],
+    ['Indoor Rower', 'machine', 'rowErg'],
+    ['Stationary Bike', 'other', 'bike'],
+    ['Cat-Cow', 'other', 'catCow'],
+    ["Child's pose", 'bodyweight', 'childPose'],
+    ['Hip Flexor Stretch', 'other', 'hipFlexorStretch'],
+    ['Deadbug lesté', 'dumbbell', 'deadBug'],
+    ['Handstand Pushup', 'bodyweight', 'handstandPushUp'],
+    ['Inverted Rows', 'bodyweight', 'invertedRow'],
+    ['Incline Chest-Supported Row', 'dumbbell', 'chestSupportedRow'],
+    ['Rowing buste appuyé sur banc incliné', 'dumbbell', 'chestSupportedRow'],
   ])('%s (%s) → %s', (name, equipment, id) => {
     expect(idOf(name, equipment)).toBe(id)
   })
@@ -55,11 +67,11 @@ describe('resolveCatalogMovement', () => {
       'Bent over Flye', // buste penché : illisible de face comme de profil
       'Clamshell',
       'Front Wood Chop',
-      'Hip Flexor Stretch',
       'Foam Roller quadriceps',
-      'Stationary Bike',
-      'Rowing Machine',
       'Handstand',
+      'Side stretch',
+      'Rear-foot-elevated Hip Flexor Stretch',
+      'Chest-Supported Rear Delt Raise',
       'Exercice inconnu',
     ]) {
       expect(idOf(name)).toBeUndefined()

@@ -2,8 +2,8 @@ import { Check, Pause, Play } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 
 import { ExerciseBodyMap } from '@/components/workout/ExerciseBodyMap'
+import { useExerciseVisual } from '@/hooks/useExerciseVisual'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
-import { getExerciseIllustration } from '@/lib/workout/exercise-illustrations'
 import { cn } from '@/lib/utils'
 
 import './simple-view.css'
@@ -12,6 +12,7 @@ const focusRing = 'outline-none focus-visible:outline-3 focus-visible:outline-of
 const press = 'transition-transform active:scale-[0.97] motion-reduce:active:scale-100'
 
 type FigureExercise = {
+  exerciseId?: string | null
   exerciseName: string
   equipment?: string | null
   muscleGroup?: string | null
@@ -42,7 +43,11 @@ export function FigureStage({ exercise, name, children }: { exercise?: FigureExe
   const reduced = usePrefersReducedMotion()
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
-  const illustration = exercise ? getExerciseIllustration(exercise.exerciseName, exercise.equipment) : null
+  const [brokenUrl, setBrokenUrl] = useState<string | null>(null)
+  const visual = useExerciseVisual(exercise)
+  // Photo hors ligne ou supprimée : on retombe sur le dessin.
+  const photoUrl = visual.photoUrl !== brokenUrl ? visual.photoUrl : null
+  const illustration = photoUrl ? null : visual.illustration
   const count = illustration?.steps.length ?? 0
   const playing = !reduced && !paused && count > 1
 
@@ -56,7 +61,9 @@ export function FigureStage({ exercise, name, children }: { exercise?: FigureExe
     <div className="simple-stage flex min-h-[180px] flex-1 flex-col rounded-b-[32px]">
       {children}
       <div className="relative min-h-0 flex-1">
-        {illustration ? (
+        {photoUrl ? (
+          <img src={photoUrl} alt={`Illustration ${name}`} className="absolute inset-x-5 inset-y-0 h-full w-[calc(100%-2.5rem)] rounded-3xl object-cover" onError={() => setBrokenUrl(photoUrl)} />
+        ) : illustration ? (
           <div className="exercise-step-illustration simple-figure absolute inset-x-5 inset-y-0" role="img" aria-label={`Illustration ${name}`}>
             {illustration.steps.map((step, position) => (
               <div
@@ -111,7 +118,10 @@ export function FigureStage({ exercise, name, children }: { exercise?: FigureExe
 
 /** Vignette de l'exercice dans la liste. */
 export function FigureThumb({ exercise, fallback }: { exercise: FigureExercise; fallback: number }) {
-  const svg = getExerciseIllustration(exercise.exerciseName, exercise.equipment)?.steps[0]?.svg
+  const { photoUrl, illustration } = useExerciseVisual(exercise)
+  const [broken, setBroken] = useState(false)
+  if (photoUrl && !broken) return <img src={photoUrl} alt="" className="size-14 rounded-2xl object-cover" onError={() => setBroken(true)} />
+  const svg = illustration?.steps[0]?.svg
   if (!svg) return <span className="text-lg font-bold tabular-nums">{fallback}</span>
   return <span aria-hidden className="exercise-step-illustration simple-figure block size-12" dangerouslySetInnerHTML={{ __html: svg }} />
 }

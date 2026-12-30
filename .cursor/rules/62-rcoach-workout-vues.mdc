@@ -22,6 +22,7 @@ La même séance s'affiche de deux façons :
 5. Menu, dialogues (terminer, abandonner, ajuster), repos et maintien : même source, jamais dupliqués. Repos et maintien passent par `ActiveWorkoutRestTimerOverlay` et `ActiveWorkoutHoldTimerOverlay` (`ring` = anneau de la vue simplifiée, sinon barre).
 6. Changer de vue ne perd rien : ni série validée, ni effort, ni repos en cours.
 7. Annonces vocales : `SetAnnouncer` est monté dans les deux vues, les phrases vivent dans `set-announcement.ts`. Nouveau chiffre affiché en grand : vérifier la phrase dite.
+8. Image d'un exercice : toujours `useExerciseVisual` (photo de la fiche, sinon dessin, sinon dessin de l'original), dans la fiche comme dans la vue simplifiée. La silhouette des muscles n'est qu'un dernier recours : un exercice ajouté aux séances officielles doit avoir son mouvement dans `exercise-figure/`.
 
 ## Dessin de la vue simplifiée
 

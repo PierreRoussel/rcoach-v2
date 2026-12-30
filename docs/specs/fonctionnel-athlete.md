@@ -449,6 +449,7 @@ Fonctions livrées dans la nuit du 17 au 18/12/2026 qui n'avaient pas encore d'e
   - [x] Une série validée dans une vue l'est dans l'autre, avec le même effort ; le repos continue (`e2e/athlete/simple-workout-view.spec.ts`).
   - [x] Un chiffre non prévu est demandé au moment de valider (e2e) ; aucun chiffre prévu n'est modifiable.
   - [x] Annonces vocales à la fin du repos, coupées par défaut (e2e, `set-announcement.test.ts`).
+  - [x] Même image que la fiche : photo ajoutée, sinon dessin, sinon dessin de l'exercice d'origine (`useExerciseVisual`, e2e).
   - [ ] Annonces dans l'app Android, par la voix du téléphone, écran éteint compris.
   - [ ] Testé sur un vrai téléphone, avec la montre et la notification.
 

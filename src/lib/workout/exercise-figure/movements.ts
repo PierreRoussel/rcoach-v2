@@ -1,6 +1,7 @@
 import type { FigureArmPose, FigureExercise, FigureGear, FigureLegPose, FigurePose } from './rig'
 import { renderFigureExercise, type RenderedFigureStep } from './rig'
 import { renderFrontExercise } from './front'
+import { EXTRA_PROFILE_MOVEMENTS } from './movements-extra'
 import { FRONT_MOVEMENTS, type FrontMovement } from './front-movements'
 
 /**
@@ -1115,7 +1116,7 @@ const PROFILE_MOVEMENTS = {
   }),
 } satisfies Record<string, (gear: HeldGear) => ProfileMovement>
 
-export const MOVEMENTS = { ...PROFILE_MOVEMENTS, ...FRONT_MOVEMENTS } satisfies Record<
+export const MOVEMENTS = { ...PROFILE_MOVEMENTS, ...FRONT_MOVEMENTS, ...EXTRA_PROFILE_MOVEMENTS } satisfies Record<
   string,
   (gear: HeldGear) => Movement
 >
