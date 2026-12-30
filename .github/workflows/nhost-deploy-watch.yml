@@ -1,0 +1,26 @@
+name: Déploiement Nhost
+
+# Réveille Claude quand le déploiement Nhost d'un commit de main échoue (docs/reparation-nhost.md).
+# Un déclencheur `check_run` ne partirait pas : GitHub l'ignore sur un commit suivi par Actions.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  checks: read
+  contents: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node scripts/watch-nhost-deploy.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          CLAUDE_REPAIR_URL: ${{ secrets.CLAUDE_REPAIR_URL }}
+          CLAUDE_REPAIR_TOKEN: ${{ secrets.CLAUDE_REPAIR_TOKEN }}

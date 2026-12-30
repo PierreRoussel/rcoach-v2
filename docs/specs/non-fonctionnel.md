@@ -52,7 +52,7 @@ Constat sur la base `a308d29` (17/12/2026), mis à jour sur `chore/nightly-qol-2
 
 ### SPEC-DISP-001 — Objectif de disponibilité
 
-- **Priorité** : P2 | **Statut** : partiel — sonde GitHub Actions quatre fois par heure sur `/`, `/legal/privacy`, l'authentification, GraphQL et les fonctions, alerte par e-mail (`.github/workflows/uptime.yml`, `scripts/check-uptime.mjs`, test `src/lib/ci/check-uptime.test.ts`). Restent : fréquence de 5 minutes et calcul du taux mensuel (sonde externe), page de statut. Limites : [exploitation.md](../exploitation.md#surveillance).
+- **Priorité** : P2 | **Statut** : partiel — sonde GitHub Actions quatre fois par heure sur `/`, `/legal/privacy`, l'authentification, GraphQL et les fonctions, alerte par e-mail (`.github/workflows/uptime.yml`, `scripts/check-uptime.mjs`, test `src/lib/ci/check-uptime.test.ts`). Pannes et déploiements Nhost ratés : réveil de Claude (`workers/nhost-watch`, `scripts/watch-nhost-deploy.mjs`, test `src/lib/ci/nhost-watch.test.ts`, [reparation-nhost.md](../reparation-nhost.md)), à mettre en service. Restent : fréquence de 5 minutes et calcul du taux mensuel (sonde externe), page de statut. Limites : [exploitation.md](../exploitation.md#surveillance).
 - **Critères d'acceptation** :
   - [ ] Objectif de 99,5 % par mois pour l'API (Hasura) et le site, mesuré par une sonde externe toutes les 5 minutes sur `/`, `/legal/privacy` et le endpoint GraphQL. Toute indisponibilité déclenche une alerte.
   - [ ] Page ou section « statut » communiquée au support (`support@rcoach.fr`).

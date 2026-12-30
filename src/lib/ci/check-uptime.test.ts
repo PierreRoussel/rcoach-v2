@@ -16,6 +16,14 @@ describe('check-uptime', () => {
     expect(await runCheckOnce(check, { fetchImpl: () => Promise.reject(new Error('coupé')) })).toContain('coupé')
   })
 
+  it('la page anti-robots ne vaut réponse que pour le domaine, pas une autre erreur 403', async () => {
+    const challenge = async () => new Response('', { status: 403, headers: { 'cf-mitigated': 'challenge' } })
+    const domain = { ...check, allowChallenge: true }
+    expect(await runCheckOnce(domain, { fetchImpl: challenge })).toBeNull()
+    expect(await runCheckOnce(domain, { fetchImpl: reply('', 403) })).toBe('HTTP 403')
+    expect(await runCheckOnce(check, { fetchImpl: challenge })).toBe('HTTP 403')
+  })
+
   it('réessaie avant d’échouer', async () => {
     const recovers = vi.fn().mockRejectedValueOnce(new Error('coupé')).mockImplementation(reply('ok'))
     expect(await runCheck(check, { fetchImpl: recovers, delayMs: 0 })).toMatchObject({ ok: true, attempts: 2 })

@@ -2,6 +2,8 @@ export interface UptimeCheck {
   name: string
   url: string
   init?: RequestInit
+  /** Accepte la page anti-robots de Cloudflare comme preuve que le domaine répond. */
+  allowChallenge?: boolean
   expect: (body: string) => boolean
 }
 

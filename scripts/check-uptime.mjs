@@ -10,8 +10,24 @@ import { fileURLToPath } from 'node:url'
 const NHOST = (service) => `https://knnxqdyuwqvdrupkbvgr.${service}.eu-central-1.nhost.run`
 
 export const UPTIME_CHECKS = [
-  { name: 'Site', url: 'https://rcoach.fr/', expect: (body) => body.includes('id="root"') && body.includes('RCoach') },
-  { name: 'Confidentialité', url: 'https://rcoach.fr/legal/privacy', expect: (body) => body.includes('id="root"') },
+  // La protection anti-robots de Cloudflare filtre les machines de GitHub sur rcoach.fr : le
+  // domaine est joignable, mais son contenu se contrôle sur l'adresse Cloudflare Pages.
+  {
+    name: 'Domaine rcoach.fr',
+    url: 'https://rcoach.fr/',
+    allowChallenge: true,
+    expect: (body) => body.includes('id="root"') && body.includes('RCoach'),
+  },
+  {
+    name: 'Site',
+    url: 'https://rcoach-v2.pages.dev/',
+    expect: (body) => body.includes('id="root"') && body.includes('RCoach'),
+  },
+  {
+    name: 'Confidentialité',
+    url: 'https://rcoach-v2.pages.dev/legal/privacy',
+    expect: (body) => body.includes('id="root"'),
+  },
   { name: 'Authentification', url: `${NHOST('auth')}/healthz`, expect: (body) => body.includes('ok') },
   {
     name: 'GraphQL (et base)',
@@ -30,6 +46,7 @@ export const UPTIME_CHECKS = [
 export async function runCheckOnce(check, { fetchImpl = fetch, timeoutMs = 15_000 } = {}) {
   try {
     const response = await fetchImpl(check.url, { ...check.init, signal: AbortSignal.timeout(timeoutMs) })
+    if (check.allowChallenge && response.headers.get('cf-mitigated') === 'challenge') return null
     if (response.status !== 200) return `HTTP ${response.status}`
     return check.expect(await response.text()) ? null : 'contenu inattendu'
   } catch (error) {
